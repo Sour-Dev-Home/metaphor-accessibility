@@ -10,12 +10,16 @@ public sealed class DialogueChoices : IChoiceRequestObserver, ISelectRequestObse
     private readonly IMessageLookup messages;
     private readonly DialogueAnnouncer dialogue;
 
-    public DialogueChoices(IMessageLookup messages, DialogueAnnouncer dialogue)
+    // Puts the prompt's and the options' values in, read as the choice opens (#1974, MessageValues).
+    private readonly Func<string, string> fill;
+
+    public DialogueChoices(IMessageLookup messages, DialogueAnnouncer dialogue, Func<string, string>? fill = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(dialogue);
         this.messages = messages;
         this.dialogue = dialogue;
+        this.fill = fill ?? (text => text);
     }
 
     /// <summary>Speaks the prompt, when its label has a message, then the options, or "Choice" when the choice's
@@ -25,10 +29,10 @@ public sealed class DialogueChoices : IChoiceRequestObserver, ISelectRequestObse
         ArgumentNullException.ThrowIfNull(choice);
         if (Find(choice.PromptLabel) is { } prompt)
         {
-            dialogue.Show(prompt.Speaker, prompt.Text);
+            dialogue.Show(prompt.Speaker, fill(prompt.Text));
         }
         // Held until the options are on screen, which is some seconds after the prompt, not over it (#744).
-        dialogue.Hold(Find(choice.ChoiceLabel)?.Text);
+        dialogue.Hold(Find(choice.ChoiceLabel) is { } options ? fill(options.Text) : null);
     }
 
     /// <summary>The select window was called: held options with no first option to wait for are said

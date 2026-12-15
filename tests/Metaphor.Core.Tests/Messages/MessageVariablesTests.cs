@@ -16,6 +16,15 @@ public sealed class MessageVariablesTests
     }
 
     [Fact]
+    public void ASerialIsReadUnderTag2Only()
+    {
+        Assert.Equal(0x43d, MessageVariables.Serial(Slot(0x43d, 2)));
+        Assert.Null(MessageVariables.Serial(Slot(0x43d, 1)));
+        Assert.Null(MessageVariables.Serial(Slot(0x43d, 0)));
+        Assert.Null(MessageVariables.Serial(new byte[0x20]));
+    }
+
+    [Fact]
     public void AnIntSlotIsItsNumber()
     {
         Assert.Equal(3, MessageVariables.Number(Slot(3, 1)));

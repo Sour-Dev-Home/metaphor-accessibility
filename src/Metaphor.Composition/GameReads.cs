@@ -67,6 +67,10 @@ public sealed record GameReads
     /// <summary>The int message variable slot n holds now (#108), or null when it holds none or can't be read.</summary>
     public Func<int, int?> MessageNumber { get; init; } = _ => null;
 
+    /// <summary>The message serial message variable slot n holds now (#1974), or null when it holds none or can't be
+    /// read.</summary>
+    public Func<int, int?> MessageSerial { get; init; } = _ => null;
+
     /// <summary>The game's voice language (#538).</summary>
     public required Func<VoiceLanguage> VoiceLanguage { get; init; }
 

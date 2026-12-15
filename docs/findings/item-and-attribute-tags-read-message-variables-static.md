@@ -58,3 +58,8 @@ for 65534, so the number names a slot, counted down from 65535. An int in the sl
 3. `scripts/dev/ghidra.ps1` (Ghidra 12.2) on the build's project: `callers 0x9e9740`, then `decompile` `0x513ca0`,
    `0x326e70` and `0xf187d0`, reading each slot write. The cooking function's section is the analysed code the project
    covers, which lies between the `.ecode` functions `0x50c6f0` and `0x51fab0` named in other findings.
+
+## Later reading (2026-12-15)
+
+The reader is found: `0xa00c70` turns 65535 and down into slots 0 and up, and empties the slot as it reads it
+([`value-and-class-tags-read-message-variables.md`](value-and-class-tags-read-message-variables.md)).

@@ -21,6 +21,10 @@ public sealed record TextCleanerRules
     /// as "by &lt;V 1&gt;", so the line reads without it.</summary>
     public IReadOnlyList<Regex> Unsaid { get; init; } = [];
 
+    /// <summary>Replacements made in order once the tags are read and whitespace is squashed, for a placeholder value
+    /// that depends on the words around it: the value is a mark, replaced here by the words that fit (#1974).</summary>
+    public IReadOnlyList<(Regex Pattern, string Words)> Reworded { get; init; } = [];
+
     /// <summary>These rules and <paramref name="other"/>'s together; where both name a tag, <paramref name="other"/>'s
     /// rule wins.</summary>
     public TextCleanerRules With(TextCleanerRules other)
@@ -31,6 +35,7 @@ public sealed record TextCleanerRules
             Placeholders = Merged(Placeholders, other.Placeholders),
             SpokenTags = Merged(SpokenTags, other.SpokenTags),
             Unsaid = [.. Unsaid, .. other.Unsaid],
+            Reworded = [.. Reworded, .. other.Reworded],
         };
     }
 
@@ -91,7 +96,7 @@ public sealed partial class TextCleaner
         {
             text = unsaid.Replace(text, "");
         }
-        return Squash(Tag().Replace(text, match =>
+        var said = Squash(Tag().Replace(text, match =>
         {
             if (match.Groups["closing"].Success)
             {
@@ -105,6 +110,11 @@ public sealed partial class TextCleaner
             }
             return rules.SpokenTags.TryGetValue(args.Length == 0 ? name : $"{name} {args}", out var word) ? word : "";
         }));
+        foreach (var (pattern, words) in rules.Reworded)
+        {
+            said = pattern.Replace(said, words);
+        }
+        return said;
     }
 
     private static string Squash(string text) => Whitespace().Replace(text, " ").Trim();

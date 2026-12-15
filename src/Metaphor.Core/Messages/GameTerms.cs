@@ -150,8 +150,8 @@ public sealed partial class GameTerms
     /// <param name="buttons">The device the game draws button icons for, asked at each button icon (#109): on a
     /// controller a pinned icon says its button, on the keyboard an icon says "key"; null, or none given, says
     /// "button" as before.</param>
-    /// <param name="moreTerms">Whether class, enemy and virtue tags say their names, asked at each such tag (#108):
-    /// the dialogue's testing setting. Off, or none given, a class says "class" and the others say nothing, as before.
+    /// <param name="moreTerms">Whether class, enemy and virtue tags say their names, asked at each such tag (#108).
+    /// Off, or none given, a class says "Archetype" and the others say nothing, as before.
     /// </param>
     /// <param name="padIcon">Told each button icon's arguments, pinned or not (dev mode's binding probe, #1229).
     /// </param>
@@ -181,11 +181,47 @@ public sealed partial class GameTerms
         this.variables = variables ?? (_ => null);
     }
 
-    /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
-    /// &lt;V 1&gt;!") goes unsaid with its "by" (#108): which message variable holds it, and when it is set, isn't
-    /// settled (docs/findings/battle-banner-name-variable-static.md covers the battle banners' slot 0 only), and "by
-    /// value" says nothing.</summary>
-    public static TextCleanerRules Rules { get; } = new() { Placeholders = StandIns, Unsaid = [AmountAfterBy()] };
+    /// <summary>The tags, as placeholders keyed by their stand-in. The dialogue fills a line's values before cleaning it
+    /// (<see cref="MessageValues"/>, #1974); one left over can't be read, so the words around it say it: an amount after
+    /// "by" goes with its "by" (#108), any other value is "some", "something" or nothing, and an archetype is "Archetype",
+    /// said once.</summary>
+    public static TextCleanerRules Rules { get; } = new()
+    {
+        Placeholders = StandIns,
+        Unsaid = [AmountAfterBy()],
+        Reworded =
+        [
+            (ValueAfterArticle(), ""),
+            (ValueAsAmount(), "some"),
+            (AnyValue(), "something"),
+            (ArchetypeBeforeItsWord(), ""),
+            (AnyArchetype(), "Archetype"),
+        ],
+    };
+
+    // Private-use characters, which no message text has, standing for a value and an archetype that can't be read until
+    // Rules.Reworded replaces them; DescriptionText has its own.
+    private const string ValueMark = "\uE1F0";
+    private const string ArchetypeMark = "\uE1F1";
+
+    // "the <V 0> inn", "another <V 0>, making 12"
+    [GeneratedRegex(@"(?<=\b(?:the|another))\s+" + ValueMark, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ValueAfterArticle();
+
+    // "you have <V 0>.", "<V 1> MAG is", but not "in <V 0> and <V 1>" or "<V 0> is"
+    [GeneratedRegex(
+        @"(?<=\b(?:have|got)\s)" + ValueMark + "|" + ValueMark + @"(?=\s(?!(?:and|or|is|was)\b)\w)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ValueAsAmount();
+
+    [GeneratedRegex(ValueMark)]
+    private static partial Regex AnyValue();
+
+    [GeneratedRegex(ArchetypeMark + @"\s(?=Archetypes?\b)")]
+    private static partial Regex ArchetypeBeforeItsWord();
+
+    [GeneratedRegex(ArchetypeMark)]
+    private static partial Regex AnyArchetype();
 
     [GeneratedRegex(@"\s+by\s+<V\s+\d+\s*>")]
     private static partial Regex AmountAfterBy();
@@ -234,10 +270,17 @@ public sealed partial class GameTerms
         missing?.Invoke(tag, arguments);
         var icon = Icons.Contains(tag);
         unknowns.Report(icon ? "icon" : "tag", $"{tag} {arguments}".TrimEnd());
-        var standIn = device == InputDevice.Keyboard ? KeyStandIn : key;
+        var standIn = tag switch
+        {
+            Value => ValueMark,
+            Class => ArchetypeMark,
+            _ => device == InputDevice.Keyboard ? KeyStandIn : key,
+        };
         return icon ? $" {standIn} " : standIn;
     }
 
+    private const string Value = "V";
+    private const string Class = "CLASS";
     private const string PadIcon = "PAD_ICON";
     private const string ShopIcon = "SHOP_ICON";
     private const string SelectIcon = "SELECT_ICON";

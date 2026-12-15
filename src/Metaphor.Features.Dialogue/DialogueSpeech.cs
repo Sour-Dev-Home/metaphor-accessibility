@@ -8,11 +8,11 @@ public sealed record DialogueSpeech(DialogueLines Lines, DialogueChoices Choices
 {
     public static DialogueSpeech Shown(
         IMessageLookup messages, GameNames names, DialogueAnnouncer dialogue, Func<bool>? narrationOn = null,
-        Func<bool>? virtueRiseOn = null)
+        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null)
     {
         var shown = new ShownSpeakers(messages, names);
         return new(
-            new DialogueLines(shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn),
-            new DialogueChoices(shown, dialogue));
+            new DialogueLines(shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn, fill: fill),
+            new DialogueChoices(shown, dialogue, fill));
     }
 }

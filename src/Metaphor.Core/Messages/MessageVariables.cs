@@ -18,10 +18,16 @@ public static class MessageVariables
 
     private const int TagAt = 0x20;
     private const byte IntTag = 1;
+    private const byte SerialTag = 2;
 
     /// <summary>The int a whole slot holds under tag 1; null for any other tag or a short read.</summary>
     public static int? Number(ReadOnlySpan<byte> slot) =>
         slot.Length >= Length && slot[TagAt] == IntTag ? BinaryPrimitives.ReadInt32LittleEndian(slot) : null;
+
+    /// <summary>The message serial a whole slot holds under tag 2; null for any other tag or a short read (#1974).
+    /// </summary>
+    public static int? Serial(ReadOnlySpan<byte> slot) =>
+        slot.Length >= Length && slot[TagAt] == SerialTag ? BinaryPrimitives.ReadInt32LittleEndian(slot) : null;
 
     /// <summary>A slot for the log: " v2=0x3/1" (its first <c>u32</c> and its tag), or nothing for an empty slot (all
     /// zero up to the tag) or a short read.</summary>

@@ -31,7 +31,8 @@ public sealed class VirtueRiseTests
     private DialogueLines Lines() =>
         new(messages,
             new DialogueAnnouncer(announcer, new TextCleaner(GameTerms.Rules, (_, _) => ""), new DialogueHistory(), TimeProvider.System),
-            new FakeClock(), virtueRiseOn: () => amountsOn);
+            new FakeClock(), virtueRiseOn: () => amountsOn,
+            fill: text => text.Replace("<V 0>", "7", StringComparison.Ordinal));
 
     private static LineShown Shown(string label, params int?[] numbers) =>
         new(1, MessageLibrary.LabelHash(label), numbers);
@@ -69,6 +70,16 @@ public sealed class VirtueRiseTests
         amountsOn = false;
 
         Lines().Observe(Shown("System_Reward_param_001", 2, null, null, null, null));
+
+        Assert.Equal(["Your Royal Virtue of increased!"], Said());
+    }
+
+    [Fact]
+    public void OffARequestedRiseKeepsItsAmountUnsaidToo()
+    {
+        amountsOn = false;
+
+        Lines().Observe(new LineRequested(0, "System_Reward_param_001"));
 
         Assert.Equal(["Your Royal Virtue of increased!"], Said());
     }

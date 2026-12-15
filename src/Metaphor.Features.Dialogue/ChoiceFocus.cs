@@ -45,7 +45,8 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
     {
         ArgumentNullException.ThrowIfNull(choice);
         var text = choice.ChoiceLabel is { } label ? messages.Find(label)?.Text : null;
-        var found = ChoiceOptions.From(text, cleaner);
+        // Filled and cleaned now: the game empties the values' slots as it draws the options (#1974).
+        var found = ChoiceOptions.From(text is null ? null : Fill(text), cleaner);
         lock (gate)
         {
             options = found;
@@ -115,4 +116,8 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
     /// <summary>Whether an option says its "n of total" after it (#664), asked with whether it is the choice's first
     /// option; on by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
+
+    /// <summary>Puts the options' values in, read as the choice opens (#1974, <see cref="MessageValues"/>); as they are
+    /// when unset.</summary>
+    public Func<string, string> Fill { get; init; } = text => text;
 }

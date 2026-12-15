@@ -45,6 +45,7 @@ public static class RecordedReads
             GameDevice = () => b.Read("GameDevice", null, reads.GameDevice),
             ActionBindings = () => b.Read("ActionBindings", null, reads.ActionBindings),
             MessageNumber = slot => b.Read("MessageNumber", RecordJson.Args(slot), () => reads.MessageNumber(slot)),
+            MessageSerial = slot => b.Read("MessageSerial", RecordJson.Args(slot), () => reads.MessageSerial(slot)),
             VoiceLanguage = () => b.Read("VoiceLanguage", null, reads.VoiceLanguage),
             TextLanguage = () => b.Read("TextLanguage", null, reads.TextLanguage),
             Voice = () => b.Read("Voice", null, reads.Voice),

@@ -36,9 +36,12 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     // A Royal Virtue rise says its virtue and amount while this says so (#1720, <see cref="VirtueRise"/>).
     private readonly Func<bool> virtueRiseOn;
 
+    // Puts a line's values in, read as it is asked for or shown (#1974, MessageValues).
+    private readonly Func<string, string> fill;
+
     public DialogueLines(
         IMessageLookup messages, DialogueAnnouncer dialogue, TimeProvider? time = null, Func<bool>? narrationOn = null,
-        Func<bool>? virtueRiseOn = null)
+        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(dialogue);
@@ -47,6 +50,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         this.time = time ?? dialogue.Time;
         this.narrationOn = narrationOn ?? (() => false);
         this.virtueRiseOn = virtueRiseOn ?? (() => false);
+        this.fill = fill ?? (text => text);
     }
 
     /// <summary>Speaks the message with the line's label; says nothing when there is none.</summary>
@@ -62,7 +66,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
             {
                 requested = message.Label;
             }
-            dialogue.Show(message.Speaker, message.Text);
+            dialogue.Show(message.Speaker, Filled(message));
         }
     }
 
@@ -111,10 +115,13 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         }
         if (line.Kind == 2)
         {
-            dialogue.Show(null, message.Text, interrupt: false);
+            dialogue.Show(null, Filled(message), interrupt: false);
             return;
         }
-        var text = virtueRiseOn() ? VirtueRise.Fill(message, line.Numbers, messages) ?? message.Text : message.Text;
-        dialogue.Show(message.Speaker, text);
+        var rise = virtueRiseOn() ? VirtueRise.Fill(message, line.Numbers, messages) : null;
+        dialogue.Show(message.Speaker, rise ?? Filled(message));
     }
+
+    // A rise's amount is its own setting's (#1720), so it is never filled here.
+    private string Filled(GameMessage message) => VirtueRise.Is(message) ? message.Text : fill(message.Text);
 }
