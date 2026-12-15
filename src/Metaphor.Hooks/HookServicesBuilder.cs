@@ -91,6 +91,7 @@ internal static class HookServicesBuilder
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,
             MessageNumber = window.ReadMessageNumber,
+            MessageSerial = window.ReadMessageSerial,
             VoiceLanguage = voiceLanguage.Read,
             TextLanguage = textLanguage.Read,
             Voice = () => window.Read() is > 0 ? voiceController.Read() : null,

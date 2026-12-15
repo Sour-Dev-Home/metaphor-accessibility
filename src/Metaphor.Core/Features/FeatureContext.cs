@@ -130,6 +130,10 @@ public sealed class FeatureContext
     /// none (docs/findings/item-tag-numbers-are-item-ids.md); never null itself.</summary>
     public Func<int, string?> ItemName { get; init; } = _ => null;
 
+    /// <summary>Fills a line's values from the game's message variables as it is asked for or shown (#1974); null when
+    /// they can't be read.</summary>
+    public MessageValues? LineValues { get; init; }
+
     /// <summary>The game's tutorial table, once loaded (#118).</summary>
     public required TutorialTableSource Tutorials { get; init; }
 

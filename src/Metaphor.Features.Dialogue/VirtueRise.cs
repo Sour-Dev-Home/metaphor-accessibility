@@ -19,14 +19,20 @@ public static partial class VirtueRise
     private const string LabelPrefix = "System_Reward_param_";
     private const int Virtues = 5;
 
+    /// <summary>Whether <paramref name="message"/> is a rise line.</summary>
+    public static bool Is(GameMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return message.Label.StartsWith(LabelPrefix, StringComparison.Ordinal);
+    }
+
     /// <summary>The rise line's text with its virtue's name and its amount in place of their tags, each left as it is
     /// when unknown (the cleaner then drops it, the amount with its "by"); null when <paramref name="message"/> isn't
     /// a rise line.</summary>
     public static string? Fill(GameMessage message, IReadOnlyList<int?>? numbers, IMessageLookup messages)
     {
-        ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(messages);
-        if (!message.Label.StartsWith(LabelPrefix, StringComparison.Ordinal))
+        if (!Is(message))
         {
             return null;
         }

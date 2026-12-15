@@ -84,9 +84,9 @@ public sealed class GameTermsTests
 
     [Theory]
     [InlineData("Got <ITEM 20637 2> x1", "Got item x1", "ITEM 20637 2")]
-    [InlineData("the <CLASS 27 2> Archetype", "the class Archetype", "CLASS 27 2")]
+    [InlineData("the <CLASS 27 2> Archetype", "the Archetype", "CLASS 27 2")]
     [InlineData("Now weak to <ATTRIBUTE 65534 2>!", "Now weak to attribute!", "ATTRIBUTE 65534 2")]
-    [InlineData("an action in <V 0>. Overwrite?", "an action in value. Overwrite?", "V 0")]
+    [InlineData("an action in <V 0>. Overwrite?", "an action in something. Overwrite?", "V 0")]
     [InlineData("Press <PAD_ICON 13> to attack", "Press button to attack", "PAD_ICON 13")]
     [InlineData("<FOLLOWER_ICON 1>", "follower", "FOLLOWER_ICON 1")]
     [InlineData("<MONEY_ICON>500", "money 500", "MONEY_ICON ")]
@@ -97,6 +97,27 @@ public sealed class GameTermsTests
 
         Assert.Equal(spoken, cleaner.Clean(text));
         Assert.Equal([reported], missing);
+    }
+
+    // #1974, by ear 2026-12-15: "value MAG is required to channel the class" and "The class Archetype has awakened!" A
+    // value that can't be read leaves a sentence, with neither word.
+    [Theory]
+    [InlineData("<COLOR 1><V 1> MAG<COLOR -1> is needed for the <COLOR 4><CLASS 65535 0><COLOR -1>. Yes?",
+        "some MAG is needed for the Archetype. Yes?")]
+    [InlineData("The <COLOR 4><CLASS 65535 0><COLOR -1> Archetype woke!", "The Archetype woke!")]
+    [InlineData("The <CLASS 65535 0>. Mine.", "The Archetype. Mine.")]
+    [InlineData("Back to the <V 0> inn...", "Back to the inn...")]
+    [InlineData("Find another <V 0>, making 12.", "Find another, making 12.")]
+    [InlineData("You have <V 0>. Buy?", "You have some. Buy?")]
+    [InlineData("Bring me <V 0> more", "Bring me some more")]
+    [InlineData("Proceed with <V 0>?", "Proceed with something?")]
+    [InlineData("actions in <V 0> and <V 1>. Overwrite?", "actions in something and something. Overwrite?")]
+    public void AnUnreadValueOrArchetypeLeavesASentence(string text, string spoken)
+    {
+        var (cleaner, missing) = Cleaner();
+
+        Assert.Equal(spoken, cleaner.Clean(text));
+        Assert.NotEmpty(missing);
     }
 
     // #108, 2026-12-01c, by ear: "include the shop Weapon Shop, shop Armour Shop, ..." The facility's name says it.
@@ -355,9 +376,9 @@ public sealed class GameTermsTests
     }
 
     [Theory]
-    [InlineData("the <CLASS 0 2> Archetype", "the class Archetype", "CLASS 0 2")]
-    [InlineData("the <CLASS 3 2> Archetype", "the class Archetype", "CLASS 3 2")]
-    [InlineData("channel the <CLASS 65535 0>", "channel the class", "CLASS 65535 0")]
+    [InlineData("the <CLASS 0 2> Archetype", "the Archetype", "CLASS 0 2")]
+    [InlineData("the <CLASS 3 2> Archetype", "the Archetype", "CLASS 3 2")]
+    [InlineData("channel the <CLASS 65535 0>", "channel the Archetype", "CLASS 65535 0")]
     [InlineData("slay the <ENEMY_NAME 9>", "slay the enemy", "ENEMY_NAME 9")]
     [InlineData("my <CHAR_PARAM 5 2>", "my virtue", "CHAR_PARAM 5 2")]
     [InlineData("my <CHAR_PARAM 0 1>", "my virtue", "CHAR_PARAM 0 1")]
@@ -371,7 +392,7 @@ public sealed class GameTermsTests
     }
 
     [Theory]
-    [InlineData("the <CLASS 1 2> Archetype", "the class Archetype")]
+    [InlineData("the <CLASS 1 2> Archetype", "the Archetype")]
     [InlineData("slay the <ENEMY_NAME 1> at dawn", "slay the at dawn")]
     [InlineData("Virtue of <CHAR_PARAM 0 2> increased", "Virtue of increased")]
     public void WithMoreTermNamesOffTheTagsSpeakAsBefore(string text, string spoken)

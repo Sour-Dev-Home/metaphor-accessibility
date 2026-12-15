@@ -198,6 +198,11 @@ public static class ModComposition
             KeyName = reads.KeyName,
             BoundKeys = new BoundKeys(reads.ActionBindings, reads.KeyName),
             ItemName = NameOfItem,
+            // Archetypes in a line follow the same settings as the cleaner's fixed ones (#1974).
+            LineValues = new MessageValues(
+                reads.MessageNumber, reads.MessageSerial, serials,
+                () => settings.Current.IsOn(DialogueFeature.TermNames)
+                    && settings.Current.IsOn(DialogueFeature.MoreTermNames)),
             Tutorials = tutorials,
             BattleParty = reads.BattleParty,
             BattleScene = reads.BattleScene,

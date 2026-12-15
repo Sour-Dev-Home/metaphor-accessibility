@@ -538,9 +538,42 @@ public sealed class ModCompositionTests
         Assert.Equal("Now weak to Test Attribute 3!", composed.Context.Cleaner.Clean("Now weak to <ATTRIBUTE 65534 2>!"));
     }
 
-    private static ComposedMod ComposeOver(GameReads reads, string settingsFile)
+    [Fact]
+    public void APromptAndALineSayTheMessageVariablesHeldAsTheyAreAskedFor()
     {
+        // #1974: the labels and slots of the 2026-12-15 session: a question with an archetype's number and a price, then
+        // a system line with the archetype's serial. The question is spoken once, with the values it opened with.
+        int?[] numbers = [2, 500];
+        int? serial = null;
         var announcer = new RecordingAnnouncer();
+        var composed = ComposeOver(
+            FakeReads.Make() with
+            {
+                MessageNumber = slot => slot < numbers.Length ? numbers[slot] : null,
+                MessageSerial = slot => slot == 0 ? serial : null,
+            },
+            "{}", announcer);
+        var classes = string.Concat(Enumerable.Range(0, 60).Select(n => $"@ClassName_{n}\n{{\nArch{n}\n}}\n\n"));
+        composed.Events.Compiled(new MessageFileCompiled($"EN/{MessageSerials.ClassNames}", 5, classes));
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/message/field/test.msg", 144,
+            "@Q\n{\n<V 1> MAG for the <CLASS 65535 0>?\n}\n\n@C SEL 0\n{\nPay <V 1>\nNo\n}\n\n" +
+            "@Got\n{\nThe <CLASS 65535 0> Archetype woke!\n}\n"));
+
+        composed.Events.ChoiceOpened(new ChoiceRequested(0, "Q", "C"));
+        numbers = [null, 70];
+        composed.Events.Shown(new LineShown(0, MessageLibrary.LabelHash("Q")));
+        composed.Cursors.Handled(new CursorInput(0xc0, ClassRva: 0x100, 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x46));
+        serial = 1082 + 3;
+        composed.Events.Shown(new LineShown(1, MessageLibrary.LabelHash("Got")));
+
+        Assert.Equal(["500 MAG for the Arch1?", "The Arch3 Archetype woke!"], composed.Context.History.Lines());
+        Assert.Contains("Pay 500, 1 of 2", announcer.Said.Select(said => said.Text));
+    }
+
+    private static ComposedMod ComposeOver(GameReads reads, string settingsFile, RecordingAnnouncer? said = null)
+    {
+        var announcer = said ?? new RecordingAnnouncer();
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile);

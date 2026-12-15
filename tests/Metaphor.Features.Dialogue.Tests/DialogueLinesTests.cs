@@ -43,6 +43,25 @@ public sealed class DialogueLinesTests
         Assert.Empty(announcer.Said);
     }
 
+    // #1974: the values are put in as the line is asked for, or as the window shows it, whatever its kind.
+    [Fact]
+    public void ARequestedLineAndAnyShownKindHaveTheirValuesPutIn()
+    {
+        messages.Compiled("@A\n{\nOne <V 0>.\n}\n\n@B\n{\nTwo <V 0>.\n}\n\n@C\n{\nThree <V 0>.\n}");
+        var value = 0;
+        var lines = new DialogueLines(
+            messages,
+            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), clock),
+            clock, narrationOn: () => true, fill: text => text.Replace("<V 0>", $"{++value}", StringComparison.Ordinal));
+
+        lines.Observe(new LineRequested(0, "A"));
+        lines.Observe(new LineShown(0, MessageLibrary.LabelHash("A")));
+        lines.Observe(new LineShown(1, MessageLibrary.LabelHash("B")));
+        lines.Observe(new LineShown(2, MessageLibrary.LabelHash("C")));
+
+        Assert.Equal(["One 1.", "Two 2.", "Three 3."], announcer.Said.Select(said => said.Text));
+    }
+
     [Fact]
     public void ALabelNoCompiledFileHasSaysNothing()
     {

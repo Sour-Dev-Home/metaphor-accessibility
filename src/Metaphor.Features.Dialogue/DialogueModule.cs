@@ -97,7 +97,8 @@ public sealed class DialogueModule : IFeatureModule
         var (lines, choices) = DialogueSpeech.Shown(
             library, names, dialogue,
             () => settings.Current.IsOn(DialogueFeature.Dialogue) && settings.Current.IsOn(DialogueFeature.Narration),
-            () => settings.Current.IsOn(DialogueFeature.VirtueRise));
+            () => settings.Current.IsOn(DialogueFeature.VirtueRise),
+            context.LineValues is { } values ? values.Fill : null);
         events.ObserveLines(lines);
         events.ObserveShownLines(lines);
         events.ObserveShownLines(gameOver);
@@ -120,6 +121,7 @@ public sealed class DialogueModule : IFeatureModule
             library, dialogueOutput.Now, cleaner, dialogue.Release)
         {
             SayPositions = new PositionSpeech(() => settings.Current).Say,
+            Fill = context.LineValues is { } optionValues ? optionValues.Fill : text => text,
         };
         events.ObserveChoices(choiceFocus);
         events.ObserveLines(choiceFocus);

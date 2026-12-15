@@ -76,4 +76,12 @@ internal sealed class DialogueWindowPointer : IReadsGlobal
         var bytes = new byte[Core.Messages.MessageVariables.Length];
         return ReadMessageVariable(slot, bytes) ? Core.Messages.MessageVariables.Number(bytes) : null;
     }
+
+    /// <summary>The message serial message variable <paramref name="slot"/> holds under tag 2, or null for another tag, a
+    /// slot out of range or a failed read. For a line's archetype or named value (#1974).</summary>
+    public int? ReadMessageSerial(int slot)
+    {
+        var bytes = new byte[Core.Messages.MessageVariables.Length];
+        return ReadMessageVariable(slot, bytes) ? Core.Messages.MessageVariables.Serial(bytes) : null;
+    }
 }
