@@ -114,6 +114,20 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private bool Holds() => pending.Waiting || screen.Line is not null && On() || watch.Rising ||
         watch.ExpRoseAt is { } rose && (held.Count > 0 || Now() - rose <= HoldMilliseconds);
 
+    /// <summary>A new battle starts, or another save may load (<see cref="LoadForgetsTheWin"/>): the watch ends, and no
+    /// line waits or is on the screen.</summary>
+    public void Forget()
+    {
+        lock (gate)
+        {
+            watch.Start();
+            pending.Clear();
+            victoryAt = null;
+            screen.Reset();
+            held.Clear();
+        }
+    }
+
     /// <summary>A start wipe stops any watch; "Victory" takes the purse and starts the watch; another ending stops it.
     /// </summary>
     public void Played(LayoutAnimation played)
@@ -121,14 +135,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         ArgumentNullException.ThrowIfNull(played);
         if (played.Layout == BattleStartLine.Layout)
         {
-            lock (gate)
-            {
-                watch.Start();
-                pending.Clear();
-                victoryAt = null;
-                screen.Reset();
-                held.Clear();
-            }
+            Forget();
         }
         else if (played.Layout == BattleEndLine.Layout &&
             played.Animation is BattleEndLine.VictoryAnimation or BattleEndLine.EscapedAnimation

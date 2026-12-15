@@ -139,6 +139,23 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IBattleResultsO
         }
     }
 
+    /// <summary>Another save may load (<see cref="LoadForgetsTheWin"/>): the watch ends, its ranks are dropped and no one
+    /// counts as having mastered.</summary>
+    public void Forget()
+    {
+        lock (gate)
+        {
+            atStart = null;
+            battleStart = null;
+            battleEndedAt = null;
+            wonAt = null;
+            fromVictory = false;
+            risen = null;
+        }
+        Interlocked.Exchange(ref masteredSinceStart, 0);
+        Mastered?.Invoke(null);
+    }
+
     /// <summary>The name of the one member whose archetype has reached <see cref="ArchetypeRank.Max"/> since the last
     /// start wipe, read now, whether or not the watch has said it; null when none, two or more, no start was seen, the
     /// battle wasn't won, or it ended more than <see cref="WaitMilliseconds"/> ago, so menus long after don't name

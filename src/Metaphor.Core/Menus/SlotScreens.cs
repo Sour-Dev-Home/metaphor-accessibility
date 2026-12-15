@@ -8,7 +8,8 @@ namespace Metaphor.Core.Menus;
 /// far?" (1299), and nowhere else in two sessions on game build 548ddc95… (Steam build 18330018); the load list holds
 /// 17 items and the save list 16 (docs/findings/save-load-slot-screens.md). So after a prompt, the next input with
 /// that count, classed or not, names its manager, and that manager's inputs carry <see cref="LoadClass"/> or
-/// <see cref="SaveClass"/> until another opening replaces it. Every input is handed on to <c>inner</c>, named or not.
+/// <see cref="SaveClass"/> until another opening replaces it; an input of that manager with another count is another
+/// list at a reused address (docs/findings/stale-cursor-owner-names-a-reused-manager.md) and ends the naming. Every input is handed on to <c>inner</c>, named or not.
 /// Safe to call from several threads.</summary>
 public sealed class SlotScreens : ICursorObserver, ISerialResolveObserver
 {
@@ -65,7 +66,7 @@ public sealed class SlotScreens : ICursorObserver, ISerialResolveObserver
         {
             // The count after a prompt decides, whatever class the input arrives with: late in the game the load
             // list's manager came already classed (SingleChoiceBase@ope@ui@app, count=17; #732).
-            if (armed is { } screen && input.Count == (screen == LoadClass ? LoadCount : SaveCount))
+            if (armed is { } screen && input.Count == CountOf(screen))
             {
                 named = screen;
                 manager = input.Manager;
@@ -73,9 +74,18 @@ public sealed class SlotScreens : ICursorObserver, ISerialResolveObserver
             }
             if (named is { } slots && input.Manager == manager)
             {
-                input = input with { ScreenClass = slots };
+                if (input.Count is { } count && count != CountOf(slots))
+                {
+                    named = null;
+                }
+                else
+                {
+                    input = input with { ScreenClass = slots };
+                }
             }
         }
         inner.Observe(input);
     }
+
+    private static int CountOf(string screen) => screen == LoadClass ? LoadCount : SaveCount;
 }
