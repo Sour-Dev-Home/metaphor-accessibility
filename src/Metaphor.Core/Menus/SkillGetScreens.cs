@@ -8,12 +8,15 @@ namespace Metaphor.Core.Menus;
 /// tab names (<c>MainMenu_Skill_06</c> first) and its rows' skill names before its first cursor, and a new tab's rows
 /// before that tab's first; going back to a tab fetches nothing. So after the tab names, the next unclassed input of the
 /// shared cursor class names its manager; then a manager already named, or a new one right after skill names were
-/// fetched, is named too, until an input of any other screen. Every input is handed on to each of <c>inner</c>, in
+/// fetched, is named too, until an input of any other screen. A view with one tab, as in chapter 1, fetches no tab names
+/// (#1973): while <see cref="OneTab"/> is on, an unclassed input right after both <see cref="OpenLabel"/> and a skill
+/// name is named as well. Every input is handed on to each of <c>inner</c>, in
 /// order, named or not. Safe to call from several threads.</summary>
 /// <remarks>The camp's details screens share the getter and, as far as is known, the fetches, so they are named too;
 /// that they fetch the same labels is <c>[NEEDS VERIFICATION]</c>. Classes and labels on game build 548ddc95… (Steam
 /// build 18330018), from the session of 2026-12-01 (docs/raw-sources/new-skill-view-message-log-2026-12-01.md).
-/// </remarks>
+/// The one-tab opening is from the session of 2026-12-15
+/// (docs/findings/archetype-details-one-tab-and-change-confirm.md).</remarks>
 public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
 {
     /// <summary>The skill list's name. The mod's own: the list owner's class isn't read.</summary>
@@ -21,6 +24,10 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
 
     /// <summary>The label of the first tab's name, which the view fetches as it opens.</summary>
     public const string FirstTabLabel = "MainMenu_Skill_06";
+
+    /// <summary>The label every details view fetches as it opens, and a tab switch doesn't
+    /// (docs/findings/archetype-details-open-and-tab-switch-logged.md).</summary>
+    public const string OpenLabel = "System_Class_Detail";
 
     // app::ui::ope::CursorManager's vtable as a module offset on build 548ddc95 (docs/findings/difficulty-select-shared-cursor.md).
     private const long SharedCursorClass = 0x22045e8;
@@ -34,6 +41,7 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
     private readonly HashSet<long> named = [];
     private bool armed;
     private bool fresh;
+    private bool opening;
     private long? current;
 
     public SkillGetScreens(MessageSerials serials, params ICursorObserver[] inner)
@@ -48,13 +56,20 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
     /// them, as before #219. On by default.</summary>
     public Func<bool> On { get; init; } = () => true;
 
-    /// <summary>Takes each message the game fetched by serial: the first tab's name arms the next unclassed input, and a
-    /// skill name lets a new tab's manager be named.</summary>
+    /// <summary>Whether a view that fetches no tab names is named too (#1973), read at each input. Off by default.
+    /// </summary>
+    public Func<bool> OneTab { get; init; } = () => false;
+
+    /// <summary>Takes each message the game fetched by serial: the first tab's name arms the next unclassed input, a
+    /// skill name lets a new tab's manager be named, and the opening's label with a skill name a one-tab view's.
+    /// </summary>
     public void Observe(SerialResolved resolve)
     {
-        var tabs = serials.FindBySerial(resolve.Serial)?.Label == FirstTabLabel;
+        var label = serials.FindBySerial(resolve.Serial)?.Label;
+        var tabs = label == FirstTabLabel;
+        var opens = label == OpenLabel;
         var skill = resolve.Flags == NameFlags && serials.InFile(resolve.Serial, MessageSerials.SkillNames);
-        if (!tabs && !skill)
+        if (!tabs && !skill && !opens)
         {
             return;
         }
@@ -62,6 +77,7 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
         {
             armed |= tabs;
             fresh |= skill;
+            opening |= opens;
         }
     }
 
@@ -91,7 +107,7 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
         lock (gate)
         {
             if (input.ScreenClass is null && input.ClassRva == SharedCursorClass && On()
-                && (armed || named.Contains(input.Manager) || (fresh && named.Count > 0)))
+                && (armed || named.Contains(input.Manager) || (fresh && (named.Count > 0 || (opening && OneTab())))))
             {
                 named.Add(input.Manager);
                 current = input.Manager;
@@ -105,6 +121,7 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
                 armed &= input.ScreenClass is null;
             }
             fresh = false;
+            opening = false;
         }
         foreach (var observer in inner)
         {

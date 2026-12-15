@@ -177,6 +177,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `cookingConfirm` | The confirm after picking a dish: "Cook this?" as it opens, then each row's position ("Cook this?, 1 of 2"). Still being tested. | testing, off |
 | `followerDetail` | A follower's detail screen, opened from the Followers list: "Follower details" and the follower as the list says it, such as "Follower details, Name, Archetype, rank 8". Still being tested. | testing, off |
 | `royalVirtues` | The Royal Virtues screen opened from the field: "Royal Virtues", then each virtue with its rank and the points to the next rank, or "max". The repeat key says it again while the screen is up. Still being tested. | testing, off |
+| `archetypeDetails` | An archetype's details where it has one tab, as from the Archetype Tree early in the game: "Archetype details", the archetype, the character and each skill. Each archetype's details also say its rank for the character and its affinities as they open, such as "Rank 2, weak to Fire". Needs `newSkillView`. Still being tested. | testing, off |
+| `archetypeChange` | When the Akademeia changes a character's archetype: the question with Yes or No, or the notice that the equipment changed, with the archetype and the new equipment. Still being tested. | testing, off |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
 | `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the pad). Needs `shopMenu`. | `true` |
 | `shopValues` | Each Buy and Sell row's price and how many you own ("Tonic, 120 money, owned 3, 2 of 14"), and on the quantity step the count and the total as they change ("3, total 360 money"), and after a purchase or sale the total and the money left ("Total 360 money, 1140 money left"). Needs `shopMenu`. | `true` |
@@ -477,6 +479,8 @@ read as one list, without its group names.
   - `speech.archetypeTreeDescription`
   - `speech.archetypeTreeValues`
   - `speech.newSkillView`
+  - `speech.archetypeDetails`
+  - `speech.archetypeChange`
   - `speech.archetypeSwitch`
   - `speech.saveSlotDetails`
   - `speech.learnedSettingValues`

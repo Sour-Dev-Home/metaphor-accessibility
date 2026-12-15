@@ -52,7 +52,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         "AcademiaClassSelectChoice@ope@ui@app",
         CursorScreens.AcademiaDetailsClass,
         "AcademiaClassDetailLearnChoice@ope@ui@app",
-        "AcademiaClassChangeConfirm@ope@ui@app",
+        ArchetypeChangeFocus.Screen.ScreenClass,
     };
 
     private readonly MessageSerials serials;
@@ -111,7 +111,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         {
             lock (gate)
             {
-                inTree = TreeScreens.Contains(change.ScreenClass);
+                // The details the tree opens may reach here named as any details view is (#1973): no end of the visit.
+                inTree = TreeScreens.Contains(change.ScreenClass)
+                    || (inTree && change.ScreenClass == SkillGetScreens.ScreenClass);
                 // A step left unfinished when the tree closed, or before a new pick, quiets nothing after it.
                 if (!inTree || (change.Screen == CharacterPick && change.Change == ScreenChange.Entered))
                 {
@@ -246,13 +248,26 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
+    /// <summary>Whether the tree itself has the focus: a node focused in its visit, and no cursor input since. The tree
+    /// has no cursor, so the last screen told is still the one before it (#1973).</summary>
+    public bool OnNode
+    {
+        get
+        {
+            lock (gate)
+            {
+                return inTree && node is not null;
+            }
+        }
+    }
+
     /// <summary>The focused node's details for the details key on the tree (#933): its description when
     /// <see cref="Describe"/> is on, then its study state; null off the tree, before a node is focused, when nothing is
     /// known for it, or when it is off.</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
-        if (!on() || !TreeScreens.Contains(focus.ScreenClass))
+        if (!on() || !(TreeScreens.Contains(focus.ScreenClass) || (OnNode && focus.ScreenClass == SkillGetScreens.ScreenClass)))
         {
             return null;
         }
