@@ -404,7 +404,7 @@ public sealed class NewSkillFocusTests
         Cursor(0, count: 3, mode: ScreenModes.CursorFree);
         Cursor(1, count: 3, mode: ScreenModes.CursorFree);
         Cursor(1, count: 3, mode: ScreenModes.CursorHeld);
-        Assert.Equal(["Cursor held."], Said().Skip(3));
+        Assert.Equal(["Back to the study choice."], Said().Skip(3));
         Cursor(0, count: 3, mode: ScreenModes.CursorFree);
 
         Assert.Equal("Agi, 1 of 3", Said().Last());

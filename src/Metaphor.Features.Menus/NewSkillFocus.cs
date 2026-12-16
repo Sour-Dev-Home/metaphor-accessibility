@@ -50,7 +50,7 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     public const string OneTabName = "Archetype details";
 
     /// <summary>What the study page says when its skill cursor is held again.</summary>
-    public const string CursorHeldAgain = "Cursor held.";
+    public const string CursorHeldAgain = "Back to the study choice.";
 
     /// <summary>The pad mask the skills button defaults to, Y: the number <c>&lt;PAD_ICON 10&gt;</c> names. That the
     /// study page's skills action is the one of that default is <c>[NEEDS VERIFICATION]</c> by ear (#2012).</summary>

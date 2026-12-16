@@ -92,7 +92,8 @@ public sealed class BoundKeysTests
     [Fact]
     public void AButtonDefaultingToYIsYUntilItsActionsAreRebound()
     {
-        Assert.Equal("Y", new BoundKeys(() => null, _ => null).PadButtonDefaultingTo(0x1000));
+        Assert.Null(new BoundKeys(() => null, _ => null).PadButtonDefaultingTo(0x1000));
+        Assert.Equal("Y", new BoundKeys(() => new Dictionary<int, ActionBinding>(), _ => null).PadButtonDefaultingTo(0x1000));
         // Every action defaulting to Y moved to A, the game's mask 0x4000.
         var swapped = new Dictionary<int, ActionBinding>();
         foreach (var action in new[] { 10, 11, 25, 40, 43, 49, 59, 61, 77 })
