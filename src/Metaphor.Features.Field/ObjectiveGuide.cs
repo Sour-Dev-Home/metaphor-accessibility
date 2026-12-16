@@ -62,10 +62,10 @@ public sealed class ObjectiveGuide
     public const string NoPathText = "No path found to the objective";
 
     /// <summary>As <see cref="NoPathText"/>, with the marker's floor above the player's.</summary>
-    public const string AboveText = "No path found, the objective is on a floor above";
+    public const string AboveText = "The objective is on a floor above, no path found";
 
     /// <summary>As <see cref="NoPathText"/>, with the marker's floor below the player's.</summary>
-    public const string BelowText = "No path found, the objective is on a floor below";
+    public const string BelowText = "The objective is on a floor below, no path found";
 
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
