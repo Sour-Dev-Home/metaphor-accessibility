@@ -33,12 +33,18 @@ public static class PortCalls
         using var document = JsonDocument.Parse(entry.Args ?? "[]");
         var args = document.RootElement.EnumerateArray().ToList();
         // A member taking the game's bytes (a save slot's row) is the hooks'; the recording wrote the read form.
-        var method = Methods(property.PropertyType).FirstOrDefault(method =>
-            method.Name == name[(dot + 1)..] && !method.GetParameters().Any(p => p.ParameterType.IsByRefLike)
-            && method.GetParameters().Count(p => !IsHandedIn(p)) == args.Count)
-            ?? throw new InvalidDataException($"a call to {entry.Name} with {args.Count} arguments, which it doesn't take");
-        var next = 0;
         var boundary = reads ?? new ReplayBoundary();
+        var named = Methods(property.PropertyType).Where(method =>
+            method.Name == name[(dot + 1)..] && !method.GetParameters().Any(p => p.ParameterType.IsByRefLike)).ToList();
+        var method = named.FirstOrDefault(method => Written(method) == args.Count);
+        if (method is null)
+        {
+            // Made before the call had all its arguments (#2100): which one is new isn't known, so none is made up.
+            throw named.Any(method => Written(method) > args.Count)
+                ? boundary.Lacks($"{entry.Name} call (recorded with only {args.Count} arguments)")
+                : new InvalidDataException($"a call to {entry.Name} with {args.Count} arguments, which it doesn't take");
+        }
+        var next = 0;
         var values = method.GetParameters().Select(parameter => IsDelegate(parameter)
             ? DoNothing(parameter.ParameterType)
             : IsView(parameter) ? View(parameter.ParameterType, reads, entry)
@@ -52,6 +58,9 @@ public static class PortCalls
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
         }
     }
+
+    // How many of a method's arguments a recording writes.
+    private static int Written(MethodInfo method) => method.GetParameters().Count(parameter => !IsHandedIn(parameter));
 
     // An interface's methods, those of the interfaces it extends included.
     private static IEnumerable<MethodInfo> Methods(Type face) =>

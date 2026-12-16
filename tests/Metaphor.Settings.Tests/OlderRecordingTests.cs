@@ -1,7 +1,11 @@
 using System.Text.Json.Nodes;
 using Metaphor.Composition;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Messages;
 using Metaphor.Core.Recording;
+using Metaphor.Core.Settings;
 using Metaphor.Features.Field;
 using Metaphor.Replay;
 
@@ -97,6 +101,42 @@ public sealed class OlderRecordingTests
         Assert.Equal((1, null), boundary.ReadBack<(int, bool?)>("""{"Item1":1}""", "Pad input"));
     }
 
+    // The whole tool, not its parts: a feature that reads the field says the same on the older recording.
+    [Fact]
+    public void AReplayOfAnOlderRecordingSaysWhatItReadsFromTheField()
+    {
+        var options = new ReplayOptions { Modules = () => [new PickupReader(), .. FeatureModules.Create()] };
+        var older = Played(options).Select(entry => Without(entry, "Door")).ToList();
+
+        var result = Replayer.Run(older, options);
+
+        Assert.Equal(["1 pickups near 2 units"], result.Said);
+        Assert.Equal(result.Recorded, result.Said);
+        Assert.DoesNotContain(result.Unmatched!, read => read.Read.StartsWith("Field.Read", StringComparison.Ordinal));
+        Assert.Contains("[].Units[].Door in what Field.ReadOptIn asks", result.Filled!.Select(filled => filled.Member));
+    }
+
+    [Fact]
+    public void AnInputOrPortCallShortOfAnArgumentIsCountedAndGonePast()
+    {
+        var recording = Played(new ReplayOptions()).ToList();
+        recording.Add(new(1, RecordKind.Input, "Pad", "[0,0]", null));
+        recording.Add(new(2, RecordKind.Event, "Port.GameCues.Played", "[]", null));
+        recording.Add(new(3, RecordKind.Input, "Sticks", """[0,0,{"LeftX":128,"LeftY":128,"RightX":128},true]""", null));
+
+        var result = Replayer.Run(recording);
+
+        Assert.Null(result.StoppedOn);
+        Assert.Subset(
+            result.Unmatched!.Select(read => read.Read).ToHashSet(),
+            new HashSet<string>
+            {
+                "Pad input (made before ValueTuple`3.Item3 was recorded)",
+                "Port.GameCues.Played call (recorded with only 0 arguments)",
+                "Sticks input (made before PadSticks.RightY was recorded)",
+            });
+    }
+
     [Fact]
     public void AReplayWithAMemberFilledInNamesItAndIsNotProven()
     {
@@ -122,6 +162,24 @@ public sealed class OlderRecordingTests
         RecordingFile.Write(stream, recorder.Snapshot(), text => text);
         stream.Position = 0;
         return RecordingFile.Read(stream);
+    }
+
+    // One line shown to the composed mod as dev mode records it.
+    private static IReadOnlyList<RecordEntry> Played(ReplayOptions options)
+    {
+        var recorder = new RollingRecorder(() => 0, window: null);
+        var stoppable = new StoppableAnnouncer(new RecordedAnnouncer(new SilentAnnouncer(), recorder), () => { });
+        var modules = options.Modules();
+        var settings = new SettingsReloader(stoppable, SettingCatalogue.From(modules), _ => { })
+        {
+            Applied = (how, text) => recorder.Note(RecordKind.Settings, how, text),
+        };
+        settings.Load("{}");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(field: new Fields()) with { Clock = () => 1000 }, stoppable, new SilentCuePlayer(),
+            settings, report: null, log: null, modFolder: options.ModFolder, recorder: recorder);
+        composed.Events.Shown(new LineShown(0, "0123"));
+        return recorder.Snapshot();
     }
 
     private static ReplayBoundary Replaying(IReadOnlyList<RecordEntry> entries)
@@ -172,6 +230,29 @@ public sealed class OlderRecordingTests
             {
                 Remove(inner, member);
             }
+        }
+    }
+
+    // On a line shown, says what is near, read as the field's opt-in lists are.
+    private sealed class PickupReader : Core.Features.IFeatureModule, ILineShownObserver
+    {
+        private IFieldReads? field;
+        private IAnnouncer say = new SilentAnnouncer();
+
+        public IEnumerable<Enum> Settings => [];
+
+        public void Register(Core.Features.FeatureContext context)
+        {
+            field = context.Find<IFieldReads>();
+            say = context.Announcer;
+            context.Events.ObserveShownLines(this);
+        }
+
+        public void Observe(LineShown line)
+        {
+            var view = field!.Read()!;
+            var pickups = field.ReadOptIn(view, OptInLists.Pickups);
+            say.Announce(new Announcement($"{pickups.Count} pickups near {view.Units.Count} units", false));
         }
     }
 

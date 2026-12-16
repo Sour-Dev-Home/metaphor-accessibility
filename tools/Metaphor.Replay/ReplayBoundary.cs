@@ -241,6 +241,16 @@ public sealed class ReplayBoundary : IReadBoundary
         }
     }
 
+    /// <summary>Counts <paramref name="read"/> as one the recording lacks, and gives the exception to throw for it.</summary>
+    internal UnrecordedReadException Lacks(string read)
+    {
+        lock (gate)
+        {
+            missing.Add(read);
+        }
+        return new UnrecordedReadException("unrecorded read: " + read) { Read = read };
+    }
+
     // The first member json lacks that has no unread value, or null; the others are kept as filled in.
     private string? Lacked(Type type, string json, string name)
     {
