@@ -63,6 +63,24 @@ public sealed class RecordingFileTests
     }
 
     [Fact]
+    public void ARepeatedStringIsScrubbedOnceAndStillScrubbed()
+    {
+        var calls = 0;
+        var entries = Enumerable.Range(0, 50)
+            .Select(i => new RecordEntry(i, RecordKind.Read, "Field.Read", null, "{\"Name\":\"secret\"}")).ToList();
+
+        var read = RoundTrip(entries, text =>
+        {
+            calls++;
+            return text.Replace("secret", "x", StringComparison.Ordinal);
+        });
+
+        Assert.All(read, entry => Assert.Equal("{\"Name\":\"x\"}", entry.Value));
+        // Kind's name, "Name" and its value: three distinct strings across 50 entries (plus the entry name).
+        Assert.True(calls <= 4, $"{calls} scrubs");
+    }
+
+    [Fact]
     public void AnotherFileIsRefused()
     {
         using var stream = new MemoryStream();

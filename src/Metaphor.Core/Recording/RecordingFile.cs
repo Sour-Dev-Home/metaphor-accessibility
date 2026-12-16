@@ -33,6 +33,7 @@ public static class RecordingFile
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(scrub);
+        scrub = Remembering(scrub);
         using var zip = new GZipStream(stream, CompressionLevel.Optimal, leaveOpen: true);
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer, Writing))
@@ -98,6 +99,33 @@ public static class RecordingFile
         }
         return entries;
     }
+
+    // A late-game recording is mostly the same property names and unit labels over and over (#2002: 90 MB of
+    // field reads, scrubbed string by string, took 3 to 10 s). The scrubber is a pure function of its string for the
+    // length of one write, so each short string is scrubbed once; long ones are rarely repeated and stay uncached.
+    private static Func<string, string> Remembering(Func<string, string> scrub)
+    {
+        var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+        return text =>
+        {
+            if (text.Length > MaxRemembered)
+            {
+                return scrub(text);
+            }
+            if (!seen.TryGetValue(text, out var scrubbed))
+            {
+                scrubbed = scrub(text);
+                if (seen.Count < MaxSeen)
+                {
+                    seen[text] = scrubbed;
+                }
+            }
+            return scrubbed;
+        };
+    }
+
+    private const int MaxRemembered = 256;
+    private const int MaxSeen = 100_000;
 
     private static void Line(Stream zip, ArrayBufferWriter<byte> buffer)
     {
