@@ -78,6 +78,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// </summary>
     public const int MaxGoalTries = 12;
 
+    /// <summary>How many cells a search that found no path must have closed for the other goals not to be tried (#652:
+    /// twelve such searches took four seconds). It bounds only wasted work: a search that finds its path may close more
+    /// (#2035).</summary>
+    public const int LongFailedSearch = 200_000;
+
     private readonly Func<int, (int A, int B)?> fileFor;
     private readonly Func<int, int, Task<WalkGraph?>?> load;
     private readonly Func<int, int, FieldLinks?> links;
@@ -310,8 +315,8 @@ public sealed class NavRoutePlanner : IRoutePlanner
 
     // The first of goals with a path from start, as before (#918): the last tried and no path when none has one. A goal
     // in another area has none, so isn't searched (#652: twelve searches of 200,000 cells took four seconds a press at
-    // f_0150_001's size). After a search stopped at its bound the rest, a few cells away, would stop there too; one
-    // that ended short of it (a one-way link) leaves the next goal tried, as before.
+    // f_0150_001's size). After a search that closed LongFailedSearch cells for nothing the rest, a few cells away, would
+    // cost as much; one that ended short of it (a one-way link) leaves the next goal tried, as before.
     private static (NavCell Start, NavCell Goal, IReadOnlyList<NavCell>? Path) Search(
         WalkGraph graph, NavCell start, List<NavCell> goals, ref int searched)
     {
@@ -329,7 +334,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             {
                 return (start, goal, path);
             }
-            if (closed >= WalkGraph.DefaultMaxVisited)
+            if (closed >= LongFailedSearch)
             {
                 break;
             }
