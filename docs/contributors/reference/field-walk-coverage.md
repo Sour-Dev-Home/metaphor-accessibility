@@ -60,15 +60,15 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c14 | 7 | entry | - | - | no walk | - | - | 0 |  | the way on that sets it leads into map 146, whose entry ends it |
 | 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 |  | row 7, which no field event ends, comes before map 156, whose entry ends it |
 | 0x3c16 | 11 | walk-in | 156 | 159 | reached | 159 | 84.5 | 4 |  |  |
-| 0x3c17 | 11 | walk-in | 159 | 159 | reached | 159 | 85.7 | 2 | 159 in_1 (1388, 6693) |  |
+| 0x3c17 | 11 | walk-in | 159 | 159 | reached | 159 | 77.2 | 2 | 159 in_1 (1388, 6693) |  |
 | 0x3c18 | 11 | interact | 159 | 159 | reached | 159 | 40.8 | 2 | 159 in_2 (1384, 6434) |  |
 | 0x3c19 | 14 | entry | - | - | no walk | - | - | 0 |  | row 14, which no field event ends, comes before map 157, whose entry ends it |
-| 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 119.2 | 7 |  |  |
+| 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 105.0 | 6 |  |  |
 | 0x3c1b | 16 | interact | 164 | 164 | reached | 164 | 47.9 | 2 |  |  |
 | 0x3c1c | 16 | interact | 164 | 164 | reached | 164 | 18.3 | 2 |  |  |
-| 0x3c1d | 16 | entry | 164 | 168 | failed | 165 | 600.0 | 3 |  | the time budget ran out |
+| 0x3c1d | 16 | entry | 164 | 168 | failed | 165 | 466.5 | 40 |  | pressed O 40 times without arriving |
 | 0x3c1e | 16 | walk-in | 168 | 168 | reached | 168 | 83.0 | 2 |  |  |
-| 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 118.2 | 3 |  |  |
+| 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 121.2 | 3 |  |  |
 | 0x3c20 | 16 | walk-in | 168 | 168 | reached | 168 | 93.1 | 3 |  | walked on 1 times from where the mod said it was there |
 | 0x3c21 | 16 | walk-in | 169 | 169 | reached | 169 | 32.8 | 2 |  |  |
 | 0x3c22 | 17 | entry | 169 | 171 | reached | 171 | 176.0 | 2 | 169 hole (1953, 5528) |  |

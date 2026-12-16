@@ -103,7 +103,7 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
             first = choiceCursor is null;
             choiceCursor = input.Manager;
             lastIndex = input.Index;
-            var line = LineOf(input, total);
+            var line = ChoiceIdRows.LineOf(input.Index, input.RowId, total, options.Count);
             option = line is { } at && at < options.Count ? options[at] : null;
             hint = line is { } known ? RowHint(open, known) : null;
         }
@@ -117,16 +117,6 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
         announcer.Announce(new Announcement(
             SpeechJoin.Parts(new[] { option, hint, position }.OfType<string>()), Interrupt: !first));
     }
-
-    // Which of the message's lines the focused row is, called with the gate held: the row itself when every line is
-    // shown, else the number the screen keeps for it (ChoiceIdRows.TalkChoice), or null when that can't be so. Rows keep
-    // the lines' order, so the rows above and below must fit the lines above and below. With no lines to check it
-    // against, the number is taken as it is, for the hint only; with no count, it is only kept inside the lines.
-    private int? LineOf(CursorInput input, int total) =>
-        total > 0 && total == options.Count ? input.Index
-        : input.RowId is { } line && line >= input.Index
-            && (options.Count == 0 || line - input.Index <= options.Count - Math.Max(total, input.Index + 1)) ? line
-        : null;
 
     private void Close()
     {

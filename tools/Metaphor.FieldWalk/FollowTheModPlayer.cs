@@ -18,7 +18,8 @@ public interface IWalkPlayer
 /// the mod says and plays, as a blind player would. It presses the objective key, walks toward each guidance beep (left
 /// or right by its pan, ahead or behind by its pitch), so it turns where the beep turns at a route point; on a bump it
 /// sidesteps across the beep's way, one side then the other; on "Reached" it steps on and confirms, and with nothing
-/// there it tries the nearest door, then walks on a little (<see cref="MaxWalkOns"/>); at "Crossing here" it turns to the
+/// there it tries the nearest door, then walks on a little (<see cref="MaxWalkOns"/>); as near as the ground goes, it
+/// tries a door at each bump, then has the mod guide to the nearest one (<see cref="MaxEdgeBumps"/>); at "Crossing here" it turns to the
 /// beep and confirms (#2054). When the beep has
 /// been silent for <see cref="LostMilliseconds"/>, or the mod says guidance ended, it presses the key again. It gives
 /// up when the mod says twice there is no guidance, or after <see cref="MaxObjectivePresses"/> presses (unless given more); the walk's
@@ -64,6 +65,14 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     /// <summary>How many times it sidesteps at a door the mod says leads somewhere before it takes it: to both sides, as
     /// the way on may go past it.</summary>
     public const int MaxSidesteps = 4;
+
+    /// <summary>How many more bumps it confirms at after it tried a door the mod said is in reach (#2098): the mod says so
+    /// a little before the game's own reach.</summary>
+    public const int MaxDoorTries = 3;
+
+    /// <summary>How many bumps it takes as near to the objective as the ground goes before it has the mod guide to the
+    /// nearest door (#2098): it may have walked past the one that leads on.</summary>
+    public const int MaxEdgeBumps = 4;
 
     /// <summary>How many times it turns to the beep and confirms at a crossing the mod tells of (#2054).</summary>
     public const int MaxCrossingTries = 5;
@@ -129,6 +138,9 @@ public sealed class FollowTheModPlayer : IWalkPlayer
         private int noGuidance;
         private int bumps;
         private bool atEdge;
+        private string edgeLine = "";
+        private int edgeBumps;
+        private int doorTries;
         private int crossingTries;
         private long sidestepUntil = -1;
         private int[] sidestep = [];
@@ -147,6 +159,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
             seat.Act(why);
             bearing = null;
             atEdge = false;
+            doorTries = 0;
             seat.Press(objectiveKey);
             LastHeard = seat.Elapsed;
         }
@@ -165,7 +178,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                 {
                     // As near as the ground goes (#1871 row 9: the inn's door): tries a door here and, until it asks
                     // again, the next door the mod says is in reach; it follows the beep on between.
-                    atEdge = true;
+                    (atEdge, edgeLine, edgeBumps) = (true, line, 0);
                     TryDoor(line);
                     return true;
                 }
@@ -251,9 +264,15 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     seat.Elapsed - doorAt <= DoorMilliseconds && ++doorBumps > (LeadsAway(door) ? MaxSidesteps : 0))
                 {
                     // Into the door it just heard of: opens it and goes on the same way.
-                    (doorAt, doorBumps) = (-1, 0);
+                    (doorAt, doorBumps, doorTries) = (-1, 0, MaxDoorTries);
                     seat.Act("bumped by a door: confirms to open it");
                     seat.Press(WalkKeys.Confirm);
+                }
+                else if (call is { Channel: ToneChannel.Bump, Tone: not null } && atEdge && edgeBumps++ >= MaxEdgeBumps)
+                {
+                    atEdge = false;
+                    GuideToDoor(edgeLine, guided: true);
+                    return;
                 }
                 else if (call is { Channel: ToneChannel.Bump, Tone: not null })
                 {
@@ -264,9 +283,10 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     // Still at that door, as far as it can tell.
                     doorAt = doorBumps > 0 && seat.Elapsed - doorAt <= DoorMilliseconds ? seat.Elapsed : doorAt;
                     seat.Act(left ? "bumped: sidesteps left" : "bumped: sidesteps right");
-                    if (atEdge)
+                    if (atEdge || doorTries-- > 0)
                     {
-                        // At the edge a bump is likely the door itself: tries it again from here.
+                        // At the edge a bump is likely the door itself, and a door just tried may not have been near
+                        // enough yet: tries it again from here.
                         seat.Press(WalkKeys.Confirm);
                     }
                 }
@@ -296,7 +316,8 @@ public sealed class FollowTheModPlayer : IWalkPlayer
 
         // At the objective with nothing ahead (#1871 rows 11-13: dungeon row 12's marker, short of door_0001): turns
         // the nearby list to doors and has the mod guide to the nearest; on "Reached" it confirms there as ever.
-        private void GuideToDoor(string line)
+        // While guided, the guide key first turns the guidance off.
+        private void GuideToDoor(string line, bool guided = false)
         {
             var keys = FieldBindings.Default;
             var doors = Nearby.CategoryWord(NearbyCategory.DoorsAndExits) + ",";
@@ -315,6 +336,10 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                 seat.Act($"heard \"{line}\", then \"{heard}\": has the mod guide to the nearest door");
                 seat.Press(keys.NextKey);
                 seat.Press(keys.GuideKey);
+                if (guided && seat.Hear().Lines.Any(text => text.StartsWith(Beacon.OffText, StringComparison.Ordinal)))
+                {
+                    seat.Press(keys.GuideKey);
+                }
                 bearing = null;
                 LastHeard = seat.Elapsed;
                 return;

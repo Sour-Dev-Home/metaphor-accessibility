@@ -1,4 +1,5 @@
 using Metaphor.Core.Cues;
+using Metaphor.Core.Tests.Navigation;
 using Metaphor.Features.Field;
 
 namespace Metaphor.Settings.Tests.FieldWalk;
@@ -103,6 +104,43 @@ public sealed class FieldWalkTests
 
         Assert.Equal(4, walk.Game.Map.Id);
         Assert.Contains("Wayfarer Inn", walk.SaidSince(from));
+    }
+
+    // #2098: the mod says the shut door its route leads through (#2056) from the state the fake game gives.
+    [Fact]
+    public void AShutDoorOnTheWayIsSpokenUntilItIsOpened()
+    {
+        var tower = TestMaps.Tower.World.Map(5)!;
+        var fixture = TestMaps.Tower with
+        {
+            World = new InMemoryWorldModel(tower with
+            {
+                Ground = [new Ground(0, 0, 1600, 1600, 0)],
+                Things =
+                [
+                    new PlacedThing("trigger-0", ThingKind.Trigger, 800, 0, 1500, Radius: 80),
+                    new PlacedThing("door_0001", ThingKind.Door, 800, 0, 800),
+                ],
+                Nav = NavBytes.File([NavBytes.Layer.Open(0, 0, size: 32, cellSize: 50).Entry()], cellSize: 50, tileCells: 32),
+            }),
+            Start = new Arrival(5, 800, 0, 100),
+            Waypoints = [(5, 0, 800, 1500)],
+            Goal = null,
+        };
+        using var walk = VirtualField.Start(fixture, Sweep.SettingsWith("shutDoors"));
+
+        walk.Press(Keys.ObjectiveKey);
+        walk.Wait(1000);
+        walk.Press(Keys.ObjectiveKey);
+        walk.Wait(1000);
+
+        Assert.Single(walk.SaidSince(0), DoorAhead.ShutText);
+        walk.Hold(2500, W);
+        Assert.InRange(walk.Game.Z, 600, 710);
+        walk.Press(Confirm);
+        walk.Hold(4000, W);
+        Assert.Single(walk.SaidSince(0), DoorAhead.ShutText);
+        Assert.True(walk.Game.Has(TestMaps.SpeakToTheWarden));
     }
 
     [Fact]

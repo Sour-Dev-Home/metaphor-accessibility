@@ -79,7 +79,8 @@ public static class OwnerStates
 
     /// <summary>A talk choice's message file and line (+0x3e8, +0x3ec), shown row count (+0x3f0) and cancel row
     /// (+0x3f4), then the array of the rows' lines (+0x4f0, count +0x4f8, 15 from +0x500), #2041
-    /// (docs/findings/rest-area-menu-is-a-masked-talk-choice-static.md).</summary>
+    /// (docs/findings/rest-area-menu-is-a-masked-talk-choice-static.md). A system choice keeps the same fields (#2098,
+    /// docs/findings/mine-questions-and-prompts-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> TalkChoice { get; } = [new(0x3e8, 0x18), new(0x4f0, 0x50)];
 
     /// <summary>The Equipment item list's item IDs (array +0x2458, count +0x2460, IDs from +0x2468, the first 68 rows),

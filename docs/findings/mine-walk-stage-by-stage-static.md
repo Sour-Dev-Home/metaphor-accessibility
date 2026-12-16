@@ -20,7 +20,7 @@ In story order. "Walk" is what the mod led the simulated player through.
 
 | Map | Read in the scripts | Walk |
 | --- | --- | --- |
-| 139 | `day_06_hiru` loads it at position 1; `c007` leads to 140 | Works from arrival 0. Position 1 has no place in our data: `[NEEDS VERIFICATION]` |
+| 139 | `day_06_hiru` loads it at position 1; `c007` leads to 140 | Works from arrival 0, where the story starts: the map's `.pos` file has no position 1, and on the first visit `fini_0151_001`'s `post_fadein_init` places the player at (0, -21, 0), facing -90, and walks them on |
 | 140, 141, 58, 142 | Ways on by volume and door | Works. Guidance on 141 is part of the way unless `routeGapBridges` is on |
 | 143, 144 | Jumps `in_1`, `in_5`; then `in_1`, `in_6` | Works with `routeCrossings`; with every setting at its default the walk stops at 144's `in_1` |
 | 499, rest area | The menu's last row loads map 144, position 5 | The mod says "Use the rest menu"; the walk takes the way out without moving through the menu. The fake game stays in free roam here: whether O speaks while the real menu is open is `[NEEDS VERIFICATION]` |
@@ -31,8 +31,25 @@ In story order. "Walk" is what the mod led the simulated player through.
 
 So the boss fight at `door_0001` comes before map 145 and the timed run on 146.
 
-Not known: whether the animated objects `c_1` and `c_2` on map 145 block a way after `e_1`, and whether a prompt volume is
-taken before a person within reach, as the fake game has it. Both `[NEEDS VERIFICATION]`.
+**Map 145's `c_1` and `c_2` are walls that close the way back, not the way on.** Both `.gmk` records name model
+`o_9901_433` (raw type `0x01b126ad`, read as in
+[`world-model-objects-classified-static.md`](world-model-objects-classified-static.md)). Its model node and its collision
+file (`.DCL`) are called `eventlock_col`: a box 100 thick, 1,000 tall and 1,000 wide. Its first motion holds the box 10,000
+units below its place, its second at its place. The scripts play the second (`DNG_G_AnimChange(…, 1)`) after `e_1` and the
+first after `e_4`'s battle, so the walls stand from the first scene until that battle is won.
+
+- `c_1` stands at (-10959, 242, -796), turned 30°; `c_2` at (-11525, 325, -1269), turned 65°. Both are behind the place where
+  `e_1` leaves the player, (-11837, 518, -595).
+- The walk from `e_1` passes through `c_1`'s place before it comes by there, and through neither from there to map 146. So
+  they can't block the way on. That the walls stop the player in the game, and what a save loaded between the two
+  scenes does, is `[NEEDS VERIFICATION]`. The fake game has no such walls.
+
+Not known: whether a prompt volume is taken before a person within reach, as the fake game has it `[NEEDS VERIFICATION]`.
+The questions on the way are in [`mine-questions-and-prompts-static.md`](mine-questions-and-prompts-static.md).
+
+**With door states (#2098).** The fake game now gives each door the state the mod reads (#2056), so with `shutDoors` on
+the walk from map 140 (step 4, `0x3c12`) hears "Shut door ahead" some 900 units before `door_0001`. The walk from map 144's arrival 9, which
+ran out of time in front of that door, gets through in 75 s (step 7) now that the player confirms again at the next bumps.
 
 ## Steps
 
@@ -55,3 +72,8 @@ taken before a person within reach, as the fake game has it. Both `[NEEDS VERIFI
    | 145 (-12556, 744, 1068) | `0x3c14` | `0x2a16`, `0x2a04` | `0x3c15` |
    | 146, arrival 0 | `0x3c15` | `0x2a16`, `0x2a04` | `0x2a05` |
    | 147, arrival 0 | `0x3c15` | `0x2a16`, `0x2a04`, `0x2a05` | `0x1909` |
+6. `c_1` and `c_2`: extracted `layout/gimmick/f_0151_007.gmk`, `COMMON/model/field/object/o_9901_433_00.GMD` and
+   `COMMON/model/field/collision/o_9901_433_00.DCL`, and read their names and floats with `xxd`. Then compared the
+   positions of step 4's `0x3c13` walk (`--transcript`) with each box, widened by the body's 50 units.
+7. Map 144, arrival 9: a throwaway program ran the `0x3c12` stage with `Start` set to `World.Arrivals(144)[9]`,
+   `routeCrossings` and `shutDoors` on, before and after #2098.

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using Metaphor.Core;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Navigation;
 using Metaphor.Features.Field;
@@ -165,9 +166,20 @@ public sealed class FakeFieldGame
     public bool IsClosed(PlacedThing thing)
     {
         ArgumentNullException.ThrowIfNull(thing);
-        return thing.Kind == ThingKind.Door && thing.OnFloor(Y) && (thing.Leads is not null ||
-            (!opened.Contains((Map.Id, thing.Id)) && !graph.Used(Map.Id, thing.Id, flags.Contains)));
+        return thing.Kind == ThingKind.Door && thing.OnFloor(Y) && Shut(thing);
     }
+
+    /// <summary>What the mod reads of door <paramref name="thing"/> (#2056, #2098): the motion it plays, 0 while it can
+    /// still be opened and 1 once open, on any floor, and the game's lock state, 0 as the fake game locks no door. Whether
+    /// the prompt is on it stays unread.</summary>
+    public DoorState StateOf(PlacedThing thing)
+    {
+        ArgumentNullException.ThrowIfNull(thing);
+        return new(Motion: Shut(thing) ? 0 : 1, Lock: 0, Prompt: null);
+    }
+
+    private bool Shut(PlacedThing door) => door.Leads is not null ||
+        (!opened.Contains((Map.Id, door.Id)) && !graph.Used(Map.Id, door.Id, flags.Contains));
 
     /// <summary>Whether <paramref name="flag"/> is set.</summary>
     public bool Has(int flag) => flags.Contains(flag);
@@ -195,9 +207,12 @@ public sealed class FakeFieldGame
 
     /// <summary>The archive the mod reads its tables from: <c>MapData.bin</c> with each map's file numbers and name,
     /// and <c>Mission_Field_Data.bin</c> with the objectives' flags and labels, in the layouts
-    /// <see cref="FieldTables"/> reads. Nothing else: the mod's other archive reads find no file.</summary>
-    public Stream OpenArchive() => archive?.Invoke() ?? TestCpk.Archive(
-        Stored(FieldTables.MapDataPath, MapData()), Stored(FieldTables.ObjectivesPath, ObjectiveTable()));
+    /// <see cref="FieldTables"/> reads, and the maps' navmeshes (<see cref="WorldMap.Nav"/>). Nothing else: the mod's
+    /// other archive reads find no file.</summary>
+    public Stream OpenArchive() => archive?.Invoke() ?? TestCpk.Archive([
+        Stored(FieldTables.MapDataPath, MapData()), Stored(FieldTables.ObjectivesPath, ObjectiveTable()),
+        .. World.Maps.Where(map => map.Nav is not null).Select(map =>
+            Stored($"{NavMeshSource.Folder}/{MapIconPoints.FieldName(map.FileA, map.FileB)}.NAV", map.Nav!))]);
 
     /// <summary>The message files the game would compile, for <see cref="MessageEvents.Compiled"/>: <c>MapName.msg</c>
     /// with each map's name under <c>MapName_&lt;id&gt;</c>, and one with each objective's text under
@@ -446,9 +461,10 @@ public sealed class FakeFieldGame
                 : [];
 
         // A door is named by the label of the map it leads to; the names table names the rest.
-        private static FieldUnit Unit(PlacedThing thing) => new(
+        private FieldUnit Unit(PlacedThing thing) => new(
             thing.Kind == ThingKind.Examine ? FieldKind.Examinable : FieldKind.Door, thing.X, thing.Y, thing.Z,
             Id: thing.Id,
-            NameKey: thing is { Kind: ThingKind.Door, Leads: { } leads } ? MessageLibrary.LabelHash(MapLabel(leads.Map)) : null);
+            NameKey: thing is { Kind: ThingKind.Door, Leads: { } leads } ? MessageLibrary.LabelHash(MapLabel(leads.Map)) : null,
+            Door: thing.Kind == ThingKind.Door ? game.StateOf(thing) : null);
     }
 }

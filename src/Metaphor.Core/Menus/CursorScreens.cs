@@ -85,6 +85,10 @@ public enum CursorScreenId
     /// <summary>A choice in the dialogue window, scripted or not (<see cref="ChoiceIdRows.TalkChoice"/>, #2041): each
     /// row's line in the choice's message.</summary>
     TalkChoice,
+
+    /// <summary>The yes/no dialog's screen, which also shows the game's other system choices, such as the one after a
+    /// lost battle (<see cref="ChoiceIdRows.SystemChoice"/>, #2098): each row's line in the choice's message.</summary>
+    SystemChoice,
 }
 
 /// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
@@ -260,6 +264,8 @@ public static class CursorScreens
             ShownOffset: ChoiceIdRows.ItemArchetypesCharacterOffset),
         new(CursorScreenId.TalkChoice, [ChoiceIdRows.TalkChoice.ScreenClass],
             RowId: ChoiceIdRows.TalkChoice.RowRead, OwnerStates: Menus.OwnerStates.TalkChoice),
+        new(CursorScreenId.SystemChoice, [ChoiceIdRows.SystemChoice.ScreenClass],
+            RowId: ChoiceIdRows.SystemChoice.RowRead, OwnerStates: Menus.OwnerStates.TalkChoice),
         // The row's fee as its number and its item as its item ID (#1917).
         new(CursorScreenId.ShopAppraisal, [ShopAppraisalRows.ScreenClass],
             RowId: new(ShopAppraisalRows.CountOffset, ShopAppraisalRows.FeeAt),

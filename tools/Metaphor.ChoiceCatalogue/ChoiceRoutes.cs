@@ -18,7 +18,8 @@ public enum ChoiceRoute
     /// <summary>The game's yes/no choice, whichever code opens it: <c>YesNoDialogFocus</c> says its options.</summary>
     YesNo,
 
-    /// <summary>A select window of another kind, not the yes/no, that no script opened: no feature takes it.</summary>
+    /// <summary>A select window of another kind, not the yes/no, that no script opened. <c>YesNoDialogFocus</c> says
+    /// one of kind 1 (#2098), but none was seen in a session, so it isn't counted as spoken.</summary>
     OtherWindow,
 }
 

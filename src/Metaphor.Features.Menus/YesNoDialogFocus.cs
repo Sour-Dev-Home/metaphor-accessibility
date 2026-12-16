@@ -20,7 +20,10 @@ public interface IYesNoQuestion
 /// cursor's index, looked up at run time (<see cref="MessageLibrary"/>), or the position alone when it's missing. A
 /// dialog the game opens outside its scripts' choices, such as the name entry's and the difficulty list's, says its
 /// text first, once, in the same announcement as the first focus (#569), as does one whose question
-/// <see cref="IYesNoQuestion"/> knows (#562). Safe to call from several threads.</summary>
+/// <see cref="IYesNoQuestion"/> knows (#562). The game shows its other system choices on the same screen, such as the one
+/// after a lost battle (#2098, docs/findings/mine-questions-and-prompts-static.md): their rows are the lines of their own
+/// message that the screen's row numbers give (<see cref="ChoiceIdRows.SystemChoice"/>), or the position alone when the
+/// line can't be told, never "Yes" or "No". Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 the name-entry confirmation takes its choices from <c>System_Choice_YESNO</c>, Yes then
 /// No, and index 0 accepted the name (docs/raw-sources/yes-no-dialog-labels-2026-11-20.md). The settings confirmations
 /// (#562) were heard as "Yes" and "No" too (#562's comments, 2026-11-21); whether every dialog of this class uses that
@@ -51,6 +54,9 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     private const string ChoicesLabel = "System_Choice_YESNO";
     private const int ChoiceCount = 2;
 
+    // The kind of select window that shows on this screen; a reply choice's is 0 (SelectWindowChoices).
+    private const int SystemKind = 1;
+
     // A line of the dialog's text that starts with this marks a note: the name confirmation's "*You will name the
     // protagonist later." is read "Note: You will name the protagonist later." (the maintainer's wording, #569,
     // 2026-11-20). Only the dialog texts read here are changed this way, not the game's other text.
@@ -71,6 +77,10 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
 
     // The next dialog opened from a scripts' choice, whose prompt is being spoken: its first focus waits its turn.
     private bool afterScriptsPrompt;
+
+    // The message of the next dialog's choices, when its window said one, and of the open one's.
+    private string? pendingChoices;
+    private string? openChoices;
 
     // The open dialog's question as said (null when none or private), its focused answer and its last line said.
     private string? openQuestion;
@@ -116,8 +126,11 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             var fromScripts = scripted is { } choice &&
                 choice.PromptLabel == window.PromptLabel && choice.ChoiceLabel == window.ChoiceLabel;
             scripted = null;
-            pendingText = !fromScripts && window.ChoiceLabel == ChoicesLabel ? window.PromptLabel : null;
-            afterScriptsPrompt = fromScripts && window.ChoiceLabel == ChoicesLabel;
+            var other = window.Kind == SystemKind && window.ChoiceLabel != ChoicesLabel ? window.ChoiceLabel : null;
+            var shownHere = other is not null || window.ChoiceLabel == ChoicesLabel;
+            pendingText = !fromScripts && shownHere ? window.PromptLabel : null;
+            afterScriptsPrompt = fromScripts && shownHere;
+            pendingChoices = shownHere ? window.ChoiceLabel : null;
         }
     }
 
@@ -127,6 +140,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     {
         ArgumentNullException.ThrowIfNull(change);
         string? textLabel = null;
+        string? choices;
         var waitsItsTurn = false;
         if (change.Change == ScreenChange.Entered)
         {
@@ -134,7 +148,9 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             {
                 textLabel = change.Screen == Screen ? pendingText : change.Screen == ClassChange ? ClassChangeQuestion : null;
                 waitsItsTurn = change.Screen == Screen && afterScriptsPrompt;
+                openChoices = change.Screen == Screen ? pendingChoices : null;
                 pendingText = null;
+                pendingChoices = null;
                 afterScriptsPrompt = false;
             }
             // Asked even for a scripts' choice, so no source keeps a question past the dialog; that choice's prompt is
@@ -144,11 +160,18 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
                 textLabel ??= question;
             }
         }
+        lock (gate)
+        {
+            choices = change.Screen == Screen ? openChoices : null;
+        }
         var named = false;
         var heading = textLabel is null ? null : Text(textLabel, out named);
-        var answer = ListFocus.Of(
-            change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
-            index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
+        // With no window seen, more rows than Yes and No have is some other choice.
+        var answer = change.Screen == Screen && (choices is null ? change.Total > ChoiceCount : choices != ChoicesLabel)
+            ? SystemRow(change, choices)
+            : ListFocus.Of(
+                change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
+                index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
         var said = answer is not null && change.Change == ScreenChange.Entered
             ? answer with { Text = ListFocus.Headed(heading, answer.Text) }
             : answer;
@@ -161,6 +184,19 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             // behind them instead of cutting them off (the save prompt, heard 2026-11-21); later moves cut off as usual.
             announcer.Announce(waitsItsTurn ? said with { Interrupt = false } : said);
         }
+    }
+
+    // A row of a system choice that isn't Yes and No: its line of the message, when known, and its position.
+    private Announcement? SystemRow(ScreenEvent change, string? choices)
+    {
+        if (change.Change == ScreenChange.Left || change.Index < 0)
+        {
+            return null;
+        }
+        var lines = choices is null ? [] : MessageLines.All(messages, cleaner, choices);
+        var row = ChoiceIdRows.LineOf(change.Index, change.RowId, change.Total ?? 0, lines.Count) is { } line && line < lines.Count
+            ? lines[line] : null;
+        return new Announcement(change.Positioned(row), Interrupt: true) { Kind = SpeechKind.Navigation };
     }
 
     /// <summary>What the repeat binding says for <paramref name="row"/>, the focused row's last line (#1578): while that
