@@ -1,7 +1,7 @@
 namespace Metaphor.Settings.Tests.FieldWalk;
 
 /// <summary>A walk per dungeon flag (#2037): where each stage starts and ends, over the repository's maps, and golden
-/// walks of maps 168 and 176 on the game's own ground. The events are <c>story-events.json</c>'s, with only the flags
+/// walks of maps 164, 168 and 176 on the game's own ground. The events are <c>story-events.json</c>'s, with only the flags
 /// these tests need, made by docs/findings/story-events-from-scripts-static.md steps 1 and 2 (game build 548ddc95).</summary>
 [Trait("Category", "Unit")]
 public sealed class StageWalksTests
@@ -88,13 +88,13 @@ public sealed class StageWalksTests
         Assert.Contains(0x2fff, last.Flags);
     }
 
-    // Map 168 to c021, door_0002 and c023; map 176
+    // Map 164 up to its closed door_0002 and from there to door_0003; map 168 to c021, door_0002 and c023; map 176
     // down its narrow path to e_2.
     [GameArchiveFact]
-    public void ThePlayerWhoFollowsTheModWalksTheStagesOfMaps168And176()
+    public void ThePlayerWhoFollowsTheModWalksTheStagesOfMaps164And168And176()
     {
         var stages = new StageWalks(Walks(GameArchive.Find(Environment.GetEnvironmentVariable)));
-        foreach (var flag in new[] { 0x3c1e, 0x3c1f, 0x3c20, 0x3c25 })
+        foreach (var flag in new[] { 0x3c1b, 0x3c1c, 0x3c1e, 0x3c1f, 0x3c20, 0x3c25 })
         {
             var plan = stages.Plans.Single(plan => plan.Flag == flag);
             Assert.True(plan.Goal is not null, $"0x{flag:x}: {plan.Problem}");

@@ -27,6 +27,10 @@ public interface IFlagGraph
     /// <summary>What triggering <paramref name="thing"/> on map <paramref name="map"/> by <paramref name="trigger"/>
     /// changes, while the flags read as <paramref name="flags"/> says; empty for nothing.</summary>
     IReadOnlyList<FlagChange> Effects(int map, string thing, TriggerKind trigger, Func<int, bool> flags);
+
+    /// <summary>Whether confirming on door <paramref name="door"/> of map <paramref name="map"/> has already had its
+    /// effects, as the <paramref name="flags"/> say, so the door stands open; false unless the graph knows.</summary>
+    bool Used(int map, string door, Func<int, bool> flags) => false;
 }
 
 /// <summary>One event's record: on <paramref name="Map"/>'s <paramref name="Thing"/>, by <paramref name="Trigger"/>,

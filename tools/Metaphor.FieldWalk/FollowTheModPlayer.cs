@@ -57,6 +57,13 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     /// <summary>How the transcript's line for such a walk on ends: nothing the mod said led the player there.</summary>
     public const string WalksOn = "and no door nearby: walks on";
 
+    /// <summary>How long after the mod says a door is in reach a bump is taken for that door.</summary>
+    public const int DoorMilliseconds = 3000;
+
+    /// <summary>How many times it sidesteps at a door the mod says leads somewhere before it takes it: to both sides, as
+    /// the way on may go past it.</summary>
+    public const int MaxSidesteps = 4;
+
     private readonly int objectiveKey;
     private readonly int maxPresses;
 
@@ -106,6 +113,9 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     {
         private double? bearing;
         private double? onward;
+        private long doorAt = -1;
+        private string door = "";
+        private int doorBumps;
         private int walkedOn;
         private int presses;
         private int noGuidance;
@@ -151,11 +161,16 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     return true;
                 }
                 // A named door's callout may be its own name ("Front door, in reach", GameNamesGate).
-                if (atEdge && line.Contains("door", StringComparison.OrdinalIgnoreCase) &&
+                if (line.Contains("door", StringComparison.OrdinalIgnoreCase) &&
                     line.EndsWith(", in reach", StringComparison.Ordinal))
                 {
-                    TryDoor(line);
-                    return true;
+                    if (atEdge)
+                    {
+                        TryDoor(line);
+                        return true;
+                    }
+                    (doorAt, doorBumps) = (seat.Elapsed, line == door ? doorBumps : 0);
+                    door = line;
                 }
                 if (line.StartsWith(ObjectiveGuide.ArrivedText, StringComparison.Ordinal))
                 {
@@ -188,6 +203,9 @@ public sealed class FollowTheModPlayer : IWalkPlayer
             return false;
         }
 
+        // Whether a door's callout names where it leads ("Door to East Road, in reach").
+        private static bool LeadsAway(string line) => line.Contains(" to ", StringComparison.Ordinal);
+
         // Takes the latest beep's way, and sidesteps on a bump.
         public void Listen(IReadOnlyList<CueCall> cues)
         {
@@ -198,12 +216,22 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     bearing = WalkKeys.Heard(tone);
                     LastHeard = seat.Elapsed;
                 }
+                else if (call is { Channel: ToneChannel.Bump, Tone: not null } && doorAt >= 0 &&
+                    seat.Elapsed - doorAt <= DoorMilliseconds && ++doorBumps > (LeadsAway(door) ? MaxSidesteps : 0))
+                {
+                    // Into the door it just heard of: opens it and goes on the same way.
+                    (doorAt, doorBumps) = (-1, 0);
+                    seat.Act("bumped by a door: confirms to open it");
+                    seat.Press(WalkKeys.Confirm);
+                }
                 else if (call is { Channel: ToneChannel.Bump, Tone: not null })
                 {
                     // One side twice, then the other: along a wall, then back the other way.
                     var left = (bumps++ / 2) % 2 == 0;
                     sidestep = WalkKeys.For((bearing ?? 0) + (left ? Math.PI / 2 : -Math.PI / 2));
                     sidestepUntil = seat.Elapsed + SidestepMilliseconds;
+                    // Still at that door, as far as it can tell.
+                    doorAt = doorBumps > 0 && seat.Elapsed - doorAt <= DoorMilliseconds ? seat.Elapsed : doorAt;
                     seat.Act(left ? "bumped: sidesteps left" : "bumped: sidesteps right");
                     if (atEdge)
                     {

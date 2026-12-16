@@ -18,11 +18,11 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 6 | 0x1170 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 7 | 0x1173 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 8 | 0x1174 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 9 | 0x1176 | interact | 2 | reached | 59.1 | 2 | 0 |  |
+| 9 | 0x1176 | interact | 2 | reached | 59.0 | 2 | 0 |  |
 | 10 | 0x1177 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 11 | 0x117a | interact | 159 | reached | 128.6 | 5 | 0 |  |
-| 12 | 0x117b | interact | 159 | reached | 128.6 | 5 | 0 |  |
-| 13 | 0x117c | interact | 159 | reached | 128.6 | 5 | 0 |  |
+| 11 | 0x117a | interact | 159 | reached | 121.5 | 4 | 0 |  |
+| 12 | 0x117b | interact | 159 | reached | 121.5 | 4 | 0 |  |
+| 13 | 0x117c | interact | 159 | reached | 121.5 | 4 | 0 |  |
 | 14 | 0x117d | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 15 | 0x117e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 16 | 0x1183 | walk-in | 169 | reached | 27.8 | 2 | 0 |  |
@@ -42,16 +42,15 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 ## Dungeon flags
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
-A door inside a map doesn't block the player yet, so one that ends a stage can be reached from behind.
 
-12 of 26 flags reached (46%); 12 of the 20 with a field walk (60%).
+13 of 26 flags reached (50%); 13 of the 20 with a field walk (65%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0x3c0c | 1 | entry | 137 | 151 | reached | 151 | 63.8 | 2 |  |
 | 0x3c0d | 1 | entry | - | - | no walk | - | - | 0 | row 3, which no field event ends, comes before map 138, whose entry ends it |
-| 0x3c0e | 4 | interact | 138 | 138 | reached | 138 | 21.3 | 3 |  |
-| 0x3c0f | 5 | interact | 138 | 138 | reached | 138 | 72.9 | 2 |  |
+| 0x3c0e | 4 | interact | 138 | 138 | reached | 138 | 22.1 | 3 |  |
+| 0x3c0f | 5 | interact | 138 | 138 | reached | 138 | 73.9 | 2 |  |
 | 0x3c10 | 5 | entry | - | - | no walk | - | - | 0 | row 5, which no field event ends, comes before map 139, whose entry ends it |
 | 0x3c11 | 7 | entry | 139 | 140 | failed | 139 | 146.0 | 40 | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
 | 0x3c12 | 7 | walk-in | 140 | 145 | failed | 143 | 600.0 | 9 | the time budget ran out |
@@ -62,12 +61,12 @@ A door inside a map doesn't block the player yet, so one that ends a stage can b
 | 0x3c17 | 11 | walk-in | 159 | 159 | failed | 159 | 600.0 | 4 | the mod said it was at the objective, but the row's trigger didn't fire there (the time budget ran out) |
 | 0x3c18 | 11 | interact | 159 | 159 | failed | 159 | 600.0 | 2 | the time budget ran out |
 | 0x3c19 | 14 | entry | - | - | no walk | - | - | 0 | row 14, which no field event ends, comes before map 157, whose entry ends it |
-| 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 115.6 | 7 |  |
-| 0x3c1b | 16 | interact | 164 | 164 | failed | 164 | 195.7 | 40 | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
-| 0x3c1c | 16 | interact | 164 | 164 | reached | 164 | 25.9 | 3 |  |
-| 0x3c1d | 16 | entry | 164 | 168 | failed | 167 | 397.3 | 40 | pressed O 40 times without arriving |
+| 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 119.2 | 7 |  |
+| 0x3c1b | 16 | interact | 164 | 164 | reached | 164 | 47.9 | 2 |  |
+| 0x3c1c | 16 | interact | 164 | 164 | reached | 164 | 18.3 | 2 |  |
+| 0x3c1d | 16 | entry | 164 | 168 | failed | 165 | 600.0 | 4 | the time budget ran out |
 | 0x3c1e | 16 | walk-in | 168 | 168 | reached | 168 | 82.8 | 2 |  |
-| 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 118.4 | 3 |  |
+| 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 118.2 | 3 |  |
 | 0x3c20 | 16 | walk-in | 168 | 168 | reached | 168 | 93.1 | 3 | walked on 1 times from where the mod said it was there |
 | 0x3c21 | 16 | walk-in | 169 | 169 | failed | 169 | 600.0 | 2 | the time budget ran out |
 | 0x3c22 | 17 | entry | 169 | 171 | failed | 169 | 600.0 | 2 | the time budget ran out |

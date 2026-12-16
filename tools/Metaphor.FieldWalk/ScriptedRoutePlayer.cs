@@ -13,6 +13,9 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
     /// <summary>How long without coming nearer to the next point means it is stuck.</summary>
     public const int StuckMilliseconds = 1000;
 
+    /// <summary>How long without coming nearer, by a closed door, before it opens the door.</summary>
+    public const int OpenMilliseconds = 200;
+
     /// <summary>The most maps a route crosses before it gives up.</summary>
     public const int MaxCrossings = 12;
 
@@ -124,15 +127,27 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
         return false;
     }
 
-    // The points a route keeps off: inside a working trigger that leads somewhere, unless it holds the target (x, z).
+    // The points a route keeps off: inside a working trigger that leads somewhere, or by a door that does, unless the
+    // target (x, z) is there. From beside such a door the route only leads away from it.
     private static Func<float, float, bool>? OtherWays(FakeFieldGame game, float x, float z)
     {
         var ways = game.Map.Things
             .Where(thing => thing is { Kind: ThingKind.Trigger or ThingKind.Exit, Leads: not null } &&
                 thing.Active(game.Has) && !thing.Holds(x, z))
             .ToList();
+        const float OffDoor = FakeFieldGame.ClosedDoor + GroundRoute.Cell;
+        var doors = game.Map.Things
+            .Where(thing => thing is { Kind: ThingKind.Door, Leads: not null } && thing.OnFloor(game.Y) &&
+                Apart(thing, x, z) >= OffDoor)
+            .Select(door => (Door: door, Keep: Math.Min(OffDoor, Apart(door, game.X, game.Z))))
+            .ToList();
         // Wide of the body's reach, and of the corners the eight-way keys cut between route points.
-        return ways.Count == 0 ? null : (px, pz) => ways.Any(way => way.Holds(px, pz, FakeFieldGame.BodyRadius + GroundRoute.Cell));
+        return ways.Count + doors.Count == 0 ? null : (px, pz) =>
+            ways.Any(way => way.Holds(px, pz, FakeFieldGame.BodyRadius + GroundRoute.Cell)) ||
+            doors.Any(way => Apart(way.Door, px, pz) < way.Keep);
+
+        static double Apart(PlacedThing thing, float x, float z) =>
+            Math.Sqrt(((x - thing.X) * (x - thing.X)) + ((z - thing.Z) * (z - thing.Z)));
     }
 
     // At the route's end by a door: steps toward it and confirms. By an exit or trigger: walks on into it.
@@ -143,7 +158,7 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
         for (var waited = 0; waited < ApproachMilliseconds && game.Map.Id == map && !session.Finished; waited += VirtualField.FrameMilliseconds)
         {
             var (dx, dz) = (link.X - game.X, link.Z - game.Z);
-            if (link.Kind == ThingKind.Door && Math.Sqrt((dx * dx) + (dz * dz)) <= FakeFieldGame.DoorReach / 2)
+            if (link.Kind == ThingKind.Door && Math.Sqrt((dx * dx) + (dz * dz)) <= FakeFieldGame.ClosedDoor + PassDistance)
             {
                 break;
             }
@@ -175,6 +190,17 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             if (distance < nearest - 1)
             {
                 (nearest, nearestAt) = (distance, session.Elapsed);
+            }
+            else if (session.Elapsed - nearestAt > OpenMilliseconds && game.ClosedDoorInReach is { } door)
+            {
+                session.Act($"at closed door {door.Id}: confirms");
+                session.Press(WalkKeys.Confirm);
+                nearestAt = session.Elapsed;
+            }
+            else if (session.Elapsed - nearestAt > OpenMilliseconds && game.DoorLeadingAwayHolds(x, z))
+            {
+                // As near the door as it lets the player: the route ends there.
+                return true;
             }
             else if (session.Elapsed - nearestAt > StuckMilliseconds)
             {

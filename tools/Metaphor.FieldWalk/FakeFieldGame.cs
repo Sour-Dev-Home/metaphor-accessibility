@@ -29,6 +29,12 @@ public sealed class FakeFieldGame
     /// <summary>How near the player must be to confirm on a door: the doors' reach the mod assumes (150).</summary>
     public const float DoorReach = 150;
 
+    /// <summary>How near a closed door lets the player's centre come (#2037): less than
+    /// <see cref="DoorReach"/>, so it can be opened, and enough to shut the openings of the chapter 1 doors, up to 300
+    /// units wide for a body of radius <see cref="BodyRadius"/>. The game's own door shape is [NEEDS VERIFICATION].
+    /// </summary>
+    public const float ClosedDoor = 100;
+
     /// <summary>How near the player must be to talk to a person (#1871 row 23). The game's talk distance isn't pinned
     /// (docs/findings/field-npc-talk-prompt-flag-static.md) [NEEDS VERIFICATION]: 300 assumes it reaches across a
     /// counter, as both barracks clerks stand 262 and 263 units past the walkable ground's end
@@ -75,6 +81,7 @@ public sealed class FakeFieldGame
     private readonly IFlagGraph graph;
     private readonly HashSet<int> flags;
     private readonly HashSet<(int Map, string Thing)> inside = [];
+    private readonly HashSet<(int Map, string Door)> opened = [];
     private readonly Func<Stream>? archive;
     private bool confirmHeld;
     private int changing;
@@ -126,6 +133,27 @@ public sealed class FakeFieldGame
 
     /// <summary>A story flag, as the game's flag bank holds it.</summary>
     public bool? StoryFlag(int flag) => flags.Contains(flag);
+
+    /// <summary>The closed door (<see cref="IsClosed"/>) in the player's reach that opens for good, or null: not one that
+    /// leads away.</summary>
+    public PlacedThing? ClosedDoorInReach =>
+        Map.Things.FirstOrDefault(thing => thing.Leads is null && IsClosed(thing) && Ground(thing.X, thing.Z) <= DoorReach);
+
+    /// <summary>Whether a door in the player's reach that leads away stands over (<paramref name="x"/>,
+    /// <paramref name="z"/>), so that the player can't get there.</summary>
+    public bool DoorLeadingAwayHolds(float x, float z) => Map.Things.Any(thing =>
+        thing.Leads is not null && IsClosed(thing) && Ground(thing.X, thing.Z) <= DoorReach &&
+        Math.Sqrt(((x - thing.X) * (x - thing.X)) + ((z - thing.Z) * (z - thing.Z))) < ClosedDoor);
+
+    /// <summary>Whether <paramref name="thing"/> is a door on the player's floor that the player can't walk through. One that
+    /// leads to another spot never lets them: confirming takes them there. Any other opens when they confirm on it, or
+    /// stands open when its story effects came before the walk (<see cref="IFlagGraph.Used"/>).</summary>
+    public bool IsClosed(PlacedThing thing)
+    {
+        ArgumentNullException.ThrowIfNull(thing);
+        return thing.Kind == ThingKind.Door && thing.OnFloor(Y) && (thing.Leads is not null ||
+            (!opened.Contains((Map.Id, thing.Id)) && !graph.Used(Map.Id, thing.Id, flags.Contains)));
+    }
 
     /// <summary>Whether <paramref name="flag"/> is set.</summary>
     public bool Has(int flag) => flags.Contains(flag);
@@ -210,7 +238,7 @@ public sealed class FakeFieldGame
             var step = Math.Min(StepSize, distance - walked);
             var x = X + (float)(Math.Sin(bearing) * step);
             var z = Z + (float)(Math.Cos(bearing) * step);
-            if (Map.GroundAt(x, z, Y, Climb) is not { } y)
+            if (Map.GroundAt(x, z, Y, Climb) is not { } y || IntoDoor(x, z, step))
             {
                 return;
             }
@@ -222,6 +250,12 @@ public sealed class FakeFieldGame
             }
         }
     }
+
+    // Whether a step to (x, z) goes nearer a closed door than it lets the player. One who starts nearer, as at an arrival
+    // beside it, may walk away from it but not round it.
+    private bool IntoDoor(float x, float z, float step) => Map.Things.Any(thing => IsClosed(thing) &&
+        MathF.Sqrt(((x - thing.X) * (x - thing.X)) + ((z - thing.Z) * (z - thing.Z))) is var next &&
+        next < ClosedDoor && next < Ground(thing.X, thing.Z) + (step / 2));
 
     // Sets off each trigger the player has just walked into, once until they leave it; an exit the player steps on
     // leads on, its arrival returned.
@@ -245,7 +279,7 @@ public sealed class FakeFieldGame
         return leads;
     }
 
-    // Acts on the nearest door or person in reach: their story effects, then a door's way on.
+    // Acts on the nearest door or person in reach, an opened door last: their story effects, then a door's way on.
     private void ConfirmOnDoor()
     {
         // A door with no way on still runs its script (#1871: f_0153_004's door_0001 sets dungeon row 13's 0x3c19, per
@@ -253,10 +287,11 @@ public sealed class FakeFieldGame
         if (Map.Things.Where(thing => (thing.Kind is ThingKind.Person or ThingKind.Door) && thing.OnFloor(Y))
                 .Select(thing => (Thing: thing, Distance: Ground(thing.X, thing.Z)))
                 .Where(near => near.Distance <= (near.Thing.Kind == ThingKind.Person ? TalkReach : DoorReach))
-                .OrderBy(near => near.Distance)
+                .OrderBy(near => near.Thing.Kind == ThingKind.Door && !IsClosed(near.Thing)).ThenBy(near => near.Distance)
                 .Select(near => near.Thing)
                 .FirstOrDefault() is { } near)
         {
+            opened.Add((Map.Id, near.Id));
             Apply(graph.Effects(Map.Id, near.Id, TriggerKind.Interact, flags.Contains));
             if (near.Leads is { } leads)
             {
