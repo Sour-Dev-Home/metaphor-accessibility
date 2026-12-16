@@ -1,4 +1,6 @@
+using Metaphor.Core;
 using Metaphor.Core.Navigation;
+using Metaphor.FieldGeometry;
 
 namespace Metaphor.FieldWalk;
 
@@ -9,7 +11,7 @@ public sealed class GameArchive
     /// <summary>The archive's file name beside the game's exe.</summary>
     public const string FileName = "base.cpk";
 
-    private readonly Dictionary<(int A, int B), WalkGraph?> graphs = [];
+    private readonly Dictionary<(int A, int B), (WalkGraph? Graph, NavSourceMesh? Mesh)> navs = [];
     private readonly Lock gate = new();
 
     /// <summary>The archive at <paramref name="path"/>.</summary>
@@ -34,19 +36,27 @@ public sealed class GameArchive
     public Stream Open() => new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
 
     /// <summary>Field <c>f_a_b</c>'s walk graph, or null when it has no navmesh or it doesn't parse.</summary>
-    public WalkGraph? Nav(int a, int b)
+    public WalkGraph? Nav(int a, int b) => Read(a, b).Graph;
+
+    /// <summary>Field <c>f_a_b</c>'s triangle mesh, from the same file, or null when it has none.</summary>
+    public NavSourceMesh? Mesh(int a, int b) => Read(a, b).Mesh;
+
+    private (WalkGraph? Graph, NavSourceMesh? Mesh) Read(int a, int b)
     {
         lock (gate)
         {
-            if (!graphs.TryGetValue((a, b), out var graph))
+            if (!navs.TryGetValue((a, b), out var nav))
             {
                 using var archive = Open();
-                graph = NavMeshSource.ArchivePath(a, b) is { } path && NavMeshFile.FromArchive(archive, path) is { } file
-                    ? new WalkGraph(file)
+                var bytes = NavMeshSource.ArchivePath(a, b) is { } path
+                    ? CpkArchive.ReadFile(archive, path, NavMeshFile.MaxFileSize)
                     : null;
-                graphs[(a, b)] = graph;
+                nav = bytes is not null && NavMeshFile.Parse(bytes) is { } file
+                    ? (new WalkGraph(file), NavSourceMesh.Parse(bytes))
+                    : default;
+                navs[(a, b)] = nav;
             }
-            return graph;
+            return nav;
         }
     }
 }
@@ -96,7 +106,7 @@ public sealed class RealWalks
     {
         ArgumentNullException.ThrowIfNull(dataFolder);
         var world = FieldFilesWorld.Load(
-            System.IO.Path.Combine(dataFolder, "fields", "maps"), (a, b) => game?.Nav(a, b));
+            System.IO.Path.Combine(dataFolder, "fields", "maps"), (a, b) => game?.Nav(a, b), (a, b) => game?.Mesh(a, b));
         return new(dataFolder, world, game is null ? null : game.Open,
             eventsFile is null ? null : StoryData.Events(eventsFile));
     }

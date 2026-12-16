@@ -10,7 +10,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0x1168 | walk-in | 151 | reached | 83.7 | 1 | 0 |  |
+| 1 | 0x1168 | walk-in | 151 | reached | 71.8 | 1 | 0 |  |
 | 2 | 0x116a | walk-in | 3 | reached | 13.6 | 2 | 0 |  |
 | 3 | 0x116c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 4 | 0x116e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
@@ -18,11 +18,11 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 6 | 0x1170 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 7 | 0x1173 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 8 | 0x1174 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 9 | 0x1176 | interact | 2 | reached | 65.8 | 2 | 0 |  |
+| 9 | 0x1176 | interact | 2 | reached | 59.1 | 2 | 0 |  |
 | 10 | 0x1177 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 11 | 0x117a | interact | 159 | reached | 141.8 | 5 | 0 |  |
-| 12 | 0x117b | interact | 159 | reached | 141.8 | 5 | 0 |  |
-| 13 | 0x117c | interact | 159 | reached | 141.8 | 5 | 0 |  |
+| 11 | 0x117a | interact | 159 | reached | 128.6 | 5 | 0 |  |
+| 12 | 0x117b | interact | 159 | reached | 128.6 | 5 | 0 |  |
+| 13 | 0x117c | interact | 159 | reached | 128.6 | 5 | 0 |  |
 | 14 | 0x117d | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 15 | 0x117e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 16 | 0x1183 | walk-in | 169 | reached | 27.8 | 2 | 0 |  |
@@ -32,7 +32,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 20 | 0x1187 | walk-in | 3 | reached | 16.7 | 2 | 0 |  |
 | 21 | 0x1188 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 22 | 0x1189 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 23 | 0x118a | talk | 5 | reached | 37.7 | 1 | 0 |  |
+| 23 | 0x118a | talk | 5 | reached | 37.4 | 1 | 0 |  |
 | 24 | 0x118c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 25 | 0x118c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 26 | 0x118f | walk-in | 114 | reached | 6.7 | 2 | 0 |  |
@@ -41,16 +41,16 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 ## Maps
 
-354 of 606 maps load with ground; routes from each one's first arrival reach 236 of its 313 ways on (75%).
+354 of 606 maps load with ground; routes from each one's first arrival reach 238 of its 313 ways on (76%).
 
 | Reason | Maps |
 | --- | --- |
 | no files | 117 |
 | no arrival points in its file | 116 |
 | no .NAV or layout files, only a scene .layout | 113 |
-| no ways on | 56 |
+| no ways on | 59 |
 | some ways on not reached from the first arrival | 45 |
-| no arrival on the ground | 30 |
+| no arrival on the ground | 25 |
 | no .NAV | 21 |
 | MapData.bin names no field | 1 |
 
@@ -78,7 +78,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 19 | f_0006_002 | parsed | yes | 2 | 2 |  |
 | 20 | f_0011_001 | parsed | yes | 1 | 1 |  |
 | 21 | f_0011_002 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
-| 22 | f_0011_003 | parsed | yes | 1 | 0 | no arrival on the ground |
+| 22 | f_0011_003 | parsed | yes | 1 | 1 |  |
 | 23 | f_0011_004 | parsed | yes | 1 | 1 |  |
 | 24 | f_0011_005 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
 | 25 | f_0011_006 | parsed | yes | 1 | 1 |  |
@@ -87,7 +87,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 28 | f_0011_010 | parsed | yes | 1 | 1 |  |
 | 29 | f_0012_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 30 | f_0012_003 | parsed | yes | 1 | 1 |  |
-| 31 | f_0012_004 | parsed | yes | 1 | 0 | no arrival on the ground |
+| 31 | f_0012_004 | parsed | yes | 1 | 1 |  |
 | 32 | f_0012_005 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
 | 33 | f_0012_008 | failed | no | 0 | 0 | no files |
 | 34 | f_0013_001 | parsed | yes | 1 | 1 |  |
@@ -204,13 +204,13 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 145 | f_0151_007 | parsed | yes | 3 | 3 |  |
 | 146 | f_0151_008 | parsed | yes | 2 | 2 |  |
 | 147 | f_0151_009 | parsed | yes | 0 | 0 | no ways on |
-| 148 | f_0151_010 | parsed | yes | 0 | 0 | no arrival on the ground |
+| 148 | f_0151_010 | parsed | yes | 0 | 0 | no ways on |
 | 149 | f_0151_011 | parsed | yes | 0 | 0 | no ways on |
 | 150 | f_0150_005 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 151 | f_0150_004 | parsed | yes | 8 | 6 | some ways on not reached from the first arrival |
 | 152 | f_0002_004 | parsed | yes | 1 | 1 |  |
 | 153 | f_0151_015 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 154 | f_0151_016 | parsed | yes | 0 | 0 | no arrival on the ground |
+| 154 | f_0151_016 | parsed | yes | 0 | 0 | no ways on |
 | 155 | f_0152_001 | parsed | yes | 0 | 0 | no ways on |
 | 156 | f_0153_001 | parsed | yes | 1 | 1 |  |
 | 157 | f_0153_002 | parsed | yes | 2 | 2 |  |
@@ -238,7 +238,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 179 | f_0154_003 | failed | no | 0 | 0 | no files |
 | 180 | f_0154_004 | failed | no | 0 | 0 | no files |
 | 181 | f_0154_005 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
-| 182 | f_0154_006 | parsed | yes | 0 | 0 | no arrival on the ground |
+| 182 | f_0154_006 | parsed | yes | 0 | 0 | no ways on |
 | 183 | f_0155_001 | parsed | yes | 2 | 2 |  |
 | 184 | f_0155_002 | parsed | yes | 3 | 3 |  |
 | 185 | f_0155_003 | parsed | yes | 2 | 2 |  |

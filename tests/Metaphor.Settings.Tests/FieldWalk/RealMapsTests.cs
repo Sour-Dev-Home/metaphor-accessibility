@@ -451,6 +451,9 @@ public sealed class RealMapsTests
         Assert.Equal([0x1000], events[1].Needs);
     }
 
+    /// <summary>The walks over the repository's data and the game's archive.</summary>
+    internal static RealWalks GameWalks() => RealWalks.Load(DataFolder(), GameArchive.Find(Environment.GetEnvironmentVariable));
+
     private static string Hex(int flag) => $"0x{flag:x4}";
 
     private static string DataFolder()

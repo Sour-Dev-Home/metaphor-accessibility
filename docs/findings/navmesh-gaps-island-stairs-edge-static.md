@@ -112,4 +112,4 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
    cells round (11482, -3385) on `f_0153_009`. One sampled `NavSourceMesh.WalkableHeights` (floor within 60 of the
    path's height) and `WallCrosses` (60 and 120 above it) every 20 units over the two narrow places. One walked
    `FollowTheModPlayer` over the three maps on ground that also counted the triangle mesh's floor 50 units or more from
-   a wall; that ground isn't committed.
+   a wall; `tools/Metaphor.FieldWalk/NavSurface.cs` is that ground since #2037.

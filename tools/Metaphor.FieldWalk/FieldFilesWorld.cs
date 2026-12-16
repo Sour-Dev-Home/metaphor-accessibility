@@ -2,24 +2,9 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using Metaphor.Core.Navigation;
+using Metaphor.FieldGeometry;
 
 namespace Metaphor.FieldWalk;
-
-/// <summary>A map's ground read from its navmesh, loaded on first use: a point is ground where a walkable cell lies
-/// under it within the climb (<see cref="WalkGraph.CellAt"/>), at that cell's floor. The climb is the larger of the
-/// walk's and the mesh's own (<see cref="WalkGraph.Climb"/>), since the mesh's floors step by its cell height.</summary>
-public sealed class NavSurface(Func<WalkGraph?> load) : IWalkSurface
-{
-    private readonly Lazy<WalkGraph?> graph = new(load);
-
-    /// <summary>The map's walk graph, or null when it has no navmesh or it didn't read.</summary>
-    public WalkGraph? Graph => graph.Value;
-
-    public float? GroundAt(float x, float z, float fromY, float climb) =>
-        Graph is { } walk && walk.CellAt(new Vector3(x, fromY, z), Math.Max(climb, walk.Climb)) is { } cell
-            ? walk.Centre(cell).Y
-            : null;
-}
 
 /// <summary>One map's entry in the world model's index (#1869): its field and whether it parsed, and why not.</summary>
 public sealed record FieldIndexEntry(int Map, string? Field, string Status, IReadOnlyList<string> Reasons);
@@ -67,9 +52,10 @@ public sealed class FieldFilesWorld : IWorldModel
         Index.Where(entry => entry.Field == field && maps.ContainsKey(entry.Map)).Select(entry => entry.Map);
 
     /// <summary>Reads the index and per-field files under <paramref name="mapsFolder"/>
-    /// (<c>data/fields/maps</c>); <paramref name="nav"/> reads field <c>f_a_b</c>'s navmesh, or null when it has none.
-    /// </summary>
-    public static FieldFilesWorld Load(string mapsFolder, Func<int, int, WalkGraph?> nav)
+    /// (<c>data/fields/maps</c>); <paramref name="nav"/> reads field <c>f_a_b</c>'s navmesh, or null when it has none, and
+    /// <paramref name="mesh"/> its triangle mesh, when given, for the floor the cells leave out.</summary>
+    public static FieldFilesWorld Load(
+        string mapsFolder, Func<int, int, WalkGraph?> nav, Func<int, int, NavSourceMesh?>? mesh = null)
     {
         ArgumentNullException.ThrowIfNull(mapsFolder);
         ArgumentNullException.ThrowIfNull(nav);
@@ -85,7 +71,7 @@ public sealed class FieldFilesWorld : IWorldModel
             var path = Path.Combine(mapsFolder, field + ".json");
             if (File.Exists(path) && FileNumbers(field) is { } numbers)
             {
-                world.Read(path, numbers, nav);
+                world.Read(path, numbers, nav, mesh);
             }
         }
         return world;
@@ -103,14 +89,14 @@ public sealed class FieldFilesWorld : IWorldModel
             : null;
     }
 
-    private void Read(string path, (int A, int B) numbers, Func<int, int, WalkGraph?> nav)
+    private void Read(string path, (int A, int B) numbers, Func<int, int, WalkGraph?> nav, Func<int, int, NavSourceMesh?>? mesh)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
         if (file.RootElement.GetProperty("format").GetInt32() != Format)
         {
             return;
         }
-        var surface = new NavSurface(() => nav(numbers.A, numbers.B));
+        var surface = new NavSurface(() => nav(numbers.A, numbers.B), () => mesh?.Invoke(numbers.A, numbers.B));
         foreach (var field in file.RootElement.GetProperty("fields").EnumerateArray())
         {
             var name = field.GetProperty("field").GetString() ?? "";
