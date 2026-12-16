@@ -197,7 +197,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var sections = active.Select(row => row.Section).Distinct().ToList();
         const string Keys = "Shift with Page Down and Page Up, or RB and LB, move between them. Long sections have " +
             "groups: Page Down and Page Up, or RT and LT, move between groups. Up and Down move, Left is off or less, " +
-            "Right is on or more, Escape or B closes.";
+            "Right is on or more, Delete or X puts a setting back to its default, Escape or B closes.";
         return string.Create(
             CultureInfo.InvariantCulture, $"{sections.Count} sections: {string.Join(", ", sections)}. {Keys}");
     }
@@ -304,7 +304,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var row = active[index];
         if (row is KeySetting)
         {
-            Say("To change a key, edit settings.json.");
+            Say("This key can be changed in Controls and keys.");
             return;
         }
         if (row is IPreviewRow)
@@ -373,7 +373,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var active = ActiveRows();
         index = Math.Clamp(index, 0, Math.Max(0, active.Count - 1));
         var row = active[index];
-        var text = row.Description.Replace("`", "", StringComparison.Ordinal);
+        var text = SpokenDescription.Of(row, [.. BaseRows, .. ExtraRows()]);
         Say(row.Testing ? $"{text} Still being tested." : text);
     }
 

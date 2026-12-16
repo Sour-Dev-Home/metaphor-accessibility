@@ -370,7 +370,8 @@ public sealed class SettingsMenuTests
         Assert.Equal(
             "Mod settings. 3 sections: General, Speech, Keys. Shift with Page Down and Page Up, or RB and LB, move " +
             "between them. Long sections have groups: Page Down and Page Up, or RT and LT, move between groups. Up " +
-            "and Down move, Left is off or less, Right is on or more, Escape or B closes. General. Voiced lines, " +
+            "and Down move, Left is off or less, Right is on or more, Delete or X puts a setting back to its default, " +
+            "Escape or B closes. General. Voiced lines, " +
             "auto, 1 of 3",
             Last);
     }
@@ -446,7 +447,7 @@ public sealed class SettingsMenuTests
 
         Press(Right);
 
-        Assert.Equal("To change a key, edit settings.json.", Last);
+        Assert.Equal("This key can be changed in Controls and keys.", Last);
         Assert.Equal(0, store.Writes);
     }
 
@@ -675,5 +676,87 @@ public sealed class SettingsMenuTests
             Writes++;
             Text = text;
         }
+    }
+    private const int Delete = 0x2E;
+    private const int PadX = 0x8000;
+
+    // #2068: Delete or X puts any row with a value back to the mod's default, says it, and saves.
+    [Fact]
+    public void DeleteResetsAChoiceRowSavesAndSaysDefault()
+    {
+        store.Text = """{ "voicedLines": "fullLine" }""";
+        settings.Load(store.Text);
+        Press(F2);
+
+        Assert.Empty(Press(Delete));
+
+        Assert.Equal("auto, default, saved.", Last);
+        Assert.Contains("\"auto\"", store.Text);
+        Assert.Equal(VoicedLinesMode.Auto, settings.Current.VoicedLines);
+    }
+
+    [Fact]
+    public void XOnAPadResetsTooAndTheGameGetsNothing()
+    {
+        store.Text = """{ "checkForUpdates": false }""";
+        settings.Load(store.Text);
+        Press(F2);
+        Press(Down);
+
+        Assert.Equal(0, Menu.Pad(0, PadX, made: true));
+
+        Assert.Equal("on, default, saved.", Last);
+        Assert.True(settings.Current.CheckForUpdates);
+    }
+
+    [Fact]
+    public void ResettingTheVolumeAlsoTurnsASilencedFlagBackOn()
+    {
+        store.Text = """{ "soundCues": false, "soundCueVolume": 40 }""";
+        settings.Load(store.Text);
+        Press(F2);
+        Press(Down);
+        Press(Down);
+
+        Press(Delete);
+
+        Assert.Equal($"{ModSettings.Defaults.SoundCueVolume}, default, saved.", Last);
+        Assert.True(settings.Current.SoundCues);
+        Assert.Equal(ModSettings.Defaults.SoundCueVolume, settings.Current.SoundCueVolume);
+    }
+
+    [Fact]
+    public void ARowAlreadyAtItsDefaultSaysSoAndWritesNothing()
+    {
+        Press(F2);
+
+        Press(Delete);
+
+        Assert.Equal("Voiced lines, auto, already the default.", Last);
+        Assert.Equal(0, store.Writes);
+    }
+
+    [Fact]
+    public void AResetKeepsTheFilesHandWrittenComments()
+    {
+        store.Text = "{\n  // my note\n  \"checkForUpdates\": false\n}";
+        settings.Load(store.Text);
+        Press(F2);
+        Press(Down);
+
+        Press(Delete);
+
+        Assert.Contains("// my note", store.Text);
+    }
+
+    [Fact]
+    public void ARowWithNoValueOfItsOwnIgnoresDelete()
+    {
+        Press(F2);
+        Press(Up);
+
+        Press(Delete);
+
+        Assert.Equal(0, store.Writes);
     }
 }

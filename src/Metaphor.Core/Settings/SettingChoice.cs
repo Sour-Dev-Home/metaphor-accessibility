@@ -80,7 +80,7 @@ public static class SpokenChoices
         Spoken = "Positions",
         Description = "How much of an item's place is said, in lists, menus and choices: always, \"Tonic, 3 of 37\"; " +
             "first focus only, the \"of 37\" on the first item of a list; never, the name alone. In the file: " +
-            "always, firstFocus or never. An older file's true and false mean always and never.",
+            "always, `firstFocus` or never. An older file's true and false mean always and never.",
         Order = 900,
         TrueIs = (int)PositionLevel.Always,
         FalseIs = (int)PositionLevel.Never,
