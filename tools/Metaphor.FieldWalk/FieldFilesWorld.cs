@@ -18,8 +18,7 @@ public sealed record FieldIndexEntry(int Map, string? Field, string Status, IRea
 /// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is its full extent, scale applied: the first value
 /// across, the second the ground depth, the third its height (docs/findings/field-hit-volume-scale.md), within which, or
 /// <see cref="OneFloor"/> when that is more, the player must stand: map 169 has a way on 5,200 units over another path.
-/// Whether the game measures the height from the volume's middle is [NEEDS VERIFICATION]. Its <c>turn</c> is taken as degrees about the vertical; the turn's sign is
-/// [NEEDS VERIFICATION] against the game.</summary>
+/// Whether the game measures the height from the volume's middle is [NEEDS VERIFICATION]. Its <c>turn</c> is degrees about the vertical (<see cref="Box"/>).</summary>
 public sealed class FieldFilesWorld : IWorldModel
 {
     /// <summary>The format of the per-field files this reads.</summary>
@@ -29,6 +28,18 @@ public sealed class FieldFilesWorld : IWorldModel
     /// between how far things stand off their ground and how far floors lie over one another on the dungeon maps; the
     /// game's own reach is [NEEDS VERIFICATION].</summary>
     public const float OneFloor = 300;
+
+    // The rest area, map 499 (f_3020_001), has no volume and no door: its script opens a menu whose last row loads the map
+    // and arrival it was given, for the mine's map 144 (f_0151_006), position 5
+    // (docs/findings/rest-area-menu-is-a-masked-talk-choice-static.md, build 548ddc95). Nobody has yet seen the game do it.
+    private const string RestField = "f_3020_001";
+    private const int RestLeadsTo = 144;
+    private const int RestPosition = 5;
+
+    // Map 144's door_0001, the mine's boss: its script opens it, plays the fight and puts the player at position 4, past it
+    // (FldSetPlayerPos(4) in door_0151_006.cnut, build 548ddc95; docs/findings/mine-walk-stage-by-stage-static.md).
+    private const string BossDoor = "door_0001";
+    private const int BossPosition = 4;
 
     private readonly Dictionary<int, WorldMap> maps = [];
     private readonly Dictionary<int, IReadOnlyList<Arrival>> arrivals = [];
@@ -81,7 +92,39 @@ public sealed class FieldFilesWorld : IWorldModel
                 world.Read(path, numbers, nav, mesh);
             }
         }
+        world.AddRestMenu();
+        world.AddBossDoor();
         return world;
+    }
+
+    // The rest menu's way out, at the rest area's arrival, when the files have both maps.
+    private void AddRestMenu()
+    {
+        if (Arrivals(RestLeadsTo).Count <= RestPosition)
+        {
+            return;
+        }
+        foreach (var map in MapsOf(RestField).Where(map => Arrivals(map).Count > 0).ToList())
+        {
+            var at = Arrivals(map)[0];
+            maps[map] = maps[map] with
+            {
+                Things = [.. maps[map].Things,
+                    new("rest menu", ThingKind.Menu, at.X, at.Y, at.Z, Leads: Arrivals(RestLeadsTo)[RestPosition])],
+            };
+        }
+    }
+
+    private void AddBossDoor()
+    {
+        if (Map(RestLeadsTo) is { } map && Arrivals(map.Id).Count > BossPosition)
+        {
+            maps[map.Id] = map with
+            {
+                Things = [.. map.Things.Select(thing => thing is { Kind: ThingKind.Door, Id: BossDoor }
+                    ? thing with { Lands = Arrivals(map.Id)[BossPosition] } : thing)],
+            };
+        }
     }
 
     /// <summary>The file numbers of field <paramref name="field"/> (<c>f_0001_002</c> is 1, 2), or null.</summary>

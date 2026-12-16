@@ -172,8 +172,13 @@ public sealed class WalkSession : IWalkSeat
     {
         foreach (var (map, spot) in field.Game.Crossed.Skip(writtenCrossings))
         {
-            Add(EntryKind.Act, string.Create(CultureInfo.InvariantCulture,
-                $"assumed crossing: map {map}'s {(spot.Kind == ThingKind.Hole ? "hole in the floor lets" : $"spot {spot.Id} takes")} the player {(spot.Kind == ThingKind.Hole ? "walk " : "")}from ({spot.X:0}, {spot.Z:0}) to ({spot.Lands!.X:0}, {spot.Lands.Z:0})"));
+            Add(EntryKind.Act, "assumed crossing: " + spot.Kind switch
+            {
+                ThingKind.Hole => FormattableString.Invariant($"map {map}'s hole in the floor lets the player walk from ({spot.X:0}, {spot.Z:0}) to ({spot.Lands!.X:0}, {spot.Lands.Z:0})"),
+                ThingKind.Menu => FormattableString.Invariant($"map {map}'s {spot.Id} takes the player to map {spot.Leads!.Map}"),
+                ThingKind.Door => FormattableString.Invariant($"map {map}'s {spot.Id} opens on a scene that puts the player at ({spot.Lands!.X:0}, {spot.Lands.Z:0})"),
+                _ => FormattableString.Invariant($"map {map}'s spot {spot.Id} takes the player from ({spot.X:0}, {spot.Z:0}) to ({spot.Lands!.X:0}, {spot.Lands.Z:0})"),
+            });
         }
         writtenCrossings = field.Game.Crossed.Count;
         foreach (var line in field.SaidSince(writtenLines))

@@ -212,6 +212,14 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     Ask("still loading, presses O again");
                     return true;
                 }
+                if (line.StartsWith("Use the ", StringComparison.Ordinal) && line.EndsWith(" menu", StringComparison.Ordinal))
+                {
+                    // The menu is open on the screen: takes its way out (ObjectiveMenuRows).
+                    seat.Act($"heard \"{line}\": takes the menu's way out");
+                    seat.Press(WalkKeys.Confirm);
+                    LastHeard = seat.Elapsed;
+                    return true;
+                }
                 if (line.StartsWith(Beacon.OffText, StringComparison.Ordinal))
                 {
                     Ask("guidance ended, presses O");
