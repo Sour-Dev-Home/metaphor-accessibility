@@ -70,11 +70,14 @@ public enum OptInLists
 /// than talk (#1455, <see cref="Metaphor.Core.NpcPrompt.Listen"/>), seen only while
 /// <see cref="ExamineFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Still a person, said with "listen".
 /// False when unread.</param>
+/// <param name="Door">For a door, the state the game holds for it (#2056), each part null when unread; null for anything
+/// else.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
     bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false,
-    bool CheckPrompt = false, string? NameKey = null, bool ListenPrompt = false)
+    bool CheckPrompt = false, string? NameKey = null, bool ListenPrompt = false,
+    Metaphor.Core.DoorState? Door = null)
 {
     /// <summary>What a person is called with their prompt (#1455): "Igniter Shopper, listen" for one to listen to,
     /// else their name or kind word.</summary>

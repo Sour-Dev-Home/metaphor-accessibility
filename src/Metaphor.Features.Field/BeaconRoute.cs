@@ -19,6 +19,9 @@ internal sealed class BeaconRoute(
     private bool partWay;
     private Vector3? saidEdge;
 
+    /// <summary>The route's corners still to walk (<see cref="RouteFollower.Ahead"/>).</summary>
+    public IReadOnlyList<Vector3> Ahead => follower.Ahead;
+
     /// <summary>Forgets the route, a plan being made and whether no route or the edge was said, for a new start.
     /// </summary>
     public void Reset()

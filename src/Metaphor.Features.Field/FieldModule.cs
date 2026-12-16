@@ -262,7 +262,10 @@ public sealed class FieldModule : IFeatureModule
             // from the game while the lock shuts the gate after a map loads.
             gameField.InFreeRoam,
             // The beacon's route plans run on the context's scheduler: the thread pool in the game (#1871).
-            BackgroundRun.On<RoutePlan>(context.Background));
+            BackgroundRun.On<RoutePlan>(context.Background),
+            // Shut doors on the route (#2056), testing: said through their own setting's gate.
+            new DoorAhead(field, context.Output(ExamineFeature.ShutDoors).Now, clock,
+                () => settings.Current.IsOn(ExamineFeature.ShutDoors), log is null ? null : log.FieldRead));
         if (hudDate is not null)
         {
             context.AddControls(settings.Input(FieldFeature.HudDate, hudDate));

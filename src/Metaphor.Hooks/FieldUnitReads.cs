@@ -131,6 +131,20 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names, Fiel
             address => ModuleMemoryReader.ReadInt32((nint)address),
             ReadByte);
 
+    /// <summary>Where the game keeps the lock states of the doors on the player's map (#2056), through the same
+    /// build-checked globals (<see cref="DoorReads"/>); null when unread.</summary>
+    internal static SavedDoorList? SavedDoors(FieldGlobal database, GameDataRead data) =>
+        DoorReads.DoorsOfMap(database.Object(), data.FlagBanks(),
+            address => ModuleMemoryReader.ReadPointer((nint)address),
+            address => ModuleMemoryReader.ReadInt32((nint)address));
+
+    /// <summary>The door at <paramref name="unit"/>'s open and lock state (#2056, <see cref="DoorReads"/>).</summary>
+    internal static DoorState Door(nint unit, SavedDoorList? saved) =>
+        DoorReads.Read(unit, saved,
+            address => ModuleMemoryReader.ReadPointer((nint)address),
+            address => ModuleMemoryReader.ReadInt32((nint)address),
+            ReadByte);
+
     /// <summary>The person at <paramref name="unit"/>'s prompt type (#949), through the field database, a build-checked
     /// global (<see cref="NpcPrompt"/>); null when unread.</summary>
     internal static int? Prompt(nint unit, FieldGlobal database) =>
