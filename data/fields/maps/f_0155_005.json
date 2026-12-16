@@ -100,6 +100,10 @@
         {"from": 11, "to": 24, "start": [11091.7, -452.0, 4928.6], "end": [10811.7, -662.0, 4768.6], "across": 322.5, "rise": -210.0, "surface": false, "wall": true, "crossable": false},
         {"from": 12, "to": 24, "start": [11111.7, -662.0, 4908.6], "end": [10811.7, -662.0, 4768.6], "across": 331.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "crossings": [
+        {"id": 0, "name": "in_1", "at": [4542.0, 760.0, 21976.7], "size": [200.0, 360.0, 200.0], "turn": 5.0, "land": [3921.6, 760.0, 22043.1], "kind": 3, "flag": null, "area": 1, "landArea": 1},
+        {"id": 2, "name": "in_2", "at": [4128.2, 760.0, 22018.5], "size": [360.0, 200.0, 200.0], "turn": -86.0, "land": [4722.5, 760.0, 21962.1], "kind": 3, "flag": null, "area": 1, "landArea": 1}
+      ],
       "volumes": [
         {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2d1e", "at": [6287.7, -650.0, 2921.6], "size": [2011.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2d23", "at": [6357.8, 742.0, 17917.7], "size": [1646.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},

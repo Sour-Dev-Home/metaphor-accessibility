@@ -160,6 +160,16 @@
         {"from": 39, "to": 40, "start": [-14335.0, 165.1, 1904.4], "end": [-14335.0, 462.1, 2204.4], "across": 300.0, "rise": 297.0, "surface": false, "wall": false, "crossable": false},
         {"from": 41, "to": 42, "start": [-14335.0, 165.1, 3844.4], "end": [-14335.0, 462.1, 4144.4], "across": 300.0, "rise": 297.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "crossings": [
+        {"id": 0, "name": "down_001", "at": [1451.2, 487.2, -12365.7], "size": [480.0, 480.0, 480.0], "turn": 0.0, "land": [953.4, 215.5, -12425.9], "kind": 2, "flag": "0x2b54", "area": 2, "landArea": null},
+        {"id": 2, "name": "up_001", "at": [997.3, 203.1, -12444.5], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [1293.2, 523.2, -12366.3], "kind": 1, "flag": null, "area": null, "landArea": 2},
+        {"id": 4, "name": "down_002", "at": [-1451.2, 487.2, -12359.2], "size": [540.0, 540.0, 540.0], "turn": 0.0, "land": [-942.7, 221.5, -12425.5], "kind": 2, "flag": "0x2b54", "area": 1, "landArea": null},
+        {"id": 6, "name": "up_002", "at": [-989.0, 207.8, -12430.8], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-1317.1, 523.2, -12379.1], "kind": 1, "flag": null, "area": null, "landArea": 1},
+        {"id": 8, "name": "down_003", "at": [1450.2, -487.2, -12345.9], "size": [480.0, 480.0, 480.0], "turn": 0.0, "land": [928.1, -665.5, -12257.9], "kind": 2, "flag": "0x2b55", "area": 0, "landArea": null},
+        {"id": 10, "name": "up_003", "at": [964.4, -673.2, -12260.4], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [1326.1, -451.2, -12277.5], "kind": 1, "flag": null, "area": null, "landArea": 0},
+        {"id": 12, "name": "down_004", "at": [-1464.8, -487.2, -12342.1], "size": [480.0, 480.0, 480.0], "turn": 0.0, "land": [-963.6, -667.2, -12291.0], "kind": 2, "flag": "0x2b55", "area": 1, "landArea": null},
+        {"id": 14, "name": "up_004", "at": [-950.4, -661.9, -12315.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-1314.0, -451.7, -12289.0], "kind": 1, "flag": null, "area": null, "landArea": 1}
+      ],
       "volumes": [
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2b40", "at": [593.9, 285.0, -12366.9], "size": [100.0, 731.0, 304.0], "turn": 0.0, "area": null, "to": null},
         {"name": "collision_021", "function": "c021", "kind": 1, "requires": null, "done": "0x2b3b", "at": [1421.6, -487.2, -1205.0], "size": [100.0, 1700.0, 100.0], "turn": 60.0, "area": 0, "to": null},

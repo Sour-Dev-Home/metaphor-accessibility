@@ -35,6 +35,10 @@ The table, the sizes and the comparison with the chapter file below are format 1
 object files count as usable: `f_1063_007`, which has only an `.enm`, moved from failed (no files) to partial (no
 `.NAV`), so the maps are 353 parsed, 22 partial and 231 failed (117 of them with no files), in 375 field files.
 
+Since #2054 a field with action spots also has a `crossings` list: each spot's centre, size and turn, where it lands, its
+kind and flag, and the areas at both ends ([action spots](field-action-spots-join-areas-static.md)). Only those
+26 field files changed, so the format number stays 2.
+
 A volume's `size` is its full extent with the `.hit` record's scale already applied: across, ground depth, height. Up
 to #1871 it was the record's size alone, so scaled volumes came out too small
 ([`field-hit-volume-scale.md`](field-hit-volume-scale.md)). The format number stays 2: the shape is the same.

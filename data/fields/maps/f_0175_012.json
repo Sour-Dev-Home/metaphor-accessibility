@@ -104,6 +104,19 @@
         {"from": 9, "to": 34, "start": [30.8, -0.2, 2923.9], "end": [-169.2, -0.2, 3043.9], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 25, "to": 33, "start": [-3029.2, -0.2, 983.9], "end": [-3109.2, -3.2, 1023.9], "across": 89.4, "rise": -3.0, "surface": true, "wall": false, "crossable": true}
       ],
+      "crossings": [
+        {"id": 0, "name": "act_000", "at": [60.0, -0.6, 4120.0], "size": [400.0, 200.0, 100.0], "turn": 0.0, "land": [-12.4, -437.5, 4459.2], "kind": 2, "flag": null, "area": 9, "landArea": 1},
+        {"id": 2, "name": "act_002", "at": [890.0, 436.7, 2060.0], "size": [200.0, 400.0, 100.0], "turn": 0.0, "land": [536.8, -0.5, 2002.2], "kind": 2, "flag": null, "area": 1, "landArea": 9},
+        {"id": 4, "name": "act_004", "at": [-1890.0, -0.7, 7940.0], "size": [200.0, 400.0, 100.0], "turn": 0.0, "land": [-1600.0, -437.5, 8000.0], "kind": 2, "flag": null, "area": 1, "landArea": 1},
+        {"id": 6, "name": "act_006", "at": [-1890.0, -0.2, 5940.0], "size": [200.0, 400.0, 100.0], "turn": 0.0, "land": [-1600.0, -437.5, 6000.0], "kind": 2, "flag": null, "area": 12, "landArea": 1},
+        {"id": 8, "name": "act_008", "at": [10060.0, -1969.7, 10090.0], "size": [400.0, 200.0, 100.0], "turn": 0.0, "land": [10003.2, -2406.2, 10463.2], "kind": 2, "flag": null, "area": 0, "landArea": 0},
+        {"id": 10, "name": "act_010", "at": [4940.0, -1969.2, 21890.0], "size": [400.0, 200.0, 100.0], "turn": 0.0, "land": [4988.4, -2406.2, 21557.4], "kind": 2, "flag": null, "area": 0, "landArea": 0},
+        {"id": 12, "name": "act_012", "at": [-4600.0, 0.6, 6000.0], "size": [200.0, 200.0, 100.0], "turn": 0.0, "land": [-3200.0, 0.2, 6000.0], "kind": 3, "flag": null, "area": 1, "landArea": 12},
+        {"id": 14, "name": "act_014", "at": [10890.0, -1750.8, 17060.0], "size": [200.0, 400.0, 100.0], "turn": 0.0, "land": [10553.1, -2187.5, 17001.2], "kind": 2, "flag": null, "area": 0, "landArea": 0},
+        {"id": 16, "name": "act_016", "at": [10890.0, -1969.2, 14060.0], "size": [200.0, 400.0, 100.0], "turn": 0.0, "land": [10555.0, -2406.2, 14004.7], "kind": 2, "flag": null, "area": 0, "landArea": 0},
+        {"id": 18, "name": "act_018", "at": [1060.0, -1971.5, 16940.0], "size": [200.0, 400.0, 100.0], "turn": 0.0, "land": [1531.7, -2406.7, 16974.1], "kind": 2, "flag": null, "area": 10, "landArea": 0},
+        {"id": 20, "name": "act_020", "at": [-3400.0, 0.2, 6000.0], "size": [200.0, 200.0, 100.0], "turn": 0.0, "land": [-4800.0, -0.5, 6000.0], "kind": 3, "flag": null, "area": 12, "landArea": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "c000_stair", "kind": 1, "requires": null, "done": null, "at": [-8.3, -475.7, 13636.1], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "collision_001", "function": "c001_stair", "kind": 1, "requires": null, "done": null, "at": [-13.3, -1896.2, 15402.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 10, "to": null},

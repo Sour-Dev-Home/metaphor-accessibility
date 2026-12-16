@@ -970,6 +970,12 @@
         {"from": 195, "to": 218, "start": [6289.8, -207.3, 14093.7], "end": [6289.8, 2.7, 13713.7], "across": 380.0, "rise": 210.0, "surface": false, "wall": true, "crossable": false},
         {"from": 196, "to": 218, "start": [6869.8, -207.3, 14093.7], "end": [6409.8, 2.7, 13713.7], "across": 596.7, "rise": 210.0, "surface": false, "wall": true, "crossable": false}
       ],
+      "crossings": [
+        {"id": 0, "name": "in_1", "at": [4754.7, -191.3, 19555.8], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [4754.7, -191.3, 19093.5], "kind": 3, "flag": null, "area": 19, "landArea": 0},
+        {"id": 2, "name": "in_2", "at": [4754.7, -191.3, 19192.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [4754.7, -191.3, 19651.3], "kind": 3, "flag": null, "area": 0, "landArea": 19},
+        {"id": 4, "name": "in_3", "at": [-10239.6, -191.3, 20309.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-10239.6, -191.3, 19847.4], "kind": 3, "flag": null, "area": 0, "landArea": 0},
+        {"id": 6, "name": "in_4", "at": [-10239.6, -191.3, 19946.6], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-10239.6, -191.3, 20405.2], "kind": 3, "flag": null, "area": 0, "landArea": 0}
+      ],
       "volumes": [
         {"name": "e_7", "function": "e_7", "kind": 1, "requires": null, "done": "0x312c", "at": [4.7, 383.0, 7502.0], "size": [1000.0, 751.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "e_8", "function": "e_8", "kind": 1, "requires": null, "done": "0x312d", "at": [-7510.7, -34.3, 21108.6], "size": [975.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},

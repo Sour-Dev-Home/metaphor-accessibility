@@ -1,0 +1,104 @@
+# The game's action spots cross the breaks in a dungeon's floor: the action table pairs each with its landing
+
+- **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
+- **Method:** Reading the game's own data archives (CPK) offline with our read-only tools (`tools/Metaphor.CpkExtract`,
+  `tools/Metaphor.FieldGeometry`), output kept in git-ignored folders; and opening the shipped executable in a
+  disassembler as-is, accepting that protected parts may be unreadable
+- **Sources:** [`field-actors-2026-11-16.md`](../raw-sources/field-actors-2026-11-16.md) (the unit lists),
+  [`squirrel-script-functions-all-2026-11-16.md`](../raw-sources/squirrel-script-functions-all-2026-11-16.md); builds on
+  [`field-npc-prompt-type-static.md`](field-npc-prompt-type-static.md),
+  [`field-geometry-chapter1-static.md`](field-geometry-chapter1-static.md) (the layout record) and
+  [`field-hit-volume-scale.md`](field-hit-volume-scale.md)
+- **Functions:**
+  - fldActionHit::vf5 | 0x6a2fe0 | .ecode | Field | known only | Binds an action spot to its table row, by the field's two numbers and the record's name. | finding
+  - fldActionHit::vf3 | 0x6a3860 | .ecode | Field | known only | An action spot's update: the volume, facing and flag tests, then the action prompt. | finding
+  - unnamed, at 0x6a3730 | 0x6a3730 | .ecode | Field | known only | Finds a spot's landing: the action hit named by the row's second name. | finding
+  - unnamed, at 0x6a31f0 | 0x6a31f0 | .ecode | Field | known only | Does a spot's action, by the row's kind. | finding
+  - unnamed, at 0x63e880 | 0x63e880 | .ecode | Field | known only | The field controller's one press that acts on whatever holds the prompt. | finding
+
+For #2054. A field's `layout/action/<field>.act` places spots and landings. The one table
+`layout/action/f_0000_000.acttbl` says which field and spot a row is for, where it lands, what the action is and which
+story flag it waits for. The executable reads them the same way, so the pairing is the game's, not a guess from the
+names. On map 143 (`f_0151_005`) the pairs lie over the two breaks of #2021.
+
+## Evidence
+
+**The files.** `.act` is the shared layout record with magic `ACT` (33 files, 4 with no records). `.acttbl` is `ACTTBL`,
+a row count at `+0x8` (277), then `0xa0`-byte rows from `+0x10`. 55 of them are blank. In a row:
+
+| Offset | Type | Meaning |
+|---|---|---|
+| `+0x0` | `u8` | kind: 1, 2, 3, 6 or 7 in this table |
+| `+0x4` | `u16` | story flag the spot waits for, `0xffff` for none |
+| `+0x6` | `i16` | for kind 3, the row index of the way back; else -1 |
+| `+0x8`, `+0xc` | `i32` | the field's two numbers: 151 and 5 for `f_0151_005` |
+| `+0x20` | 32 bytes | the spot's record name |
+| `+0x40` | 32 bytes | the landing's record name |
+| `+0x60` | 32 bytes | for kind 3, the way back's spot name |
+
+The same names (`in_1`, `up_001`) repeat from field to field, so a name means nothing without the field.
+
+**The pairing is the game's rule.** `fldActionHit::vf5` walks the table and takes the first row whose field numbers are
+the current field's and whose name equals the record's, and keeps its index at `+0x2894`. `0x6a3730` takes that row's
+second name and returns the other action hit with it, and the update and the action both use its position. That the
+file's offsets are the ones the loaded row's members come from is inferred: the values fit (kinds, `0xffff` for no
+flag, names), and the loader wasn't found.
+
+**What the action is.** `0x6a31f0` switches on the kind. Kinds 1 and 2 start character acts `0x22` and `0x23`, which
+`fldChara::vf1` registers beside the classes `fldCharaAct_JumpUp` and `fldCharaAct_JumpDown`. Kind 3 hands the
+controller a move to the landing's position; the script functions `FldActionHitSetDashJumpFollowPath` and
+`FldActionHitSetDashJumpHitStop` work on action hits, so it is the dash jump (by name). Kind 6 starts act `0x2a`
+without a prompt (only `f_0156_013`) and kind 7 is on a test field; neither was followed.
+
+**When the prompt comes.** In `fldActionHit::vf3`, for kinds 1 to 3:
+
+1. the player's position is inside the spot's volume;
+2. the way from the spot to its landing is within 90° of the way the player faces (pi/2, at `0x17c79b4`), and, in one
+   camera mode and not for kind 2, of the camera's too;
+3. the row's flag is set, or it has none (`0x3b0ab0`).
+
+**How it is used.** The spot then holds the action prompt. `0x63e880`, called from `fldCharaCtrl_Field::vf4`, tests one
+input and acts on the first unit that holds a prompt, walking the lists of people, doors, ladders, chests and action
+hits. So a spot is used with the same press that talks to a person. The prompt's words and the button's name are
+`[NEEDS VERIFICATION]` by ear.
+
+**One way or both.** A row goes one way. Every kind 3 row in the fields below has a way back with its own spot. Kinds 1
+and 2 come as separate `up_` and `down_` spots. On map 168 the four `down_` spots wait for `0x2b54` or `0x2b55` and the
+`up_` spots wait for nothing.
+
+**Chapter 1's fields** (centre and landing, rounded; `data/fields/maps/` has them all under `crossings`):
+
+| Map | Field | Crossings |
+|---|---|---|
+| 143 | `f_0151_005` | 8 dash jumps, 600 long: one pair over the first break, three over the second |
+| 144 | `f_0151_006` | 8 dash jumps in 4 pairs |
+| 158 | `f_0153_003` | 4 dash jumps in 2 pairs |
+| 159 | `f_0153_004` | 1 pair on the upper floor, (1388, 2441, 6693) to (1392, 2441, 6247) and back |
+| 165 | `f_0153_010` | 1 pair, (-9332, 162, -4140) to (-10381, 162, -4140) and back |
+| 167 | `f_0153_012` | 12 jumps up, 12 down and 1 dash jump pair |
+| 168 | `f_0153_013` | 4 jumps up and 4 down |
+
+`f_0153_005` has 12 spots and no row, so nothing says they work. Map 169 (`f_0153_014`) has no file.
+
+**Not established:** the volume's shape. The test at `0x13eb690` compares the distance along each axis with one number
+an axis, which would be half an extent; whether the record's 100 times its scale is that number or twice it isn't
+read. `crossings` writes it as a `.hit` volume's, a full extent, the smaller reading. Also not established: whether the
+game has another condition outside these functions, and all of it by ear.
+
+## Steps
+
+.NET SDK 9.0.319 and Ghidra 12.2 (`ghidra_12.2_PUBLIC`) with JDK 25.0.5+8, the shared project of the build above,
+Windows 11 x64, 2026-12-16. `METAPHOR_GAME_EXE` points at the game's exe.
+
+1. `dotnet run --project tools/Metaphor.CpkExtract -c Release -- list base.cpk layout/action` lists the files; `extract`
+   the table and the `.act` files above into a git-ignored folder and read them at the offsets given.
+2. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --all` writes each field's `crossings`
+   (`ActionTable`).
+3. With `pwsh scripts/dev/ghidra.ps1`: `vtable app::fld::fldActionHit`; `decompile` of `0x6a2fe0`, `0x6a3860`,
+   `0x6a3730`, `0x6a31f0`, `0x3b0ab0` and `0x13eb690`; `callers 0x6a31f0`, then `decompile` and `callers` of `0x63e880`.
+4. `vtable app::fld::fldCharaAct_JumpUp`, `global` on it, and `disasm 0x645d60`: which act ids the classes are beside.
+
+The idea of looking for the islands' links in the game's own action pairs is from Unseen Desire, the Persona 5 Royal
+access mod (github.com/AquaRose7/unseen-desire, GPL-3.0, commit `a849efc9baa7fd12f665f66d782ebe139b64c199`,
+`p5r.accessibility/Components/Navigation/RoutePlanner.cs` lines 5-38 and `database/tools/action_hits.py` lines 2-9).
+Nothing above about Metaphor rests on it.
