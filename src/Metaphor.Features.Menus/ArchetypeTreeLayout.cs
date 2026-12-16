@@ -21,6 +21,11 @@ public static class ArchetypeTreeLayout
     /// <summary>The node under the cursor, an <c>int</c> class id; <c>0xffff</c> for none.</summary>
     public const int Focused = 0x384e4;
 
+    /// <summary>The character whose tree is shown, an <c>int</c>: the first field of the data each opening, pick row and
+    /// LB or RB switch copies to <c>+0x379b8</c>, from the character whose node states it holds
+    /// (docs/findings/archetype-tree-character-and-buttons-static.md).</summary>
+    public const int Character = 0x379b8;
+
     /// <summary>The view's offset, two floats, added to a node's position for the hit test.</summary>
     public const int View = 0x384f0;
 
@@ -98,6 +103,10 @@ public interface IArchetypeTreeView
     /// <summary>The class id of the node under the cursor, or null for none or unread.</summary>
     int? Focused { get; }
 
+    /// <summary>The character whose tree is shown (<see cref="ArchetypeTreeLayout.Character"/>), or null when unread.
+    /// </summary>
+    int? Character { get; }
+
     /// <summary>The nodes the cursor can land on.</summary>
     IReadOnlyList<ArchetypeTreeNode> Nodes { get; }
 
@@ -114,9 +123,10 @@ public interface IArchetypeTreeView
     int? StudyCost(int id);
 }
 
-/// <summary>An archetype's name, its line (the <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> label's numbers) and the line's
-/// name, for the list (#1728).</summary>
-public sealed record ArchetypeNodeName(string Name, int Line, string? LineName, int Rank);
+/// <summary>An archetype's name and its place, line and rank in it (the <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> label's
+/// numbers), which order the list (#1728) and are never said: "rank" is the one a character has earned (#1995).
+/// </summary>
+public sealed record ArchetypeNodeName(string Name, int Line, int Rank);
 
 /// <summary>The list's order (#1728, the maintainer's decision of 2026-12-07): line by line in the order the lines sit on
 /// the tree, and within a line from its base outwards. Each archetype's line is its ClassName label's

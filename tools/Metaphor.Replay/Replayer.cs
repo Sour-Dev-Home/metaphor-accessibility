@@ -301,7 +301,7 @@ public static class Replayer
                     // Timed by the recording, not the replay's own clock.
                     context.ShoulderHolds, now,
                     () => ShoulderTapLimits.From(context.Settings.Current),
-                    ShoulderTaps.MenuOpen(composed.Screens, composed.Cursors));
+                    ShoulderTaps.MenuOpen(composed.Screens, composed.Cursors), context.MenuShoulderHolds);
             var frame = new InputFrame(
                 new RecordedGameInputState(new NoGameState(), boundary), composed.Screens, context.Controls, nameEntry,
                 context.Find<IPadWatcher>(), composed.LastDevice, nameEntry is null ? () => false : nameEntry.OnScreen,

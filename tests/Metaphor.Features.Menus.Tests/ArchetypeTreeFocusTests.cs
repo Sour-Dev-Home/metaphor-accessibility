@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
@@ -6,7 +8,7 @@ using Metaphor.Core.Messages;
 namespace Metaphor.Features.Menus.Tests;
 
 /// <summary>The Archetype Tree (#220): the character pick says "Archetype Tree" and each row's character, and the tree,
-/// which has no cursor, says each archetype it fetches with flags 10 as "&lt;archetype&gt;, &lt;line&gt;, rank n"
+/// which has no cursor, says each archetype it fetches with flags 10 with the rank the character has earned in it
 /// (docs/findings/class-name-and-battle-item-tab-serials.md). Hook events in, announcements out; made-up file text
 /// only.</summary>
 [Trait("Category", "Unit")]
@@ -36,6 +38,7 @@ public sealed class ArchetypeTreeFocusTests
     private bool on = true;
     private bool describe;
     private bool values;
+    private FakeShown shown = new(Character: 2);
 
     public ArchetypeTreeFocusTests()
     {
@@ -66,6 +69,8 @@ public sealed class ArchetypeTreeFocusTests
             Describe = () => describe,
             Tables = new FakeTables(),
             ValuesOn = () => values,
+            Units = new FakeUnits(),
+            Shown = () => shown,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -109,15 +114,15 @@ public sealed class ArchetypeTreeFocusTests
         Assert.Equal(["Archetype Tree, Will, 1 of 7", "Hulkenberg, 3 of 7"], Said());
     }
 
-    // #220: the tree said nothing.
+    // #1995: "Pugilist, Brawler, rank 2" said the line and the place in it, not the rank the character has.
     [Fact]
-    public void EachArchetypeTheTreeFocusesIsSaidWithItsLineAndRank()
+    public void EachArchetypeTheTreeFocusesIsSaidWithTheRankTheCharacterHasEarned()
     {
         OpenPick();
         Node(Hacker);
         Node(Brute);
 
-        Assert.Equal(["Hacker, Seeker, rank 3", "Brute, Warrior, rank 2"], Said().Skip(1));
+        Assert.Equal(["Hacker, rank 17", "Brute, not studied"], Said().Skip(1));
         Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
     }
 
@@ -128,7 +133,7 @@ public sealed class ArchetypeTreeFocusTests
         Cursor(DetailsClass, 0, count: 6);
         Node(Brute);
 
-        Assert.Equal("Brute, Warrior, rank 2", Said().Last());
+        Assert.Equal("Brute, not studied", Said().Last());
     }
 
     // #1973: a details view is named by what it fetches, not by its class, and the tree went silent after it.
@@ -144,7 +149,7 @@ public sealed class ArchetypeTreeFocusTests
         Node(Brute);
         messages.Resolved(new SerialResolved(Studied, 6));
 
-        Assert.Equal("Brute, Warrior, rank 2", Said().Last());
+        Assert.Equal("Brute, not studied", Said().Last());
         Assert.True(focus.OnNode);
         Assert.Equal("Studied", focus.Details(details));
     }
@@ -152,6 +157,7 @@ public sealed class ArchetypeTreeFocusTests
     [Fact]
     public void DetailsOpenedOutsideTheTreeStartNoVisit()
     {
+        shown = new(Character: null, IsShown: false, TakesInput: false);
         Cursor(RootClass, 0, count: 9);
         Cursor(SkillGetScreens.ScreenClass, 0, count: 5);
         var before = announcer.Said.Count;
@@ -163,6 +169,7 @@ public sealed class ArchetypeTreeFocusTests
     [Fact]
     public void ANodeFetchOutsideTheTreesVisitIsNotSaid()
     {
+        shown = new(Character: null, IsShown: false, TakesInput: false);
         OpenPick();
         Cursor(RootClass, 0, count: 9);
         var before = announcer.Said.Count;
@@ -454,16 +461,16 @@ public sealed class ArchetypeTreeFocusTests
     [Fact]
     public void TheListGetsEachArchetypesLineByClassId()
     {
-        Assert.Equal("Hacker, Seeker, rank 3", focus.Line(2));
-        Assert.Equal("Brute, Warrior, rank 2", focus.Line(4));
+        Assert.Equal("Hacker, rank 17", focus.Line(2));
+        Assert.Equal("Brute, not studied", focus.Line(4));
         Assert.Null(focus.Line(3));
         Assert.Null(focus.Line(0));
     }
 
     [Fact]
-    public void TheListGetsEachArchetypesNameLineAndRank()
+    public void TheListGetsEachArchetypesNameAndPlace()
     {
-        Assert.Equal(new ArchetypeNodeName("Hacker", 1, "Seeker", 3), focus.Name(2));
+        Assert.Equal(new ArchetypeNodeName("Hacker", 1, 3), focus.Name(2));
         Assert.Null(focus.Name(3));
     }
 
@@ -477,7 +484,7 @@ public sealed class ArchetypeTreeFocusTests
         Node(Hacker);
         Node(Brute);
 
-        Assert.Equal(["Brute, Warrior, rank 2"], Said().Skip(1));
+        Assert.Equal(["Brute, not studied"], Said().Skip(1));
     }
 
     // After the step spoke, only its own archetype's late focus is kept quiet; a move by hand to another is said.
@@ -490,7 +497,7 @@ public sealed class ArchetypeTreeFocusTests
         Node(Hacker);
         Node(Brute);
 
-        Assert.Equal(["Brute, Warrior, rank 2", "Brute, Warrior, rank 2"], Said().Skip(1));
+        Assert.Equal(["Brute, not studied", "Brute, not studied"], Said().Skip(1));
     }
 
     // Review of this change: a quiet left when the tree closed muted the next visit's first focus.
@@ -503,32 +510,121 @@ public sealed class ArchetypeTreeFocusTests
         OpenPick();
         Node(Brute);
 
-        Assert.Equal("Brute, Warrior, rank 2", Said().Last());
+        Assert.Equal("Brute, not studied", Said().Last());
     }
 
     [Fact]
-    public void AQuietedArchetypesNextFocusIsNotSaidButItsStateIsKept()
+    public void AQuietedArchetypesNextFocusIsNotSaidButItsDetailsAreKept()
     {
         OpenPick();
         focus.Quiet(2, others: true);
         Node(Hacker);
-        Assert.Null(focus.State(2));
         messages.Resolved(new SerialResolved(Studied, 6));
-        Node(Brute);
-        messages.Resolved(new SerialResolved(Requirement, 6));
 
-        Assert.Equal(["Brute, Warrior, rank 2"], Said().Skip(1));
-        Assert.Equal("not studied", focus.State(4));
-        Assert.Null(focus.State(2));
+        Assert.Single(Said());
+        Assert.Equal("Studied", focus.Details(PickFocus));
     }
 
+    // Unit 2 has the Hacker (class 2) at rank 17 and the Seeker at an unread rank; unit 3's archetypes can't be read.
+    private sealed class FakeUnits : IUnitArchetypes
+    {
+        public int LastUnit => 3;
+
+        public byte[]? Read(int unit)
+        {
+            if (unit == 3)
+            {
+                return null;
+            }
+            var bytes = new byte[ArchetypeRank.Length];
+            if (unit == 2)
+            {
+                Slot(bytes, 0, 1, 0);
+                Slot(bytes, 1, 2, 17);
+            }
+            return bytes;
+        }
+
+        private static void Slot(byte[] bytes, int index, int classId, byte rank)
+        {
+            var slot = bytes.AsSpan(LearnClassCall.SlotsOffset - ArchetypeRank.Offset + (index * LearnClassCall.SlotSize));
+            slot[0] = 1;
+            BinaryPrimitives.WriteInt32LittleEndian(slot[LearnClassCall.SlotClassOffset..], classId);
+            slot[ArchetypeRank.RankOffset] = rank;
+        }
+    }
+
+    private sealed record FakeShown(int? Character, bool IsShown = true, bool TakesInput = true) : IArchetypeTreeShown;
+
+    // LB and RB switch character on the tree: the same archetype says the new one's rank.
     [Fact]
-    public void AStudiedFocusedArchetypeSaysStudied()
+    public void AnotherCharactersTreeSaysTheirOwnRank()
     {
         OpenPick();
         Node(Hacker);
+        shown = new(Character: 1);
+        Node(Hacker);
+
+        Assert.Equal(["Hacker, rank 17", "Hacker, not studied"], Said().Skip(1));
+    }
+
+    // Never a rank, nor "not studied", that wasn't read.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void WithoutTheCharactersArchetypesTheNameIsSaidAlone(int? character)
+    {
+        shown = new(character);
+        OpenPick();
+        Node(Hacker);
+
+        Assert.Equal("Hacker", Said().Last());
+    }
+
+    [Fact]
+    public void AnArchetypeWhoseRankIsUnreadIsSaidByNameAlone()
+    {
+        OpenPick();
+        Node(FirstClass);
+
+        Assert.Equal("Seeker", Said().Last());
+    }
+
+    // #1995: opened from a talk, the tree comes with no screen event, so no focus for the details key.
+    [Fact]
+    public void ANodeFocusedWhileTheTreeIsShownIsTheDetailsKeysFocus()
+    {
+        Cursor(RootClass, 0, count: 9);
+        Assert.Null(focus.NodeFocus);
+        Node(Hacker);
         messages.Resolved(new SerialResolved(Studied, 6));
 
-        Assert.Equal("studied", focus.State(2));
+        Assert.Equal("Hacker, rank 17", Said().Last());
+        Assert.Equal("Studied", focus.Details(focus.NodeFocus!));
+        Cursor(RootClass, 1, count: 9);
+        Assert.Null(focus.NodeFocus);
+    }
+
+    [Fact]
+    public void ANodeLeftWhenTheTreeClosedIsNoFocus()
+    {
+        OpenPick();
+        Node(Hacker);
+        shown = new(Character: null, IsShown: false, TakesInput: false);
+
+        Assert.Null(focus.NodeFocus);
+    }
+
+    // A scene shows the tree, taking no input: its archetype isn't said over the scene's lines.
+    [Fact]
+    public void ANodeInASceneIsNotSaid()
+    {
+        shown = new(Character: 2, TakesInput: false);
+        Node(Hacker);
+
+        Assert.Empty(Said());
+        Assert.Null(focus.NodeFocus);
     }
 }

@@ -7,7 +7,7 @@ namespace Metaphor.Hooks;
 /// free cursor toward the nearest node, hit-tests it, and on a new node focuses it (which fetches the archetype's name
 /// and study state). Observed before the original runs, on the game's own thread, each frame hands
 /// <see cref="ArchetypeTreeList"/> a view of the layout read through <see cref="ModuleMemoryReader"/>: whether it takes
-/// input, the node under the cursor, the nodes, and the move (docs/findings/archetype-tree-cursor-jump-static.md, game
+/// input, the character whose tree it is (#1995), the node under the cursor, the nodes, and the move (docs/findings/archetype-tree-cursor-jump-static.md, game
 /// build 548ddc95…, Steam 18330018).
 /// <para>The move calls two of the game's own functions, both whole <c>.ecode</c> bodies and not jump stubs into
 /// <c>.text1</c> (ADR 0010): the node position getter <c>0xaa64b0(part, float2* out, int id)</c> on the layout's
@@ -146,6 +146,9 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
             && id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
                 ? id
                 : null;
+
+        // The number is checked against the party's units before it is used (ArchetypeTreeFocus).
+        public int? Character => ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.Character);
 
         public IReadOnlyList<ArchetypeTreeNode> Nodes
         {

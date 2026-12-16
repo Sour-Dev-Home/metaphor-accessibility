@@ -40,6 +40,27 @@ public sealed class ShoulderTapsTests
         return taps.Pad(pad, buttons, buttons, made: true);
     }
 
+    // #1996: in a menu the shoulders reach the game at once, but a hold for a chord on the menu's own screen keeps its
+    // button back there: the chord never reaches the game, and the button alone does when let go.
+    [Fact]
+    public void AMenusOwnHoldKeepsItsShoulderBackWhileTheMenuIsOpen()
+    {
+        var menu = LB;
+        var inMenu = new ShoulderTaps([() => LB | RB, () => menu], () => now += 16, () => limits, () => true, [() => menu]);
+        int Pad(int buttons) => inMenu.Pad(0, buttons, buttons, made: true);
+
+        Assert.Equal([0, 0, 0, 0], new[] { LB, LB | Down, LB, 0 }.Select(Pad));
+        Assert.Equal([RB, 0], new[] { RB, 0 }.Select(Pad));
+        Assert.Equal([0, LB], new[] { LB, 0 }.Select(Pad));
+        while (Pad(0) != 0)
+        {
+        }
+        // The D-pad held first makes the same chord, so the button isn't tapped either.
+        Assert.Equal([Down, Down, Down, 0], new[] { Down, LB | Down, Down, 0 }.Select(Pad));
+        menu = 0;
+        Assert.Equal([LB, 0], new[] { LB, 0 }.Select(Pad));
+    }
+
     // #701: a chord made outside the buttons (a stick the scan took) taps nothing on release; with nothing held it does
     // nothing, so a later lone tap still reaches the game.
     [Fact]

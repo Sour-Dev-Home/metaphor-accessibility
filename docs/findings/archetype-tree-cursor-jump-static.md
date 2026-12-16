@@ -24,7 +24,9 @@ test focuses it as a hand move would.
   `0x30` bytes each, count at `+0x379c8`. The hit test takes item `id - 1` for class id `id` (its loop counter, which
   it also passes to the position getter and returns as the focused id), skips it unless the item's first `int` is 1
   to 58, and skips state 2, the item's second `int`. Whether the first `int` always equals the id is
-  `[NEEDS VERIFICATION]`; the mod uses the counter, as the game does. What the other states mean is `[NEEDS VERIFICATION]`: the list logs it on each landing.
+  `[NEEDS VERIFICATION]`; the mod uses the counter, as the game does. The states are in
+  [`archetype-tree-character-and-buttons-static.md`](archetype-tree-character-and-buttons-static.md); the list logs
+  one on each landing.
 - **The cursor.** `0xaa4680` (and its twin `0xaa4970`) loop class ids 1 to 58, take each node's position from
   `0xaa64b0(layout+0x4880, &out, id)`, add the view's offset `+0x384f0`, build a box scaled by `+0x384e8`, and return
   the first whose box holds the cursor `+0x384f8`. Whether the scale moves the box's centre is `[NEEDS VERIFICATION]`;
