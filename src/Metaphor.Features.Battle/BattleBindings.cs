@@ -20,7 +20,7 @@ public sealed record BattleBindings(
     int HpMpKey,
     int EnemyLookKey = BattleBindings.KeyI,
     int CommandWheelKey = BattleBindings.KeyC,
-    int CommandWheelButton = BattleBindings.DpadUp,
+    int CommandWheelButton = BattleBindings.DpadLeft,
     int CommandWheelHoldButton = BattleBindings.RightThumb,
     int HpMpButtons = BattleBindings.TriggersRight,
     int EnemyLookButton = BattleBindings.ButtonY)
@@ -55,8 +55,9 @@ public sealed record BattleBindings(
 
     /// <summary>D-pad Up in the game's pad mask, <c>0x0010</c> on build 548ddc95…
     /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md): held with <see cref="EnemyHoldButtons"/> (LB), the
-    /// command wheel's chord, the maintainer's decision of 2026-11-24 on #252. It was the enemy before's chord, which is
-    /// on D-pad Left since #1007.</summary>
+    /// enemy before's chord since #2075 (the maintainer's decision of 2026-12-16: Up is "previous" in the field, on the
+    /// travel map and on the Archetype Tree). It was the command wheel's chord (#252), which is on D-pad Left now;
+    /// before #1007 it was the enemy before's.</summary>
     public const int DpadUp = 0x0010;
 
     /// <summary>L3 in the game's pad mask: XInput's left thumb, <c>0x0002</c> on build 548ddc95…
@@ -80,15 +81,16 @@ public sealed record BattleBindings(
     /// L <c>0x4C</c>; LB <c>0x0400</c>, D-pad Down <c>0x0040</c>, Up <c>0x0010</c>, Left <c>0x0080</c> on game build
     /// 548ddc95… (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). LB going down in a battle opens Tactics (by
     /// ear, session of 2026-11-23, build 0c122d3 Debug, Steam 18330018, #811), so the chords hold it back until it's let
-    /// go (<see cref="BattleEnemyHp.HeldShoulders"/>). D-pad Up with LB is the command wheel's since #252; the enemy
-    /// before is LB with D-pad Left and every enemy's HP LB with D-pad Right (<c>0x0020</c>, same source), the
-    /// maintainer's decision of 2026-11-24 on #1007.</summary>
+    /// go (<see cref="BattleEnemyHp.HeldShoulders"/>). D-pad Up with LB is the enemy before since #2075 (it was
+    /// the command wheel's since #252, and the enemy before was LB with D-pad Left) and LB with D-pad Left is the
+    /// command wheel's; every enemy's HP is LB with D-pad Right (<c>0x0020</c>, same source), the maintainer's decision
+    /// of 2026-11-24 on #1007.</summary>
     public static BattleBindings Default { get; } =
-        new(LeftThumb, KeyB, 0x4C, 0x4B, 0x4A, 0x0400, DpadRight, DpadDown, DpadLeft, KeyM);
+        new(LeftThumb, KeyB, 0x4C, 0x4B, 0x4A, 0x0400, DpadRight, DpadDown, DpadUp, KeyM);
 
     /// <summary>D-pad Down, Left and Right in the game's pad mask, <c>0x0040</c>, <c>0x0080</c> and <c>0x0020</c> on
-    /// build 548ddc95… (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md): with LB, the next enemy, the enemy
-    /// before and every enemy's HP.</summary>
+    /// build 548ddc95… (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md): with LB, the next enemy, the command
+    /// wheel (since #2075; the enemy before was here) and every enemy's HP.</summary>
     public const int DpadDown = 0x0040;
 
     /// <inheritdoc cref="DpadDown"/>
