@@ -284,7 +284,10 @@ public sealed class FieldModule : IFeatureModule
             () => context.BoundKeys.LiveSideways(context.LastDevice.Known), clock)));
         if (log is not null)
         {
-            context.AddControls(new TimedRunLog(timedRun.Running, gameField, context.StoryFlag, log.FieldRead, clock));
+            // It takes the sticks, which settings.Input's gate doesn't pass on, so it reads its setting itself.
+            context.AddControls(new TimedRunLog(
+                () => settings.Current.IsOn(FieldFeature.TimedRun) ? timedRun.Running() : false, gameField,
+                context.StoryFlag, log.FieldRead, clock));
         }
         context.AddControls(settings.Input(FieldFeature.CornerAdvice, cornerAdvice));
         context.Provide(cornerAdvice);

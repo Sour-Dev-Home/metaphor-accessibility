@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
@@ -10,6 +11,7 @@ namespace Metaphor.Features.Field;
 /// the time since the start, the spot, the camera heading, the player's lock and action words, the left stick, the keys
 /// held and the obstacles whose flag came on since the line before; then how the try ended. The scripts never clear those
 /// flags, so on a retry only the spots and the action word show a hit. Changes and speaks nothing.</summary>
+[FeatureSetting<FieldFeature>(FieldFeature.TimedRun)]
 public sealed class TimedRunLog : IInputControls, IStickControls
 {
     /// <summary>The time between two lines: 120 units at the fastest dash logged.</summary>
@@ -41,7 +43,7 @@ public sealed class TimedRunLog : IInputControls, IStickControls
     private long sampledAt;
     private bool fell;
 
-    /// <param name="running">Whether the run is on (<see cref="TimedRun.Running"/>).</param>
+    /// <param name="running">Whether the run is on (<see cref="TimedRun.Running"/>), false while the setting is off.</param>
     /// <param name="field">The field's reads.</param>
     /// <param name="storyFlag">Reads a story flag.</param>
     /// <param name="log">Writes a line to the dev-mode log.</param>
