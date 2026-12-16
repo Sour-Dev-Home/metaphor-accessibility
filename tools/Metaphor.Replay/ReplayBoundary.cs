@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Metaphor.Core.Recording;
 
 namespace Metaphor.Replay;
@@ -34,6 +36,17 @@ public sealed class ReplayBoundary : IReadBoundary
     private readonly HashSet<string> unrecordable = new(StringComparer.Ordinal);
 
     private readonly List<string> missing = [];
+
+    [ThreadStatic]
+    private static bool readingBack;
+
+    /// <summary>Whether this thread is in <see cref="ReadBack"/>, whose exceptions are the recording's, not a feature's.
+    /// </summary>
+    internal static bool IsReadingBack
+    {
+        get => readingBack;
+        private set => readingBack = value;
+    }
 
     // The reads of the entry being handled not yet reached, in the recording's order, split where the live run spoke.
     private readonly Queue<IReadOnlyList<RecordEntry>> ahead = new();
@@ -158,19 +171,33 @@ public sealed class ReplayBoundary : IReadBoundary
         {
             return live();
         }
+        return ReadBack<T>(json!, key)!;
+    }
+
+    /// <summary>The recorded <paramref name="json"/> as <typeparamref name="T"/>. One that can't be read back, such as bytes
+    /// the scrubber cut a piece from (#1991) or a value an older recording wrote without its state (#2008), is counted by
+    /// <paramref name="name"/> as a read the recording lacks, and throws as one.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "Whatever reading back throws, the recording lacks the value.")]
+    public T? ReadBack<T>(string json, string name)
+    {
+        IsReadingBack = true;
         try
         {
-            return RecordJson.Read<T>(json!)!;
+            return RecordJson.Read<T>(json);
         }
-        catch (System.Text.Json.JsonException damaged)
+        catch (Exception damaged)
         {
-            // Such as bytes the scrubber cut a piece from (#1991).
-            var read = key + " (can't be read back)";
+            var read = name + ((damaged as JsonException)?.Path is { Length: > 1 } path
+                ? $" (can't be read back: {path})" : " (can't be read back)");
             lock (gate)
             {
                 missing.Add(read);
             }
             throw new UnrecordedReadException("unrecorded read: " + read, damaged) { Read = read };
+        }
+        finally
+        {
+            IsReadingBack = false;
         }
     }
 

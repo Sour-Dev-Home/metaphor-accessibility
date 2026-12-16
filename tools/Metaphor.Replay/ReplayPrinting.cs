@@ -21,8 +21,20 @@ public static class ReplayPrinting
         ArgumentNullException.ThrowIfNull(scrubber);
         var unmatched = (result.Unmatched ?? []).Take(MostUnmatchedShown).Select(read => string.Create(
             CultureInfo.InvariantCulture, $"unmatched read: {DeterminismReport.Brief(read.Read)} x{read.Count}, first at entry {read.FirstAt}"));
+        // Past the first ones, the reads by name only: one asked with many arguments must not hide another (#2008).
+        string[] rest = [.. (result.Unmatched ?? []).Skip(MostUnmatchedShown)
+            .Select(read => WithoutArguments(read.Read)).Distinct(StringComparer.Ordinal)];
+        if (rest.Length > 0)
+        {
+            unmatched = unmatched.Append("unmatched reads, the rest by name: " + string.Join(", ", rest));
+        }
         var faults = (result.Faults ?? []).Select(fault => string.Create(
             CultureInfo.InvariantCulture, $"exception: {fault.Read} x{fault.Count}, first at entry {fault.FirstAt}"));
         return [.. (said ? result.Said : []).Concat(report.Differences).Append(report.Summary).Concat(unmatched).Concat(faults).Select(line => scrubber.Scrub(line))];
     }
+
+    // What follows the arguments, such as "(can't be read back)", stays.
+    private static string WithoutArguments(string read) =>
+        read.IndexOf('[', StringComparison.Ordinal) is >= 0 and var from && read.LastIndexOf(']') is var to && to > from
+            ? read.Remove(from, to - from + 1) : read;
 }

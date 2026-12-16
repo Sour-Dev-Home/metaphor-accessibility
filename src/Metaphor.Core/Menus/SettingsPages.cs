@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Metaphor.Core.Menus;
 
 // Issue #560: the hook layer reads and logs what this names, kept here so it is tested without the game.
@@ -96,9 +99,20 @@ public sealed class SettingValues : IEquatable<SettingValues>
     private const int CountOffset = 0x8;
     private const int ValuesOffset = 0x10;
 
-    private readonly int[] values;
+    // Also how a recording reads the values back (#2008): one made before they were written whole has none, which a
+    // replay names.
+    [JsonConstructor]
+    private SettingValues(IReadOnlyList<int> byId)
+    {
+        if (byId?.Count != Count)
+        {
+            throw new JsonException($"a settings page's copy needs {Count} values");
+        }
+        ById = [.. byId];
+    }
 
-    private SettingValues(int[] values) => this.values = values;
+    /// <summary>Every value, by setting ID.</summary>
+    public IReadOnlyList<int> ById { get; }
 
     /// <summary>The values in <paramref name="copy"/>, the bytes from the copy's start, or null when it is too short to
     /// hold every ID or its count isn't <see cref="Count"/>.</summary>
@@ -118,29 +132,29 @@ public sealed class SettingValues : IEquatable<SettingValues>
     }
 
     /// <summary>The value of setting <paramref name="id"/>, or null for an ID outside the copy.</summary>
-    public int? Value(int id) => id >= 0 && id < values.Length ? values[id] : null;
+    public int? Value(int id) => id >= 0 && id < ById.Count ? ById[id] : null;
 
     /// <summary>The IDs whose value differs between this copy and <paramref name="other"/>.</summary>
     public IEnumerable<int> ChangedIds(SettingValues other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        for (var id = 0; id < values.Length; id++)
+        for (var id = 0; id < ById.Count; id++)
         {
-            if (values[id] != other.values[id])
+            if (ById[id] != other.ById[id])
             {
                 yield return id;
             }
         }
     }
 
-    public bool Equals(SettingValues? other) => other is not null && values.AsSpan().SequenceEqual(other.values);
+    public bool Equals(SettingValues? other) => other is not null && ById.SequenceEqual(other.ById);
 
     public override bool Equals(object? obj) => Equals(obj as SettingValues);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
-        foreach (var value in values)
+        foreach (var value in ById)
         {
             hash.Add(value);
         }

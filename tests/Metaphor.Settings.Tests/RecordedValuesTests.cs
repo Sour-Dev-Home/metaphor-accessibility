@@ -3,6 +3,9 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Metaphor.Composition;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
 using Metaphor.Core.Recording;
 
 namespace Metaphor.Settings.Tests;
@@ -18,6 +21,20 @@ public sealed class RecordedValuesTests
     // which aren't written as values.
     private static readonly string[] NotReads =
         [nameof(GameReads.OpenArchive), nameof(GameReads.PadMotors), nameof(GameReads.Background)];
+
+    // The payloads a replay raises: each hook event RecordedEvents hears (its Observe methods), and the pad's sticks.
+    private static IEnumerable<Type> Raised() =>
+        typeof(RecordedEvents).GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Where(method => method.Name == nameof(RecordedEvents.Observe))
+            .Select(method => method.GetParameters()[0].ParameterType).Append(typeof(PadSticks));
+
+    [Fact]
+    public void EachHookEventsPayloadIsChecked()
+    {
+        Assert.Superset(
+            new HashSet<Type> { typeof(CursorInput), typeof(LevelUpPoints), typeof(SettingValues), typeof(LineShown) },
+            Reachable().ToHashSet());
+    }
 
     [Fact]
     public void EveryValueARecordingWritesKeepsItsStateInPublicMembersItCanBeBuiltFrom()
@@ -38,10 +55,39 @@ public sealed class RecordedValuesTests
         Assert.Equal(["Attack up, 2 turns", "Defence down 2 levels, 3 turns"], back.Says());
     }
 
-    // The types a recording writes: each game read's value and each port call's arguments, and every type they hold.
+    // Both fields of a cursor's input: an F8 recording past a level-up stopped its replay there (#2008).
+    [Fact]
+    public void ACursorsLevelUpPointsAndSettingValuesReadBackWhole()
+    {
+        var points = new byte[LevelUpPoints.Length];
+        points[0] = 3;
+        points[0x45] = 1;
+        points[0x50] = points[0x78] = LevelUpPoints.Stats;
+        for (var stat = 0; stat < LevelUpPoints.Stats; stat++)
+        {
+            points[0x58 + (4 * stat)] = (byte)stat;
+            points[0x80 + (4 * stat)] = (byte)(10 + stat);
+        }
+        points[0xb0] = 2;
+        var copy = new byte[0x10 + (4 * SettingValues.Count)];
+        copy[0x8] = SettingValues.Count;
+        copy[0x10] = 7;
+        var input = new CursorInput(
+            1, 2, 1, 1, 0, 0, 0x47, Values: SettingValues.Of(copy)!, LevelUp: LevelUpPoints.Of(points)!);
+
+        var back = RecordJson.Read<CursorInput>(RecordJson.Of(input)!)!;
+
+        Assert.Equal(input, back);
+        Assert.Equal(14, back.LevelUp!.Value(4));
+        Assert.Equal(4, back.LevelUp.Added(4));
+        Assert.Equal(2, back.LevelUp.PointsLeft);
+        Assert.Equal(7, back.Values!.Value(0));
+    }
+
+    // The types a recording writes: each hook event's payload, each game read's value and each port call's arguments, and every type they hold.
     private static IEnumerable<Type> Reachable()
     {
-        List<Type> roots = [];
+        List<Type> roots = [.. Raised()];
         foreach (var property in typeof(GameReads).GetProperties().Where(property => !NotReads.Contains(property.Name)))
         {
             roots.AddRange(Values(property.PropertyType));

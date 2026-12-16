@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Metaphor.Core.Menus;
 
 /// <summary>The level-up point screen's fields (#624), from the bytes of its choice (<see cref="ScreenClass"/>) at
@@ -36,19 +39,29 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
     private const int PointsAt = 0xb0;
     private const int MostPoints = 999;
 
-    private readonly int[] values;
-    private readonly int[] added;
-    private readonly int points;
-
-    private LevelUpPoints(int member, bool distributing, int[] values, int[] added, int points)
+    // Also how a recording reads the fields back (#2008): one made before they were written whole has no values, which a
+    // replay names rather than say none.
+    [JsonConstructor]
+    private LevelUpPoints(
+        int member, bool distributing, IReadOnlyList<int> shownValues, IReadOnlyList<int> pointsPutIn, int pointsField)
     {
+        if (shownValues?.Count != Stats || pointsPutIn?.Count != Stats)
+        {
+            throw new JsonException($"a level-up's points need {Stats} values and {Stats} points put in");
+        }
         Member = member;
         Distributing = distributing;
-        this.values = values;
-        this.added = added;
-        this.points = points;
-        ValuesShown = values.Any(value => value != 0);
+        ShownValues = [.. shownValues];
+        PointsPutIn = [.. pointsPutIn];
+        PointsField = pointsField;
+        ValuesShown = ShownValues.Any(value => value != 0);
     }
+
+    /// <summary>The five stats' shown values as read, in the rows' order; <see cref="Value"/> says which count.</summary>
+    public IReadOnlyList<int> ShownValues { get; }
+
+    /// <summary>The points put in each of the five stats, in the same order.</summary>
+    public IReadOnlyList<int> PointsPutIn { get; }
 
     /// <summary>Whether the choice holds the shown values: false when all five read 0, as on
     /// <see cref="StatusScreenClass"/>, whose set-up (<c>0xdbf660</c>) writes only the points put in and the points
@@ -57,7 +70,7 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
 
     /// <summary>The points-left field as read, whatever <see cref="Distributing"/> says: the Status screen's set-up
     /// writes it on every refresh without reading the mode byte (<c>0xdbf660</c>).</summary>
-    public int PointsField => points;
+    public int PointsField { get; }
 
     /// <summary>The member's character ID, the unit table's numbering (1 is the protagonist).</summary>
     public int Member { get; }
@@ -68,7 +81,7 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
     public bool Distributing { get; }
 
     /// <summary>The points left to put in, or null outside <see cref="Distributing"/>.</summary>
-    public int? PointsLeft => Distributing ? points : null;
+    public int? PointsLeft => Distributing ? PointsField : null;
 
     /// <summary>The fields in <paramref name="bytes"/>, read from the choice's <see cref="Offset"/>, or null when they
     /// don't read as the screen's.</summary>
@@ -101,11 +114,11 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
     }
 
     /// <summary>Stat <paramref name="stat"/>'s shown value, with the points put in it; null outside the five.</summary>
-    public int? Value(int stat) => ValuesShown && stat is >= 0 and < Stats ? values[stat] : null;
+    public int? Value(int stat) => ValuesShown && stat is >= 0 and < Stats ? ShownValues[stat] : null;
 
     /// <summary>The points put in stat <paramref name="stat"/> (the level's gain outside <see cref="Distributing"/>);
     /// null outside the five.</summary>
-    public int? Added(int stat) => stat is >= 0 and < Stats ? added[stat] : null;
+    public int? Added(int stat) => stat is >= 0 and < Stats ? PointsPutIn[stat] : null;
 
     /// <summary>The first stat whose value or points differ from <paramref name="before"/>'s, or null when none do.
     /// </summary>
@@ -114,7 +127,7 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
         ArgumentNullException.ThrowIfNull(before);
         for (var stat = 0; stat < Stats; stat++)
         {
-            if (values[stat] != before.values[stat] || added[stat] != before.added[stat])
+            if (ShownValues[stat] != before.ShownValues[stat] || PointsPutIn[stat] != before.PointsPutIn[stat])
             {
                 return stat;
             }
@@ -123,8 +136,8 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
     }
 
     public bool Equals(LevelUpPoints? other) =>
-        other is not null && Member == other.Member && Distributing == other.Distributing && points == other.points
-        && values.AsSpan().SequenceEqual(other.values) && added.AsSpan().SequenceEqual(other.added);
+        other is not null && Member == other.Member && Distributing == other.Distributing && PointsField == other.PointsField
+        && ShownValues.SequenceEqual(other.ShownValues) && PointsPutIn.SequenceEqual(other.PointsPutIn);
 
     public override bool Equals(object? obj) => Equals(obj as LevelUpPoints);
 
@@ -133,12 +146,12 @@ public sealed class LevelUpPoints : IEquatable<LevelUpPoints>
         var hash = new HashCode();
         hash.Add(Member);
         hash.Add(Distributing);
-        hash.Add(points);
-        foreach (var value in values)
+        hash.Add(PointsField);
+        foreach (var value in ShownValues)
         {
             hash.Add(value);
         }
-        foreach (var put in added)
+        foreach (var put in PointsPutIn)
         {
             hash.Add(put);
         }

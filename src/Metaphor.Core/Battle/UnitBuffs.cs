@@ -29,7 +29,7 @@ public sealed class UnitBuffs
     private static readonly string[] Words = ["Attack", "Defence", "Evasion", "Hit"];
 
     // Also how a recording reads buffs back (#1872): a recording made before they were written whole has none, and a
-    // replay stops on it rather than say none.
+    // replay names it rather than say none.
     [JsonConstructor]
     private UnitBuffs(IReadOnlyList<int> stages, IReadOnlyList<int> turnsLeft)
     {
