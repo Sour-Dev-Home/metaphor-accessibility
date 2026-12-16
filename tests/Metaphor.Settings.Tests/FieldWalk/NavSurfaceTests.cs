@@ -78,6 +78,30 @@ public sealed class NavSurfaceTests
         Assert.Equal(ground, Surface(withMesh: true, Floor, bar).GroundAt(230, 80, 0, 5) is not null);
     }
 
+    // #1580: a listed hole from x 215 to 265 is walked over where a body clears the walls, and never counts as one where
+    // there is floor, or where the ground refuses the player for a wall.
+    [Fact]
+    public void AListedHoleIsGroundOnlyWhereNoFloorAndNoWallIs()
+    {
+        var floors = new[]
+        {
+            Quad(new(-20, 0, -20), new(215, 0, -20), new(215, 0, 180), new(-20, 0, 180)),
+            Quad(new(265, 0, -20), new(500, 0, -20), new(500, 0, 180), new(265, 0, 180)),
+        };
+        WorldMap Map(params (Vector3[] Vertices, int[] Indices)[] walls) => new(
+            9, "Stair Head", 9002, 1, [], [], Surface: Surface(withMesh: true, [.. floors, .. walls]))
+        {
+            Holes = [new(new(215, 0, 80), new(265, 0, 80))],
+        };
+        var pillar = Upright(240, 100, 240, 130);
+
+        Assert.Equal(0, Map().GroundAt(240, 110, 0, 30));
+        Assert.Null(Map().HoleAt(205, 80, 0, 30));
+        Assert.Null(Map(pillar).GroundAt(240 - 5, 110, 0, 30));
+        Assert.Null(Map(pillar).HoleAt(240 - 5, 110, 0, 30));
+        Assert.Equal(0, Map(pillar).GroundAt(240, 40, 0, 30));
+    }
+
     [Fact]
     public void OfTwoFloorsInStepThePlayerKeepsToTheirOwn()
     {

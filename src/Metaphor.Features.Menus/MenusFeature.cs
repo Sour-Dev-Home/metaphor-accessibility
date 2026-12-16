@@ -293,7 +293,7 @@ public enum MenusFeature
 
     /// <summary>The first-launch welcome (#617). Whether it has been said is <c>welcomed</c>.</summary>
     [SettingKey("speech", "welcome", "Welcome", Order = 1220, Description = "The welcome on the title screen the " +
-        "first time the game starts with the mod: the mod's version and the field keys.")]
+        "first time the game starts with the mod: the mod's version and the help key, in the names of the device you last used.")]
     Welcome,
 
     /// <summary>The notice when speech moves between a screen reader and the Windows voice (#1331).</summary>

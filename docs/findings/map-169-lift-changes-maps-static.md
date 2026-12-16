@@ -94,18 +94,18 @@ areas turns this gap down:
 - `NavGaps.Bridge` takes only a rise above the climb (50), and only from an area of at most 50,000 cells. Area 0 has 318,146.
 - `NavGaps.Into` has the same limits, and area 1 has 198,383 cells.
 
-Fixing that flag alone wouldn't reach the player. `Metaphor.Core` embeds only the 26 fields in
-`data/fields/released-fields.txt`, and `f_0153_014` isn't one, so the mod has no gap data for map 169.
+Before #1580's fix (below), changing that flag alone wouldn't have reached the player: `Metaphor.Core` embedded only the 26
+fields in `data/fields/released-fields.txt` and #2054's, and `f_0153_014` was in neither, so the mod had no gap data for map 169.
 
 **With the gap open.** The same planner, given this field's data with the two gaps marked crossable in memory, finds a route
-to `w_2` from (0, 0, -15071), (0, 0, -14252) and (0, 110, -933), over the gap at the stair head. With today's data, or none,
-all three are `NoPath`. So the planner needs no change. That the player can walk over the hole in the game is
+to `w_2` from (0, 0, -15071), (0, 0, -14252) and (0, 110, -933), over the gap at the stair head. With the data before
+the fix, or none, all three are `NoPath`. That the player can walk over the hole in the game is
 `[NEEDS VERIFICATION]` by ear.
 
 ## Where else a hole like this is
 
 The world model's 375 fields have 2,195 gaps that aren't crossable and have no wall. For each, the mesh's floor was followed
-from one end to the other every 5 units, so a width reads up to 5 too wide. On 128 of them the floor breaks and comes back
+from one end to the other every 5 units, so a width reads up to 10 too wide (map 169's 50 reads as 55). On 128 of them the floor breaks and comes back
 within the climb, 31 of those in chapter 1 (the released fields and all of `f_0150`, `f_0151` and `f_0153`).
 
 | Break with both edges within 5 units in height, at most 60 wide | Field | Width |
@@ -118,6 +118,14 @@ within the climb, 31 of those in chapter 1 (the released fields and all of `f_01
 
 Map 169 is the only one in chapter 1. The other chapter 1 breaks have a step of 8 or more between their edges, or are 85 or wider. The list keeps at most four gaps for a pair of areas,
 so a hole it left out would be missed.
+
+**Routes over them.** Each of these 8 gaps lists its `hole` in `data/fields/maps/` and stays uncrossable. The mod ships the
+holes of `f_0153_014` alone, with that field's four crossable gaps between areas 0 and 4, and uses them only with the testing
+setting `field.routeCrossings` on, when nothing else finds a route. The virtual walk lets its player over a listed hole and
+names it in its report, so its arrival at map 171 is no evidence that the game does.
+
+Between up to 40 placed points and gap ends on each of the 5 fields, all 3,531 routes found without the holes are the same
+with them, corner for corner (step 7).
 
 **Map 159 isn't this.** Between (1392, 2443, 6829) and (1392, 2443, 6209), where `0x3c17`'s route breaks, the mesh has floor at
 y 2441 the whole way; the cells stop for 620 units. #2054 reads the game's own action spots over that break.
@@ -145,3 +153,5 @@ header. A throwaway console program outside the repository, referencing `tools/M
    area 0 to 1 marked crossable; and the gap survey over every file in `data/fields/maps/`.
 6. `WalkGraph.Path` with a limit of 3,000,000 cells for the paths, and `NavSourceMesh`'s triangles with x 1880 to 1970,
    y 3700 to 4200 and z 5000 to 6800 for the stair head.
+7. On #1580's branch: `NavRoutePlanner.Plan` between every two of those points, with each field's `FieldLinks` given as its
+   gaps alone and again as its crossings too, and the outcome, log line and corners compared.

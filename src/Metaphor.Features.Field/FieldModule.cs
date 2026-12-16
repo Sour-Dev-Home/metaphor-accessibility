@@ -82,8 +82,8 @@ public sealed class FieldModule : IFeatureModule
         var navLog = log is null ? (Action<string>)(_ => { }) : log.FieldRead;
         var navMeshes = new NavMeshSource(context.OpenArchive, navLog, background: context.Background);
         var navFiles = NavMapFiles.FromArchive(context.OpenArchive, navLog);
-        // The game's own spots over a break in the floor (#2054), testing: used when nothing else finds a route, and one
-        // that waits for a story flag only while that reads set.
+        // The game's own spots over a break in the floor (#2054) and its narrow holes (#1580), testing: used when
+        // nothing else finds a route, and a spot that waits for a story flag only while that reads set.
         var crossings = new CrossingFlags(
             () => settings.Current.IsOn(FieldFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
         context.AddControls(crossings);
@@ -272,7 +272,8 @@ public sealed class FieldModule : IFeatureModule
             BackgroundRun.On<RoutePlan>(context.Background),
             // Shut doors on the route (#2056), testing: said through their own setting's gate.
             new DoorAhead(field, context.Output(ExamineFeature.ShutDoors).Now, clock,
-                () => settings.Current.IsOn(ExamineFeature.ShutDoors), log is null ? null : log.FieldRead));
+                () => settings.Current.IsOn(ExamineFeature.ShutDoors), log is null ? null : log.FieldRead),
+            () => context.LastDevice.Known);
         if (hudDate is not null)
         {
             context.AddControls(settings.Input(FieldFeature.HudDate, hudDate));

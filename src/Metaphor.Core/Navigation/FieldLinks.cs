@@ -26,8 +26,8 @@ public sealed class FieldLinks
     /// (<c>data/fields/maps/</c>, #1869), as <c>data/fields/released-fields.txt</c> lists them.</summary>
     public const string ResourcePrefix = "Metaphor.Core.fields.";
 
-    /// <summary>As <see cref="ResourcePrefix"/>, for the fields shipped for their action crossings alone (#2054), as
-    /// <c>Metaphor.Core.csproj</c> lists them. Their gaps and doors are read by nothing but
+    /// <summary>As <see cref="ResourcePrefix"/>, for the fields shipped for their action crossings (#2054) or
+    /// holes (#1580) alone, as <c>Metaphor.Core.csproj</c> lists them. Their gaps and doors are read by nothing but
     /// <see cref="ForCrossings"/>'s callers.</summary>
     public const string CrossingsPrefix = "Metaphor.Core.crossings.";
 
@@ -60,16 +60,24 @@ public sealed class FieldLinks
     }
 
     private FieldLinks(
-        IReadOnlyList<NavLink> gaps, IReadOnlyList<int> maps, IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings)
+        IReadOnlyList<NavLink> gaps, IReadOnlyList<NavLink> holes, IReadOnlyList<int> maps,
+        IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings)
     {
         Crossings = crossings;
         Gaps = gaps;
+        Holes = holes;
         Maps = maps;
         Doors = doors;
     }
 
     /// <summary>The crossable gaps.</summary>
     public IReadOnlyList<NavLink> Gaps { get; }
+
+    /// <summary>The gaps whose floor is whole but for one narrow, level hole (<c>"hole"</c>, #1580): map 169's stair ends
+    /// 50 units short of the upper floor (docs/findings/map-169-lift-changes-maps-static.md). Kept apart from
+    /// <see cref="Gaps"/>, since that the game lets the player walk over one is [NEEDS VERIFICATION]: only a route nothing
+    /// else finds may use them.</summary>
+    public IReadOnlyList<NavLink> Holes { get; }
 
     /// <summary>The map ids that load this field.</summary>
     public IReadOnlyList<int> Maps { get; }
@@ -127,19 +135,27 @@ public sealed class FieldLinks
                 continue;
             }
             var gaps = new List<NavLink>();
+            var holes = new List<NavLink>();
             if (field.TryGetProperty("gaps", out var rows) && rows.ValueKind == JsonValueKind.Array)
             {
                 foreach (var gap in rows.EnumerateArray())
                 {
-                    if (gap.ValueKind == JsonValueKind.Object &&
-                        gap.TryGetProperty("crossable", out var crossable) && crossable.ValueKind == JsonValueKind.True &&
-                        Point(gap, "start") is { } start && Point(gap, "end") is { } end)
+                    if (gap.ValueKind != JsonValueKind.Object ||
+                        Point(gap, "start") is not { } start || Point(gap, "end") is not { } end)
+                    {
+                        continue;
+                    }
+                    if (gap.TryGetProperty("crossable", out var crossable) && crossable.ValueKind == JsonValueKind.True)
                     {
                         gaps.Add(new(start, end));
                     }
+                    else if (gap.TryGetProperty("hole", out var hole) && hole.ValueKind == JsonValueKind.Object)
+                    {
+                        holes.Add(new(start, end));
+                    }
                 }
             }
-            fields[name.GetString()!] = new(gaps, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field));
+            fields[name.GetString()!] = new(gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field));
         }
         return fields;
     }

@@ -59,6 +59,11 @@ public sealed class NavSurface(Func<WalkGraph?> load, Func<NavSourceMesh?>? load
             : cell;
     }
 
+    public bool IsOpenHole(float x, float y, float z, float climb) =>
+        Graph is { } walk && mesh.Value is { } source &&
+        !source.WalkableHeights(x, z).Any(floor => MathF.Abs(floor - y) <= Math.Max(climb, walk.Climb)) &&
+        Clear(source, new Vector3(x, y, z), walk);
+
     // The mesh's floor under (x, z) nearest fromY and within step of it, or null where there is none, a wall is nearer
     // than the body's radius, or another floor over it leaves less than the agent's height.
     private float? MeshFloor(WalkGraph walk, float x, float z, float fromY, float step)

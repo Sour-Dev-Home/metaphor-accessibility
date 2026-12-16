@@ -28,6 +28,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Stop the speech | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
 | Say who is speaking, even with the reader off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
 | Say the line on screen, without its speaker, even with the reader off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
+| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` | `R3` | A dialogue window is open |
 | Turn the mod's speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |

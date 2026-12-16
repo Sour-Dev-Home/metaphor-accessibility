@@ -100,7 +100,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 |---|---|---|---|---|---|---|---|---|
 | Menus | Title | "Main menu", item, "n of total" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TitleMenuFocus.cs:99 |
 | Menus | Title | Title menu prompt | The title screen opens | Navigation (?) | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TitleMenuFocus.cs:84 |
-| Menus | Title | Version and the three field keys | First launch, title opens | Notice | queue | no | no | Metaphor.Features.Menus/WelcomeMessage.cs:60 |
+| Menus | Title | Version and the help key | First launch, title opens | Notice | queue | no | no | Metaphor.Features.Menus/WelcomeMessage.cs:60 |
 | Menus | Title | Speech question (full or brief) | First launch, after the welcome | Help | queue | no | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:245 |
 | Menus | Title | The chosen answer | First-launch answer | Key | interrupt | yes | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:274 |
 | Updates | Title | "Mod update available: <version>." | Title screen, once per launch | Notice | queue | no | no | Metaphor.Features.Updates/UpdateNotice.cs:141 |

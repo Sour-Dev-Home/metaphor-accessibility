@@ -44,6 +44,10 @@ public sealed class TipStore
     /// run, so a tip that triggers every loop doesn't repeat (#1243).</summary>
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(60);
 
+    /// <summary>How a marker's id ends (<see cref="Remember"/>): it says a tip was queued once, not heard, so
+    /// <see cref="Replay"/> keeps it.</summary>
+    public const string MarkerSuffix = "-started";
+
     private readonly Func<ModSettings> settings;
     private readonly Func<IReadOnlyList<string>, string, bool> set;
     private readonly ISpeechProgress progress;
@@ -78,8 +82,9 @@ public sealed class TipStore
 
     /// <summary>Says <paramref name="text"/> queued through <paramref name="announcer"/> if the tip
     /// <paramref name="id"/> is still due, and remembers it once heard. False when it was already heard, is pending, was cut
-    /// and is not yet due a retry (or has had it), or the text is empty.</summary>
-    public bool Say(string id, string? text, IAnnouncer announcer)
+    /// and is not yet due a retry (or has had it), or the text is empty. With <paramref name="inFull"/>, a cut at any
+    /// point leaves it unheard, not only one within <see cref="EarlyCut"/>: for a tip whose point comes last.</summary>
+    public bool Say(string id, string? text, IAnnouncer announcer, bool inFull = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -107,7 +112,7 @@ public sealed class TipStore
             // Before the tip is queued, so a cut that lands between the two counts against it.
             var cuts = progress.Cuts;
             var canTell = progress.IsSpeaking() is not null;
-            var tip = new Pending(id, cuts, clock.GetTimestamp());
+            var tip = new Pending(id, cuts, clock.GetTimestamp(), inFull);
             latest[id] = tip;
             if (canTell)
             {
@@ -178,7 +183,7 @@ public sealed class TipStore
                     {
                         MarkHeard(tip.Id); // Already quiet a while before the cut: it had finished.
                     }
-                    else if (tip.StartedAt is { } began && tip.SpokeAt is { } lastSpoke
+                    else if (!tip.InFull && tip.StartedAt is { } began && tip.SpokeAt is { } lastSpoke
                         && clock.GetElapsedTime(began, lastSpoke) >= EarlyCut)
                     {
                         MarkHeard(tip.Id); // Said in part for a while: heard, never again (#1567).
@@ -219,8 +224,8 @@ public sealed class TipStore
         }
     }
 
-    /// <summary>Forgets every tip, so each is said again at its trigger (the settings menu's "Replay tips"). False when
-    /// the file couldn't be written.</summary>
+    /// <summary>Forgets every tip, so each is said again at its trigger (the settings menu's "Replay tips"); a marker
+    /// (<see cref="MarkerSuffix"/>) stays. False when the file couldn't be written.</summary>
     public bool Replay()
     {
         lock (gate)
@@ -230,7 +235,39 @@ public sealed class TipStore
             retried.Clear();
             pending.Clear();
             Volatile.Write(ref pendingCount, 0);
-            return set([ModSettings.TipsHeardKey], "[]");
+            return set([ModSettings.TipsHeardKey], ModSettings.TipsJson(
+                settings().HeardTips.Where(id => id.EndsWith(MarkerSuffix, StringComparison.Ordinal))));
+        }
+    }
+
+    /// <summary>Writes <paramref name="id"/> to the tips heard now, for a marker that is no spoken tip (the welcome's
+    /// "queued once"); its id ends in <see cref="MarkerSuffix"/>, so <see cref="Replay"/> keeps it.</summary>
+    public void Remember(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        lock (gate)
+        {
+            if (!settings().HasHeardTip(id))
+            {
+                MarkHeard(id);
+            }
+        }
+    }
+
+    /// <summary>Forgets that <paramref name="id"/> was heard, so it is said again at its next trigger (the welcome,
+    /// when the player resets <c>welcomed</c>).</summary>
+    public void Forget(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        lock (gate)
+        {
+            saidThisRun.Remove(id);
+            retryFrom.Remove(id);
+            retried.Remove(id);
+            if (settings().HasHeardTip(id))
+            {
+                set([ModSettings.TipsHeardKey], ModSettings.TipsJson(settings().HeardTips.Where(heard => heard != id)));
+            }
         }
     }
 
@@ -240,11 +277,12 @@ public sealed class TipStore
 
     /// <summary>A tip queued and not yet heard: the cuts when it was queued, when, and the last poll that read
     /// "speaking".</summary>
-    private sealed class Pending(string id, long cuts, long queued)
+    private sealed class Pending(string id, long cuts, long queued, bool inFull)
     {
         public string Id { get; } = id;
         public long Cuts { get; } = cuts;
         public long Queued { get; } = queued;
+        public bool InFull { get; } = inFull;
         public long? StartedAt { get; set; }
         public long? SpokeAt { get; set; }
         public long? QuietAt { get; set; }

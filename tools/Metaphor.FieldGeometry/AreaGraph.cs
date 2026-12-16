@@ -18,6 +18,60 @@ public readonly record struct AreaGap(int From, int To, Vector3 Start, Vector3 E
 {
     /// <summary>True when the source mesh shows a way across: a surface the whole way and no wall.</summary>
     public bool Crossable => Surface == true && Wall == false;
+
+    /// <summary>The one hole in an otherwise whole floor across the gap, with no wall, or null (<see cref="FloorHole"/>).
+    /// </summary>
+    public FloorHole? Hole { get; init; }
+}
+
+/// <summary>A narrow, level hole in the source mesh's floor across a gap (#1580): the floor's last point before it and
+/// its first after it. Map 169's stair (f_0153_014) ends 50 units short of the upper floor, on game build 548ddc95
+/// (docs/findings/map-169-lift-changes-maps-static.md).</summary>
+public readonly record struct FloorHole(Vector3 From, Vector3 To)
+{
+    /// <summary>The widest hole that counts, in game units: under the agent's radius of 100.</summary>
+    public const float MaxWidth = 60;
+
+    /// <summary>The most its two edges may differ in height.</summary>
+    public const float MaxLip = 5;
+
+    // How far apart the floor is looked for; a hole reads up to this much too wide at each edge.
+    private const float Step = 5;
+
+    /// <summary>The hole between <paramref name="start"/> and <paramref name="end"/>, or null: the floor is followed from
+    /// one to the other, each point within <paramref name="climb"/> of the last, and must break exactly once, by no more
+    /// than <see cref="MaxWidth"/> and <see cref="MaxLip"/>.</summary>
+    public static FloorHole? Find(NavSourceMesh source, Vector3 start, Vector3 end, float climb)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(new(start.X, start.Z), new(end.X, end.Z)) / Step));
+        FloorHole? hole = null;
+        var last = start;
+        var missing = false;
+        for (var i = 0; i <= steps; i++)
+        {
+            var at = Vector3.Lerp(start, end, i / (float)steps);
+            var floors = source.WalkableHeights(at.X, at.Z).Where(y => MathF.Abs(y - last.Y) <= climb).ToList();
+            if (floors.Count == 0)
+            {
+                missing = true;
+                continue;
+            }
+            var floor = at with { Y = floors.MinBy(y => MathF.Abs(y - last.Y)) };
+            if (missing)
+            {
+                if (hole is not null || Vector2.Distance(new(last.X, last.Z), new(floor.X, floor.Z)) > MaxWidth ||
+                    MathF.Abs(floor.Y - last.Y) > MaxLip)
+                {
+                    return null;
+                }
+                hole = new(last, floor);
+                missing = false;
+            }
+            last = floor;
+        }
+        return !missing && MathF.Abs(last.Y - end.Y) <= climb ? hole : null;
+    }
 }
 
 /// <summary>A navmesh's walkable areas and the gaps between them (#1619 item 1). A gap is a place where two areas
@@ -199,7 +253,8 @@ public sealed class AreaGraph
             {
                 Surface = HasSurface(source, g, graph.Climb),
                 Wall = source.WallCrosses(g.Start + new Vector3(0, graph.Climb, 0), g.End + new Vector3(0, graph.Climb, 0)),
-            })];
+            })
+            .Select(g => g is { Surface: false, Wall: false } ? g with { Hole = FloorHole.Find(source!, g.Start, g.End, graph.Climb) } : g)];
     }
 
     // Whether the source mesh has a walkable surface at every cell-sized step between the gap's two cells, each within

@@ -238,6 +238,71 @@ public sealed class FieldWalkPlayerTests
         Assert.Equal("9 in_1 (0, 900)", Sweep.Crossed(game));
     }
 
+    // A hole the world model lists (#1580, map 169's stair head) is walked over, and the walk names it; one it doesn't stops
+    // the player.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AListedHoleInTheFloorIsWalkedOverAndNamed(bool listed)
+    {
+        var map = new WorldMap(
+            9, "Stair Head", 9002, 1, [new Ground(-300, 0, 300, 1000, 0), new Ground(-300, 1050, 300, 2000, 0)], [])
+        {
+            Holes = listed ? [new(new(0, 0, 1000), new(0, 0, 1050))] : [],
+        };
+        var game = new FakeFieldGame(new InMemoryWorldModel(map), new InMemoryFlagGraph([]), new Arrival(9, 0, 0, 900));
+
+        for (var i = 0; i < 100; i++)
+        {
+            game.Frame([WalkKeys.W], 20);
+        }
+
+        Assert.Equal(listed, game.Z > 1050);
+        Assert.Equal(listed ? "9 hole (0, 1000)" : "", Sweep.Crossed(game));
+        Assert.True(game.Reads.InFreeRoam());
+    }
+
+    [Fact]
+    public void AHoleThePlayerBacksOutOfIsNotCrossedAndOneCrossedIsNamedOnce()
+    {
+        var map = new WorldMap(
+            9, "Stair Head", 9002, 1, [new Ground(-300, 0, 300, 1000, 0), new Ground(-300, 1050, 300, 2000, 0)], [])
+        {
+            Holes = [new(new(0, 0, 1000), new(0, 0, 1050))],
+        };
+        var game = new FakeFieldGame(new InMemoryWorldModel(map), new InMemoryFlagGraph([]), new Arrival(9, 0, 0, 900));
+        void Until(int key, Func<bool> there)
+        {
+            for (var i = 0; i < 500 && !there(); i++)
+            {
+                game.Frame([key], 5);
+            }
+            Assert.True(there());
+        }
+
+        Until(WalkKeys.W, () => game.Z > 1010);
+        Until(WalkKeys.S, () => game.Z < 980);
+        Assert.Empty(game.Crossed);
+
+        Until(WalkKeys.W, () => game.Z > 1100);
+        Assert.Single(game.Crossed);
+        Until(WalkKeys.S, () => game.Z < 980);
+        Assert.Equal("9 hole (0, 1000), 9 hole (0, 1050)", Sweep.Crossed(game));
+    }
+
+    [Fact]
+    public void AHoleIsWalkedOverOnlyBesideItsLine()
+    {
+        var map = new WorldMap(9, "Stair Head", 9002, 1, [new Ground(-300, 0, 300, 1000, 0)], [])
+        {
+            Holes = [new(new(0, 0, 1000), new(0, 0, 1050))],
+        };
+
+        Assert.NotNull(map.GroundAt(WorldMap.HoleReach - 1, 1025, 0, 30));
+        Assert.Null(map.GroundAt(WorldMap.HoleReach + 1, 1025, 0, 30));
+        Assert.Null(map.GroundAt(0, 1025, 200, 30));
+    }
+
     [Theory]
     [InlineData(WalkKeys.W, true)]
     [InlineData(WalkKeys.A, true)]

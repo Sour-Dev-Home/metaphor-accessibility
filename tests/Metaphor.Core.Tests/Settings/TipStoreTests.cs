@@ -243,6 +243,34 @@ public sealed class TipStoreTests
     }
 
     [Fact]
+    public void ATipThatMustBeHeardInFullIsUnheardHoweverLateItIsCut()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        tips.Say("a", "One.", said, inFull: true);
+        for (var spoken = TimeSpan.Zero; spoken <= TipStore.EarlyCut + TipStore.EarlyCut; spoken += TipStore.PollInterval)
+        {
+            Frame(tips, true);
+        }
+        progress.Cuts++;
+        Frame(tips, true);
+
+        Assert.False(Current.HasHeardTip("a"));
+    }
+
+    [Fact]
+    public void ReplayKeepsAMarkerAndForgetsTheTips()
+    {
+        var tips = Launch();
+        tips.Say("a", "One.", said);
+        tips.Remember("a" + TipStore.MarkerSuffix);
+
+        Assert.True(tips.Replay());
+
+        Assert.Equal(["a" + TipStore.MarkerSuffix], Current.HeardTips);
+    }
+
+    [Fact]
     public void ATipCutOnEveryTriggerIsQueuedAtMostTwiceInARun()
     {
         var tips = Listening();
