@@ -42,12 +42,14 @@ public static class Replayer
         {
             // Asked on every input read, so a recording with none was made before they were written (#1991).
             WorkedOut = entries.Any(entry => entry.Name == RecordedReads.CursorCalledRead) ? null : RecordedReads.CursorCalledRead,
+            Asks = new RecordedAsks(entries),
         };
         var speech = new Speech(boundary);
         var pressTime = new RecordedTime();
         var stoppable = new StoppableAnnouncer(speech, () => { }, clock: pressTime);
         var saidAfter = new List<int>();
         var unmatched = new Dictionary<string, UnmatchedRead>(StringComparer.Ordinal);
+        var filled = new Dictionary<string, int>(StringComparer.Ordinal);
         // Every line the recording says was said, so a stopped replay is compared with the lines it reached. The line the
         // start-up says as the mod loads, with the opt-ins it names, isn't the composed mod's, so no replay says it
         // (ModEntryPoint).
@@ -158,11 +160,16 @@ public static class Replayer
 
         ReplayResult Result(string? stoppedOn, int at) => new(
             Said(), recorded, stoppedOn, at, saidAfter, Unmatched(), recordedAt, midRun,
-            [.. speech.Said.Select(line => line.Interrupt)], [.. live.Select(item => item.Interrupts)], faults.Found);
+            [.. speech.Said.Select(line => line.Interrupt)], [.. live.Select(item => item.Interrupts)], faults.Found,
+            [.. filled.OrderBy(member => member.Value).Select(member => new FilledMember(member.Key, member.Value))]);
 
-        // The reads the entry's handling asked that the recording has no value for.
+        // The reads the entry's handling asked that the recording has no value for, and the members it lacks.
         int Count(int at)
         {
+            foreach (var member in boundary.TakeFilled())
+            {
+                filled.TryAdd(member, at);
+            }
             var asked = boundary.TakeMissing();
             foreach (var read in asked)
             {
@@ -346,15 +353,15 @@ public static class Replayer
                     composed.Cursors.Handled(Payload<CursorInput>(entry)!);
                     break;
                 case "Pad":
-                    var (pad, buttons, made) = RecordJson.Read<(int, int, bool)>(Tuple(entry.Args));
+                    var (pad, buttons, made) = Arguments<(int, int, bool)>(entry);
                     frame.Pad(pad, buttons, made);
                     break;
                 case "Sticks":
-                    var sticks = RecordJson.Read<(int, int, PadSticks, bool)>(Tuple(entry.Args));
+                    var sticks = Arguments<(int, int, PadSticks, bool)>(entry);
                     frame.Sticks(sticks.Item1, sticks.Item2, sticks.Item3, sticks.Item4);
                     break;
                 case "Keys":
-                    var keys = RecordJson.Read<(int[], bool)>(Tuple(entry.Args));
+                    var keys = Arguments<(int[], bool)>(entry);
                     frame.Keys(keys.Item1, keys.Item2);
                     break;
                 case "WindowMessage":
@@ -368,6 +375,9 @@ public static class Replayer
         // An event's payload. One that can't be read back, as an older recording's level-up points (#2008), is counted as
         // a read the recording lacks and the event isn't raised: what it told the mod is never made up.
         private T? Payload<T>(RecordEntry entry) => boundary.ReadBack<T>(entry.Value ?? "null", entry.Name + " event");
+
+        // An input's arguments, held to the same rule.
+        private T? Arguments<T>(RecordEntry entry) => boundary.ReadBack<T>(Tuple(entry.Args), entry.Name + " input");
 
         // A JSON array of arguments as the fields of a value tuple.
         private static string Tuple(string? args)

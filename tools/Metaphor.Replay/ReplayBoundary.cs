@@ -36,6 +36,10 @@ public sealed class ReplayBoundary : IReadBoundary
     private readonly HashSet<string> unrecordable = new(StringComparer.Ordinal);
 
     private readonly List<string> missing = [];
+    private readonly HashSet<string> filled = new(StringComparer.Ordinal);
+
+    // The text last read back for each read, already looked through for lacked members: most reads repeat their value.
+    private readonly Dictionary<string, string> lookedAt = new(StringComparer.Ordinal);
 
     [ThreadStatic]
     private static bool readingBack;
@@ -54,6 +58,10 @@ public sealed class ReplayBoundary : IReadBoundary
     /// <summary>A read an older recording has none of, by name: the mod's own answer over the replay is given, and the
     /// read is still counted as one the recording lacks.</summary>
     public string? WorkedOut { get; init; }
+
+    /// <summary>The shape of the recording's asks, so a member added since to a read's arguments doesn't hide its answer
+    /// (#2100); null to take each ask as it is.</summary>
+    public RecordedAsks? Asks { get; init; }
 
     /// <summary>Takes the reads the next entry's handling made, in stretches split at each line the live run said: a
     /// value read after a line isn't there before it (#1991: the backend read "not speaking", the mod spoke, and it read
@@ -119,6 +127,19 @@ public sealed class ReplayBoundary : IReadBoundary
         }
     }
 
+    /// <summary>The members the recording lacks that were taken as unread since the last call (#2100), each once, as
+    /// <c>FieldUnit.Door in Field.Read</c>. The mod got the type's own value for an unread member, so what it did with
+    /// it is unproven.</summary>
+    public IReadOnlyList<string> TakeFilled()
+    {
+        lock (gate)
+        {
+            var taken = filled.Order(StringComparer.Ordinal).ToArray();
+            filled.Clear();
+            return taken;
+        }
+    }
+
     /// <summary>Takes <paramref name="entry"/>'s value as its read's from now on.</summary>
     public void Set(RecordEntry entry)
     {
@@ -140,7 +161,9 @@ public sealed class ReplayBoundary : IReadBoundary
     /// <inheritdoc/>
     public T Read<T>(string name, string? args, Func<T> live)
     {
-        var key = args is null ? name : name + args;
+        List<string> cut = [];
+        var asked = args is null ? null : Asks?.Cut(name, args, cut) ?? args;
+        var key = name + asked;
         string? json;
         var worked = false;
         lock (gate)
@@ -166,6 +189,10 @@ public sealed class ReplayBoundary : IReadBoundary
                     throw new UnrecordedReadException("unrecorded read: " + read) { Read = read };
                 }
             }
+            else
+            {
+                filled.UnionWith(cut.Select(member => $"{member} in what {name} asks"));
+            }
         }
         if (worked)
         {
@@ -176,19 +203,32 @@ public sealed class ReplayBoundary : IReadBoundary
 
     /// <summary>The recorded <paramref name="json"/> as <typeparamref name="T"/>. One that can't be read back, such as bytes
     /// the scrubber cut a piece from (#1991) or a value an older recording wrote without its state (#2008), is counted by
-    /// <paramref name="name"/> as a read the recording lacks, and throws as one.</summary>
+    /// <paramref name="name"/> as a read the recording lacks, and throws as one. So is one lacking a member added since
+    /// whose type has no value for unread; a lacked member that has one is given it, and told in <see cref="TakeFilled"/>
+    /// (#2100).</summary>
+    public T? ReadBack<T>(string json, string name) => (T?)ReadBack(typeof(T), json, name);
+
+    /// <summary><see cref="ReadBack{T}"/> for a <paramref name="type"/> known only as the replay runs.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "Whatever reading back throws, the recording lacks the value.")]
-    public T? ReadBack<T>(string json, string name)
+    public object? ReadBack(Type type, string json, string name)
     {
+        ArgumentNullException.ThrowIfNull(json);
+        ArgumentNullException.ThrowIfNull(name);
         IsReadingBack = true;
         try
         {
-            return RecordJson.Read<T>(json);
+            var value = JsonSerializer.Deserialize(json, type, RecordJson.Options);
+            if (Lacked(type, json, name) is { } lacked)
+            {
+                throw new JsonException($"made before {lacked} was recorded");
+            }
+            return value;
         }
         catch (Exception damaged)
         {
-            var read = name + ((damaged as JsonException)?.Path is { Length: > 1 } path
-                ? $" (can't be read back: {path})" : " (can't be read back)");
+            var read = name + (damaged is JsonException { Path: null } lacks ? $" ({lacks.Message})"
+                : (damaged as JsonException)?.Path is { Length: > 1 } path ? $" (can't be read back: {path})"
+                : " (can't be read back)");
             lock (gate)
             {
                 missing.Add(read);
@@ -200,6 +240,45 @@ public sealed class ReplayBoundary : IReadBoundary
             IsReadingBack = false;
         }
     }
+
+    /// <summary>Counts <paramref name="read"/> as one the recording lacks, and gives the exception to throw for it.</summary>
+    internal UnrecordedReadException Lacks(string read)
+    {
+        lock (gate)
+        {
+            missing.Add(read);
+        }
+        return new UnrecordedReadException("unrecorded read: " + read) { Read = read };
+    }
+
+    // The first member json lacks that has no unread value, or null; the others are kept as filled in.
+    private string? Lacked(Type type, string json, string name)
+    {
+        if (!json.Contains('{', StringComparison.Ordinal))
+        {
+            return null;
+        }
+        lock (gate)
+        {
+            if (lookedAt.TryGetValue(name, out var before) && ReferenceEquals(before, json))
+            {
+                return null;
+            }
+        }
+        var lacked = LackedMembers.In(type, json);
+        if (lacked.FirstOrDefault(member => !member.HasUnread).Name is { } unknown)
+        {
+            return unknown;
+        }
+        lock (gate)
+        {
+            lookedAt[name] = json;
+            filled.UnionWith(lacked.Select(member => $"{member.Name} in {WithoutArguments(name)}"));
+        }
+        return null;
+    }
+
+    private static string WithoutArguments(string name) => name.Split('[', 2)[0];
 
     /// <inheritdoc/>
     public T ReadPrivate<T>(string name, string? args, Func<T> live, Func<T, T> standIn) => Read(name, args, live);

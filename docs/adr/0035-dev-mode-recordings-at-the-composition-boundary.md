@@ -81,8 +81,19 @@ meanwhile; the ones within 1 ms of the firing are taken as the timer's too (#199
 and is kept, since a feature may catch the throw. The replay counts it by name, goes on, and never invents a value
 (#1983); it stops only on an entry it can't raise at all (a view or event that couldn't be written, a missing `reads`
 header). An event written without some of its state can't be read back, such as a level-up's points in recordings made
-before #2008: it is counted and named the same way, and not raised. A port call or
-input whose arguments can't be read back still stops the replay.
+before #2008: it is counted and named the same way, and not raised; so is a port
+call or input whose arguments can't be read back, or a port call recorded with fewer arguments than it now takes (#2100).
+
+A member added to a recorded type after the recording was made is unknown there (#2100): #2061's door state made every
+`Field.ReadOptIn` of older recordings a missing read, since that read's arguments hold the whole view. The replay finds
+a read by the members its recorded asks have (`RecordedAsks`), and gives the mod the type's own value for an unread
+member (`LackedMembers`): null, or the default its constructor declares. A lacked member with neither makes the value
+one the recording lacks. Each filled member is named (`newer than the recording, taken as unread: FieldUnit.Door in
+Field.Read`), and the determinism check with any is not proven; `--baseline` still passes on the same lines, and names
+them. So a member added to a recorded type is nullable or has its unread
+value as the default; `RecordedValuesTests` fails one that isn't, against the list of those there already. An ask whose
+computed member (`FieldUnit.Spoken`) comes out otherwise on the newer build is still a missing read, as is a read the
+older build didn't have.
 
 A replay also needs what the live run read outside the recording (#1991): the mod's data files (this build's own, or
 `--mod-folder`'s, copied to a folder of the replay's own) and the game's archive (beside `METAPHOR_GAME_EXE`, or

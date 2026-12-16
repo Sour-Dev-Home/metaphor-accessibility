@@ -4,7 +4,8 @@
 //     Replays a recording into the composed mod and runs the determinism check: the replay must say what the recording
 //     says was said, word for word. Prints the check's line and every line that differs; with --said, each line the
 //     replay said. All scrubbed. A read the recording has no value for is counted, named and gone past, never answered
-//     with a made-up value; the check then fails as "not proven" (#1983).
+//     with a made-up value; the check then fails as "not proven" (#1983). A member added to a recorded type since is
+//     taken as unread and named (#2100); so does the check then.
 //     To check a fix on an F8 file (#1991): --save-baseline on the build that made the recording, then --baseline on
 //     the branch, which lists only what the two builds say differently. ADR 0035 ("Replay and the determinism check")
 //     says what each proves.
@@ -93,6 +94,7 @@ if (args is ["diff", var recording, ..] && File.Exists(recording)
         // The names alone: a read's arguments are the game's own values.
         diffLines = [.. diffLines, .. (replayed.Unmatched ?? []).GroupBy(read => read.Read.Split('[', 2)[0]).Select(group => diffScrubber.Scrub(
             string.Create(CultureInfo.InvariantCulture, $"replay lacks the recorded read {group.Key} ({group.Sum(read => read.Count)} times): what the mod says from it is not in this diff")))];
+        diffLines = [.. diffLines, .. ReplayPrinting.Filled(replayed)];
         if (replayed.StoppedOn is not null)
         {
             diffLines = [.. diffLines, diffScrubber.Scrub(string.Create(
@@ -186,7 +188,7 @@ if (useBaseline)
     {
         lines.InsertRange(0, result.Said);
     }
-    lines = [.. lines.Select(scrubber.Scrub)];
+    lines = [.. lines.Concat(ReplayPrinting.Filled(result)).Select(scrubber.Scrub)];
 }
 else
 {

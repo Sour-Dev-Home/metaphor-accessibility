@@ -7,6 +7,9 @@ using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Recording;
+using Metaphor.Features.Field;
+using Metaphor.Features.Menus;
+using Metaphor.Replay;
 
 namespace Metaphor.Settings.Tests;
 
@@ -32,7 +35,8 @@ public sealed class RecordedValuesTests
     public void EachHookEventsPayloadIsChecked()
     {
         Assert.Superset(
-            new HashSet<Type> { typeof(CursorInput), typeof(LevelUpPoints), typeof(SettingValues), typeof(LineShown) },
+            new HashSet<Type> { typeof(CursorInput), typeof(LevelUpPoints), typeof(SettingValues), typeof(LineShown),
+                typeof(FieldView), typeof(FieldUnit), typeof(ArchetypeTreeNode), typeof(TravelMapPlace) },
             Reachable().ToHashSet());
     }
 
@@ -84,6 +88,24 @@ public sealed class RecordedValuesTests
         Assert.Equal(7, back.Values!.Value(0));
     }
 
+    // The members whose type has no value for unread, in the recordings there are. A replay of a recording without one
+    // of them can't go on from that value, so a member added later must not join this list (#2100).
+    private static readonly string Always = Path.Combine(SettingsSnapshotTests.RepositoryRoot(), "tests", "Metaphor.Settings.Tests", "RecordedMembers.txt");
+
+    [Fact]
+    public void AMemberAddedToARecordedTypeHasAValueForUnread()
+    {
+        var always = File.ReadAllLines(Always).Where(line => line.Length > 0 && line[0] != '#').ToHashSet(StringComparer.Ordinal);
+
+        var added = Reachable().SelectMany(LackedMembers.Of).Where(member => !member.HasUnread).Select(member => member.Name)
+            .Where(member => !always.Contains(member)).Distinct().Order(StringComparer.Ordinal).ToList();
+
+        Assert.True(added.Count == 0,
+            "A recording made before this member was added can't be replayed past it. Make it nullable, or give its "
+            + "constructor parameter the default it has when unread (ADR 0035):" + Environment.NewLine
+            + string.Join(Environment.NewLine, added));
+    }
+
     // The types a recording writes: each hook event's payload, each game read's value and each port call's arguments, and every type they hold.
     private static IEnumerable<Type> Reachable()
     {
@@ -92,6 +114,7 @@ public sealed class RecordedValuesTests
         {
             roots.AddRange(Values(property.PropertyType));
         }
+        roots.AddRange(new[] { typeof(IArchetypeTreeView), typeof(ITravelMapView) }.SelectMany(Values));
         foreach (var property in typeof(ModPorts).GetProperties())
         {
             roots.AddRange(Methods(property.PropertyType).SelectMany(method => method.GetParameters())
@@ -119,7 +142,9 @@ public sealed class RecordedValuesTests
     {
         if (typeof(Delegate).IsAssignableFrom(type))
         {
-            return [type.GetMethod("Invoke")!.ReturnType];
+            // The field's reads come from a delegate that makes them (#2100).
+            var made = type.GetMethod("Invoke")!.ReturnType;
+            return made.Namespace?.StartsWith("Metaphor.", StringComparison.Ordinal) == true && made.IsInterface ? Values(made) : [made];
         }
         if (type.IsInterface)
         {
