@@ -28,7 +28,8 @@ public sealed class RouteFollower
     /// <summary>How long without progress asks for a new route.</summary>
     public const long StuckMilliseconds = 3000;
 
-    /// <summary>How long after a plan that found no route the next is asked for.</summary>
+    /// <summary>How long after a plan that found no route the next is asked for; with a lead part of the way (#2021),
+    /// only once the player is past it.</summary>
     public const long RetryMilliseconds = 5000;
 
     /// <summary>As <see cref="RetryMilliseconds"/>, while the map's navmesh loads.</summary>
@@ -57,15 +58,15 @@ public sealed class RouteFollower
         last = null;
     }
 
-    /// <summary>Takes the plan last asked for, planned from <paramref name="from"/>: its route on
-    /// <see cref="RouteOutcome.Found"/>, otherwise none.</summary>
+    /// <summary>Takes the plan last asked for, planned from <paramref name="from"/>: its route, or its lead part of the
+    /// way on <see cref="RouteOutcome.NoPath"/> (#2021), or none when it has neither.</summary>
     public void Accept(RoutePlan plan, Vector3 from, long now)
     {
         ArgumentNullException.ThrowIfNull(plan);
         requested = false;
         last = plan.Outcome;
         acceptedAt = now;
-        corners = plan.Outcome == RouteOutcome.Found ? plan.Corners : [];
+        corners = plan.Corners;
         index = 0;
         legStart = Flat(from);
         best = double.PositiveInfinity;
@@ -116,6 +117,11 @@ public sealed class RouteFollower
         else if (now - bestAt >= StuckMilliseconds)
         {
             why = "stuck";
+        }
+        else if (last == RouteOutcome.NoPath && index == corners.Count - 1 && now - acceptedAt >= RetryMilliseconds)
+        {
+            // Past a lead's end (#2021) the aim is straight on, as with no route: the player may be in the next area.
+            why = "retry";
         }
         requested = why is not null;
         return new(aim, why);
