@@ -191,6 +191,13 @@ public sealed class BoundKeys
     public string PadName(GameAction action) =>
         BindingNames.SpokenButtons(Pad(action)) ?? KeyWords.Unassigned;
 
+    /// <summary>The words for the pad button the game now draws for a button whose default is
+    /// <paramref name="defaultMask"/> (<see cref="PadIconButtons.Current"/>, #1229): the one rebound button of the
+    /// actions defaulting to it, else the default itself; null when the result isn't a single sayable button (#2012).
+    /// </summary>
+    public string? PadButtonDefaultingTo(int defaultMask) =>
+        BindingNames.SpokenButtons(PadIconButtons.Current(defaultMask, bindings()));
+
     /// <summary>The words for <paramref name="action"/>'s key now.</summary>
     public string Name(GameAction action)
     {

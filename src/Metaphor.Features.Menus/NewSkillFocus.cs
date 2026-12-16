@@ -49,6 +49,13 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     /// <summary>What a view with no tab names says it is (#1973).</summary>
     public const string OneTabName = "Archetype details";
 
+    /// <summary>What the study page says when its skill cursor is held again.</summary>
+    public const string CursorHeldAgain = "Cursor held.";
+
+    /// <summary>The pad mask the skills button defaults to, Y: the number <c>&lt;PAD_ICON 10&gt;</c> names. That the
+    /// study page's skills action is the one of that default is <c>[NEEDS VERIFICATION]</c> by ear (#2012).</summary>
+    public const int SkillsButtonDefault = 0x1000;
+
     private const int NameFlags = SkillFocus.NameFlags;
     private const int DescriptionFlags = SkillFocus.DescriptionFlags;
 
@@ -93,6 +100,10 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     /// <summary>What else is known of the archetype with this name serial, for the member with this name (null for the
     /// protagonist), or null for nothing: queued after a view's first line (#1973).</summary>
     public Func<int, string?, string?>? Facts { get; init; }
+
+    /// <summary>The words for the button that frees the study page's skill cursor, or null when it can't be told (#2012):
+    /// said after the skills' names, queued. Null leaves the hint out.</summary>
+    public Func<string?>? SkillsButton { get; init; }
 
     /// <summary>Whether the view speaks now, read at each details press; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;
@@ -195,30 +206,52 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         {
             return;
         }
-        string said;
+        string? said;
         (int Archetype, string? Member)? view;
+        var studyPage = false;
+        var heldAgain = false;
         lock (gate)
         {
             var shows = change.Change == ScreenChange.Entered || toSay.Length > 0;
             var moved = change.Index != lastIndex;
             var switched = change.Mode != lastMode;
+            var wasFree = lastMode == ScreenModes.CursorFree;
             lastIndex = change.Index;
             lastMode = change.Mode;
             var held = change.Mode == ScreenModes.CursorHeld;
             if (switched && !shows && !moved && (held || !openedHeld))
             {
                 // Held where it was, as a page opened over the skills, or freed again in a view that isn't the study page.
-                return;
+                // The study page held again says so, queued: only a later cursor read shows it (#2012).
+                heldAgain = held && openedHeld && wasFree;
+                said = null;
+                view = null;
             }
-            var all = held && openedHeld && shows ? Skills(change) : [];
-            said = all.Count > 0
-                ? string.Join(", ", toSay.OfType<string>().Concat(all.Select(skill => skill.Name)))
-                : change.Positioned([.. toSay, SkillAt(change.Index)]);
-            toSay = [];
-            view = opened;
-            opened = null;
+            else
+            {
+                var all = held && openedHeld && shows ? Skills(change) : [];
+                said = all.Count > 0
+                    ? string.Join(", ", toSay.OfType<string>().Concat(all.Select(skill => skill.Name)))
+                    : change.Positioned([.. toSay, SkillAt(change.Index)]);
+                studyPage = all.Count > 0;
+                toSay = [];
+                view = opened;
+                opened = null;
+            }
+        }
+        if (said is null)
+        {
+            if (heldAgain)
+            {
+                announcer.Announce(new Announcement(CursorHeldAgain, Interrupt: false));
+            }
+            return;
         }
         announcer.Announce(new Announcement(said, Interrupt: true));
+        if (said.Length > 0 && studyPage && SkillsButton?.Invoke() is { Length: > 0 } button)
+        {
+            announcer.Announce(new Announcement($"{button} goes through the skills.", Interrupt: false));
+        }
         if (view is { } shown && Facts?.Invoke(shown.Archetype, shown.Member) is { Length: > 0 } facts)
         {
             announcer.Announce(new Announcement(facts, Interrupt: false));
