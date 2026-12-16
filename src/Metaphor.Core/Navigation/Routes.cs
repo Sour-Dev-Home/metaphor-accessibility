@@ -25,10 +25,12 @@ public enum RouteOutcome
 /// <summary>A planned route (#690).</summary>
 /// <param name="Outcome">What came of it.</param>
 /// <param name="Corners">On <see cref="RouteOutcome.Found"/>, the points to walk to in turn, the last the target's own
-/// position; otherwise empty.</param>
+/// position. On <see cref="RouteOutcome.NoPath"/>, the way over the player's own area to its cell nearest the target
+/// (<see cref="NavGaps.Lead"/>), then the target, or empty with nowhere nearer to lead; otherwise empty.</param>
 /// <param name="Detail">What was read, as numbers and file names, for the development log.</param>
 /// <param name="Edge">For a target past the walkable cells' edge, the centre of the cell the route was planned to
-/// (<see cref="NavGaps.EdgeGoal"/>): as near as the cells go. Null otherwise.</param>
+/// (<see cref="NavGaps.EdgeGoal"/>), or on <see cref="RouteOutcome.NoPath"/> where the lead ends: as near as the cells
+/// go. Null otherwise.</param>
 public sealed record RoutePlan(RouteOutcome Outcome, IReadOnlyList<Vector3> Corners, string Detail, Vector3? Edge = null)
 {
     /// <summary>A plan that found no route.</summary>
@@ -232,6 +234,15 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
             edgeMemo = null;
+            // Not round a spot to avoid (#1755): the cells left out there cut the way, not the files.
+            if (avoid is null && NavGaps.Lead(graph, first, target) is { } lead)
+            {
+                // Not the whole way, but nearer than the straight line gets (#2021).
+                return new(RouteOutcome.NoPath,
+                    [.. PathFinder.Corners(graph, lead).Select(graph.Centre), target],
+                    Text($"{cells} path=none lead={Cell(graph, lead[^1])} leadPath={lead.Count}"),
+                    graph.Centre(lead[^1]));
+            }
             return RoutePlan.Failed(RouteOutcome.NoPath, cells + " path=none");
         }
         // Off an island the way starts at the other area's cell: without it the beacon would aim across the hole between.

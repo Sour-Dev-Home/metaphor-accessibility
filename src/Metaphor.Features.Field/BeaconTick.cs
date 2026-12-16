@@ -25,7 +25,7 @@ public sealed partial class Beacon
         }
         string? reached = null;
         string? off = null;
-        var straight = false;
+        string? noRoute = null;
         try
         {
             lock (gate)
@@ -107,7 +107,7 @@ public sealed partial class Beacon
                     distance = far;
                     // The beep's direction is from what is ahead on screen, the camera-relative frame (maintainer, by
                     // ear 2026-11-21 on PR #667); the facing, which the reach test needs, stands in when it isn't read.
-                    var aim = route.Aim(guided.Unit, pose, now, ref straight) ??
+                    var aim = route.Aim(guided.Unit, pose, now, ref noRoute) ??
                         new Vector3(guided.Unit.X, guided.Unit.Y, guided.Unit.Z);
                     // As near as the cells go (#1871): said once, and the beep goes on, for an exit past the edge.
                     reached = route.AtEdge(pose) ? NearestText + Name(guided) : null;
@@ -150,9 +150,9 @@ public sealed partial class Beacon
             {
                 announcer.Announce(new Announcement(off, Interrupt: true));
             }
-            else if (straight)
+            else if (noRoute is not null)
             {
-                announcer.Announce(new Announcement(NoPathText, Interrupt: false));
+                announcer.Announce(new Announcement(noRoute, Interrupt: false));
             }
         }
     }

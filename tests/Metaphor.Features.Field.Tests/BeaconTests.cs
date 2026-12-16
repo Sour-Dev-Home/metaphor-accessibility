@@ -662,10 +662,63 @@ public sealed class BeaconTests
         Assert.True(routed.Active);
     }
 
-    private sealed class EdgePlanner(Vector3 edge) : IRoutePlanner
+    // #2021: no path to the target's area, but the player's own area leads part of the way: the beep follows it, the
+    // line says it isn't the whole way, and its end is said as an edge goal's is.
+    [Fact]
+    public void WithNoPathButALeadItFollowsTheLeadAndSaysSo()
+    {
+        var routed = Routed(new EdgePlanner(new Vector3(0, 0, 1000), RouteOutcome.NoPath));
+
+        routed.Start(Person(2000, 1000));
+        routed.Tick();
+
+        Assert.Equal(["Guiding to Testa", Beacon.PartWayText], Said());
+        Assert.False(announcer.Said[1].Interrupt);
+        Assert.Equal(Beacon.AheadHertz, cues.Held[0].Hertz, 6);
+
+        field.Pose = new FieldPose(0, 0, 950, 0);
+        now += Beacon.PollMilliseconds;
+        routed.Tick();
+
+        Assert.Equal(Beacon.NearestText + "Testa", Said().Last());
+        Assert.True(routed.Active);
+    }
+
+    // #2021: map 143's cells break twice on the way. Across the first break the next area has an edge of its own.
+    [Fact]
+    public void PastABreakTheNextAreasEdgeIsSaidToo()
+    {
+        var planner = new BreakPlanner();
+        var routed = Routed(planner);
+        routed.Start(Person(0, 9000));
+        routed.Tick();
+
+        foreach (var z in new[] { 950, 2000, 3950 })
+        {
+            field.Pose = new FieldPose(0, 0, z, 0);
+            now += RouteFollower.RetryMilliseconds;
+            routed.Tick();
+            now += Beacon.PollMilliseconds;
+            routed.Tick();
+        }
+
+        Assert.Equal(2, Said().Count(line => line == Beacon.NearestText + "Testa"));
+        Assert.Single(Said(), Beacon.PartWayText);
+    }
+
+    private sealed class BreakPlanner : IRoutePlanner
+    {
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target)
+        {
+            var edge = new Vector3(0, 0, start.Z < 1500 ? 1000 : 4000);
+            return new(RouteOutcome.NoPath, [edge, target], "", edge);
+        }
+    }
+
+    private sealed class EdgePlanner(Vector3 edge, RouteOutcome outcome = RouteOutcome.Found) : IRoutePlanner
     {
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) =>
-            new(RouteOutcome.Found, [edge, target], "", edge);
+            new(outcome, [edge, target], "", edge);
     }
 
     private Beacon Routed(IRoutePlanner planner) =>

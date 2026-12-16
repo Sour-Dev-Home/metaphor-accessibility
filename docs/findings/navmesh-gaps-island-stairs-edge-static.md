@@ -55,6 +55,15 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
   are still found. Planned from each of the 474 islands of 8 cells or fewer in the waypoint fields to each of its
   field's waypoints, 217 of 1,088 routes were found before the change and 784 after. Many of those islands can't be
   stood on, so this counts cells, not places a player loses the route.
+- **f_0151_005, map 143, the mine (2026-12-15, #2021): two breaks no gap joins.** With dungeon flag `0x3c12` the field's
+  only icon point, kind 5, converts to (-29684, -966). From the first arrival the plan is `NoPath
+  player=(-2618.4,-163.9,-361.9) cell=387:1371,194 goal=205:17,163 tried=12`. The player's area 0 (59,836 cells) ends at
+  x -19374; area 1 (10,717) spans x -23514 to -20054; area 2 (3,300), with the marker and the exit `w_2` to map 144,
+  starts east at x -24254. So the breaks are about 680 and 740 units wide, level (y about -391), and past the 15 cells
+  a bridge crosses. The world model lists no gap between areas 0 and 1 or 1 and 2. What fills them in the game is
+  [NEEDS VERIFICATION]. The straight line the beacon fell back on meets a wall at about (-5143, -385). The plan now
+  also gives the way over the player's own area to its cell nearest the target (`NavGaps.Lead`): in the virtual walk
+  it leads to (-19343, -843), beside the break, in 65 s.
 
 ## Steps
 
@@ -73,3 +82,10 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
    the sessions' message logs and ran `NavRoutePlanner.Plan` with `FieldLinks.For` from each logged player position to
    the last started target. A second one planned from the first cell of each `AreaLabels` area of at most 8 cells to
    each waypoint in `data/objectives/waypoints.json`. Both ran on `109429a1` and on it with the change.
+6. 2026-12-15, .NET SDK 9.0.319, main `91e38c38` with #2021's change (the `NoPath` line is from before it): map
+   143's areas, gaps, volumes and arrivals are from `data/fields/maps/f_0151_005.json`. A throwaway console program outside the repository, referencing
+   `tools/Metaphor.FieldWalk`, ran `FollowTheModPlayer` from map 140's first arrival with row 7's flag and the dungeon
+   flags up to `0x3c12`, carrying on from map to map, with the message log on the console. For it the fake game left
+   free roam for 1.5 s at each map change, slid along walls, and after 2 s against an edge stepped over up to 260 units
+   without ground; neither that nor the program is committed. With the change, map 143 needed no such step before the
+   break.

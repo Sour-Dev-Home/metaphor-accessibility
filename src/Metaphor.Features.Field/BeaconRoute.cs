@@ -16,7 +16,8 @@ internal sealed class BeaconRoute(
     private Vector3 pendingFrom;
     private bool saidStraight;
     private Vector3? edge;
-    private bool saidEdge;
+    private bool partWay;
+    private Vector3? saidEdge;
 
     /// <summary>Forgets the route, a plan being made and whether no route or the edge was said, for a new start.
     /// </summary>
@@ -26,43 +27,50 @@ internal sealed class BeaconRoute(
         pending = null;
         saidStraight = false;
         edge = null;
-        saidEdge = false;
+        partWay = false;
+        saidEdge = null;
     }
 
     /// <summary>True once per start, when the route's target is past the walkable cells' edge
     /// (<see cref="RoutePlan.Edge"/>) and <paramref name="pose"/> has come within <see cref="Beacon.ArrivalDistance"/>
     /// of the edge's cell (#1871 row 9: at the inn's door, its marker inside, the beep went on into the wall and
-    /// nothing said the walk was as near as it goes).</summary>
+    /// nothing said the walk was as near as it goes). On a lead part of the way it is true again at another edge more
+    /// than that distance from the last: past a break in the cells the next area has its own (#2021: map 143 has
+    /// two).</summary>
     public bool AtEdge(FieldPose pose)
     {
-        if (saidEdge || edge is not { } at ||
-            Vector2.Distance(new(pose.X, pose.Z), new(at.X, at.Z)) > Beacon.ArrivalDistance)
+        if (edge is not { } at || !Near(new(pose.X, pose.Y, pose.Z), at) ||
+            (saidEdge is { } said && (!partWay || Near(said, at))))
         {
             return false;
         }
-        saidEdge = true;
+        saidEdge = at;
         return true;
     }
 
+    private static bool Near(Vector3 a, Vector3 b) =>
+        Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z)) <= Beacon.ArrivalDistance;
+
     /// <summary>The next corner of the route to guide toward from <paramref name="pose"/>, or null to guide straight
     /// at <paramref name="unit"/>: takes a finished plan, follows the route, and asks for a new one when the follower
-    /// wants it. Sets <paramref name="straight"/> when a plan has found no route, the first time since the start.
-    /// </summary>
-    public Vector3? Aim(FieldUnit unit, FieldPose pose, long now, ref bool straight)
+    /// wants it. Sets <paramref name="noRoute"/> to what to say when a plan has found no route, the first time since the
+    /// start: <see cref="Beacon.PartWayText"/> when it leads part of the way (#2021), else
+    /// <see cref="Beacon.NoPathText"/>.</summary>
+    public Vector3? Aim(FieldUnit unit, FieldPose pose, long now, ref string? noRoute)
     {
         if (routes is null)
         {
             return null;
         }
         var player = new Vector3(pose.X, pose.Y, pose.Z);
-        straight |= TakePlan(now);
+        noRoute = TakePlan(now) ?? noRoute;
         var step = follower.Step(player, now);
         if (step.Replan is { } why && pending is null)
         {
             Ask(routes, field.MapId(), player, new Vector3(unit.X, unit.Y, unit.Z));
             log?.Invoke($"beacon route asked: {why}");
             // A plan that finished at once (or a planner run inline) is followed from this poll.
-            straight |= TakePlan(now);
+            noRoute = TakePlan(now) ?? noRoute;
             if (pending is null)
             {
                 step = follower.Step(player, now);
@@ -92,26 +100,27 @@ internal sealed class BeaconRoute(
         pending = run(() => planner.Plan(mapId, player, to, avoid));
     }
 
-    // Hands a finished plan to the follower; true when it is the first since the start to find no route.
-    private bool TakePlan(long now)
+    // Hands a finished plan to the follower; what to say when it is the first since the start to find no route.
+    private string? TakePlan(long now)
     {
         if (pending is not { IsCompleted: true } done)
         {
-            return false;
+            return null;
         }
         pending = null;
         var plan = done.IsCompletedSuccessfully
             ? done.Result
             : RoutePlan.Failed(RouteOutcome.NoNavMesh, $"plan failed: {done.Exception?.InnerException?.GetType().Name}");
         follower.Accept(plan, pendingFrom, now);
-        edge = plan.Outcome == RouteOutcome.Found ? plan.Edge : null;
+        edge = plan.Edge;
+        partWay = plan.Outcome == RouteOutcome.NoPath;
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"beacon route {plan.Outcome} corners={plan.Corners.Count} {plan.Detail}"));
         if (plan.Outcome is RouteOutcome.Found or RouteOutcome.Loading || saidStraight)
         {
-            return false;
+            return null;
         }
         saidStraight = true;
-        return true;
+        return plan.Corners.Count > 0 ? Beacon.PartWayText : Beacon.NoPathText;
     }
 }

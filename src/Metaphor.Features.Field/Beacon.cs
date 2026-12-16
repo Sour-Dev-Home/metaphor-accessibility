@@ -25,9 +25,10 @@ public sealed record BeaconTarget(
 /// heading (what is ahead on screen; the player's facing when the camera isn't read), higher ahead than behind (stereo
 /// alone can't tell them apart), and pulsing faster as the target nears. With a route planner it points at the next
 /// corner of a route over the navmesh (#690, <see cref="RouteFollower"/>), planned off the game's thread; with no route
-/// it points straight at the target, and says once when that is because none was found. It stops on arrival at the
-/// target itself (the game's reach test for the target's kind, or within <see cref="ArrivalDistance"/>), on
-/// <see cref="Stop"/>, on a scene starting or free roam coming back on another map (saying so, #1581), and silently on
+/// it points straight at the target, and says once when that is because none was found. When none reaches the target
+/// but one leads part of the way, it follows that and says so (#2021). It stops on arrival at the target itself
+/// (the game's reach test for the target's kind, or within <see cref="ArrivalDistance"/>), on <see cref="Stop"/>, on
+/// a scene starting or free roam coming back on another map (saying so, #1581), and silently on
 /// leaving free roam with the pause off or when the player can't be read. <see cref="Tick"/> is called
 /// on every input read; it reads the field at most once per <see cref="PollMilliseconds"/>, and allocates nothing
 /// between a pulse's start and the next except when a route is asked for. Its keys are gated by
@@ -66,6 +67,11 @@ public sealed partial class Beacon
 
     /// <summary>What is said, once per start, when a route was asked for and none found (#690).</summary>
     public const string NoPathText = "No path found, pointing straight";
+
+    /// <summary>What is said, once per start, when no route reaches the target but one leads part of the way (#2021:
+    /// map 143's walkable cells break between the player and the marker); <see cref="NearestText"/> follows at its end.
+    /// </summary>
+    public const string PartWayText = "No full path found, guiding part of the way";
 
     /// <summary>What is said, before the target's name, once the player is as near as the walkable cells go to a target
     /// past them (#1871: an inn's door, its marker inside); the beep goes on.</summary>

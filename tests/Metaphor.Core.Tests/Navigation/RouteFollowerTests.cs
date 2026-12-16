@@ -91,6 +91,29 @@ public sealed class RouteFollowerTests
         Assert.Equal("retry", follower.Step(Start, 100 + RouteFollower.RetryMilliseconds).Replan);
     }
 
+    // #2021: a plan with no path to the target may still lead part of the way; it is followed as a route is.
+    [Fact]
+    public void ALeadOfAPlanWithNoPathIsFollowed()
+    {
+        var corner = Start + new Vector3(0, 0, 1000);
+        follower.Step(Start, 0);
+        follower.Accept(new RoutePlan(RouteOutcome.NoPath, [corner, new(5000, 0, 5000)], ""), Start, 0);
+
+        Assert.Equal(corner, follower.Step(Start, 100).Aim);
+    }
+
+    // Past the lead's end the way is straight on over what the files don't show, so it asks again as with no route: the
+    // player may have reached the next area.
+    [Fact]
+    public void PastALeadsEndItRetries()
+    {
+        follower.Step(Start, 0);
+        follower.Accept(new RoutePlan(RouteOutcome.NoPath, [new(0, 0, 1000), new(0, 0, 5000)], ""), Start, 0);
+
+        Assert.Null(follower.Step(new(0, 0, 500), RouteFollower.RetryMilliseconds).Replan);
+        Assert.Equal("retry", follower.Step(new(0, 0, 1000), RouteFollower.RetryMilliseconds + 100).Replan);
+    }
+
     [Fact]
     public void WhileTheNavMeshLoadsItRetriesSooner()
     {

@@ -77,6 +77,23 @@ internal static class NavGaps
         return onLine;
     }
 
+    /// <summary>The path over the area of <paramref name="first"/> to its cell nearest <paramref name="target"/> across
+    /// the ground, for a target in an area no route reaches (#2021: f_0151_005's cells break for about 700 units, where
+    /// pointing straight led into a wall far short of the break). The nearest cell may lie on a floor below or above
+    /// the target; the straight line it stands in for has the same fault. Null from a start island, where the player isn't
+    /// really standing, and when the player is within <see cref="NavRoutePlanner.StartRadiusCells"/> cells of it
+    /// already.
+    /// </summary>
+    public static IReadOnlyList<NavCell>? Lead(WalkGraph graph, NavCell first, Vector3 target)
+    {
+        var areas = AreaLabels.For(graph);
+        return Area(graph, first, MaxStartIsland) is null &&
+            areas.Nearest(graph, areas.Of(first), target) is { } end &&
+            PathFinder.Path(graph, first, end) is { } path && path.Count > NavRoutePlanner.StartRadiusCells
+            ? path
+            : null;
+    }
+
     // The first cell walking back from the target toward the player that isn't on a small closed area without first.
     private static NavCell? EdgeGoalOnLine(WalkGraph graph, Vector3 target, Vector3 player, NavCell first)
     {
