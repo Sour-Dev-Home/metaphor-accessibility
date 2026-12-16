@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -33,9 +34,11 @@ public sealed class ScreenKeys : IInputControls
     /// <summary>Chapter 1's screens (#1029), screens of their own first. The name entry and the travel map are found
     /// at each press, as they register after the menus; <paramref name="currentClass"/> is the menu screen now. The
     /// name entry's confirm step reads as on screen only for a second after typing ends (NameEntrySpeech), so later
-    /// presses there fall back to the place.</summary>
+    /// presses there fall back to the place. Nothing leaves the level-up points, so they count only while
+    /// <paramref name="shown"/> says their cursor is still called.</summary>
     public static IReadOnlyList<ScreenKeysEntry> ChapterOne(
-        Func<NameEntrySpeech?> nameEntry, Func<TravelMapList?> travelMap, Func<string?> currentClass)
+        Func<NameEntrySpeech?> nameEntry, Func<TravelMapList?> travelMap, Func<string?> currentClass,
+        Func<string, bool>? shown = null)
     {
         ArgumentNullException.ThrowIfNull(nameEntry);
         ArgumentNullException.ThrowIfNull(travelMap);
@@ -48,6 +51,9 @@ public sealed class ScreenKeys : IInputControls
             new(KeyPlaces.Menu, GamePrompts.TravelMap, () => travelMap()?.IsUp == true),
             new(KeyPlaces.Menu, GamePrompts.Settings, () => currentClass() is { } now && SettingsClasses.Contains(now)),
             new(KeyPlaces.Menu, GamePrompts.MainMenu, () => currentClass() == MainMenuFocus.Screen.ScreenClass),
+            new(KeyPlaces.Menu, GamePrompts.Points,
+                () => currentClass() is (LevelUpPoints.ScreenClass or LevelUpPoints.StatusScreenClass) and { } now
+                    && shown?.Invoke(now) != false),
             new(KeyPlaces.Dialogue, GamePrompts.Dialogue),
             new(KeyPlaces.Battle, GamePrompts.Battle),
             new(KeyPlaces.Menu, GamePrompts.Menu),

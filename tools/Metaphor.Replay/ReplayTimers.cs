@@ -37,6 +37,20 @@ public sealed class ReplayTimers(Func<long> now) : TimeProvider
         return next is not null;
     }
 
+    /// <summary>The first timer past due whose maker <paramref name="recorded"/> doesn't know, or null: a timer the mod
+    /// got after the recording was made has no entry to fire it (#2101). Past due, not due now, since what happens now
+    /// may still put it off.</summary>
+    internal (string Owner, Action Run)? NextDue(Func<string, bool> recorded)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        lock (gate)
+        {
+            var at = now();
+            return timers.Where(timer => timer.DueAt < at && !recorded(timer.Owner)).OrderBy(timer => timer.DueAt)
+                .FirstOrDefault() is { } due ? (due.Owner, due.Run) : null;
+        }
+    }
+
     private sealed class Timer(ReplayTimers timers, string owner, TimerCallback callback, object? state) : ITimer
     {
         private TimeSpan period = Timeout.InfiniteTimeSpan;

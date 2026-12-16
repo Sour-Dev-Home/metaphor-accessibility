@@ -79,6 +79,9 @@ public static class Replayer
         long? clockOffset = clockAt.Value is { } started ? RecordJson.Read<long>(started) - clockAt.Milliseconds : null;
         // The mod's timers fire at the recording's timer entries, not by the replay's clock (#1872).
         var timers = new ReplayTimers(() => last);
+        // The types whose timers the recording fired; another's is one it can't tell of.
+        var timerOwners = entries.Where(entry => entry.Name.StartsWith(RecordedTimers.Prefix, StringComparison.Ordinal))
+            .Select(entry => entry.Name[RecordedTimers.Prefix.Length..]).ToHashSet(StringComparer.Ordinal);
         // The mod's archive reads run between entries, never beside them, so a table is there at the same entry each time.
         var background = new FrameScheduler();
         long Clock() => clockOffset is { } offset
@@ -96,6 +99,7 @@ public static class Replayer
             // are taken before it is raised; what it said or played in between doesn't end them.
             if (Raised(entry))
             {
+                FireDue(i);
                 boundary.Arrange(ReadsOf(entries, i));
             }
             try
@@ -151,6 +155,25 @@ public static class Replayer
         }
         return mod is null ? Stop("a recording with nothing to replay: no event or input in it", entries.Count)
             : Result(null, entries.Count);
+
+        // The timers of types the recording has no firing of, fired when due: worked out, so counted as unmatched.
+        void FireDue(int at)
+        {
+            while (timers.NextDue(timerOwners.Contains) is { } due)
+            {
+                boundary.Lacks($"{RecordedTimers.Prefix}{due.Owner} (not in the recording: fired when due, can be wrong)");
+                try
+                {
+                    due.Run();
+                }
+                catch (Exception failed) when (IsFromAMissingRead(failed))
+                {
+                    // Counted below, as a read an entry's handling misses.
+                }
+                Count(at);
+                Mark(at);
+            }
+        }
 
         ReplayResult Stop(string on, int at)
         {

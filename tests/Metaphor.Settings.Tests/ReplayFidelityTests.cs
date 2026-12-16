@@ -114,6 +114,27 @@ public sealed class ReplayFidelityTests
         AssertPasses(result);
     }
 
+    // #2019 gave the bond splash a timer, and recordings made before have none of its firings: the replay never said it.
+    [Fact]
+    public void ATimerTheRecordingKnowsNothingOfFiresWhenItIsDueAndIsNotProven()
+    {
+        var recording = Record([new TimedFlag()], composed => composed.Events.Shown(new LineShown(0, "0123")),
+            reads => reads with { StoryFlag = _ => true, Timers = new ReplayTimers(() => 0) }).ToList();
+        recording.Add(new(recording[^1].Milliseconds + 60_000, RecordKind.Input, "WindowMessage", "[132]", null));
+
+        var result = Replayer.Run(recording, With(new TimedFlag()));
+
+        Assert.Null(result.StoppedOn);
+        Assert.Empty(result.Said);
+        Assert.Contains("StoryFlag[5]", result.Unmatched!.Select(read => read.Read)); // What it asks for is counted too.
+
+        recording.Insert(0, new(0, RecordKind.Read, "StoryFlag", "[5]", "true"));
+        result = Replayer.Run(recording, With(new TimedFlag()));
+
+        Assert.Equal(["flag True"], result.Said);
+        Assert.Contains(result.Unmatched!, read => read.Read.StartsWith($"Timer.{nameof(ReplayFidelityTests)} (", StringComparison.Ordinal));
+    }
+
     // The slot headers are read from the save files, which later saves overwrite: a replay must not ask the disk.
     [Fact]
     public void ASaveSlotsHeaderIsTheRecordedOneAndNeverThisMachines()

@@ -83,7 +83,7 @@ public sealed class GamePromptsTests
     {
         Assert.All(GamePrompts.ChapterOne, screen => Assert.NotEmpty(screen.Prompts));
         Assert.Equal(
-            ["Field", "Battle", "Dialogue", "Menu", "MainMenu", "Settings", "TravelMap", "NameEntryTyping",
+            ["Field", "Battle", "Dialogue", "Menu", "MainMenu", "Settings", "Points", "TravelMap", "NameEntryTyping",
                 "NameEntryConfirm"],
             GamePrompts.ChapterOne.Select(screen => screen.Id));
     }
@@ -104,6 +104,18 @@ public sealed class GamePromptsTests
 
         Assert.Equal("Game keys in menus. Choose: B. Back: A.", GamePrompts.Menu.Line(swapped, InputDevice.Controller));
         Assert.Equal("Game keys in menus. Choose: Space. Back: C.", GamePrompts.Menu.Line(swapped, InputDevice.Keyboard));
+    }
+
+    // #2101: Back resets the points there, and the general line said only Choose and Back.
+    [Fact]
+    public void ThePointsScreenSaysHowToPutPointsInAndReset()
+    {
+        Assert.Equal(
+            "Game keys on the points screen. Put a point in: D-pad right. Take one out: D-pad left. Reset stats: B. Confirm: A.",
+            GamePrompts.Points.Line(LivePads(0x4000, 0x2000), InputDevice.Controller));
+        Assert.Equal(
+            "Game keys on the points screen. Put a point in: D. Take one out: A. Reset stats: C. Confirm: Space.",
+            GamePrompts.Points.Line(BoundKeys.Defaults));
     }
 
     [Fact]

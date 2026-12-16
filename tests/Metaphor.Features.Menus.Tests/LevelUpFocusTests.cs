@@ -12,7 +12,7 @@ public sealed class LevelUpFocusTests
 {
     private const string PointsClass = "ResultDistributionPointChoice@ope@ui@app";
     private const int First = 1700;
-    private const int Count = 60;
+    private const int Count = 200;
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly CursorEvents cursors = new();
@@ -87,7 +87,22 @@ public sealed class LevelUpFocusTests
     {
         Cursor(0, Points(3, [12, 9, 10, 8, 7], 0, distributing: false));
 
-        Assert.Equal(["Text 1747, Strohl, Strength, 12, 1 of 5"], Said());
+        Assert.Equal(["Text 1882, Strohl, Strength, 12, 1 of 5"], Said());
+    }
+
+    // #2101: the game heads the screen "Stats increased." as it opens and "Distribute Remaining Points" once Confirm
+    // brings the points; the mod said the second while there was nothing to distribute.
+    [Fact]
+    public void TheHeadingIsTheOneTheGameDrawsForTheStatsAndThenForThePoints()
+    {
+        Cursor(0, Points(1, [12, 9, 10, 8, 7], 0, distributing: false));
+        Cursor(0, Points(1, [12, 9, 10, 8, 7], 2));
+        Cursor(0, Points(1, [13, 9, 10, 8, 7], 1));
+
+        Assert.Equal(
+            ["Text 1882, Hero, Strength, 12, 1 of 5", "Text 1747, Hero, 2 points to spend, Strength, 12",
+                "Strength, 13, 1 point left"],
+            Said());
     }
 
     [Fact]

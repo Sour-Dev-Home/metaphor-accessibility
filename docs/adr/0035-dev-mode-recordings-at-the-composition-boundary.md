@@ -73,7 +73,8 @@ the optional reads the recorded run had (the `reads` header), applies the settin
 call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does nothing,
 and a view it hands in is answered from the reads after it. The mod's clock is the recorded clock reads; a recording
 without them reads the clock header's value plus the raised entry's time since. No timer fires on its own: a timer entry
-fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up says as the mod loads
+fires the armed timer its type made, the one due first (`ReplayTimers`); a type with no entry in the recording, as one
+given a timer since, fires when due and counts as unmatched (#2101). The line the start-up says as the mod loads
 isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made were written after it, so
 they are taken before it is raised, but split where the live run spoke: a value that changed after a line is not seen
 before it. A timer fires on a thread of its own, so its reads can be written after an input the game's thread raised

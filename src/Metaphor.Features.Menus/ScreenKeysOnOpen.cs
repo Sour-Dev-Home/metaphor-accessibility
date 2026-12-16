@@ -44,8 +44,13 @@ public sealed class ScreenKeysOnOpen : IScreenObserver
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (!menusOpen() || change.Change != ScreenChange.Entered || change.Screen == titleScreen
-            || tip() is not { } now)
+        // The level-up points come after a battle, where the menus read closed, and first show the stats alone: their
+        // keys are said once there are points to put in (#2101,
+        // docs/findings/level-up-point-distribution-choice-static.md, "The headings and keys").
+        var due = change.Screen == LevelUpFocus.Screen
+            ? change.Change != ScreenChange.Left && change.LevelUp is { Distributing: true }
+            : menusOpen() && change.Change == ScreenChange.Entered && change.Screen != titleScreen;
+        if (!due || tip() is not { } now)
         {
             return;
         }

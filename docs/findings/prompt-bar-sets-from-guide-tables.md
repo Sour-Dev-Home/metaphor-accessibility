@@ -42,6 +42,7 @@ are some worded rows (Log, Gallica, Fae Sight in set 75), so what it means is `[
 | 45 | battle | the wheel's 77, 78, 4, 5, 81 to 86, 91, 92; `CommandBattle_CommandText_08` (Formation) on 90+89; `CommandBattle_CommandName_13` (Target) on 87+88 | only set with the wheel's actions |
 | 40, 123 | message window | both: Auto 25 (X), Log 18 (B); 40 starts with `System_Guide_42` "Skip" on 4 (Space), then also Skip 26 (F), Memorandum 27, Normal Speed and Fast-Forward 24; 123 also Confirm, Back, Menu 6 | Auto, Log and Skip |
 | 21 | a settings page | Confirm, Test 4, Back, Default 6 (Tab), Max 65, Min 66 | Default on 6 matches Tab's Restore Defaults by ear 2026-12-04 (#1565) |
+| 31 | the points screens (level-up, Status) | Confirm 4, Back 5, Allocate Points 2+3 (pad icon 7: D-pad right and left), Reset Stats 5 | only set with either; "Allocate Points" and, once a point is in, "Reset Stats" are drawn on the level-up screen (2026-12-15 recording) |
 | 12 | likely Party | Details 11, Back, Change Party 4, Formation 8+9, Tactics 17 | Change Party; set 8 is the other candidate |
 
 So in the field, E (action 67 or 70, the only pad-A action in both field sets) is the likely talk or check, not
