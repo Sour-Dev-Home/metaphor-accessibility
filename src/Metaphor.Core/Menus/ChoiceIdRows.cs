@@ -27,6 +27,15 @@ public sealed record ChoiceIdRows(string ScreenClass, int CountOffset, int IdsOf
     /// <c>vf17</c> copies it from <c>+0x4c0</c> to here before it fills the rows.</summary>
     public const int FollowerAbilitiesFollowerOffset = 0x3e0;
 
+    /// <summary>A talk choice, <c>CommonTalkChoice</c> (#2041): the line each shown row has in the choice's message, in
+    /// an <c>int</c> array at <c>+0x4f0</c>, count <c>+0x4f8</c>. Its <c>vf14</c> (<c>0xd66770</c>) fills it as it makes
+    /// one row per option the choice's mask doesn't hide, so on a masked choice row <em>n</em> isn't line <em>n</em>. The
+    /// 15-row capacity is the options' own (<c>0x9e8a60</c> fills an array of 15); the element base <c>+0x500</c> is the
+    /// array's data accessor's (<c>0x9f1c20</c>), <c>[NEEDS VERIFICATION]</c> in memory
+    /// (docs/findings/rest-area-menu-is-a-masked-talk-choice-static.md). Game build 548ddc95… (Steam build 18330018).
+    /// </summary>
+    public static ChoiceIdRows TalkChoice { get; } = new("CommonTalkChoice@ope@ui@app", 0x4f8, 0x500, 15);
+
     /// <summary>The Akademeia's top menu, <c>AcademiaTopChoice</c> (#1917): its rows' <c>academia::TOP_MENU</c> values in a
     /// <c>StaticArray&lt;TOP_MENU,7&gt;</c> at <c>+0x460</c>, count <c>+0x468</c>, filled by <c>0xe42aa0</c>; element base
     /// <c>+0x470</c> <c>[NEEDS VERIFICATION]</c> (same note). Game build 548ddc95… (Steam build 18330018).</summary>

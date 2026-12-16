@@ -80,7 +80,8 @@ That is 1 high, 10 medium and 3 low, on 14 fields in 15 entries (Nord Forest Tra
 advance by an action, not a volume: row 4 on the camp is the campfire (`CampFire` calls `SeqCallCalendar()`), and
 row 7 on the rest area is its menu. The rest area (`f_3020_001`) has no volume, door or layout file: its
 `post_fadein_init` calls `DNG_G_Saferoom(144, 5, …)`, which opens `SafeRoomMenuUI_Open` on arrival, and the way out
-is that menu's choice (`MapOpen()`, then `DNG_G_callfield_areachange_eventend` to the shortcut map). Row 7's
+is that menu's last row, back to the map it came from; the mine's hides the row that opens the map
+([rest area menu note](rest-area-menu-is-a-masked-talk-choice-static.md)). Row 7's
 objective text, "Rest up for tomorrow" ([icon points note](objective-map-icon-points-static.md)), names the action.
 That the calendar call is what moves the row on is `[NEEDS VERIFICATION]`: a `SeqCallCalendar()` call names no flag.
 

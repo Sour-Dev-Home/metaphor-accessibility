@@ -54,7 +54,7 @@ public sealed class ChoiceFocusTests
     {
         var told = new List<int>();
         var counted = new ChoiceFocus(
-            messages, announcer, new TextCleaner(TextCleanerRules.None), () => told.Add(announcer.Said.Count));
+            messages, announcer, new TextCleaner(TextCleanerRules.None), _ => told.Add(announcer.Said.Count));
         counted.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));
 
         counted.Observe(Input(Choice, Settle, row: 0));
