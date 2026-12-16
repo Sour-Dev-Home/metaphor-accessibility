@@ -57,8 +57,8 @@ These are the ones to learn first. Keyboard keys are given first, then the contr
   a beep.
 - Settings. Press `F2` on any screen, or hold `LT` and `RT` and press `View` on the controller, to open the mod's
   settings menu. `Escape` or `B` closes it.
-- Speech on and off. In a dialogue window or a menu, `T`, or `LB` and `RB` held together, turns the mod's speech off
-  and on again.
+- Automatic speech on and off. In a dialogue window or a menu, `T`, or `LB` and `RB` held together, turns what the
+  mod says by itself off and on again. It says how to turn it back on.
 - Mark a moment. If something was wrong or the mod said nothing, press `F8`, or hold `LT` and `RT`, then press `Menu`, for one
   second. It writes a note to the report log. [Report a problem](../how-to/install-the-mod.md#report-a-problem) says
   what to attach.

@@ -28,8 +28,8 @@ You started the game and heard no message from the mod, or the mod stopped speak
    install guide starts the game only from that shortcut.
 2. Check that your screen reader is running before you start the game. The mod speaks through NVDA, JAWS or ZoomText,
    and through Windows' own voice when none of them is running.
-3. Press `T` while a dialogue line is on screen. The mod may be switched off: it says "Dialogue reader on" or
-   "Dialogue reader off". `T` works only while a dialogue window is open.
+3. Press `T` while a dialogue line is on screen. The mod may be switched off: it says "Automatic speech on" or
+   "Automatic speech off". `T` works only while a dialogue window is open.
 4. Run the installer again, as in [Install the mod](install-the-mod.md#install-with-the-spoken-installer). It ends
    with the install check, which says what it found and what to fix first. Each line starts with "Pass", "Problem" or
    "Not checked". It checks, in order: Reloaded-II is set up; the mod is in its mods folder; the game is added and the

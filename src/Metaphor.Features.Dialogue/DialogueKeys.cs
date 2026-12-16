@@ -18,7 +18,7 @@ public static class DialogueKeys
             "Repeat the last line",
             new("dialogue", "repeatKey", Defaults.RepeatKey), new("dialogue", "repeatButtons", Defaults.RepeatButtons))),
         new(KeyPlaces.Dialogue, DialogueFeature.Dialogue, new(
-            "Turn the reader on or off",
+            "Turn automatic speech on or off",
             new("dialogue", "readerKey", Defaults.ReaderKey), new("dialogue", "readerButtons", Defaults.ReaderButtons))),
         // The context keys (#879), behind their own setting; DialogueKeyBindings.From reads each.
         new(KeyPlaces.Dialogue, DialogueFeature.DialogueKeys, new(

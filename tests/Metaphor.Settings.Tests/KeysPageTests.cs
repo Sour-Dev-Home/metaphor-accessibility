@@ -31,7 +31,7 @@ public sealed class KeysPageTests
         ("Say who is speaking", ["Say who is speaking"], true),
         ("Say the line on screen", ["Say the line on screen"], true),
         ("Describe what is on screen", ["Describe the scene"], true),
-        ("Turn the mod's speech on or off", ["Turn the reader on or off"], true),
+        ("Turn automatic speech on or off", ["Turn automatic speech on or off"], true),
         ("Say what is near", ["Say the whole nearby list"], true),
         ("Guide you to the current objective", ["Guide me to the objective"], true),
         ("Say the nearest thing ahead", ["Say the nearest thing ahead, left, right and behind"], true),
@@ -188,5 +188,11 @@ public sealed class KeysPageTests
             }
         }
         throw new DirectoryNotFoundException("no Metaphor.slnx above the test folder");
+    }
+
+    [Fact]
+    public void TheDialogueAndMenuKeysShareOneNameForTheSpeechSwitch()
+    {
+        Assert.Contains(DialogueKeys.All, entry => entry.Key.Does == Metaphor.Features.Menus.ReaderSwitchWords.Does);
     }
 }

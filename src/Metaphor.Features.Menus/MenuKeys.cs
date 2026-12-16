@@ -161,6 +161,10 @@ public static class MenuKeys
     /// </summary>
     public static ModKey Settings { get; } = new("Open the mod's settings", SettingsKey, SettingsButton, ChordButtons);
 
+    /// <summary>The key that turns automatic speech on or off (#2077): the dialogue's reader binding, which menus take
+    /// too. Its settings names stay <c>dialogue.readerKey</c> and <c>readerButtons</c> so no file breaks.</summary>
+    public static ModKey Reader { get; } = new(ReaderSwitchWords.Does, ReaderKey, ReaderButtons);
+
     /// <summary>Every key the project lists, by where it works.</summary>
     public static IReadOnlyList<KeyEntry> All { get; } =
     [
@@ -175,7 +179,7 @@ public static class MenuKeys
         {
             ButtonRebindable = true,
         }),
-        new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", ReaderKey, ReaderButtons)),
+        new(KeyPlaces.Menu, MenusFeature.Menus, Reader),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,
             new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)),
         new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapNext),

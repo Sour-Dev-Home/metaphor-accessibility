@@ -163,7 +163,9 @@ public static class ModComposition
                 ?? (settings.Current.IsOn(DialogueFeature.TermNames) ? terms.Placeholder(key, arguments) : null));
         // The reader switch (#58): automatic speech goes through it, and the dialogue's and the menus' reader binding
         // toggles it (#214).
-        var reader = new DialogueReader(announcer);
+        var reader = new DialogueReader(
+            announcer,
+            now => now ? ReaderSwitchWords.OnLine : ReaderSwitchWords.OffLine(settings.Current, lastDevice.Known));
         var tutorials = new TutorialTableSource();
         var screens = new MenuScreens(KnownScreens.All, new PositionSpeech(() => settings.Current).Say);
         events.ObserveFiles(library);

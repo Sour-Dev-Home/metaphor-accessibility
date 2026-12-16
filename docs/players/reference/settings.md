@@ -811,7 +811,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 |---|---|---|
 | `dialogue.repeatKey` | Repeats the last dialogue line. | `"R"` |
 | `dialogue.repeatButtons` | The same on the pad. | `"X"` |
-| `dialogue.readerKey` | Turns the dialogue reader on or off, in dialogue and in menus. | `"T"` |
+| `dialogue.readerKey` | Turns automatic speech on or off, in dialogue and in menus. | `"T"` |
 | `dialogue.readerButtons` | The same on the pad. | `"LB+RB"` |
 | `dialogue.stopKey` | In dialogue, stops the speech. | `"P"` |
 | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off. | `"O"` |
