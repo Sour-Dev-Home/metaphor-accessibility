@@ -325,6 +325,17 @@ public sealed class YesNoDialogFocusTests
     }
 
     [Fact]
+    public void ADialogKnownToBeYesOrNoSaysSoWhateverCountIsRead()
+    {
+        SystemFileCompiled();
+        SelectOpened("System_mode_13");
+
+        LostRow(0, line: null, count: 40);
+
+        Assert.Equal(["Begin on this one? Aye, 1 of 2"], Said());
+    }
+
+    [Fact]
     public void AReplyChoiceBeforeAYesNoLeavesItsAnswersAlone()
     {
         LostBattleChoice(kind: 0);

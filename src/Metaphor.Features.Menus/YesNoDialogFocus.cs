@@ -78,7 +78,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     // The next dialog opened from a scripts' choice, whose prompt is being spoken: its first focus waits its turn.
     private bool afterScriptsPrompt;
 
-    // The message of the next dialog's choices when they aren't Yes and No, and of the open one's.
+    // The message of the next dialog's choices, when its window said one, and of the open one's.
     private string? pendingChoices;
     private string? openChoices;
 
@@ -130,7 +130,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             var shownHere = other is not null || window.ChoiceLabel == ChoicesLabel;
             pendingText = !fromScripts && shownHere ? window.PromptLabel : null;
             afterScriptsPrompt = fromScripts && shownHere;
-            pendingChoices = other;
+            pendingChoices = shownHere ? window.ChoiceLabel : null;
         }
     }
 
@@ -166,8 +166,8 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         }
         var named = false;
         var heading = textLabel is null ? null : Text(textLabel, out named);
-        // More rows than Yes and No have is some other choice, even when its window wasn't seen.
-        var answer = change.Screen == Screen && (choices is not null || change.Total > ChoiceCount)
+        // With no window seen, more rows than Yes and No have is some other choice.
+        var answer = change.Screen == Screen && (choices is null ? change.Total > ChoiceCount : choices != ChoicesLabel)
             ? SystemRow(change, choices)
             : ListFocus.Of(
                 change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
