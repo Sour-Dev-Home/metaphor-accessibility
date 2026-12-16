@@ -118,6 +118,33 @@ public sealed class HookPlannerTests
         Assert.Equal(installs ? 0x5e6a50 : null, setter);
     }
 
+    // #2055, ADR 0036: the map request is looked for only with the dev-mode jump and its setting on. Any other field pause
+    // installs without it even where it matches nowhere; with the jump, an unmatched request keeps the whole hook out.
+    [Theory]
+    [InlineData(false, false, false, Build, true, false)]
+    [InlineData(true, false, false, Build, true, false)]
+    [InlineData(true, true, true, Build, true, true)]
+    [InlineData(true, true, false, Build, false, false)]
+    [InlineData(true, true, true, OtherBuild, false, false)]
+    public void TheMapRequestIsHandedOverOnlyWithTheJumpOnThePinnedBuild(
+        bool withJump, bool settingOn, bool matches, string running, bool installs, bool handed)
+    {
+        var jumps = withJump ? new MapJumps(DevMode.Read(_ => true), () => settingOn, () => null) : null;
+        var hook = new HookSpec(
+            "FieldIdleFrameHook", [Build], "FldSceneIdleFrame", MapJumps.CallsWith("FldSceneSpeedRateSet", jumps));
+
+        var decision = Assert.Single(HookPlanner.Plan(running, [hook], HookSignatures.All, _ =>
+            new(new Dictionary<string, IReadOnlyList<long>>
+            {
+                ["FldSceneIdleFrame"] = [0x5f0310],
+                ["FldSceneSpeedRateSet"] = [0x5e6a50],
+                [MapJumps.Signature] = matches ? [0x522510] : [],
+            }, true)));
+
+        Assert.Equal(installs, decision.Install);
+        Assert.Equal(handed, decision.Calls.ContainsKey(MapJumps.Signature));
+    }
+
     [Theory]
     [InlineData(new long[0], "signature sq_gettop matched nowhere")]
     [InlineData(new long[] { 1, 2, 3 }, "signature sq_gettop matched 3 times")]

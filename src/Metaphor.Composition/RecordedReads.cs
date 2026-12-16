@@ -269,6 +269,8 @@ public static class RecordedReads
 
         public bool InputLocked() => b.Read("Field.InputLocked", null, inner.InputLocked);
 
+        public bool? InputLockState() => b.Read("Field.InputLockState", null, inner.InputLockState);
+
         public FieldView? Read() => b.Read("Field.Read", null, inner.Read);
 
         public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) =>

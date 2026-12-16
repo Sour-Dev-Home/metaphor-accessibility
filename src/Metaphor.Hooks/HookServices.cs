@@ -285,6 +285,10 @@ internal sealed record HookServices
     /// mode (ADR 0034) or when no feature asks.</summary>
     public IStoryFlagWrites? StoryFlagWrites { get; init; }
 
+    /// <summary>The dev-mode map jump's request (#2055, ADR 0036): the field frame hook makes its one call; null without
+    /// dev mode.</summary>
+    public IMapJumps? MapJumps { get; init; }
+
     /// <summary>Pauses a movie at its described moments (#1018): the movie playing step hook runs it each frame; null
     /// for none.</summary>
     public IMovieCuePause? MovieCuePause { get; init; }

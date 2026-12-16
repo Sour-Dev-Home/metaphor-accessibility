@@ -854,7 +854,9 @@ internal static class Rules
         ["Metaphor.Hooks.FieldIdleFrameHook"] =
             "#955: calls the game's field scene-speed setter 0x5e6a50 with constants only (slot 4, rate 0.0 or 1.0, " +
             "force 1), on the game's thread inside the field frame it observes; pinned to one game build, both " +
-            "signatures matched exactly once, and only while its testing setting is on",
+            "signatures matched exactly once, and only while its testing setting is on. #2055, ADR 0036: in dev mode only, " +
+            "also the game's map request 0x522510, once for each confirmed map jump, with a request the mod fills in " +
+            "from a fixed target list; its signature is looked for only in dev mode",
         ["Metaphor.Hooks.TravelMapPinHook"] =
             "#1579: calls the game's travel map place-the-pin 0xccdcc0 with the layout the frame it observes was " +
             "handed and a region and place id read from that layout's own lists, on the game's thread inside that " +

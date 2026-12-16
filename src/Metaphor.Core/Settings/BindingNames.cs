@@ -137,6 +137,14 @@ public static class BindingNames
         return said.Count == 0 ? null : string.Join(" and ", said);
     }
 
+    /// <summary>A pad chord as said, "LT and RT with Y": <paramref name="hold"/> held, then <paramref name="button"/>;
+    /// the button alone when nothing is held; null when there is no button.</summary>
+    public static string? SpokenChord(int hold, int button)
+    {
+        var last = SpokenButtons(button);
+        return last is null ? null : SpokenButtons(hold) is { } held ? $"{held} with {last}" : last;
+    }
+
     /// <summary>Whether a binding named <paramref name="name"/> in the file holds pad buttons rather than a key: its
     /// name ends in <c>Button</c> or <c>Buttons</c>.</summary>
     public static bool IsButtons(string name) =>

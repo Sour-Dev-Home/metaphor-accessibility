@@ -98,9 +98,30 @@ public sealed class ScreenKeys : IInputControls
     /// <summary>The line for where the player is now: the game's keys, then the mod's.</summary>
     public string Line() => Line(withModKeys: true) ?? NoKeys;
 
-    /// <summary>The game's keys for where the player is, without the mod's, or null when none are known; said as a
-    /// screen opens, since the mod's keys are a first-time tip (#1999).</summary>
-    public string? GameLine() => Line(withModKeys: false);
+    /// <summary>The first-time tip for the screen the player is on (#2065, #1999): the game's keys, without the mod's, in
+    /// the names of <paramref name="device"/>, with an id for that screen and device so each is said once; null when
+    /// none are known or the device isn't.</summary>
+    public (string Id, string Line)? GameTip(InputDevice? device)
+    {
+        if (device is null)
+        {
+            return null;
+        }
+        var where = help.Where();
+        var kind = device == InputDevice.Keyboard ? "keys" : "pad";
+        if (where.HasFlag(KeyPlaces.SettingsMenu))
+        {
+            return help.KeysIn(KeyPlaces.SettingsMenu) is { } own ? ("screen-keys:SettingsMenu", own) : null;
+        }
+        var screen = Current(where);
+        return screen?.Prompts.Line(bound, device) is { } line ? ($"screen-keys:{screen.Prompts.Id}:{kind}", line) : null;
+    }
+
+    private ScreenKeysEntry? Current(KeyPlaces where) =>
+        screens.FirstOrDefault(entry => entry.Here?.Invoke() == true)
+        ?? Order.Where(place => where.HasFlag(place))
+            .Select(place => screens.FirstOrDefault(entry => entry.Here is null && entry.Place == place))
+            .FirstOrDefault(entry => entry is not null);
 
     private string? Line(bool withModKeys)
     {
@@ -109,10 +130,7 @@ public sealed class ScreenKeys : IInputControls
         {
             return help.KeysIn(KeyPlaces.SettingsMenu);
         }
-        var screen = screens.FirstOrDefault(entry => entry.Here?.Invoke() == true)
-            ?? Order.Where(place => where.HasFlag(place))
-                .Select(place => screens.FirstOrDefault(entry => entry.Here is null && entry.Place == place))
-                .FirstOrDefault(entry => entry is not null);
+        var screen = Current(where);
         var place = screen?.Place ?? Order.FirstOrDefault(each => where.HasFlag(each));
         string?[] parts =
             [screen?.Prompts.Line(bound), withModKeys && place != KeyPlaces.None ? help.KeysIn(place) : null];

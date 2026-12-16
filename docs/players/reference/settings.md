@@ -230,7 +230,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
 | `screenKeys` | The screen keys key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the mod's keys that work there. Off leaves F11 to the game. | `true` |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. | `true` |
-| `screenKeysOnOpen` | As a menu screen opens, after its own line, the game's keys for that screen. Each different line once per opening of the menus, so menus with the same keys say them once. The mod's own keys are the first-time tip `menuKeysOnOpen` says; the screen keys key says both. | `true` |
+| `screenKeysOnOpen` | The first time a menu screen opens, after its own line, the game's keys for that screen, in the button names of the device you last used; "Replay tips" says them again. The mod's own keys are the first-time tip `menuKeysOnOpen` says; the screen keys key says both. | `true` |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
 | `battleReserveHealth` | On the battle Party screen's reserve list, each ally's HP, MP and front or back row after their name. Needs `battlePartyScreen`. | `true` |
 | `descriptionFlags` | The flag key (8) for scene descriptions: press it during or up to 30 seconds after a description to note it in the report log for fixing. Once is too long, twice wrong, three times missing something, four times clears the flag. Needs `sceneDescriptions`. | `true` |
@@ -323,6 +323,7 @@ the game.
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies stand still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. Still being tested. | testing, off |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
+| `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 | `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
 
@@ -687,6 +688,8 @@ read as one list, without its group names.
   - `field.cursorListener`
   - `field.cursorWalls`
   - `field.cursorWalk`
+- Exploring › Map cursor, advanced
+  - `field.mapJump`
 - Exploring › Camera, advanced
   - `field.cameraTilt`
   - `limits.field.cameraDownDegrees`
