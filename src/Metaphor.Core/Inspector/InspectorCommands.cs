@@ -196,7 +196,7 @@ public sealed class InspectorCommands(
     }
 
     /// <summary>The tasks that started (<c>+</c>) and ended (<c>-</c>) since the last list, which this one replaces. Told
-    /// apart by the engine's own number, so a task that ended and started again under the same name shows as both.</summary>
+    /// apart by address and the engine's own number, so a task that ended and started again under the same name shows as both.</summary>
     private string TaskChanges()
     {
         if (lastTasks is not { } before)
@@ -208,10 +208,13 @@ public sealed class InspectorCommands(
             return whyNot;
         }
         lastTasks = tasks;
-        var started = tasks.ExceptBy(before.Select(task => task.Uid), task => task.Uid);
-        var ended = before.ExceptBy(tasks.Select(task => task.Uid), task => task.Uid);
+        var (then, now) = (before.Select(Key).ToHashSet(), tasks.Select(Key).ToHashSet());
+        var started = tasks.Where(task => !then.Contains(Key(task)));
+        var ended = before.Where(task => !now.Contains(Key(task)));
         // Concat, not spreads: a spread list compiles to a raw-memory call the architecture rules refuse.
         return Ok(Named("+", started).Concat(Named("-", ended)));
+
+        static (long Address, long Uid) Key(GameTask task) => (task.Address, task.Uid);
     }
 
     private IReadOnlyList<GameTask>? ReadTasks(out string whyNot)

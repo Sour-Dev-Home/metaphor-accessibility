@@ -114,6 +114,20 @@ public sealed class InspectorTaskCommandsTests
         Assert.Equal("ok +\"Menu\" -\"Menu\"", commands.Respond("taskchanges"));
     }
 
+    // That the engine never gives an id twice isn't verified, so two tasks with one id still count as two.
+    [Fact]
+    public void ANewTaskWithAnIdAlreadyInUseIsStillAChange()
+    {
+        Task(0, "Field Main", uid: 0);
+        Task(1, "Menu", uid: 0);
+        Update(0);
+        var commands = Commands();
+        commands.Respond("tasks");
+
+        Update(0, 1);
+        Assert.Equal("ok +\"Menu\"", commands.Respond("taskchanges"));
+    }
+
     [Fact]
     public void AWaitingTaskThatStartsUpdatingIsNotAChange()
     {
