@@ -196,7 +196,7 @@ public sealed class MenusModule : IFeatureModule
             SettingsFocus.SubListScreens, () => settings.Current.IsOn(MenusFeature.SettingsSubLists), menuSpeech));
         // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).
         screens.Observe(new MenuKeysOnOpen(
-            () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
+            () => help.GeneralKeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
             () => screens.MenusOpen, TitleMenuFocus.Screen, tips));
         // The save and load slots (#622): their lists come unnamed, so the slot screens name them before the screens,
         // from the prompts the serial hook hands MessageEvents (2026-11-22 review, finding 5).

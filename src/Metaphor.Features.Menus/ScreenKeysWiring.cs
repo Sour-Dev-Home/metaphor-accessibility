@@ -20,7 +20,7 @@ internal static class ScreenKeysWiring
         context.AddControls(settings.Input(
             MenusFeature.ScreenKeys, new RebindingPause(screenKeys, () => settingsMenu.TakesEveryKey)));
         screens.Observe(new ScreenKeysOnOpen(
-            screenKeys.Line, context.Output(MenusFeature.ScreenKeysOnOpen).Through(context.Reader),
+            screenKeys.GameLine, context.Output(MenusFeature.ScreenKeysOnOpen).Through(context.Reader),
             () => screens.MenusOpen, TitleMenuFocus.Screen));
     }
 }

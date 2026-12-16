@@ -191,7 +191,7 @@ public sealed class ScreenKeysTests
     {
         places = KeyPlaces.Menu;
         var screenKeys = Build();
-        var onOpen = new ScreenKeysOnOpen(screenKeys.Line, said, () => open, TitleMenuFocus.Screen);
+        var onOpen = new ScreenKeysOnOpen(screenKeys.GameLine, said, () => open, TitleMenuFocus.Screen);
 
         onMainMenu = true;
         onOpen.Observe(Event(Main));
@@ -207,10 +207,23 @@ public sealed class ScreenKeysTests
     }
 
     [Fact]
+    public void OnOpenSaysTheGameKeysOnlyNotTheModsWhichAreATip()
+    {
+        places = KeyPlaces.Menu;
+        var onOpen = new ScreenKeysOnOpen(Build().GameLine, said, () => open, TitleMenuFocus.Screen);
+
+        onOpen.Observe(Event(Items));
+
+        var line = Assert.Single(said.Said).Text;
+        Assert.StartsWith("Game keys in menus.", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("Details", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OnOpenANewOpeningSaysTheLinesAgain()
     {
         places = KeyPlaces.Menu;
-        var onOpen = new ScreenKeysOnOpen(Build().Line, said, () => open, TitleMenuFocus.Screen);
+        var onOpen = new ScreenKeysOnOpen(Build().GameLine, said, () => open, TitleMenuFocus.Screen);
 
         onOpen.Observe(Event(Items));
         open = false;
@@ -225,7 +238,7 @@ public sealed class ScreenKeysTests
     public void OnOpenSaysNothingOnTheTitleScreenOrForAFocusMove()
     {
         places = KeyPlaces.Menu;
-        var onOpen = new ScreenKeysOnOpen(Build().Line, said, () => open, TitleMenuFocus.Screen);
+        var onOpen = new ScreenKeysOnOpen(Build().GameLine, said, () => open, TitleMenuFocus.Screen);
 
         onOpen.Observe(Event(TitleMenuFocus.Screen));
         onOpen.Observe(Event(Items, ScreenChange.FocusMoved));

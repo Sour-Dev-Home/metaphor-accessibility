@@ -9,7 +9,8 @@ namespace Metaphor.Features.Menus;
 public sealed record ScreenKeysEntry(KeyPlaces Place, ScreenPrompts Prompts, Func<bool>? Here = null);
 
 /// <summary>The screen keys key (#1029): F11 says the game's keys for the screen the player is on, with the player's
-/// bindings (<see cref="GamePrompts"/>), then the mod's keys for that screen (<see cref="KeyHelp.KeysIn"/>). A screen
+/// bindings (<see cref="GamePrompts"/>), then the mod's keys for that screen
+/// (<see cref="KeyHelp.KeysIn(KeyPlaces)"/>). A screen
 /// of its own (<see cref="ScreenKeysEntry.Here"/>) comes before its place; with none, the first place the player is in,
 /// in the help's order. The mod's settings menu says only its own keys. The idea of one key saying the keys of the screen
 /// the player is on, the game's then the mod's, comes from Unseen Desire 0.1.8, a Persona 5 Royal accessibility mod
@@ -95,21 +96,28 @@ public sealed class ScreenKeys : IInputControls
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => press.Keys(keys);
 
     /// <summary>The line for where the player is now: the game's keys, then the mod's.</summary>
-    public string Line()
+    public string Line() => Line(withModKeys: true) ?? NoKeys;
+
+    /// <summary>The game's keys for where the player is, without the mod's, or null when none are known; said as a
+    /// screen opens, since the mod's keys are a first-time tip (#1999).</summary>
+    public string? GameLine() => Line(withModKeys: false);
+
+    private string? Line(bool withModKeys)
     {
         var where = help.Where();
         if (where.HasFlag(KeyPlaces.SettingsMenu))
         {
-            return help.KeysIn(KeyPlaces.SettingsMenu) ?? NoKeys;
+            return help.KeysIn(KeyPlaces.SettingsMenu);
         }
         var screen = screens.FirstOrDefault(entry => entry.Here?.Invoke() == true)
             ?? Order.Where(place => where.HasFlag(place))
                 .Select(place => screens.FirstOrDefault(entry => entry.Here is null && entry.Place == place))
                 .FirstOrDefault(entry => entry is not null);
         var place = screen?.Place ?? Order.FirstOrDefault(each => where.HasFlag(each));
-        string?[] parts = [screen?.Prompts.Line(bound), place == KeyPlaces.None ? null : help.KeysIn(place)];
+        string?[] parts =
+            [screen?.Prompts.Line(bound), withModKeys && place != KeyPlaces.None ? help.KeysIn(place) : null];
         var said = string.Join(" ", parts.OfType<string>());
-        return said.Length == 0 ? NoKeys : said;
+        return said.Length == 0 ? null : said;
     }
 
     private void Speak() => speech.Announce(new Announcement(Line(), Interrupt: true) { Kind = SpeechKind.Key });
