@@ -111,7 +111,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// the goal's area (#1580). <paramref name="crossings"/> gives a file's action crossings (as
     /// <see cref="FieldLinks.ForCrossings"/>; none when omitted): when all of that finds nothing, a route goes over those
     /// that <paramref name="usable"/> allows, given the story flag each waits for or null (#2054; every one without a
-    /// flag when omitted).</summary>
+    /// flag when omitted), and over the file's holes (<see cref="FieldLinks.Holes"/>, #1580).</summary>
     public NavRoutePlanner(
         Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load,
         Func<int, int, FieldLinks?>? links = null, Func<bool>? gapBridges = null,
@@ -165,7 +165,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
         var player = Text($"{file} player=({start.X:0.#},{start.Y:0.#},{start.Z:0.#})");
         var spots = crossings(a, b);
         List<ActionCrossing> open = spots is null ? [] : [.. spots.Crossings.Where(c => usable(c.Flag))];
-        if ((graph.NearestCell(start, vertical, StartRadiusCells) ?? ActionCrossings.StartAt(graph, start, open, vertical))
+        if ((graph.NearestCell(start, vertical, StartRadiusCells) ?? ActionCrossings.StartAt(graph, start, open, spots?.Holes ?? [], vertical))
             is not { } first)
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
@@ -252,12 +252,12 @@ public sealed class NavRoutePlanner : IRoutePlanner
             }
         }
         // Avoiding a spot can cut a walkable way in two (#1755): that is no break to cross.
-        var walkable = path is null && open.Count > 0 && avoid is not null && read.Result is { } whole &&
-            Search(whole, first, goals, ref searched).Path is not null;
-        if (path is null && open.Count > 0 && !walkable &&
+        var broken = path is null && (open.Count > 0 || spots is { Holes.Count: > 0 }) &&
+            !(avoid is not null && read.Result is { } whole && Search(whole, first, goals, ref searched).Path is not null);
+        if (broken &&
             OverCrossings(
                 graph, others.Prepend(first), [.. goals, .. ActionCrossings.BesideIsland(graph, goals[0], target, vertical)],
-                open, spots!.Gaps, vertical, ref searched) is { } over &&
+                open, [.. spots!.Gaps, .. spots.Holes], vertical, ref searched) is { } over &&
             (goals.Contains(over.Goal) || over.Legs.Any(leg => leg.By is not null)))
         {
             return Over(graph, over, first, target, edged || !goals.Contains(over.Goal), Text(
@@ -336,7 +336,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             .Select(c => Text($"({c.At.X:0},{c.At.Z:0})->({c.Land.X:0},{c.Land.Z:0})"));
         return new(
             RouteOutcome.Found, points,
-            Text($"{cells} path={over.Legs.Sum(leg => leg.Path.Count)} corners={points.Count} crossings={string.Join(";", spots)}{(edged ? " edge" : "")}"),
+            Text($"{cells} path={over.Legs.Sum(leg => leg.Path.Count)} corners={points.Count}{ActionCrossings.Walked(graph, over.Legs)}{(taken.Count > 0 ? " crossings=" : "")}{string.Join(";", spots)}{(edged ? " edge" : "")}"),
             edged ? graph.Centre(over.Goal) : null)
         { Crossings = taken };
     }

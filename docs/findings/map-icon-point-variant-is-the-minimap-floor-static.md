@@ -50,7 +50,8 @@ marker, as a draft `[NEEDS VERIFICATION]` by ear.
 
 - No ground route to row 11's floor on map 159 or rows 21 and 22's on map 169 was found, so the mod leads part of the way.
   On map 169 that ends at y 3792, on the stair whose head
-  [the cells don't join to the upper floor](map-169-lift-changes-maps-static.md); map 159's cause isn't known.
+  [the cells don't join to the upper floor](map-169-lift-changes-maps-static.md); map 159's cause isn't known. With the testing
+  setting `field.routeCrossings` on, a route leads over both breaks (#2054, #1580).
 
 ## Steps
 

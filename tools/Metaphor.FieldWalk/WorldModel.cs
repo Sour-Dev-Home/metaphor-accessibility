@@ -1,3 +1,6 @@
+using System.Numerics;
+using Metaphor.FieldGeometry;
+
 namespace Metaphor.FieldWalk;
 
 /// <summary>The maps a virtual walk of the field moves over (#1871): ground, and the things placed on it. In memory
@@ -34,6 +37,10 @@ public enum ThingKind
     /// <summary>One of the game's own action spots (#2054): confirming in its box, facing the landing, takes the player
     /// over a break in the floor to where it <see cref="PlacedThing.Lands"/>. Read by no list.</summary>
     Crossing,
+
+    /// <summary>A hole in the floor the player walked over (#1580, <see cref="WorldMap.Holes"/>): only in
+    /// <see cref="FakeFieldGame.Crossed"/>, never among a map's things.</summary>
+    Hole,
 }
 
 /// <summary>A trigger's box on the ground: <paramref name="HalfX"/> and <paramref name="HalfZ"/> each way from its
@@ -114,6 +121,11 @@ public interface IWalkSurface
     /// <summary>The ground's height under (<paramref name="x"/>, <paramref name="z"/>) within <paramref name="climb"/>
     /// of <paramref name="fromY"/>, or null: a wall, or off the ground.</summary>
     float? GroundAt(float x, float z, float fromY, float climb);
+
+    /// <summary>Whether no floor lies within <paramref name="climb"/> of the point (<paramref name="x"/>,
+    /// <paramref name="y"/>, <paramref name="z"/>) and a body there clears every wall: a hole, not a place
+    /// <see cref="GroundAt"/> refuses for a wall or a low roof.</summary>
+    bool IsOpenHole(float x, float y, float z, float climb) => GroundAt(x, z, y, climb) is null;
 }
 
 /// <summary>One map: its id, its own name, its field file numbers (<c>f_&lt;a&gt;_&lt;b&gt;</c>), its ground and its
@@ -123,9 +135,40 @@ public sealed record WorldMap(
     int Id, string Name, int FileA, int FileB, IReadOnlyList<Ground> Ground, IReadOnlyList<PlacedThing> Things,
     double CameraHeading = 0, IWalkSurface? Surface = null)
 {
+    /// <summary>How far, across the ground, from the line over a <see cref="FloorHole"/> the walk lets the player cross: the
+    /// mesh agent's radius.</summary>
+    public const float HoleReach = 100;
+
+    /// <summary>The narrow holes the world model lists in this map's floor (#1580). The walk takes the player over them,
+    /// which nobody has yet seen the game do, so <see cref="FakeFieldGame.Crossed"/> has each one used.</summary>
+    public IReadOnlyList<FloorHole> Holes { get; init; } = [];
+
+    /// <summary>The hole under (<paramref name="x"/>, <paramref name="z"/>) within <paramref name="climb"/> of
+    /// <paramref name="fromY"/>, where the floor itself has no ground, or null.</summary>
+    public FloorHole? HoleAt(float x, float z, float fromY, float climb)
+    {
+        foreach (var hole in Holes)
+        {
+            Vector2 from = new(hole.From.X, hole.From.Z), along = new Vector2(hole.To.X, hole.To.Z) - from;
+            var off = new Vector2(x, z) - from;
+            var part = Vector2.Dot(off, along) / along.LengthSquared();
+            if (part is >= 0 and <= 1 && Vector2.Distance(off, along * part) <= HoleReach &&
+                MathF.Abs(hole.From.Y - fromY) <= climb && FloorAt(x, z, fromY, climb) is null &&
+                Surface?.IsOpenHole(x, hole.From.Y, z, climb) != false)
+            {
+                return hole;
+            }
+        }
+        return null;
+    }
+
     /// <summary>The highest stretch of ground under (<paramref name="x"/>, <paramref name="z"/>) no more than
-    /// <paramref name="climb"/> above <paramref name="fromY"/>, or null when there is none: a wall.</summary>
-    public float? GroundAt(float x, float z, float fromY, float climb)
+    /// <paramref name="climb"/> above <paramref name="fromY"/>, or a listed hole's edge there, or null when there is none:
+    /// a wall.</summary>
+    public float? GroundAt(float x, float z, float fromY, float climb) =>
+        FloorAt(x, z, fromY, climb) ?? HoleAt(x, z, fromY, climb)?.From.Y;
+
+    private float? FloorAt(float x, float z, float fromY, float climb)
     {
         if (Surface is { } surface)
         {

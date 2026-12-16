@@ -179,6 +179,7 @@ internal static class HookServicesBuilder
             KeyWatcher = nameEntry,
             PadWatcher = context.Find<IPadWatcher>(),
             LastDevice = composed.LastDevice,
+            Tips = context.Tips,
             NameEntryUp = nameEntry is null ? () => false : nameEntry.OnScreen,
             NameEntryEnter = context.Find<NameEntryEnter>(),
             NameEntryCharacters = context.Find<NameEntryCharacters>(),

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 
 namespace Metaphor.Core.Navigation;
@@ -72,10 +73,19 @@ internal static class ActionCrossings
         return legs;
     }
 
+    /// <summary>The gaps and holes <paramref name="legs"/> walk over, for the route's log line: the first spot past each,
+    /// or nothing when there are none.</summary>
+    public static string Walked(WalkGraph graph, IReadOnlyList<Leg> legs)
+    {
+        var over = legs.Skip(1).Where(leg => leg.By is null).Select(leg => graph.Centre(leg.Path[0]))
+            .Select(to => string.Create(CultureInfo.InvariantCulture, $"({to.X:0},{to.Z:0})")).ToList();
+        return over.Count == 0 ? "" : " over=" + string.Join(";", over);
+    }
+
     /// <summary>The walkable cell of a player off the cells at a crossing's spot or landing, which lie past the cells'
-    /// edge, or null when they're at none.</summary>
+    /// edge, or over one of <paramref name="holes"/> (#1580), whose nearer side counts; null when they're at none.</summary>
     public static NavCell? StartAt(
-        WalkGraph graph, Vector3 player, IReadOnlyList<ActionCrossing> crossings, float vertical)
+        WalkGraph graph, Vector3 player, IReadOnlyList<ActionCrossing> crossings, IReadOnlyList<NavLink> holes, float vertical)
     {
         var areas = AreaLabels.For(graph);
         return crossings
@@ -84,7 +94,11 @@ internal static class ActionCrossings
                 MathF.Abs(player.Y - side.Near.Y) <= vertical)
             .OrderBy(side => Ground(player, side.Near))
             .SelectMany(side => Sides(graph, areas, side.Near, side.Far, vertical))
-            .Select(cell => (NavCell?)cell).FirstOrDefault();
+            .Select(cell => (NavCell?)cell).FirstOrDefault() ?? holes
+            .SelectMany(hole => new[] { (Near: hole.Start, Far: hole.End), (Near: hole.End, Far: hole.Start) })
+            .Where(side => Ground(player, side.Near) <= Ground(side.Near, side.Far) && MathF.Abs(player.Y - side.Near.Y) <= vertical)
+            .OrderBy(side => Ground(player, side.Near))
+            .Select(side => graph.NearestCell(side.Near, vertical, NavAreas.SnapCells)).FirstOrDefault(cell => cell is not null);
     }
 
     /// <summary>The cells to head for instead when the target's own, <paramref name="goal"/>, is on an island the mesh left

@@ -293,7 +293,7 @@ public enum MenusFeature
 
     /// <summary>The first-launch welcome (#617). Whether it has been said is <c>welcomed</c>.</summary>
     [SettingKey("speech", "welcome", "Welcome", Order = 1220, Description = "The welcome on the title screen the " +
-        "first time the game starts with the mod: the mod's version and the field keys.")]
+        "first time the game starts with the mod: the mod's version and the help key, in the names of the device you last used.")]
     Welcome,
 
     /// <summary>The notice when speech moves between a screen reader and the Windows voice (#1331).</summary>
@@ -338,8 +338,8 @@ public enum MenusFeature
 
     /// <summary>The screen keys line, said as each menu screen opens (#1029).</summary>
     [SettingKey("speech", "screenKeysOnOpen", "Screen keys on open", Order = 1243, Description =
-        "As a menu screen opens, after its own line, the game's keys for that screen. Each different line once per " +
-        "opening of the menus, so menus with the same keys say them once. The mod's own keys are the first-time tip " +
+        "The first time a menu screen opens, after its own line, the game's keys for that screen, in the button names " +
+        "of the device you last used; \"Replay tips\" says them again. The mod's own keys are the first-time tip " +
         "`menuKeysOnOpen` says; the screen keys key says both.")]
     ScreenKeysOnOpen,
 
