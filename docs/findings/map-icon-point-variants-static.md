@@ -15,8 +15,9 @@
 For #652. A map's icon points are the points of **every** variant file listed for its field, not of one variant chosen
 by story state: the loader loops over the map's variant list and loads each file. So the fort (`f_0150_002`) has dungeon
 row 2's point from `_000` and rows 3 and 4's from `_002` at once, and each point shows by its own kind and index, as in
-a single file. That each loaded point is drawn by its own index alone is `[NEEDS VERIFICATION]`: the drawing side wasn't
-read.
+a single file. The number is the point's floor on the minimap
+([note](map-icon-point-variant-is-the-minimap-floor-static.md), #2048). That each loaded point is drawn by its own index
+alone is `[NEEDS VERIFICATION]`: the drawing side wasn't read.
 
 ## Evidence
 

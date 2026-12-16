@@ -97,8 +97,9 @@ public sealed class AreaLabels
 
     /// <summary>The cell of <paramref name="area"/> nearest <paramref name="target"/> across the ground, or null when the
     /// area has none; one pass over <paramref name="graph"/>'s cells, the graph these labels were worked out for.
+    /// With <paramref name="withHeight"/>, how far it is above or below the target counts too (#2048).
     /// </summary>
-    public NavCell? Nearest(WalkGraph graph, int area, System.Numerics.Vector3 target)
+    public NavCell? Nearest(WalkGraph graph, int area, System.Numerics.Vector3 target, bool withHeight = false)
     {
         ArgumentNullException.ThrowIfNull(graph);
         NavCell? best = null;
@@ -115,7 +116,8 @@ public sealed class AreaLabels
                         continue;
                     }
                     var centre = graph.Centre(cell);
-                    var distance = ((centre.X - target.X) * (centre.X - target.X)) + ((centre.Z - target.Z) * (centre.Z - target.Z));
+                    var distance = ((centre.X - target.X) * (centre.X - target.X)) + ((centre.Z - target.Z) * (centre.Z - target.Z)) +
+                        (withHeight ? (centre.Y - target.Y) * (centre.Y - target.Y) : 0);
                     if (distance < bestDistance)
                     {
                         (best, bestDistance) = (cell, distance);

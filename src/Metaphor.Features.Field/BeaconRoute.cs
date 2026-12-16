@@ -98,8 +98,7 @@ internal sealed class BeaconRoute(
     {
         pendingFrom = player;
         var to = new Vector3(target.Unit.X, target.Unit.Y, target.Unit.Z);
-        // A known floor (#2048): the way below or above it isn't the way there.
-        pending = run(() => planner.Plan(mapId, player, to, avoid, target.Height is not null));
+        pending = run(() => planner.Plan(mapId, player, to, avoid, target.OnGround));
     }
 
     // Hands a finished plan to the follower; what to say when it is the first since the start to find no route.

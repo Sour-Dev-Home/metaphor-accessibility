@@ -20,6 +20,7 @@ public sealed class MarkerFloorsTests
     private readonly HashSet<int> set = [0x1165, 0x1166, 0x3c17];
     private readonly Dictionary<string, byte[]> archive = [];
     private (int Record, float Height)[] floors = [(5, 0), (5, 1100), (5, 2400), (5, 3000)];
+    private ObjectiveWaypoint[] waypoints = [];
     private WalkGraph? graph;
 
     private ObjectiveGuide Guide() => new(
@@ -28,7 +29,7 @@ public sealed class MarkerFloorsTests
         new MiniMapFrameSource(
             () => (MiniMapFramesTests.Sets((Map, floors)), MiniMapFramesTests.Data((5, 1000, 2000, 10), (6, 1000, 2010, 10))),
             _ => { }, MiniMapFramesTests.Inline),
-        [], (a, b) => (a, b) == (1, 2) ? graph : null);
+        waypoints, (a, b) => (a, b) == (1, 2) ? graph : null);
 
     // The kind-5 marker of the top dungeon flag 0x3c17 (row 11) at (At, At), in icon-point file number variant.
     private void Marker(int variant, int kind = 5, int index = 11)
@@ -99,6 +100,54 @@ public sealed class MarkerFloorsTests
 
         Assert.Equal(2400f, Guide().Find(Map, On(Below)).Target?.Height);
         Assert.Equal(ObjectiveGuide.ArrivedText, Guide().Find(Map, On(Above)).Text);
+    }
+
+    [Fact]
+    public void WithNoNavmeshWalkingUnderAMarkerIsNotArriving()
+    {
+        // Pressed on the marker's floor before the navmesh loads, the height is kept for the whole walk.
+        Marker(variant: 2);
+
+        Assert.Equal(Above, Guide().Find(Map, On(Above, x: 900)).Target?.Height);
+    }
+
+    [Fact]
+    public void OnAMarkersFloorWithGroundOnOthersOnlyThereIsNoPath()
+    {
+        Marker(variant: 2);
+        Ground(Below);
+
+        Assert.Equal(ObjectiveGuide.NoPathText, Guide().Find(Map, On(Above)).Text);
+    }
+
+    [Fact]
+    public void AMarkerWithNoPathLeavesTheOtherMarkersToLeadTo()
+    {
+        Marker(variant: 2);
+        archive[MapIconPoints.ArchivePath(1, 2, 1)] = MapIconPointsTests.File((98, 198, 5, 11));
+        archive[MapIconPoints.ExistingPath] = MapIconPointsTests.Existing((1, 2, 1), (1, 2, 2));
+        Ground(Below);
+
+        Assert.Equal(Below, Guide().Find(Map, On(Below, x: 900)).Target?.Height);
+    }
+
+    [Fact]
+    public void ADraftWaypointStaysWhenTheMarkerHasNoPath()
+    {
+        Marker(variant: 2);
+        Ground(Below);
+        waypoints = [new("f_0001_002", 1, 900, -900, Draft: true)];
+
+        Assert.Equal(900f, Guide().Find(Map, On(Below)).Target?.Unit.X);
+    }
+
+    [Fact]
+    public void GroundJustUnderTheLowestFloorsHeightIsThatFloors()
+    {
+        Marker(variant: 0);
+        Ground(-60);
+
+        Assert.Equal(-60f, Guide().Find(Map, On(Above)).Target?.Height);
     }
 
     [Theory]

@@ -82,13 +82,14 @@ internal static class NavGaps
     /// pointing straight led into a wall far short of the break). The nearest cell may lie on a floor below or above
     /// the target; the straight line it stands in for has the same fault. Null from a start island, where the player isn't
     /// really standing, and when the player is within <see cref="NavRoutePlanner.StartRadiusCells"/> cells of it
-    /// already.
-    /// </summary>
-    public static IReadOnlyList<NavCell>? Lead(WalkGraph graph, NavCell first, Vector3 target)
+    /// already. With <paramref name="floorKnown"/> the target's height is its floor's, and the cell nearest it in height
+    /// as well as across the ground is taken: under map 159's marker that is the floor below it, not the one below
+    /// that (#2048).</summary>
+    public static IReadOnlyList<NavCell>? Lead(WalkGraph graph, NavCell first, Vector3 target, bool floorKnown = false)
     {
         var areas = AreaLabels.For(graph);
         return Area(graph, first, MaxStartIsland) is null &&
-            areas.Nearest(graph, areas.Of(first), target) is { } end &&
+            areas.Nearest(graph, areas.Of(first), target, floorKnown) is { } end &&
             PathFinder.Path(graph, first, end) is { } path && path.Count > NavRoutePlanner.StartRadiusCells
             ? path
             : null;

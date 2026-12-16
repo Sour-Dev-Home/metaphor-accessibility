@@ -183,11 +183,11 @@ public sealed class ObjectiveGuide
         // is the floor routes aim for), and the row's markers here while no gate on them is shut.
         var open = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
                 (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
-        var places = new List<(float X, float? Y, float Z)>();
+        var places = new List<(float X, float? Y, float Z, bool OnGround)>();
         var next = progress.Next(open, pose);
         if (next is not null)
         {
-            places.Add((next.X, next.Y, next.Z));
+            places.Add((next.X, next.Y, next.Z, false));
         }
         var loaded = points.For(a, b);
         if (loaded is null && points.Loading(a, b) && places.Count == 0)
@@ -195,13 +195,9 @@ public sealed class ObjectiveGuide
             return new(null, LoadingText);
         }
         var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
-        if (markers.Count > 0 && next is { Draft: true })
-        {
-            // A draft (#1097) is our guess from the game's data; the game's own marker for the row wins.
-            places.Clear();
-        }
         var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);
         string? noPath = null;
+        var waypointPlaces = places.Count;
         foreach (var marker in markers)
         {
             if (toWorld.ToWorld(spot, marker.X, marker.Y) is { } world)
@@ -209,10 +205,16 @@ public sealed class ObjectiveGuide
                 var place = markerFloors.Place(id, file, marker, world, pose);
                 if (place.NoPath is null)
                 {
-                    places.Add((place.X, place.Y, place.Z));
+                    places.Add((place.X, place.Y, place.Z, place.OnGround));
                 }
                 noPath ??= place.NoPath;
             }
+        }
+        if (markers.Count > 0 && next is { Draft: true } && (noPath is null || places.Count > waypointPlaces))
+        {
+            // A draft (#1097) is our guess from the game's data; the game's own marker for the row wins, unless there is no
+            // way to it.
+            places.RemoveRange(0, waypointPlaces);
         }
         if (places.Count == 0 && noPath is not null)
         {
@@ -233,7 +235,7 @@ public sealed class ObjectiveGuide
             return new(null, markers.Count > 0 ? toWorld.Loading ? LoadingText : NotReadyText
                 : loaded is { Points.Count: 0 } ? NoPointsText : NoMarkerText);
         }
-        var (x, y, z) = places.MinBy(place => Ground(pose, place.X, place.Z));
+        var (x, y, z, onGround) = places.MinBy(place => Ground(pose, place.X, place.Z));
         if (WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
         {
             return new(null, ArrivedText);
@@ -242,7 +244,7 @@ public sealed class ObjectiveGuide
         // to the point after, asked again from where the player stands.
         Func<FieldPose, BeaconTarget?>? then = next is not null && (x, y, z) == (next.X, next.Y, next.Z) &&
             !ReferenceEquals(next, open[^1]) ? at => Find(map, at, route: false).Target : null;
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then), null);
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround), null);
     }
 
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door

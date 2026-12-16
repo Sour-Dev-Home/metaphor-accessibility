@@ -18,8 +18,11 @@ namespace Metaphor.Features.Field;
 /// next target, or null when there is none. Arriving at such a target is a silent step (<see cref="Cue.Mark"/>, no
 /// "Reached") and the beacon carries on to what <paramref name="Then"/> returns; null on a target that ends the
 /// guidance.</param>
+/// <param name="OnGround">Whether the target's height is walkable ground's, so that ground above or below it is no way
+/// there (#2048): a route to it stays on its floor.</param>
 public sealed record BeaconTarget(
-    FieldUnit Unit, int? DoorReachValue, float? Height = null, Func<FieldPose, BeaconTarget?>? Then = null);
+    FieldUnit Unit, int? DoorReachValue, float? Height = null, Func<FieldPose, BeaconTarget?>? Then = null,
+    bool OnGround = false);
 
 /// <summary>A repeating tone toward a target picked from the nearby list (#183): panned by its bearing from the camera's
 /// heading (what is ahead on screen; the player's facing when the camera isn't read), higher ahead than behind (stereo

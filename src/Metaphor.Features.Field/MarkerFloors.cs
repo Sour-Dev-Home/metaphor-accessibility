@@ -8,7 +8,8 @@ namespace Metaphor.Features.Field;
 /// <param name="Y">The height of its floor, or null for the player's own: the marker's floor isn't known.</param>
 /// <param name="Z">World <c>z</c>.</param>
 /// <param name="NoPath">What to say instead of leading there, or null to lead.</param>
-internal readonly record struct MarkerPlace(float X, float? Y, float Z, string? NoPath = null);
+/// <param name="OnGround">Whether <paramref name="Y"/> is walkable ground's there, so no other floor is the way to it.</param>
+internal readonly record struct MarkerPlace(float X, float? Y, float Z, string? NoPath = null, bool OnGround = false);
 
 /// <summary>Which floor a marker is on (#2048). An icon point has no height of its own, but the number of the file it is
 /// in (<see cref="MapIconPoint.Variant"/>) is the slot of its floor in the map's <c>MiniMap_SetData.bin</c> row, read
@@ -41,7 +42,7 @@ internal sealed class MarkerFloors(IMapToWorld toWorld, Func<int, int, WalkGraph
             {
                 // Ground further off than arriving counts is the target itself, or the player could never reach it.
                 var far = Vector2.Distance(new(ground.X, ground.Z), new(at.X, at.Z)) > Beacon.ArrivalDistance;
-                return far ? new(ground.X, ground.Y, ground.Z) : new(at.X, ground.Y, at.Z);
+                return far ? new(ground.X, ground.Y, ground.Z, OnGround: true) : new(at.X, ground.Y, at.Z, OnGround: true);
             }
             if (graph.NearestCell(new(at.X, pose.Y, at.Z), float.PositiveInfinity, NavRoutePlanner.GoalRadiusCells) is not null)
             {
@@ -49,12 +50,14 @@ internal sealed class MarkerFloors(IMapToWorld toWorld, Func<int, int, WalkGraph
                     : own.Height > pose.Y ? ObjectiveGuide.AboveText : ObjectiveGuide.BelowText);
             }
         }
-        return new(at.X, onIt ? null : own.Height, at.Z);
+        // Always a height, so that walking under the marker later isn't arriving. The floor's own is where it starts: its
+        // ground may be too far above that for arriving to count, until a press with the navmesh loaded.
+        return new(at.X, onIt ? pose.Y : own.Height, at.Z);
     }
 
     // The nearest walkable ground of floor own to the marker, as far as a route looks for a cell at its target. The graph
     // gives one cell a column, the nearest to the height asked for, so it is asked within the floor's own heights: from
-    // its height up to the next floor's.
+    // its height up to the next floor's; the lowest floor also has what lies below its height (MiniMapFrames.FloorAt).
     private static Vector3? Ground(
         WalkGraph graph, IReadOnlyList<MiniMapFloor> floors, MiniMapFloor own, (float X, float Z) at)
     {
@@ -66,6 +69,11 @@ internal sealed class MarkerFloors(IMapToWorld toWorld, Func<int, int, WalkGraph
             {
                 return graph.Centre(cell);
             }
+        }
+        if (floors.All(floor => floor.Height >= own.Height) && graph.NearestCell(
+            new(at.X, own.Height - TopSpans[0], at.Z), TopSpans[0], NavRoutePlanner.GoalRadiusCells) is { } lower)
+        {
+            return graph.Centre(lower);
         }
         return null;
     }

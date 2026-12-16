@@ -250,7 +250,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
             edgeMemo = null;
             // Not round a spot to avoid (#1755): the cells left out there cut the way, not the files.
-            if (avoid is null && NavGaps.Lead(graph, first, target) is { } lead)
+            if (avoid is null && NavGaps.Lead(graph, first, target, floorKnown) is { } lead)
             {
                 // Not the whole way, but nearer than the straight line gets (#2021).
                 return new(RouteOutcome.NoPath,

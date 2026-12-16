@@ -1,3 +1,5 @@
+using Metaphor.Features.Field;
+
 namespace Metaphor.Settings.Tests.FieldWalk;
 
 /// <summary>A walk per dungeon flag (#2037): where each stage starts and ends, over the repository's maps, and golden
@@ -104,6 +106,33 @@ public sealed class StageWalksTests
             new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
 
             Assert.True(session.Reached, $"0x{flag:x}: {session.GaveUp}");
+        }
+    }
+
+    // #2048: map 159 (f_0153_004) with 0x3c17 on top and map 169 (f_0153_014) with 0x3c22, whose markers are on a floor no
+    // route reaches (game build 548ddc95): the mod says so, and never that the spot below is the objective.
+    [GameArchiveFact]
+    public void AMarkerOnAFloorNoRouteReachesIsNeverSaidToBeReached()
+    {
+        var stages = new StageWalks(Walks(GameArchive.Find(Environment.GetEnvironmentVariable),
+        [
+            new("f_0153_004", "collision", "e_2", [], [0x2b08], [0x3c17]),
+            new("f_0153_004", "collision", "e_3", [], [0x2b0a], [0x3c18]),
+            new("f_0153_014", "collision", "e_1", [], [0x2b5f], [0x3c22]),
+            new("f_0153_016", "entry", "init", [], [], [0x3c23]),
+        ]));
+        foreach (var flag in new[] { 0x3c17, 0x3c22 })
+        {
+            var plan = stages.Plans.Single(plan => plan.Flag == flag);
+            using var field = VirtualField.Start(stages.Fixture(plan));
+            var session = new WalkSession(field, 150_000);
+
+            new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
+
+            var said = session.Transcript.Where(entry => entry.Kind == EntryKind.Said).Select(entry => entry.Text).ToList();
+            Assert.Contains(Beacon.PartWayText, said);
+            Assert.DoesNotContain("Reached " + ObjectiveGuide.TargetName, said);
+            Assert.DoesNotContain(ObjectiveGuide.ArrivedText, said);
         }
     }
 
