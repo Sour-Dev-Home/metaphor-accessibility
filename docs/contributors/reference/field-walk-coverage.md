@@ -43,7 +43,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-13 of 26 flags reached (50%); 13 of the 20 with a field walk (65%).
+14 of 26 flags reached (54%); 14 of the 20 with a field walk (70%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c0e | 4 | interact | 138 | 138 | reached | 138 | 22.1 | 3 |  |
 | 0x3c0f | 5 | interact | 138 | 138 | reached | 138 | 73.9 | 2 |  |
 | 0x3c10 | 5 | entry | - | - | no walk | - | - | 0 | row 5, which no field event ends, comes before map 139, whose entry ends it |
-| 0x3c11 | 7 | entry | 139 | 140 | failed | 139 | 146.0 | 40 | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
+| 0x3c11 | 7 | entry | 139 | 140 | reached | 140 | 136.1 | 1 |  |
 | 0x3c12 | 7 | walk-in | 140 | 145 | failed | 143 | 600.0 | 9 | the time budget ran out |
 | 0x3c13 | 7 | walk-in | 145 | 145 | reached | 146 | 52.7 | 2 |  |
 | 0x3c14 | 7 | entry | - | - | no walk | - | - | 0 | the way on that sets it leads into map 146, whose entry ends it |

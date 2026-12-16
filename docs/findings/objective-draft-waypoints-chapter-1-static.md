@@ -102,7 +102,8 @@ waypoint is now its volume, `before` `0x3c12`, in place of an `F9` spot about 1,
   Writes through a variable aren't in that list, so a setter there is `[NEEDS VERIFICATION]`.
 - **In the game** (build 548ddc95, mod build `b8daf254`, the 2026-12-08 session's dev log, not committed): in row 7
   with `0x3c11` the top dungeon flag, `e03_012_003m` compiled at 4,346,289 ms, the map was 140 by 4,348,100 ms, and
-  `0x3c12` was set at 4,351,714 ms.
+  `0x3c12` was set at 4,351,714 ms. The log doesn't name the volume: that it was `c007` is read from the scene, which
+  no other listed event plays. One session, so by ear it stays `[NEEDS VERIFICATION]`.
 - **Virtual walk** (`tools/Metaphor.FieldWalk`, `sweep --rows-only --events out/sf/story-events.json`): `0x3c11`'s walk
   from (0, 0, 0) fails on map 139 with the old spot after 40 presses, and reaches map 140 with the volume after one. No
   other row or flag changes.
