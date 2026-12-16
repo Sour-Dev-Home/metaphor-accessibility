@@ -665,6 +665,32 @@ public sealed class FeatureModulesTests
         }
     }
 
+    // #2041: the rest area's menu through the composed modules, its third and fourth rows hidden. The setting adds the
+    // menu's name and the leaving row's hint; with it off each row is still its own.
+    [Theory]
+    [InlineData(true, "Rest menu|Choice, 2 options|Save, 1 of 2|Go on, leaves the rest area, 2 of 2")]
+    [InlineData(false, "Choice, 2 options|Save, 1 of 2|Go on, 2 of 2")]
+    public void TheRestMenuIsNamedOnlyWithItsSettingOn(bool on, string said)
+    {
+        const string prompt = "MES_dng_global_safe_intro_000";
+        const string rows = "MES_dng_global_safe_select_000";
+        var registered = Registered(withReport: false);
+        var context = registered.Context;
+        context.Settings.Load($$"""{ "speech": { "restMenu": {{(on ? "true" : "false")}} } }""");
+        context.Library.Compiled($"@{rows} SEL 0\n{{\nSave\nA\nB\nC\nD\nGo on\n<WAIT>\n}}");
+
+        context.Events.ChoiceOpened(new ChoiceRequested(0, prompt, rows));
+        context.Events.SelectOpened(new SelectRequested(0, prompt, rows));
+        foreach (var (row, line) in new[] { (0, 0), (1, 5) })
+        {
+            context.Cursors.Handled(new CursorInput(
+                0xc0, ClassRva: 0x100, Command: 0x1, Result: 1, Top: 0, Row: row, Flags: 0x46,
+                ScreenClass: ChoiceIdRows.TalkChoice.ScreenClass, Count: 2, RowId: line));
+        }
+
+        Assert.Equal(said.Split('|'), ((RecordingAnnouncer)context.Announcer).Said.Select(line => line.Text));
+    }
+
     private static string RepoRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

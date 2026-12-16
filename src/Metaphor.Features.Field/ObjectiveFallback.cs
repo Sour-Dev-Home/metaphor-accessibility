@@ -8,10 +8,12 @@ namespace Metaphor.Features.Field;
 /// next stage (<see cref="DungeonStages"/>, #2022) or the exit toward the field holding the next triggers (#652); else,
 /// with the exit fallback on, the exit that leads on (#1215), preferring one into a field with a marker for the row
 /// (<paramref name="marked"/>: field <c>a, b</c>, row) or, with <paramref name="ahead"/>, a later row's field by the
-/// look-ahead rule (#1593).</summary>
+/// look-ahead rule (#1593). A story guess between several places plans its routes through <paramref name="run"/>, off
+/// the game's thread (#2040).</summary>
 internal sealed class ObjectiveFallback(
     ExitFallback? exits, StoryTriggerGuess? story, ObjectiveFieldIndex? ahead, Func<int, bool?> storyFlag,
-    Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf, Func<int, int, int, bool> marked)
+    Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf, Func<int, int, int, bool> marked,
+    Func<Func<BeaconTarget>, Task<BeaconTarget>> run)
 {
     /// <summary>Whether the exit fallback is there and its setting on.</summary>
     public bool ExitsOn => exits is { } fallback && fallback.IsOn();
@@ -27,7 +29,8 @@ internal sealed class ObjectiveFallback(
     }
 
     /// <summary>The story guess's answer, else the exit fallback's, or null to say what is said without them. The story
-    /// guess plans routes only with <paramref name="route"/>.</summary>
+    /// guess plans routes only with <paramref name="route"/>, and then only in the answer's
+    /// <see cref="ObjectiveAnswer.Choice"/>.</summary>
     public ObjectiveAnswer? Answer(int map, (int A, int B) file, FieldPose pose, int row, bool route) =>
         StoryAnswer(map, file, pose, route) ?? ExitAnswer(map, file, pose, row);
 
@@ -69,20 +72,47 @@ internal sealed class ObjectiveFallback(
     // docs/findings/field-door-positions-static.md). That a volume's position is on its floor for every volume is
     // [NEEDS VERIFICATION: by ear].
     private static ObjectiveAnswer Guide(FieldPose pose, Vector3 place, string name) =>
-        WaypointRoute.SameFloor(pose, place.Y) &&
-            Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, place.X, place.Z)), inReach: false)
-            ? new(null, ObjectiveGuide.ArrivedText)
-            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, place.X, place.Y, place.Z, name), null, place.Y), null);
+        At(pose, place) ? new(null, ObjectiveGuide.ArrivedText) : new(Target(place, name), null);
+
+    private static bool At(FieldPose pose, Vector3 place) => WaypointRoute.SameFloor(pose, place.Y) &&
+        Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, place.X, place.Z)), inReach: false);
+
+    private static BeaconTarget Target(Vector3 place, string name) =>
+        new(new FieldUnit(FieldKind.Person, place.X, place.Y, place.Z, name), null, place.Y);
+
+    private static string NameOf(StoryPick pick) => pick.Exit ? FieldExits.TargetName : ObjectiveGuide.TargetName;
+
+    // The place to guide to depends on a route to each (#2040): the flags and the pose are read already, and the pick
+    // plans off the game's thread. The target has a name at once when every place would be called the same and the player
+    // is at none.
+    private ObjectiveAnswer Choose(StoryTriggerGuess guess, int map, FieldPose pose, IReadOnlyList<StoryPick> places)
+    {
+        var name = NameOf(places[0]);
+        var named = places.All(place => NameOf(place) == name && !At(pose, place.Place));
+        return new(null, null, new BeaconChoice(named ? name : null, wanted =>
+        {
+            var pick = guess.Nearest(map, new(pose.X, pose.Y, pose.Z), places, route: true, wanted);
+            return Target(pick.Place, NameOf(pick));
+        }, run));
+    }
 
     // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the volume
     // here that starts the dungeon's next stage (#2022), else the open exit into a field holding the next triggers; null
     // to fall back to the current behaviour.
     private ObjectiveAnswer? StoryAnswer(int map, (int A, int B) file, FieldPose pose, bool route)
     {
-        var pick = story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route);
+        StoryPick? pick = null;
+        if (story is { } guess && guess.Places(map, file, storyFlag) is { } places)
+        {
+            if (route && guess.PlansRoutes(places))
+            {
+                return Choose(guess, map, pose, places);
+            }
+            pick = guess.Nearest(map, new(pose.X, pose.Y, pose.Z), places, route: false);
+        }
         if (pick is { Trigger: not null })
         {
-            return Guide(pose, pick.Place, pick.Exit ? FieldExits.TargetName : ObjectiveGuide.TargetName);
+            return Guide(pose, pick.Place, NameOf(pick));
         }
         if (Stage(file, pose) is { } stage)
         {

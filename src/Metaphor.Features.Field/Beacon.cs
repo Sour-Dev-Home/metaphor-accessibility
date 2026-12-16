@@ -92,6 +92,10 @@ public sealed partial class Beacon
     private int? map;
     private bool paused;
     private BeaconTarget? target;
+    // The target still being picked (#2040), with its task, or both null. Active without a target only then.
+    private BeaconChoice? choice;
+    private Task<BeaconTarget>? picking;
+    private long pickingSince;
     private volatile bool active;
     private bool polled;
     private long polledAt;
@@ -137,8 +141,12 @@ public sealed partial class Beacon
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Active => active;
 
-    /// <summary>What it guides to, or null while idle: auto-walk's target with nothing picked (#184).</summary>
+    /// <summary>What it guides to, or null while idle or still picking (<see cref="Choice"/>): auto-walk's target with
+    /// nothing picked (#184).</summary>
     public BeaconTarget? Target => active ? Volatile.Read(ref target) : null;
+
+    /// <summary>The target still being picked off the game's thread (#2040), or null.</summary>
+    internal BeaconChoice? Choice => Volatile.Read(ref choice);
 
     /// <summary>Where the beep points, as last read: its bearing from the screen's facing (left positive, the next
     /// corner of a route or the target itself), or null while idle, paused or before the first read. What auto-walk
@@ -149,7 +157,7 @@ public sealed partial class Beacon
         {
             lock (gate)
             {
-                return active && polled && !paused ? bearing : null;
+                return target is not null && polled && !paused ? bearing : null;
             }
         }
     }
@@ -190,21 +198,60 @@ public sealed partial class Beacon
         var startMap = MapOrNull();
         lock (gate)
         {
-            map = startMap;
-            paused = false;
+            ResetLocked(startMap);
             target = next;
-            route.Reset();
-            polled = false;
-            sounding = false;
-            nextPulseAt = milliseconds();
-            offLine.Forget();
-            active = true;
         }
-        var unit = next.Unit;
-        log?.Invoke(string.Create(CultureInfo.InvariantCulture,
-            $"beacon start kind={unit.Kind} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) named={unit.Name is not null}"));
+        LogStart(next.Unit);
         announcer.Announce(new Announcement($"Guiding to {Name(next)}", Interrupt: true));
     }
+
+    /// <summary>Starts guiding to what <paramref name="next"/> picks, in place of any target before, picked off the game's
+    /// thread (#2040). Says "Guiding to" at once when the name doesn't depend on the pick, else
+    /// <see cref="BeaconChoice.FindingText"/>, and "Guiding to" or <see cref="ObjectiveGuide.ArrivedText"/> once
+    /// picked. The beacon is on from now, so a second press, a scene, another start or leaving free roam drops the
+    /// pick.</summary>
+    public void Start(BeaconChoice next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        var startMap = MapOrNull();
+        lock (gate)
+        {
+            var begun = next.Begin();
+            ResetLocked(startMap);
+            target = null;
+            choice = next;
+            picking = begun;
+            pickingSince = milliseconds();
+            // Said under the gate, so no other thread's poll, press or scene can say its line first.
+            announcer.Announce(new Announcement(
+                next.Name is { } name ? $"Guiding to {name}" : BeaconChoice.FindingText, Interrupt: true));
+        }
+        log?.Invoke("beacon picking: routes asked");
+    }
+
+    // What every start sets, under the gate: on, on this map, nothing read, said or picked yet.
+    private void ResetLocked(int? startMap)
+    {
+        map = startMap;
+        paused = false;
+        DropChoiceLocked();
+        route.Reset();
+        polled = false;
+        sounding = false;
+        nextPulseAt = milliseconds();
+        offLine.Forget();
+        active = true;
+    }
+
+    private void DropChoiceLocked()
+    {
+        choice?.Drop();
+        choice = null;
+        picking = null;
+    }
+
+    private void LogStart(FieldUnit unit) => log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+        $"beacon start kind={unit.Kind} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) named={unit.Name is not null}"));
 
     /// <summary>Plans the route to the target again, going around <paramref name="spot"/> (#1755: auto-walk stands
     /// against something), and follows it from the next poll. Does nothing when idle.</summary>
@@ -245,7 +292,7 @@ public sealed partial class Beacon
     {
         lock (gate)
         {
-            if (target is null)
+            if (!active)
             {
                 return;
             }
@@ -262,7 +309,7 @@ public sealed partial class Beacon
     {
         lock (gate)
         {
-            if (target is null)
+            if (!active)
             {
                 return false;
             }
@@ -289,6 +336,7 @@ public sealed partial class Beacon
     private void EndLocked()
     {
         target = null;
+        DropChoiceLocked();
         active = false;
         sounding = false;
         cues.Silence(ToneChannel.Guidance);

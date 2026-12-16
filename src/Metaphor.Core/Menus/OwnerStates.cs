@@ -77,6 +77,11 @@ public static class OwnerStates
     /// (docs/findings/shop-appraisal-and-equip-pick-rows-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> ShopEquipPick { get; } = [new(0x498, 0x60), new(0x630, 0x18)];
 
+    /// <summary>A talk choice's message file and line (+0x3e8, +0x3ec), shown row count (+0x3f0) and cancel row
+    /// (+0x3f4), then the array of the rows' lines (+0x4f0, count +0x4f8, 15 from +0x500), #2041
+    /// (docs/findings/rest-area-menu-is-a-masked-talk-choice-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> TalkChoice { get; } = [new(0x3e8, 0x18), new(0x4f0, 0x50)];
+
     /// <summary>The Equipment item list's item IDs (array +0x2458, count +0x2460, IDs from +0x2468, the first 68 rows),
     /// #923 (docs/findings/equipment-tables-names-and-stats.md); and its sort keys' count (+0x3f0), keys (+0x3f8, up to
     /// 9) and the shown key's position (+0x420), #217 (docs/findings/equipment-item-list-sort-fields-static.md).</summary>

@@ -212,7 +212,7 @@ public sealed class DialogueAnnouncer
         }
     }
 
-    /// <summary>Holds a choice's options until they are on screen (<see cref="Release()"/>), because they appear some
+    /// <summary>Holds a choice's options until they are on screen (<see cref="Release(int?)"/>), because they appear some
     /// seconds after the line before them (about 4 s in session c, #744), so saying them at once, or after a fixed
     /// delay, is over the line. If the select window is never called they are said after <see cref="HoldLimit"/>.
     /// Options already held are replaced; <see cref="EndConversation"/> drops them.</summary>
@@ -230,18 +230,20 @@ public sealed class DialogueAnnouncer
             heldOptions = options;
             holding = true;
             var id = holdId;
-            fallback = time.CreateTimer(_ => Release(id), null, HoldLimit, Timeout.InfiniteTimeSpan);
+            fallback = time.CreateTimer(_ => ReleaseHeld(id), null, HoldLimit, Timeout.InfiniteTimeSpan);
         }
     }
 
     /// <summary>Says the held options, if any: they are on screen, and the focus is about to say the first of them.
     /// </summary>
-    public void Release() => Release(null);
+    /// <param name="shown">How many options the screen shows, when known: a masked choice shows fewer than its message
+    /// has (#2041), and then the count alone is said.</param>
+    public void Release(int? shown = null) => ReleaseHeld(null, shown);
 
     /// <summary>The choice's select window was called. On a voiced choice that comes with the prompt, and the options
     /// show only when the voice ends, 8.7 s later at new game's first choice
     /// (docs/raw-sources/dialogue-by-ear-session-2026-11-23.md, #814). So held options that have a first option for the
-    /// focus to say keep waiting for it (<see cref="Release()"/>), now with no time limit; held options with none
+    /// focus to say keep waiting for it (<see cref="Release(int?)"/>), now with no time limit; held options with none
     /// ("Choice") are said now.</summary>
     public void WindowOpened()
     {
@@ -271,10 +273,10 @@ public sealed class DialogueAnnouncer
                 return;
             }
         }
-        Release(id);
+        ReleaseHeld(id);
     }
 
-    private void Release(int? id)
+    private void ReleaseHeld(int? id, int? shown = null)
     {
         string? options;
         lock (gate)
@@ -290,7 +292,7 @@ public sealed class DialogueAnnouncer
         // the window call, the options are dropped as a timer's would be.
         try
         {
-            Offer(options);
+            Offer(options, shown);
         }
         catch (Exception) when (id is not null)
         {
@@ -312,8 +314,9 @@ public sealed class DialogueAnnouncer
     /// "Choice, N options" (the options themselves are spoken as focus moves, ChoiceFocus), without cutting off the line
     /// before. A missing message (null), or one whose lines all
     /// clean to nothing, is announced as "Choice". An option of only dots or ellipses (which a screen reader reads as
-    /// nothing) is spoken as "silence".</summary>
-    public void Offer(string? options)
+    /// nothing) is spoken as "silence". When <paramref name="shown"/> says the screen shows another number of them, which
+    /// ones isn't known here, so that number is said.</summary>
+    public void Offer(string? options, int? shown = null)
     {
         lock (gate)
         {
@@ -322,12 +325,13 @@ public sealed class DialogueAnnouncer
         }
         var lines = ChoiceOptions.From(options, cleaner);
         // The count is its own setting while it is tested (#783); off, every option is read in the one line as before.
-        var said = lines.Count switch
+        var count = shown is > 0 ? shown.Value : lines.Count;
+        var said = count switch
         {
             0 => "Choice",
-            _ when !choiceCountOn() => $"Choose: {string.Join("; ", lines)}",
+            _ when !choiceCountOn() && count == lines.Count => $"Choose: {string.Join("; ", lines)}",
             1 => "Choice, 1 option",
-            _ => $"Choice, {lines.Count} options",
+            _ => $"Choice, {count} options",
         };
         announcer.Announce(new Announcement(said, Interrupt: false) { Kind = SpeechKind.Dialogue });
     }

@@ -124,6 +124,13 @@ public enum DialogueFeature
         "works too, and it goes on by itself after a minute. Needs `sceneDescriptions`.")]
     MovieCuePauses,
 
+    /// <summary>A dungeon's rest area menu said as "Rest menu", and its row that goes back to the dungeon said to leave
+    /// (#2041, <see cref="Dialogue.RestMenu"/>). Testing until heard in the game.</summary>
+    [SettingKey("speech", "restMenu", "Rest menu", Testing = true, Order = 1251, Description = "A dungeon's rest area " +
+        "menu saying \"Rest menu\" when it opens, and \"leaves the rest area\" on the row that goes back to the dungeon. " +
+        "Off, its rows are said as any choice's. Needs `dialogue`.")]
+    RestMenu,
+
     /// <summary>The flag key for scene descriptions (#1021, <see cref="DescriptionFlags"/>): a press during or right
     /// after a description logs a flag on it to the report log. Testing, for testers' feedback.</summary>
     [SettingKey("speech", "descriptionFlags", "Description flags", Order = 1247,

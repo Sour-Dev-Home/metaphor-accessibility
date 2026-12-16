@@ -237,6 +237,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `repeatLoot` | The repeat key (R, or X on the pad) says a chest's item description again, for up to 30 seconds after the loot screen said it. The game still gets the key. Needs `dialogue`. | `true` |
 | `repeatRow` | The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration included, but not while Key Configuration waits for a key to bind. The game still gets the key, so where it acts on the same button, it acts too. Needs `dialogue`. | `true` |
 | `movieCuePauses` | In an animated cutscene with descriptions, the movie pauses at each described moment while its description is read, then goes on when you press Confirm (Enter, or A on the pad); the details key (F3, or R3 on the pad) works too, and it goes on by itself after a minute. Needs `sceneDescriptions`. Still being tested. | testing, off |
+| `restMenu` | A dungeon's rest area menu saying "Rest menu" when it opens, and "leaves the rest area" on the row that goes back to the dungeon. Off, its rows are said as any choice's. Needs `dialogue`. Still being tested. | testing, off |
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, firstFocus or never. An older file's true and false mean always and never. | `"always"` |
 | `battlePartyDetail` | What the party member keys (`battlePartyKeys`) say: everything (HP, MP, row and ailments), HP only, MP only, or ailments only. Their filter keys change it in a battle and keep it here. | `"all"` |
 | `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs `battleHits`. With `battleActionLines` on, each line plays the placed sound whatever this says. | `"summary"` |
@@ -424,6 +425,7 @@ read as one list, without its group names.
   - `speech.messageLog`
 - Dialogue and story › Lines and choices, advanced
   - `speech.narration`
+  - `speech.restMenu`
   - `speech.movieSubtitles`
   - `speech.speakerOncePerScene`
   - `speech.sceneDescriptions`

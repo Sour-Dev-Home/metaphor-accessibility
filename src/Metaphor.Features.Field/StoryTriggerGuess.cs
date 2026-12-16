@@ -67,7 +67,21 @@ public sealed class StoryTriggerGuess
     /// <summary>The pick for a player at <paramref name="start"/> on map <paramref name="map"/>, field
     /// <paramref name="file"/>, by the flags <paramref name="flag"/> reads; null with the setting off, no open trigger, or
     /// a next trigger here that can't be placed. Routes are planned only with <paramref name="route"/>.</summary>
-    public StoryPick? Pick(int map, (int A, int B) file, Vector3 start, Func<int, bool?> flag, bool route = true)
+    public StoryPick? Pick(int map, (int A, int B) file, Vector3 start, Func<int, bool?> flag, bool route = true) =>
+        Places(map, file, flag) is { } places ? Nearest(map, start, places, route) : null;
+
+    /// <summary>Whether choosing between <paramref name="places"/> plans a route to each: off the game's thread (#2040),
+    /// where the mesh and the field's links are safe to read and no game memory is read.</summary>
+    public bool PlansRoutes(IReadOnlyList<StoryPick> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        return routes is not null && places.Count > 1;
+    }
+
+    /// <summary>What <see cref="Pick"/> chooses between, by the flags <paramref name="flag"/> reads: the next triggers'
+    /// places here, or the one pick for the fields to head for; null as <see cref="Pick"/>, never empty. Plans no
+    /// route.</summary>
+    public IReadOnlyList<StoryPick>? Places(int map, (int A, int B) file, Func<int, bool?> flag)
     {
         ArgumentNullException.ThrowIfNull(flag);
         if (!isOn() || table.Next(flag) is not { Count: > 0 } next)
@@ -81,9 +95,9 @@ public sealed class StoryTriggerGuess
         {
             var away = next.Where(trigger => trigger.Field != field).Select(trigger => trigger.Field)
                 .ToHashSet(StringComparer.Ordinal);
-            return away.Count == 0 ? null : new(null, default, away, Setting: next
+            return away.Count == 0 ? null : [new(null, default, away, Setting: next
                 .Where(trigger => trigger.Field != field && trigger.Sets.Count > 0).Select(trigger => trigger.Field)
-                .ToHashSet(StringComparer.Ordinal));
+                .ToHashSet(StringComparer.Ordinal))];
         }
         var placed = volumes(file.A, file.B);
         if (placed is null && here.Any(trigger => trigger.Kind == StoryTriggerKind.Collision))
@@ -94,27 +108,34 @@ public sealed class StoryTriggerGuess
         var standing = doors(file.A, file.B) ?? [];
         // Another map of this same field isn't somewhere else.
         var own = FieldLinks.For(file.A, file.B)?.Maps ?? [];
+        var nowhere = new HashSet<string>(StringComparer.Ordinal);
         var places = here.SelectMany(trigger => trigger.Kind switch
             {
                 StoryTriggerKind.Collision => placed?.GetValueOrDefault(trigger.Function) is { } at
-                    ? at.Select(place => (Trigger: trigger, Place: place, Exit: false)) : [],
+                    ? at.Select(place => new StoryPick(trigger, place, nowhere)) : [],
                 StoryTriggerKind.Door => standing.Where(door => door.Name == trigger.Function)
-                    .Select(door => (Trigger: trigger, Place: door.At, Exit: door.ToMap is { } to && to != map && !own.Contains(to))),
+                    .Select(door => new StoryPick(trigger, door.At, nowhere,
+                        door.ToMap is { } to && to != map && !own.Contains(to))),
                 _ => [],
             })
             .ToList();
-        if (places.Count == 0)
-        {
-            return null;
-        }
+        return places.Count == 0 ? null : places;
+    }
+
+    /// <summary>The one of <paramref name="places"/> (<see cref="Places"/>) to head for from <paramref name="start"/>.
+    /// With <paramref name="route"/> it plans a route to each, off the game's thread (#2040), until
+    /// <paramref name="wanted"/> says nobody waits for the answer.</summary>
+    public StoryPick Nearest(
+        int map, Vector3 start, IReadOnlyList<StoryPick> places, bool route, Func<bool>? wanted = null)
+    {
+        ArgumentNullException.ThrowIfNull(places);
         // A place a route reaches first; then one that sets its own step flag, which advances the objective, over a
         // nearer one that doesn't (a side event by its flags, [NEEDS VERIFICATION] in play; #652); then the nearest.
-        var best = places.Count == 1 ? places[0] : places.MinBy(pair =>
+        return places.Count == 1 ? places[0] : places.MinBy(pick =>
         {
-            var (unrouted, length) = Distance(map, start, pair.Place, route);
-            return (unrouted, Advances(pair.Trigger) ? 0 : 1, length);
-        });
-        return new(best.Trigger, best.Place, new HashSet<string>(StringComparer.Ordinal), best.Exit);
+            var (unrouted, length) = Distance(map, start, pick.Place, route && wanted?.Invoke() != false);
+            return (unrouted, pick.Trigger is { } trigger && Advances(trigger) ? 0 : 1, length);
+        })!;
     }
 
     /// <summary>The log's word for the guess: <c>off</c>, <c>none</c>, the trigger and its place, or the fields

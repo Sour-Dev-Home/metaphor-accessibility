@@ -33,7 +33,8 @@ internal sealed class ObjectiveControl(
 
     /// <summary>Stops the beacon when it's on, as the guide key does (#1445); otherwise starts it toward the current
     /// objective's nearest marker or waypoint, or returns why there is none; with a log, writes the marker walk's
-    /// record first. A read that throws starts nothing and says nothing.</summary>
+    /// record first. Where the target still has to be picked the beacon says what it can and picks it off the game's
+    /// thread (#2040). A read that throws starts nothing and says nothing.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
     public string? Guide()
     {
@@ -61,6 +62,11 @@ internal sealed class ObjectiveControl(
         if (answer.Target is { } target)
         {
             beacon.Start(target);
+            return null;
+        }
+        if (answer.Choice is { } choice)
+        {
+            beacon.Start(choice);
             return null;
         }
         return answer.Text;
