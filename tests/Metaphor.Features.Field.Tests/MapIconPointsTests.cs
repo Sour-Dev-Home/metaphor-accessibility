@@ -134,10 +134,10 @@ public sealed class MapIconPointsTests
         var noZero = source.For(153, 3);
         var unlisted = source.For(1, 1);
 
-        Assert.Equal([new MapIconPoint(824, 1145, 5, 2), new(1108, 698, 5, 3), new(1588, 762, 5, 4)], fort!.Points);
+        Assert.Equal([new MapIconPoint(824, 1145, 5, 2), new(1108, 698, 5, 3, 2), new(1588, 762, 5, 4, 2)], fort!.Points);
         Assert.Equal([0, 2], fort.Variants);
         Assert.Same(fort, again);
-        Assert.Equal([new MapIconPoint(1563, 319, 5, 14)], noZero!.Points);
+        Assert.Equal([new MapIconPoint(1563, 319, 5, 14, 2)], noZero!.Points);
         Assert.Empty(unlisted!.Points);
         Assert.Equal(
             [MapIconPoints.ExistingPath, MapIconPoints.ArchivePath(150, 2, 0), MapIconPoints.ArchivePath(150, 2, 2),
@@ -159,7 +159,7 @@ public sealed class MapIconPointsTests
         };
         var source = new MapIconPointSource(path => archive.GetValueOrDefault(path), lines.Add, run: Inline);
 
-        Assert.Equal([new MapIconPoint(1108, 698, 5, 3)], source.For(150, 2)!.Points);
+        Assert.Equal([new MapIconPoint(1108, 698, 5, 3, 2)], source.For(150, 2)!.Points);
         Assert.Equal([2], source.For(150, 2)!.Variants);
         Assert.Contains("objective: f_0150_002: variant 0 unreadable", lines);
     }

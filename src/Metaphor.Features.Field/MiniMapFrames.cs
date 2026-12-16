@@ -22,7 +22,8 @@ public readonly record struct MiniMapFrame(int Record, float OriginX, float Orig
 /// <summary>One floor of a map's <c>MiniMap_SetData.bin</c> row: its record and its height.</summary>
 /// <param name="Frame">The floor's record.</param>
 /// <param name="Height">The row's height for the floor.</param>
-public readonly record struct MiniMapFloor(MiniMapFrame Frame, float Height);
+/// <param name="Slot">Its slot in the row, counted from 0.</param>
+public readonly record struct MiniMapFloor(MiniMapFrame Frame, float Height, int Slot = 0);
 
 /// <summary>Each map's minimap frames (#652), read offline from the player's own <c>base.cpk</c> on game build
 /// 548ddc95… (Steam build 18330018) (docs/findings/minimap-data-converts-map-points-to-world.md). Both tables have the
@@ -87,8 +88,16 @@ public sealed class MiniMapFrames
         {
             return floors[0].Frame;
         }
+        return FloorAt(floors, y).Frame;
+    }
+
+    /// <summary>The floor of <paramref name="floors"/>, at least one, for height <paramref name="y"/>: the one with the
+    /// highest height at or below it, else the lowest.</summary>
+    public static MiniMapFloor FloorAt(IReadOnlyList<MiniMapFloor> floors, float y)
+    {
+        ArgumentNullException.ThrowIfNull(floors);
         var below = floors.Where(floor => floor.Height <= y).ToList();
-        return (below.Count > 0 ? below.MaxBy(floor => floor.Height) : floors.MinBy(floor => floor.Height)).Frame;
+        return below.Count > 0 ? below.MaxBy(floor => floor.Height) : floors.MinBy(floor => floor.Height);
     }
 
     /// <summary>World <c>x, z</c> of map <paramref name="map"/>'s icon point <paramref name="x"/>, <paramref name="y"/>
@@ -142,7 +151,7 @@ public sealed class MiniMapFrames
                 var record = BinaryPrimitives.ReadUInt16LittleEndian(row[(2 + (2 * slot))..]);
                 if (record != 0 && frames.TryGetValue(record, out var frame))
                 {
-                    floors.Add(new(frame, BinaryPrimitives.ReadSingleLittleEndian(row[(2 + (2 * Slots) + (4 * slot))..])));
+                    floors.Add(new(frame, BinaryPrimitives.ReadSingleLittleEndian(row[(2 + (2 * Slots) + (4 * slot))..]), slot));
                 }
             }
             if (floors.Count > 0)
@@ -153,7 +162,7 @@ public sealed class MiniMapFrames
         return new(maps);
     }
 
-    private static bool SameValues(MiniMapFrame a, MiniMapFrame b) =>
+    internal static bool SameValues(MiniMapFrame a, MiniMapFrame b) =>
         a.OriginX == b.OriginX && a.OriginZ == b.OriginZ && a.Scale == b.Scale;
 
     // The row count and where the rows start, or null when the header isn't the table's.
@@ -239,6 +248,13 @@ public sealed class MiniMapFrameSource : IMapToWorld
     {
         Start();
         return frames?.ToWorld(spot.Map, spot.Height, spot.Player, x, y);
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MiniMapFloor> Floors(int map)
+    {
+        Start();
+        return frames?.Floors(map) ?? [];
     }
 
     /// <inheritdoc/>

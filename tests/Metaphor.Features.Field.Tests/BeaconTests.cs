@@ -684,6 +684,34 @@ public sealed class BeaconTests
         Assert.True(routed.Active);
     }
 
+    // #2048: only a target whose floor is known is planned to on that floor alone.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThePlannerIsToldWhetherTheTargetsFloorIsKnown(bool onGround)
+    {
+        var planner = new FloorPlanner();
+
+        var routed = Routed(planner);
+        routed.Start(new BeaconTarget(new FieldUnit(FieldKind.Person, 0, 500, 1000, "Testa"), null, 500, OnGround: onGround));
+        routed.Tick();
+
+        Assert.Equal(onGround, planner.FloorKnown);
+    }
+
+    private sealed class FloorPlanner : IRoutePlanner
+    {
+        public bool? FloorKnown { get; private set; }
+
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => new(RouteOutcome.Found, [target], "");
+
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown)
+        {
+            FloorKnown = floorKnown;
+            return Plan(mapId, start, target);
+        }
+    }
+
     // #2021: map 143's cells break twice on the way. Across the first break the next area has an edge of its own.
     [Fact]
     public void PastABreakTheNextAreasEdgeIsSaidToo()

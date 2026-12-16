@@ -57,6 +57,16 @@ public sealed class ObjectiveGuide
     /// next scene (#1097).</summary>
     public const string NoPointsText = "No marker here; explore to continue";
 
+    /// <summary>Said when the ground at the marker is on other floors than its own
+    /// and the player is on its floor (#2048, <see cref="MarkerFloors"/>).</summary>
+    public const string NoPathText = "No path found to the objective";
+
+    /// <summary>As <see cref="NoPathText"/>, with the marker's floor above the player's.</summary>
+    public const string AboveText = "The objective is on a floor above, no path found";
+
+    /// <summary>As <see cref="NoPathText"/>, with the marker's floor below the player's.</summary>
+    public const string BelowText = "The objective is on a floor below, no path found";
+
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
 
@@ -84,6 +94,7 @@ public sealed class ObjectiveGuide
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
     private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ObjectiveMarkers markerPoints;
+    private readonly MarkerFloors markerFloors;
     private readonly ObjectiveFallback fallback;
     private readonly ObjectiveMenuRows menus;
     private readonly Lock gate = new();
@@ -121,6 +132,7 @@ public sealed class ObjectiveGuide
         this.fieldOf = fieldOf;
         this.points = points;
         this.toWorld = toWorld;
+        markerFloors = new(toWorld, mesh);
         this.waypoints = waypoints;
         this.menus = menus ?? ObjectiveMenuRows.None;
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
@@ -171,11 +183,11 @@ public sealed class ObjectiveGuide
         // is the floor routes aim for), and the row's markers here while no gate on them is shut.
         var open = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
                 (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
-        var places = new List<(float X, float? Y, float Z)>();
+        var places = new List<(float X, float? Y, float Z, bool OnGround)>();
         var next = progress.Next(open, pose);
         if (next is not null)
         {
-            places.Add((next.X, next.Y, next.Z));
+            places.Add((next.X, next.Y, next.Z, false));
         }
         var loaded = points.For(a, b);
         if (loaded is null && points.Loading(a, b) && places.Count == 0)
@@ -183,18 +195,30 @@ public sealed class ObjectiveGuide
             return new(null, LoadingText);
         }
         var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
-        if (markers.Count > 0 && next is { Draft: true })
-        {
-            // A draft (#1097) is our guess from the game's data; the game's own marker for the row wins.
-            places.Clear();
-        }
         var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);
+        string? noPath = null;
+        var waypointPlaces = places.Count;
         foreach (var marker in markers)
         {
             if (toWorld.ToWorld(spot, marker.X, marker.Y) is { } world)
             {
-                places.Add((world.X, null, world.Z));
+                var place = markerFloors.Place(id, file, marker, world, pose);
+                if (place.NoPath is null)
+                {
+                    places.Add((place.X, place.Y, place.Z, place.OnGround));
+                }
+                noPath ??= place.NoPath;
             }
+        }
+        if (markers.Count > 0 && next is { Draft: true } && (noPath is null || places.Count > waypointPlaces))
+        {
+            // A draft (#1097) is our guess from the game's data; the game's own marker for the row wins, unless there is no
+            // way to it.
+            places.RemoveRange(0, waypointPlaces);
+        }
+        if (places.Count == 0 && noPath is not null)
+        {
+            return new(null, noPath);
         }
         if (places.Count == 0 && markers.Count == 0 && menus.Says(field, row) is { } menuText)
         {
@@ -211,7 +235,7 @@ public sealed class ObjectiveGuide
             return new(null, markers.Count > 0 ? toWorld.Loading ? LoadingText : NotReadyText
                 : loaded is { Points.Count: 0 } ? NoPointsText : NoMarkerText);
         }
-        var (x, y, z) = places.MinBy(place => Ground(pose, place.X, place.Z));
+        var (x, y, z, onGround) = places.MinBy(place => Ground(pose, place.X, place.Z));
         if (WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
         {
             return new(null, ArrivedText);
@@ -220,7 +244,7 @@ public sealed class ObjectiveGuide
         // to the point after, asked again from where the player stands.
         Func<FieldPose, BeaconTarget?>? then = next is not null && (x, y, z) == (next.X, next.Y, next.Z) &&
             !ReferenceEquals(next, open[^1]) ? at => Find(map, at, route: false).Target : null;
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then), null);
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround), null);
     }
 
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door

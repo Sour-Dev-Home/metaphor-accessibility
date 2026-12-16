@@ -43,7 +43,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-14 of 26 flags reached (54%); 14 of the 20 with a field walk (70%).
+15 of 26 flags reached (58%); 15 of the 20 with a field walk (75%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -58,17 +58,17 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c14 | 7 | entry | - | - | no walk | - | - | 0 | the way on that sets it leads into map 146, whose entry ends it |
 | 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 | row 7, which no field event ends, comes before map 156, whose entry ends it |
 | 0x3c16 | 11 | walk-in | 156 | 159 | reached | 159 | 84.5 | 4 |  |
-| 0x3c17 | 11 | walk-in | 159 | 159 | failed | 159 | 600.0 | 4 | the mod said it was at the objective, but the row's trigger didn't fire there (the time budget ran out) |
+| 0x3c17 | 11 | walk-in | 159 | 159 | failed | 159 | 600.0 | 2 | the time budget ran out |
 | 0x3c18 | 11 | interact | 159 | 159 | failed | 159 | 600.0 | 2 | the time budget ran out |
 | 0x3c19 | 14 | entry | - | - | no walk | - | - | 0 | row 14, which no field event ends, comes before map 157, whose entry ends it |
 | 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 119.2 | 7 |  |
 | 0x3c1b | 16 | interact | 164 | 164 | reached | 164 | 47.9 | 2 |  |
 | 0x3c1c | 16 | interact | 164 | 164 | reached | 164 | 18.3 | 2 |  |
-| 0x3c1d | 16 | entry | 164 | 168 | failed | 165 | 600.0 | 4 | the time budget ran out |
+| 0x3c1d | 16 | entry | 164 | 168 | failed | 165 | 600.0 | 3 | the time budget ran out |
 | 0x3c1e | 16 | walk-in | 168 | 168 | reached | 168 | 82.8 | 2 |  |
 | 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 118.2 | 3 |  |
 | 0x3c20 | 16 | walk-in | 168 | 168 | reached | 168 | 93.1 | 3 | walked on 1 times from where the mod said it was there |
-| 0x3c21 | 16 | walk-in | 169 | 169 | failed | 169 | 600.0 | 2 | the time budget ran out |
+| 0x3c21 | 16 | walk-in | 169 | 169 | reached | 169 | 32.8 | 2 |  |
 | 0x3c22 | 17 | entry | 169 | 171 | failed | 169 | 600.0 | 2 | the time budget ran out |
 | 0x3c23 | 17 | walk-in | 171 | 171 | reached | 171 | 57.2 | 2 |  |
 | 0x3c24 | 17 | entry | - | - | no walk | - | - | 0 | no way on the world model places leads from map 171 to map 176 |

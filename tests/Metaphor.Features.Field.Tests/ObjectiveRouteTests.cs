@@ -120,6 +120,22 @@ public sealed class ObjectiveRouteTests
         Assert.Null(Target(guide, 139, (0, 0, 0)));
     }
 
+    // #2048, f_0153_009 (map 164), row 16: with 0x3c1d on top the game's marker stands on ground that leads nowhere, and
+    // the volume c026 into map 165 opens by 0x2b21, set with it.
+    [Fact]
+    public void OnceTheDoorIsOpenMap164LeadsToTheVolumeIntoMap165()
+    {
+        var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
+            ObjectiveData.WaypointsFile));
+
+        var point = Assert.Single(ObjectiveData.ParseWaypoints(json), waypoint => waypoint.Field == "f_0153_009");
+        var gate = Assert.Single(ObjectiveData.ParseMarkerGates(json), marker => marker.Field == "f_0153_009");
+
+        Assert.Equal((16, 2457.4f, 89.8f, 9827.4f), (point.Row, point.X, point.Y, point.Z));
+        Assert.Equal(new FlagGate(0x3c1d, 0x3c1e), point.Gate);
+        Assert.Equal((16, new FlagGate(null, 0x3c1d)), (gate.Row, gate.Gate));
+    }
+
     [Fact]
     public void AReachedPointLaterOnSkipsTheOnesBefore()
     {

@@ -14,7 +14,9 @@ namespace Metaphor.Features.Field;
 /// <param name="Y">Its 2D position down.</param>
 /// <param name="Kind">Its kind; <see cref="MapIconPoints.MissionKind"/> for a field objective's marker.</param>
 /// <param name="Index">For a marker, the row of <c>Mission_Field_Data.bin</c> it belongs to.</param>
-public readonly record struct MapIconPoint(int X, int Y, int Kind, int Index);
+/// <param name="Variant">The number of the file it is in, <c>mip_&lt;a&gt;_&lt;b&gt;_&lt;variant&gt;.dat</c>: the slot of its floor on the
+/// map's minimap (<see cref="MarkerFloors"/>, #2048).</param>
+public readonly record struct MapIconPoint(int X, int Y, int Kind, int Index, int Variant = 0);
 
 /// <summary>A field map's icon-point file (#652), read offline from the player's own <c>base.cpk</c> on game build
 /// 548ddc95… (Steam build 18330018) (docs/findings/objective-map-icon-points-static.md): a <c>0x14</c>-byte header
@@ -212,7 +214,7 @@ public sealed class MapIconPointSource
                     unreadable = true;
                     continue;
                 }
-                points.AddRange(parsed);
+                points.AddRange(parsed.Select(point => point with { Variant = variant }));
                 variants.Add(variant);
             }
             if (unreadable && variants.Count == 0)

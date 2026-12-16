@@ -48,6 +48,12 @@ public interface IRoutePlanner
     /// <summary>As <see cref="Plan(int?, Vector3, Vector3)"/>, going around <paramref name="avoid"/> (#1755: a spot the
     /// player is stuck at, an object the map's files miss). A planner that can't avoid a spot plans as before.</summary>
     RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid) => Plan(mapId, start, target);
+
+    /// <summary>As <see cref="Plan(int?, Vector3, Vector3, Vector3?)"/>; with <paramref name="floorKnown"/> the target's
+    /// height is its floor's, so ground above or below it is no way there (#2048): with none on its floor reached, the plan is
+    /// <see cref="RouteOutcome.NoPath"/>. A planner that can't tell plans as before.</summary>
+    RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown) =>
+        Plan(mapId, start, target, avoid);
 }
 
 /// <summary>Routes over the map's <c>.NAV</c> cells (#690): the player's and the target's nearest walkable cells,
@@ -114,7 +120,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
     public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => Plan(mapId, start, target, null);
 
     /// <inheritdoc/>
-    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid)
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid) =>
+        Plan(mapId, start, target, avoid, floorKnown: false);
+
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown)
     {
         if (mapId is not { } id)
         {
@@ -146,7 +156,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
         }
-        var goals = GoalCells(graph, target, vertical).Take(MaxGoalTries).ToList();
+        var goals = GoalCells(graph, target, vertical, floorKnown).Take(MaxGoalTries).ToList();
         // A target past the mesh's edge (#1580: f_0150_004's marker, 1280 units out) takes a cell on the way to it.
         var edged = false;
         if (goals.Count == 0 && EdgeGoal(graph, target, start, first) is { } edge)
@@ -240,7 +250,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
             edgeMemo = null;
             // Not round a spot to avoid (#1755): the cells left out there cut the way, not the files.
-            if (avoid is null && NavGaps.Lead(graph, first, target) is { } lead)
+            if (avoid is null && NavGaps.Lead(graph, first, target, floorKnown) is { } lead)
             {
                 // Not the whole way, but nearer than the straight line gets (#2021).
                 return new(RouteOutcome.NoPath,
@@ -345,8 +355,9 @@ public sealed class NavRoutePlanner : IRoutePlanner
     // The cells to try as the route's goal, best first (#918, #919). The nearest cell at about the target's height comes
     // first, as before. A door or chest in a wall may snap to the wall's far side, so then the cells within
     // GoalRetryRadiusCells of the target on any side follow. A target whose height matches no floor (the guide takes the
-    // player's own height for a point the game gives only across the ground) then takes the nearest cells at any height.
-    private static IEnumerable<NavCell> GoalCells(WalkGraph graph, Vector3 target, float vertical)
+    // player's own height for a point the game gives only across the ground) then takes the nearest cells at any height;
+    // with floorKnown only when there is none at the target's height (#2048).
+    private static IEnumerable<NavCell> GoalCells(WalkGraph graph, Vector3 target, float vertical, bool floorKnown)
     {
         var seen = new HashSet<NavCell>();
         var first = graph.CellsNear(target, vertical, GoalRadiusCells).Take(1);
@@ -356,6 +367,10 @@ public sealed class NavRoutePlanner : IRoutePlanner
             {
                 yield return cell;
             }
+        }
+        if (floorKnown && seen.Count > 0)
+        {
+            yield break;
         }
         foreach (var cell in graph.CellsNear(target, float.PositiveInfinity, GoalRadiusCells))
         {
