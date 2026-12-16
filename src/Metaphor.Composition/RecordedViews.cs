@@ -38,6 +38,8 @@ public static class RecordedViews
 
         public int? Focused => b.Read("ArchetypeTreeView.Focused", null, () => Live(live).Focused);
 
+        public int? Character => b.Read("ArchetypeTreeView.Character", null, () => Live(live).Character);
+
         public IReadOnlyList<ArchetypeTreeNode> Nodes =>
             b.Read("ArchetypeTreeView.Nodes", null, () => Live(live).Nodes);
 

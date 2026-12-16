@@ -157,7 +157,8 @@ internal static class HookServicesBuilder
                 ? null
                 : new ShoulderTaps(
                     context.ShoulderHolds, () => Environment.TickCount64,
-                    () => ShoulderTapLimits.From(context.Settings.Current), ShoulderTaps.MenuOpen(screens, cursors)),
+                    () => ShoulderTapLimits.From(context.Settings.Current), ShoulderTaps.MenuOpen(screens, cursors),
+                    context.MenuShoulderHolds),
             TravelMap = ports.TravelMap ?? throw Missing(nameof(TravelMapDestination)),
             FieldMapName = ports.FieldMapName ?? throw Missing(nameof(FieldMapName)),
             SaveSlotRows = ports.SaveSlotRows ?? throw Missing(nameof(SaveSlotRows)),

@@ -7,7 +7,8 @@ namespace Metaphor.Core.Input;
 /// it goes down (LB opens Tactics in a battle and the popularity ranking in the field, RB the map), before a mod chord
 /// on it can form. So while a hold (each feature's, <see cref="Features.FeatureContext.AddShoulderHold"/>) says the
 /// mod's chords use a shoulder, that shoulder is kept from the game from the read it goes down, unless a menu is open,
-/// where the shoulders page the game's tabs and reach it at once (#835). Another button going down while it's held, the
+/// where the shoulders page the game's tabs and reach it at once (#835), except for a hold made for a
+/// menu's own screen, the Archetype Tree's (#1996). Another button going down while it's held, the
 /// other shoulder too, makes it the mod's chord: the game never sees the shoulder, nor that button until it is let go
 /// (#811). Let go with no chord, it reaches the game as a tap: held down from the release read for at least
 /// <see cref="TapReads"/> reads and the tap length (<see cref="ShoulderTapLimits"/>), then let go. A held shoulder is
@@ -82,6 +83,7 @@ public sealed class ShoulderTaps
     }
 
     private readonly Func<int>[] holds;
+    private readonly Func<int>[] menuHolds;
     private readonly Func<long> milliseconds;
     private readonly Func<ShoulderTapLimits> limits;
     private readonly Func<bool> menuOpen;
@@ -103,15 +105,18 @@ public sealed class ShoulderTaps
 
     /// <summary>Taps as above that hold nothing back while <paramref name="menuOpen"/> says a menu is open, asked at
     /// each shoulder press: there LB and RB page the game's tabs, so they reach it at once (#835, the maintainer's
-    /// decision of 2026-11-23).</summary>
+    /// decision of 2026-11-23). What <paramref name="menuHolds"/>, also among <paramref name="holds"/>, say is held
+    /// back there too (#1996).</summary>
     public ShoulderTaps(
-        IEnumerable<Func<int>> holds, Func<long> milliseconds, Func<ShoulderTapLimits> limits, Func<bool> menuOpen)
+        IEnumerable<Func<int>> holds, Func<long> milliseconds, Func<ShoulderTapLimits> limits, Func<bool> menuOpen,
+        IEnumerable<Func<int>>? menuHolds = null)
     {
         ArgumentNullException.ThrowIfNull(holds);
         ArgumentNullException.ThrowIfNull(milliseconds);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(menuOpen);
         this.holds = [.. holds];
+        this.menuHolds = [.. menuHolds ?? []];
         this.milliseconds = milliseconds;
         this.limits = limits;
         this.menuOpen = menuOpen;
@@ -181,17 +186,20 @@ public sealed class ShoulderTaps
         if (state.Held == 0)
         {
             var back = shouldersDown == 0 ? 0 : shouldersDown & Holds();
+            var own = 0;
             if ((back & PassInMenus) != 0 && menuOpen())
             {
-                back &= ~PassInMenus;
+                own = Asked(menuHolds);
+                back &= ~PassInMenus | own;
             }
             if (back != 0)
             {
                 state.Held = back;
                 state.Pressed = back;
                 // Two held buttons at once (both shoulders, both triggers), or another button on the same read, is a
-                // chord already.
-                state.Chord = back != down || BitOperations.PopCount((uint)back) > 1;
+                // chord already. So is one pressed with another button already down, for a menu's own hold: its keys act
+                // on the two held in either order, so a tap on release would act as well (#1996).
+                state.Chord = back != down || ((back & own) != 0 && buttons != down) || BitOperations.PopCount((uint)back) > 1;
                 state.Swallowed |= down & ~Shoulders;
             }
         }
@@ -228,7 +236,9 @@ public sealed class ShoulderTaps
         return new(state.Held | state.Swallowed, state.Tap);
     }
 
-    private int Holds()
+    private int Holds() => Asked(holds);
+
+    private static int Asked(Func<int>[] holds)
     {
         var held = 0;
         foreach (var hold in holds)

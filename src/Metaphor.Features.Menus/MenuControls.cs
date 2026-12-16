@@ -74,6 +74,11 @@ public sealed class MenuControls : IScreenObserver, IInputControls
 
     private readonly Func<string, bool> shown;
 
+    /// <summary>The focus of a screen that has no cursor, so tells no <see cref="ScreenEvent"/>, or null while none has
+    /// it (#1995, the Archetype Tree's node): the keys answer for it over the last screen told. Asked on each input
+    /// read.</summary>
+    public Func<ScreenEvent?> Cursorless { get; init; } = () => null;
+
     public MenuControls(
         MenuBindings bindings, MenuScreens screens, IReaderSwitch reader, IEnumerable<IScreenDetails> details)
         : this(() => bindings, screens, reader, details, _ => true)
@@ -182,13 +187,14 @@ public sealed class MenuControls : IScreenObserver, IInputControls
         bool detailsPressed;
         bool togglePressed;
         ScreenEvent? current;
+        var cursorless = Cursorless();
         lock (gate)
         {
             // A screen shown outside the menus counts while its cursor is still called, so the keys reach the game once
             // it closes, though nothing leaves it (a battle list closes into the command panel, which has no cursor).
             // Key Configuration hands every pad button to the game to assign (#1324), so none of the mod's keys speak
             // or hide there (#1335), the same screen check as InputFrame's.
-            current = focus is { } held && CursorScreens.IdOf(held.ScreenClass) != CursorScreenId.KeyConfig
+            current = (cursorless ?? focus) is { } held && CursorScreens.IdOf(held.ScreenClass) != CursorScreenId.KeyConfig
                 && (held.Screen?.OutsideMenus == true ? shown(held.ScreenClass) : screens.MenusOpen)
                 ? held
                 : null;

@@ -257,7 +257,11 @@ public sealed class MenusModule : IFeatureModule
         ];
         var menuControls = new MenuControls(
             menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass)
-                || (screenClass == SkillGetScreens.ScreenClass && screens.MenusOpen && camp.ArchetypeTree.OnNode));
+                || (screenClass == SkillGetScreens.ScreenClass && screens.MenusOpen && camp.ArchetypeTree.OnNode))
+        {
+            // The tree has no cursor, and opened from a talk no screen before it (#1995).
+            Cursorless = () => camp.ArchetypeTree.NodeFocus,
+        };
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
         context.AddControls(settings.Input(MenusFeature.Menus, menuControls));

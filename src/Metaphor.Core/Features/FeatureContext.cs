@@ -21,6 +21,7 @@ public sealed class FeatureContext
 {
     private readonly List<IInputControls> controls = [];
     private readonly List<Func<int>> shoulderHolds = [];
+    private readonly List<Func<int>> menuShoulderHolds = [];
     private readonly List<KeyEntry> keys = [];
     private readonly Dictionary<Type, object> ports = [];
     private FeatureOutputs? outputs;
@@ -223,16 +224,26 @@ public sealed class FeatureContext
         controls.Add(added);
     }
 
+    /// <summary>The shoulder holds that work while a menu is open too (#1996), each also in
+    /// <see cref="ShoulderHolds"/>.</summary>
+    public IReadOnlyList<Func<int>> MenuShoulderHolds => menuShoulderHolds;
+
     /// <summary>The shoulder holds, in the order they were added (<see cref="AddShoulderHold"/>).</summary>
     public IReadOnlyList<Func<int>> ShoulderHolds => shoulderHolds;
 
     /// <summary>Adds a hold for the shoulder taps (#811, <see cref="ShoulderTaps"/>): <paramref name="held"/> says
     /// which of LB, RB, LT and RT (#754) the feature's chords use right now, 0 for none, asked as a shoulder goes down and as it's let
-    /// go. A feature gates it on its own setting.</summary>
-    public void AddShoulderHold(Func<int> held)
+    /// go. A feature gates it on its own setting. In a menu the shoulders reach the game at once (#835), unless
+    /// <paramref name="inMenus"/> says this hold is for a chord on a menu's own screen (#1996); it then says 0 off that
+    /// screen.</summary>
+    public void AddShoulderHold(Func<int> held, bool inMenus = false)
     {
         ArgumentNullException.ThrowIfNull(held);
         shoulderHolds.Add(held);
+        if (inMenus)
+        {
+            menuShoulderHolds.Add(held);
+        }
     }
 
     /// <summary>The outputs of a feature class that serves <paramref name="features"/> (#723): its speech, through

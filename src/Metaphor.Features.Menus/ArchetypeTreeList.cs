@@ -4,43 +4,12 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>What the archetype tree hook calls on <see cref="ArchetypeTreeList"/>: a port the recording decorates
-/// (#1872).</summary>
-public interface IArchetypeTreeList
-{
-    /// <inheritdoc cref="ArchetypeTreeList.Frame"/>
-    void Frame(IArchetypeTreeView view);
-}
-
-/// <summary>What the list needs from the tree's focus speech (<see cref="ArchetypeTreeFocus"/>).</summary>
-public interface IArchetypeNodeSpeech
-{
-    /// <summary>Class id <paramref name="id"/>'s name, line and rank, or null when it isn't a used archetype.</summary>
-    ArchetypeNodeName? Name(int id);
-
-    /// <summary>The list's step says archetype <paramref name="id"/>: its next focus isn't said, and with
-    /// <paramref name="others"/> (while the cursor is on its way) no other either; null clears it.</summary>
-    void Quiet(int? id, bool others);
-
-    /// <summary>"studied" or "not studied" once the tree has fetched archetype <paramref name="id"/>'s study state while
-    /// it is focused; null before.</summary>
-    string? State(int id);
-
-    /// <summary>Whether the details say a MAG cost, so the list asks the game for the focused archetype's (#933).
-    /// </summary>
-    bool WantsCost { get; }
-
-    /// <summary>The MAG studying archetype <paramref name="id"/> costs as the tree shows it, from the game; null when
-    /// the game's cost function can't be called.</summary>
-    void GameCost(int id, int? mag);
-}
-
 /// <summary>The Archetype Tree's list (#1728): the travel map list's keys (<see cref="TravelMapKeys"/>, the same
 /// bindings) step through the archetypes the cursor can land on, in <see cref="ArchetypeTreeOrder"/> (line by line as
 /// they sit on the tree, each from its base out: the maintainer's decision of 2026-12-07), wrapping with "First" or
-/// "Last". The tree's cursor jumps to each through the game's own cursor move, and once it lands the step says the line
-/// when it changes, the archetype and its rank, whether it is studied, and its place in the list: "Mage line, Wizard,
-/// rank 2, studied, 5 of 39". Moving the cursor by hand is left to <see cref="ArchetypeTreeFocus"/>, and a step
+/// "Last". The tree's cursor jumps to each through the game's own cursor move, and once it lands the step says the
+/// archetype as <see cref="ArchetypeTreeFocus"/> does, with the rank the character has earned in it, and its position in
+/// the list: "Wizard, rank 12, 5 of 39", "Knight, not studied, 25 of 39" (#1995). Moving the cursor by hand is left to <see cref="ArchetypeTreeFocus"/>, and a step
 /// continues from the node under the cursor.</summary>
 /// <remarks>The tree's frames come from the hook layer on the game's own thread (<see cref="Frame"/>); the keys only
 /// leave a request, which the next frame carries out. Waits are in milliseconds, not frames: the 2026-12-07 session ran
@@ -49,23 +18,24 @@ public interface IArchetypeNodeSpeech
 /// <see cref="RetryMilliseconds"/> if the cursor isn't there, and speaks after <see cref="GiveUpMilliseconds"/> without
 /// it. Until it speaks no focus line of the tree's is said; then the node's own next one isn't, for
 /// <see cref="QuietMilliseconds"/> or until the cursor moves by hand.
-/// The study state is the one the tree fetches as the node gains focus (System_Academy_24 or _02). Whether a node not
-/// studied can be studied now or is still locked is [NEEDS VERIFICATION]: the node's state word is written to the
-/// report log on landing to pin it (docs/findings/archetype-tree-cursor-jump-static.md).</remarks>
+/// The node's state word is written to the report log on landing: 4 for an archetype the character has, 0 for one they
+/// can study, 3 for one whose requirements aren't met (docs/findings/archetype-tree-character-and-buttons-static.md).
+/// </remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.ArchetypeTreeList)]
-public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
+public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList, IArchetypeTreeShown
 {
     /// <summary>How long after its last frame the tree counts as up, for the keys.</summary>
     public const long UpMilliseconds = 1000;
+
+    /// <summary>How long after its last frame the tree still holds its chord's shoulder back (#1996): some frames at any
+    /// playable rate, so a press on the screen after it isn't held.</summary>
+    public const long HoldMilliseconds = 250;
 
     /// <summary>How long after its move a step moves the cursor once more if it isn't on the node.</summary>
     public const long RetryMilliseconds = 400;
 
     /// <summary>How long after its move a step speaks without the cursor on its node.</summary>
     public const long GiveUpMilliseconds = 1000;
-
-    /// <summary>How long after landing a step waits for the study state before speaking without it.</summary>
-    public const long StateMilliseconds = 100;
 
     /// <summary>How long after a step spoke without landing the tree's focus lines stay quiet, for a late landing.
     /// </summary>
@@ -81,6 +51,11 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
     private Jump? jump;
     private bool laidOut;
 
+    // The last frame seen, the list on or off (#1995), and what it showed.
+    private long lastShown = long.MinValue / 2;
+    private bool takesInput;
+    private int? character;
+
     // After a step spoke: its node, until when its next focus line stays quiet, and the node under the cursor then.
     private (int Id, long Until, int? Left)? lingering;
 
@@ -88,19 +63,17 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
     private int? costed;
     private long lastCost = long.MinValue / 2;
 
-    private sealed class Jump(ArchetypeTreeNode target, int position, int count, string? edge, string? line, long at)
+    private sealed class Jump(ArchetypeTreeNode target, int position, int count, string? edge, long at)
     {
         public ArchetypeTreeNode Target { get; } = target;
         public int Position { get; } = position;
         public int Count { get; } = count;
         public string? Edge { get; } = edge;
-        public string? Line { get; } = line;
         public long Moved { get; } = at;
         public bool Retried { get; set; }
-        public long? Landed { get; set; }
     }
 
-    /// <param name="speech">The tree's focus speech, for each archetype's name and study state.</param>
+    /// <param name="speech">The tree's focus speech, for each archetype's name and earned rank.</param>
     /// <param name="announcer">Where the list speaks.</param>
     /// <param name="clock">Milliseconds, for whether the tree is up and how long a step waits.</param>
     /// <param name="on">Whether the list is on; off, frames and keys do nothing.</param>
@@ -129,6 +102,35 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
             {
                 return now - lastFrame < UpMilliseconds;
             }
+        }
+    }
+
+    /// <summary>Whether the tree took input in a frame of the last <see cref="HoldMilliseconds"/>, so its chord's
+    /// shoulder is kept from the game.</summary>
+    public bool HoldsShoulder
+    {
+        get
+        {
+            var now = clock();
+            lock (gate)
+            {
+                return takesInput && now - lastShown < HoldMilliseconds;
+            }
+        }
+    }
+
+    public bool IsShown => WhileShown(() => true);
+
+    public bool TakesInput => WhileShown(() => takesInput);
+
+    public int? Character => WhileShown(() => character);
+
+    private T? WhileShown<T>(Func<T?> last)
+    {
+        var now = clock();
+        lock (gate)
+        {
+            return now - lastShown < UpMilliseconds ? last() : default;
         }
     }
 
@@ -163,6 +165,7 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
     public void Frame(IArchetypeTreeView view)
     {
         ArgumentNullException.ThrowIfNull(view);
+        TakeShown(view);
         TakeCost(view);
         if (!on())
         {
@@ -196,6 +199,18 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
         }
         Linger(view, now);
         Follow(view, now);
+    }
+
+    // What this frame shows, for the focus speech: the tree's own step runs after it and fetches the focused node's name,
+    // so the character is known by then.
+    private void TakeShown(IArchetypeTreeView view)
+    {
+        var (input, whose) = (view.TakesInput, view.Character);
+        var now = clock();
+        lock (gate)
+        {
+            (lastShown, takesInput, character) = (now, input, whose);
+        }
     }
 
     // Asks the game once per focus for the node's cost as the tree shows it (#933): the cost function is called on the
@@ -306,13 +321,11 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
             }
         }
         var target = nodes[index];
-        var fromLine = at >= 0 ? nodes[at].Name.Line : (from is { } focused ? speech.Name(focused)?.Line : null);
-        var line = fromLine == target.Name.Line ? null : target.Name.LineName is { } name ? $"{name} line" : null;
         speech.Quiet(target.Node.Id, others: true);
         lock (gate)
         {
             lingering = null;
-            jump = new Jump(target.Node, index + 1, nodes.Count, edge, line, now);
+            jump = new Jump(target.Node, index + 1, nodes.Count, edge, now);
         }
         if (view.Focused != target.Node.Id && !view.MoveTo(target.Node.Id))
         {
@@ -320,9 +333,8 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
         }
     }
 
-    // Lands the step's jump: once the node is under the cursor and its study state is known, or StateMilliseconds
-    // after, it speaks; until then it moves the cursor once more after RetryMilliseconds, and speaks without landing
-    // after GiveUpMilliseconds.
+    // Lands the step's jump: once the node is under the cursor it speaks; until then it moves the cursor once more after
+    // RetryMilliseconds, and speaks without landing after GiveUpMilliseconds.
     private void Follow(IArchetypeTreeView view, long now)
     {
         Jump? current;
@@ -337,27 +349,16 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
         var waited = now - current.Moved;
         if (view.Focused == current.Target.Id)
         {
-            if (current.Landed is null)
-            {
-                current.Landed = now;
-                Note?.Invoke(string.Create(CultureInfo.InvariantCulture,
-                    $"archetype tree: landed on {current.Target.Id} (node state {current.Target.State}) after {waited} ms"));
-            }
-            if (speech.State(current.Target.Id) is { } state)
-            {
-                Say(current, state, view.Focused, now);
-            }
-            else if (now - current.Landed >= StateMilliseconds)
-            {
-                Say(current, null, view.Focused, now);
-            }
+            Note?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"archetype tree: landed on {current.Target.Id} (node state {current.Target.State}) after {waited} ms"));
+            Say(current, view.Focused, now);
             return;
         }
         if (waited >= GiveUpMilliseconds)
         {
             Note?.Invoke(string.Create(CultureInfo.InvariantCulture,
                 $"archetype tree: missed {current.Target.Id} after {waited} ms, under the cursor {view.Focused?.ToString(CultureInfo.InvariantCulture) ?? "none"}"));
-            Say(current, null, view.Focused, now);
+            Say(current, view.Focused, now);
             return;
         }
         if (waited >= RetryMilliseconds && !current.Retried)
@@ -368,7 +369,7 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
     }
 
     // Speaks the step; from here only the node's own next focus stays quiet, while lingering.
-    private void Say(Jump done, string? state, int? focused, long now)
+    private void Say(Jump done, int? focused, long now)
     {
         lock (gate)
         {
@@ -379,13 +380,8 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
             lingering = (done.Target.Id, now + QuietMilliseconds, focused);
         }
         speech.Quiet(done.Target.Id, others: false);
-        var name = speech.Name(done.Target.Id);
-        var said = string.Join(", ", new[]
-        {
-            done.Line, name?.Name ?? "Archetype",
-            name is { } known ? string.Create(CultureInfo.InvariantCulture, $"rank {known.Rank}") : null, state,
-            string.Create(CultureInfo.InvariantCulture, $"{done.Position} of {done.Count}"),
-        }.OfType<string>());
+        var said = string.Create(CultureInfo.InvariantCulture,
+            $"{speech.Line(done.Target.Id) ?? "Archetype"}, {done.Position} of {done.Count}");
         announcer.Announce(new Announcement(done.Edge is null ? said : $"{done.Edge}. {said}", Interrupt: true));
     }
 }

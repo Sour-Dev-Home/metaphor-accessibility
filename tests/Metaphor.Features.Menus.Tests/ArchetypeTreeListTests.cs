@@ -29,21 +29,22 @@ public sealed class ArchetypeTreeListTests
         // Two lines: Alpha (2 its base, 5) and Beta (9 its base, 7, 12).
         private static readonly Dictionary<int, ArchetypeNodeName> Names = new()
         {
-            [2] = new("Archetype 2", 1, "Alpha", 1),
-            [5] = new("Archetype 5", 1, "Alpha", 2),
-            [9] = new("Archetype 9", 2, "Beta", 1),
-            [7] = new("Archetype 7", 2, "Beta", 2),
-            [12] = new("Archetype 12", 2, "Beta", 3),
+            [2] = new("Archetype 2", 1, 1),
+            [5] = new("Archetype 5", 1, 2),
+            [9] = new("Archetype 9", 2, 1),
+            [7] = new("Archetype 7", 2, 2),
+            [12] = new("Archetype 12", 2, 3),
         };
 
-        public Dictionary<int, string> States { get; } = [];
+        public Dictionary<int, string> Standings { get; } = [];
         public List<string> Quieted { get; } = [];
 
         public ArchetypeNodeName? Name(int id) => Names.GetValueOrDefault(id);
 
         public void Quiet(int? id, bool others) => Quieted.Add(id is null ? "-" : others ? $"{id}+" : $"{id}");
 
-        public string? State(int id) => States.GetValueOrDefault(id);
+        public string? Line(int id) =>
+            Name(id) is { } name ? Standings.TryGetValue(id, out var standing) ? $"{name.Name}, {standing}" : name.Name : null;
 
         public bool WantsCost { get; set; }
         public List<(int Id, int? Mag)> Costs { get; } = [];
@@ -56,6 +57,7 @@ public sealed class ArchetypeTreeListTests
         public bool TakesInput { get; set; } = true;
         public string InputNote => "takes no input: mode=0 ready=0";
         public int? Focused { get; set; }
+        public int? Character { get; set; }
         public IReadOnlyList<ArchetypeTreeNode> Nodes { get; set; } = [];
         public bool Lands { get; set; } = true;
         public List<int> Moves { get; } = [];
@@ -144,9 +146,9 @@ public sealed class ArchetypeTreeListTests
     {
         var keys = new TravelMapKeys(list, () => TravelMapBindings.Default);
         view.Focused = 5;
-        speech.States[9] = "not studied";
-        speech.States[5] = "studied";
-        speech.States[2] = "studied";
+        speech.Standings[9] = "not studied";
+        speech.Standings[5] = "rank 12";
+        speech.Standings[2] = "rank 20";
         Frame();
 
         Assert.Empty(keys.Keys([0x55]));
@@ -163,18 +165,16 @@ public sealed class ArchetypeTreeListTests
 
         // One move per step: the landing is checked from the next frame.
         Assert.Equal([9, 5, 2], view.Moves);
-        // The line is said when it changes from the one the step left.
+        // #1995: the earned rank and the position, no line and no place in it.
         Assert.Equal(
-            ["Beta line, Archetype 9, rank 1, not studied, 3 of 3", "Alpha line, Archetype 5, rank 2, studied, 2 of 3",
-                "Archetype 2, rank 1, studied, 1 of 3"],
-            Said());
+            ["Archetype 9, not studied, 3 of 3", "Archetype 5, rank 12, 2 of 3", "Archetype 2, rank 20, 1 of 3"], Said());
     }
 
     // The maintainer's decision of 2026-12-07: line by line as they sit on the tree, each from its base out.
     [Fact]
     public void TheOrderIsLineByLineAsTheySitThenOutFromEachBase()
     {
-        ArchetypeNodeName Named(int line, int rank) => new("A", line, "L", rank);
+        ArchetypeNodeName Named(int line, int rank) => new("A", line, rank);
 
         // Line 2's base sits above line 1's; in line 2, rank 3 sits nearer the base than rank 2.
         var order = ArchetypeTreeOrder.Of(
@@ -206,10 +206,8 @@ public sealed class ArchetypeTreeListTests
         list.Step(1);
         Frame();
         Frame();
-        now += ArchetypeTreeList.StateMilliseconds;
-        Frame();
 
-        Assert.Equal(["Archetype 12, rank 3, 2 of 5"], Said());
+        Assert.Equal(["Archetype 12, 2 of 5"], Said());
         Assert.Contains(notes, note => note == "archetype tree: line bases 1 at 0,100; 2 at 0,0");
     }
 
@@ -217,8 +215,6 @@ public sealed class ArchetypeTreeListTests
     public void AStepWrapsWithFirstAndLast()
     {
         view.Focused = 9;
-        speech.States[2] = "studied";
-        speech.States[9] = "studied";
         Frame();
         list.Step(1);
         Frame();
@@ -227,15 +223,12 @@ public sealed class ArchetypeTreeListTests
         Frame();
         Frame();
 
-        Assert.Equal(
-            ["First. Alpha line, Archetype 2, rank 1, studied, 1 of 3", "Last. Beta line, Archetype 9, rank 1, studied, 3 of 3"],
-            Said());
+        Assert.Equal(["First. Archetype 2, 1 of 3", "Last. Archetype 9, 3 of 3"], Said());
     }
 
     [Fact]
     public void TheStepQuietsEveryFocusLineThenOnlyItsNodesOnceSaid()
     {
-        speech.States[2] = "studied";
         Frame();
         list.Step(1);
         Frame();
@@ -277,21 +270,48 @@ public sealed class ArchetypeTreeListTests
     }
 
     [Fact]
-    public void ALandingWaitsForTheStudyStateThenSpeaksWithoutIt()
+    public void ALandingSpeaksAtOnceAndNotesTheNodesState()
     {
         Frame();
         list.Step(1);
         Frame();
-        var landed = now;
-        Frame();
-        now = landed + ArchetypeTreeList.StateMilliseconds - 1;
-        Frame();
-        Assert.Empty(Said());
-        now = landed + ArchetypeTreeList.StateMilliseconds;
         Frame();
 
-        Assert.Equal(["Alpha line, Archetype 2, rank 1, 1 of 3"], Said());
+        Assert.Equal(["Archetype 2, 1 of 3"], Said());
         Assert.Contains(notes, note => note.StartsWith("archetype tree: landed on 2 (node state 0)", StringComparison.Ordinal));
+    }
+
+    // #1996: its chord's shoulder is held back only while it takes input, not on the screen after it.
+    [Fact]
+    public void TheShoulderIsHeldOnlyWhileTheTreeTakesInput()
+    {
+        Assert.False(list.HoldsShoulder);
+        view.TakesInput = false;
+        Frame();
+        Assert.False(list.HoldsShoulder);
+        view.TakesInput = true;
+        list.Frame(view);
+        Assert.True(list.HoldsShoulder);
+        now += ArchetypeTreeList.HoldMilliseconds;
+        Assert.False(list.HoldsShoulder);
+    }
+
+    // #1995: the focus speech asks whose tree is up, the list on or off.
+    [Fact]
+    public void TheTreesFramesSayWhoseItIsUntilTheyStop()
+    {
+        on = false;
+        view.Character = 4;
+        Assert.False(list.IsShown);
+        Frame();
+
+        Assert.True(list.IsShown);
+        Assert.True(list.TakesInput);
+        Assert.Equal(4, list.Character);
+        now += ArchetypeTreeList.UpMilliseconds;
+        Assert.False(list.IsShown);
+        Assert.False(list.TakesInput);
+        Assert.Null(list.Character);
     }
 
     // By ear 2026-12-07: at 200 frames a second, a move every frame for 30 frames never let the game's snap land, so
@@ -318,7 +338,7 @@ public sealed class ArchetypeTreeListTests
         Frame();
 
         Assert.Equal([2, 2], view.Moves);
-        Assert.Equal(["Alpha line, Archetype 2, rank 1, 1 of 3"], Said());
+        Assert.Equal(["Archetype 2, 1 of 3"], Said());
         Assert.Contains(notes, note => note.StartsWith("archetype tree: missed 2", StringComparison.Ordinal));
     }
 

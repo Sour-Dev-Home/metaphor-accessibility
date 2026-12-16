@@ -199,10 +199,14 @@ internal static class CampScreensWiring
         context.AddControls(settings.Input(CampMenusFeature.ArchetypeDetails, new StartOnFirstInput(archetypeTables.Start)));
         var archetypeFacts = new ArchetypeDetailsFacts(
             serials, archetypeTables, context.Find<IUnitArchetypes>(), context.Names.Character);
+        // Made after the focus speech it steps, which asks it whose tree its frames show (#1995).
+        ArchetypeTreeList? treeList = null;
         var archetypeTree = new ArchetypeTreeFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.ArchetypeTree))
         {
             ProtagonistName = Protagonist,
+            Units = context.Find<IUnitArchetypes>(),
+            Shown = () => treeList,
             Describe = () => settings.Current.IsOn(CampMenusFeature.ArchetypeTreeDescription),
             Tables = archetypeTables,
             ValuesOn = () => settings.Current.IsOn(CampMenusFeature.ArchetypeTreeValues),
@@ -210,7 +214,7 @@ internal static class CampScreensWiring
         screens.Observe(archetypeTree);
         events.ObserveSerials(archetypeTree);
         context.Cursors.Observe(archetypeTree);
-        ArchetypeTreeListWiring.Register(context, reader, archetypeTree);
+        treeList = ArchetypeTreeListWiring.Register(context, reader, archetypeTree);
         // The Akademeia's archetype change, by the text it fetches, while tested (#1973); off, its positions.
         var archetypeChange = new ArchetypeChangeFocus(
             serials, library, context.Output(CampMenusFeature.ArchetypeChange).Through(reader), cleaner);

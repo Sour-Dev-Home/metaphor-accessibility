@@ -1,19 +1,17 @@
+using System.Globalization;
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>An Archetype Tree node's own words, by its class ID or its ClassName serial: its name, line and rank (#220)
-/// and its description (#933). A class ID is the ClassName position counted from 1
+/// <summary>An Archetype Tree node's own words, by its class ID or its ClassName serial: its name, place (#220) and
+/// line as said (#1995), and its description (#933). A class ID is the ClassName position counted from 1
 /// (docs/findings/class-id-is-class-name-position.md). Keeps nothing of what the tree focuses.</summary>
 internal sealed class ArchetypeNodeNames(MessageSerials serials, TextCleaner cleaner)
 {
     // An archetype's description, numbered from 1 by its ClassName position.
     private const string HelpPrefix = "Academy_Text_HELP_CLASS";
-
-    // The archetype lines' first serial, ATCategoryName_01 (docs/findings/equipment-character-archetype-serials-static.md):
-    // line n is the serial before it plus n, checked against its label.
-    private const int LinesBeforeFirst = 9440;
 
     /// <summary>Class id <paramref name="id"/>'s ClassName serial, or null when the tree has no such class.</summary>
     public int? SerialOf(int id) => id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
@@ -26,14 +24,29 @@ internal sealed class ArchetypeNodeNames(MessageSerials serials, TextCleaner cle
             ? classSerial - first + 1
             : null;
 
-    /// <summary>"&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;", or null for a serial that isn't a used archetype's.
-    /// </summary>
-    public string? Line(int classSerial) =>
+    /// <summary>"&lt;archetype&gt;, rank &lt;n&gt;", the rank the character whose unit's archetype slots
+    /// (<paramref name="slots"/>, as <see cref="IUnitArchetypes"/> reads them) hold has earned in it, or "not studied"
+    /// when no slot does; the name alone when the slots or the rank can't be read. Null for a serial that isn't a used
+    /// archetype's.</summary>
+    public string? Line(int classSerial, byte[]? slots) =>
         Of(classSerial) is { } node
-            ? string.Join(", ", new[] { node.Name, node.LineName, $"rank {node.Rank}" }.OfType<string>())
+            ? string.Join(", ", new[] { node.Name, Standing(ClassIdOf(classSerial), slots) }.OfType<string>())
             : null;
 
-    /// <summary>Class id <paramref name="id"/>'s name, line and rank in its line, from its ClassName label; null when it
+    private static string? Standing(int? classId, byte[]? slots)
+    {
+        if (classId is not { } id || slots is null || slots.Length < ArchetypeRank.Length)
+        {
+            return null;
+        }
+        return LearnClassCall.Known(slots.AsSpan(LearnClassCall.SlotsOffset - ArchetypeRank.Offset), id) == false
+            ? "not studied"
+            : ArchetypeRank.OfClass(slots, id) is { } rank
+                ? string.Create(CultureInfo.InvariantCulture, $"rank {rank}")
+                : null;
+    }
+
+    /// <summary>Class id <paramref name="id"/>'s name and place, line and rank in it, from its ClassName label; null when it
     /// isn't a used archetype.</summary>
     public ArchetypeNodeName? Name(int id) => SerialOf(id) is { } serial ? Of(serial) : null;
 
@@ -53,13 +66,6 @@ internal sealed class ArchetypeNodeNames(MessageSerials serials, TextCleaner cle
 
     private ArchetypeNodeName? Of(int classSerial) =>
         ClassNames.Place(serials, classSerial) is { } place && ClassNames.Text(serials, classSerial, cleaner) is { } name
-            ? new ArchetypeNodeName(name, place.Line, LineText(place.Line), place.Rank)
+            ? new ArchetypeNodeName(name, place.Line, place.Rank)
             : null;
-
-    // Line n's name, ATCategoryName_n, checked against its label.
-    private string? LineText(int line)
-    {
-        var lineSerial = LinesBeforeFirst + line;
-        return ClassNames.Line(serials, lineSerial) == line ? serials.TextOf(lineSerial, cleaner) : null;
-    }
 }

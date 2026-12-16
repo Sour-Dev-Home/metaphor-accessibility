@@ -140,8 +140,8 @@ public enum CampMenusFeature
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
-        "On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line " +
-        "and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
+        "On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with the " +
+        "rank that character has earned in it or \"not studied\"; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
     ArchetypeTree,
 
     /// <summary>The Archetype Tree's descriptions on the details key (#933), while tested.</summary>
@@ -162,9 +162,10 @@ public enum CampMenusFeature
     /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
     /// archetype in tree order. Tested until heard by ear.</summary>
     [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Order = 1098, Description =
-        "On the Archetype Tree, the travel map list's keys move the cursor from archetype to archetype in tree order, " +
-        "saying each one's name, line and rank, whether it is studied, and its position in the list. Not yet checked " +
-        "by ear. Needs `archetypeTree`.")]
+        "On the Archetype Tree, the travel map list's keys (U and Y, or LB held with D-pad Down and Up) move the " +
+        "cursor from archetype to archetype in tree order, saying each one's name, the rank the character has earned " +
+        "in it or \"not studied\", and its position in the list. LB alone switches character when you let it go. Not " +
+        "yet checked by ear. Needs `archetypeTree`.")]
     ArchetypeTreeList,
 
     /// <summary>The level-up point screen's stats (#624). Separate from the menus while it is tested; off, the screen

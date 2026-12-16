@@ -169,7 +169,9 @@ public sealed class EveryFeatureOffTests
         var now = 0L;
         var frame = new InputFrame(
             world.Game, context.Screens, [.. context.Controls], null, context.Find<IPadWatcher>(), null,
-            taps: new ShoulderTaps(context.ShoulderHolds, () => now += 20));
+            taps: new ShoulderTaps(
+                context.ShoulderHolds, () => now += 20, () => ShoulderTapLimits.Default, () => context.Screens.MenusOpen,
+                context.MenuShoulderHolds));
         for (var key = 8; key <= 0xEF; key++)
         {
             frame.Keys([key]);

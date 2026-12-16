@@ -288,10 +288,10 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
   position. Off, "Memorandum" and the position alone. The tabs aren't said yet. `[NEEDS VERIFICATION]` By ear: that
   each title matches the entry on screen.
 - Testing, with `archetypeTreeList` on: on the Archetype Tree, the travel map list's keys (`U` and `Y`, or `LB` with
-  the D-pad) move the cursor from archetype to archetype in tree order, each line's ranks in turn, and say each one's
-  name, line and rank, whether it's studied, and its position, such as "Brute, Warrior, rank 2, not studied, 5 of
-  12". It wraps with "First" or "Last". Whether one not studied can be studied yet isn't said. `[NEEDS VERIFICATION]`
-  By ear.
+  the D-pad) move the cursor from archetype to archetype in tree order, one lineage after another, and say each one's
+  name, the rank the character has earned in it or "not studied", and its position, such as "Brute, rank 12, 5 of 12".
+  It wraps with "First" or "Last". Whether one not studied can be studied yet isn't said. `LB` alone switches character
+  when you let it go, not as you press it, so the chord stays on the same character. `[NEEDS VERIFICATION]` By ear.
 - Buttons the game's text shows as icons are said by name, such as RB, Y, Menu, or the command wheel's Item and Pass.
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.

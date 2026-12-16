@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
@@ -8,9 +9,11 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the Archetype Tree (#220): its character pick, "Archetype Tree", then each row's character and
-/// position; on the tree, each archetype the cursor reaches as "&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;", each
-/// cutting off the last. The rank is the archetype's place in its line (<see cref="ClassNames"/>), the tree's position
-/// until #220 settles another. Off (<see cref="CampMenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
+/// position; on the tree, each archetype the cursor reaches as "&lt;archetype&gt;, rank &lt;n&gt;", the rank the
+/// character has earned in it, or "&lt;archetype&gt;, not studied", each cutting off the last (the maintainer's decision
+/// of 2026-12-15, #1995: no line and no place in it). The rank is the character's unit's slot for the archetype
+/// (<see cref="ArchetypeRank.OfClass"/>), the character the one the tree's layout holds
+/// (docs/findings/archetype-tree-character-and-buttons-static.md); unread, the name alone. Off (<see cref="CampMenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
 /// before. The details key on the tree (#933) says the focused archetype's description, while
 /// <see cref="CampMenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
 /// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
@@ -43,13 +46,17 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     /// <summary>The character pick, by its owner's class on build 548ddc95.</summary>
     public static Screen CharacterPick { get; } = new("Archetype Tree", "AcademiaClassGetCharaSel@ope@ui@app");
 
+    // The tree's own choice, which tells no cursor (docs/findings/archetype-tree-scene-and-choice-static.md).
+    private const string TreeClass = "AcademiaClassSelectChoice@ope@ui@app";
+    private static readonly ScreenEvent OnTheTree = new(ScreenChange.FocusMoved, null, TreeClass, 0, null);
+
     // The screens of the tree's visit: the pick, and the details and class change it opens
     // (docs/findings/follower-and-archetype-tree-screen-classes-static.md). The tree's own fetches come while one of
     // them is the last screen told.
     private static readonly HashSet<string> TreeScreens = new(StringComparer.Ordinal)
     {
         CharacterPick.ScreenClass,
-        "AcademiaClassSelectChoice@ope@ui@app",
+        TreeClass,
         CursorScreens.AcademiaDetailsClass,
         "AcademiaClassDetailLearnChoice@ope@ui@app",
         ArchetypeChangeFocus.Screen.ScreenClass,
@@ -98,6 +105,12 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
 
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read: the pick's row 0.</summary>
     public Func<string?>? ProtagonistName { get; init; }
+
+    /// <summary>The party units' archetypes, for the earned ranks (#1995); null says none.</summary>
+    public IUnitArchetypes? Units { get; init; }
+
+    /// <summary>The tree's frames as the list last saw them (#1995); null before it is made.</summary>
+    public Func<IArchetypeTreeShown?> Shown { get; init; } = () => null;
 
     /// <summary>Whether the details key says the archetype's description first (#933), read at each press; unset, it
     /// doesn't.</summary>
@@ -166,14 +179,21 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         {
             return;
         }
+        // Opened from a talk, the tree has no pick before it: its own frames say it is up (#1995). A scene shows the tree
+        // too, so without a visit its nodes are said only while it takes input: that a scene's takes none, and that a tree
+        // opened from a talk takes it by its first fetch, are [NEEDS VERIFICATION] by ear.
+        var shown = Shown();
+        var up = shown is { IsShown: true };
+        bool visiting;
         lock (gate)
         {
-            if (!inTree)
-            {
-                return;
-            }
+            visiting = inTree;
         }
-        if (names.Line(resolve.Serial) is { } line)
+        if (!visiting && !up)
+        {
+            return;
+        }
+        if (names.Line(resolve.Serial, Slots(shown)) is { } line)
         {
             bool said;
             lock (gate)
@@ -181,7 +201,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 node = resolve.Serial;
                 studyState = null;
                 prerequisites.Clear();
-                said = quiet is null || (!quietOthers && quiet != resolve.Serial);
+                said = (visiting || shown is { TakesInput: true }) && (quiet is null || (!quietOthers && quiet != resolve.Serial));
                 if (quiet == resolve.Serial)
                 {
                     quiet = null;
@@ -194,9 +214,12 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>"&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;" for class id <paramref name="id"/>, or null when it isn't
-    /// a used archetype.</summary>
-    public string? Line(int id) => names.SerialOf(id) is { } serial ? names.Line(serial) : null;
+    /// <inheritdoc/>
+    public string? Line(int id) => names.SerialOf(id) is { } serial ? names.Line(serial, Slots(Shown())) : null;
+
+    // The archetype slots of the character whose tree is shown: unit n is character n (MemberRanks).
+    private byte[]? Slots(IArchetypeTreeShown? shown) =>
+        shown?.Character is { } unit && Units is { } units && unit >= 1 && unit <= units.LastUnit ? units.Read(unit) : null;
 
     /// <inheritdoc/>
     public ArchetypeNodeName? Name(int id) => names.Name(id);
@@ -212,28 +235,6 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             quiet = serial;
             quietOthers = serial is not null && others;
         }
-    }
-
-    /// <summary>"studied" or "not studied" once the focused archetype <paramref name="id"/> fetched its study state
-    /// (System_Academy_24 or _02); null before, or when another archetype is focused.</summary>
-    public string? State(int id)
-    {
-        if (names.SerialOf(id) is not { } serial)
-        {
-            return null;
-        }
-        int? state;
-        lock (gate)
-        {
-            if (node != serial)
-            {
-                return null;
-            }
-            state = studyState;
-        }
-        return state is { } fetched
-            ? serials.FindBySerial(fetched)?.Label == StudiedLabel ? "studied" : "not studied"
-            : null;
     }
 
     /// <inheritdoc/>
@@ -258,6 +259,21 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             {
                 return inTree && node is not null;
             }
+        }
+    }
+
+    /// <summary>The focus the details key answers for while a node has it and the tree takes input (#1995): the tree has
+    /// no cursor, so no screen event tells it, and opened from a talk there is none before it. Null otherwise.</summary>
+    public ScreenEvent? NodeFocus
+    {
+        get
+        {
+            bool focused;
+            lock (gate)
+            {
+                focused = node is not null;
+            }
+            return focused && on() && Shown() is { TakesInput: true } ? OnTheTree : null;
         }
     }
 
