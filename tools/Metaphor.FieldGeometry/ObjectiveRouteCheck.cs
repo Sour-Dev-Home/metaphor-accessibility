@@ -263,7 +263,8 @@ public static class ObjectiveRouteCheck
             Flag, () => rows, tables.FileOf, points, toWorld, guiding, meshes.Get,
             new ExitFallback(exits, () => exitsOn), data.MarkerGates,
             new ObjectiveFieldIndex(points, guiding, data.MarkerGates),
-            new StoryTriggerGuess(triggers, volumes.For, () => storyOn, planner));
+            new StoryTriggerGuess(triggers, volumes.For, () => storyOn, planner),
+            run: work => Task.FromResult(work()));
         var lines = new List<RouteCheckLine>();
         for (var row = first; row <= last && row < rows.Count; row++)
         {
@@ -308,7 +309,7 @@ public static class ObjectiveRouteCheck
                     var pose = new FieldPose(at.X, at.Y, at.Z, 0);
                     (storyOn, exitsOn) = (false, false);
                     var plain = Guide().Find(map, pose);
-                    if (Target(plain) is { } found)
+                    if (Target(plain, pose) is { } found)
                     {
                         var waypoint = guiding.FirstOrDefault(w => w.Field == field && w.Row == row &&
                             Math.Abs(w.X - found.X) < 0.5 && Math.Abs(w.Z - found.Z) < 0.5);
@@ -317,18 +318,27 @@ public static class ObjectiveRouteCheck
                         return (source, Place(found), found);
                     }
                     (storyOn, exitsOn) = (true, false);
-                    if (Target(Guide().Find(map, pose)) is { } story)
+                    if (Target(Guide().Find(map, pose), pose) is { } story)
                     {
                         return (TargetSource.Story, Place(story), story);
                     }
                     (storyOn, exitsOn) = (true, true);
                     var last = Guide().Find(map, pose);
-                    return Target(last) is { } exit ? (TargetSource.Exit, Place(exit), exit) : (TargetSource.None, $"\"{last.Text}\"", null);
+                    return Target(last, pose) is { } exit ? (TargetSource.Exit, Place(exit), exit) : (TargetSource.None, $"\"{last.Text}\"", null);
                 }
 
-                Vector3? Target(ObjectiveAnswer answer) =>
-                    answer.Target?.Unit is { } unit ? new Vector3(unit.X, answer.Target.Height ?? unit.Y, unit.Z)
-                    : answer.Text == ObjectiveGuide.ArrivedText ? new Vector3(float.NaN) : null;
+                static Vector3? Target(ObjectiveAnswer answer, FieldPose at)
+                {
+                    // A choice between places (#2040) is made on this thread, and arrival told as the beacon tells it.
+                    var target = answer.Target ?? answer.Choice?.Begin().GetAwaiter().GetResult();
+                    if (target?.Unit is not { } unit)
+                    {
+                        return answer.Text == ObjectiveGuide.ArrivedText ? new Vector3(float.NaN) : null;
+                    }
+                    return answer.Choice is not null && WaypointRoute.SameFloor(at, target.Height) &&
+                        Beacon.Arrived(Vector2.Distance(new(at.X, at.Z), new(unit.X, unit.Z)), inReach: false)
+                        ? new Vector3(float.NaN) : new Vector3(unit.X, target.Height ?? unit.Y, unit.Z);
+                }
             }
         }
         return lines;

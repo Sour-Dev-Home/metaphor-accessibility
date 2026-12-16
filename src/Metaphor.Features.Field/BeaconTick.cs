@@ -30,11 +30,24 @@ public sealed partial class Beacon
         {
             lock (gate)
             {
+                var now = milliseconds();
+                if (choice is not null)
+                {
+                    if (polled && now - polledAt < PollMilliseconds)
+                    {
+                        return;
+                    }
+                    (polled, polledAt) = (true, now);
+                    if (!TakeChoice(now))
+                    {
+                        return;
+                    }
+                    (polled, nextPulseAt) = (false, now);
+                }
                 if (target is not { } guided)
                 {
                     return;
                 }
-                var now = milliseconds();
                 if (!polled || now - polledAt >= PollMilliseconds)
                 {
                     polled = true;
@@ -155,6 +168,65 @@ public sealed partial class Beacon
                 announcer.Announce(new Announcement(noRoute, Interrupt: false));
             }
         }
+    }
+
+    // One poll of a target still being picked (#2040), under the gate: true once it is the target. What is said is said
+    // under the gate, so a press on another thread can't turn guidance off between the pick landing and its line,
+    // and queued: the player may have asked for something else since. Out of
+    // free roam or on another map the pick is dropped rather than held, since its line would come long after the press.
+    private bool TakeChoice(long now)
+    {
+        if (!field.InFreeRoam())
+        {
+            EndLocked();
+            offLine.Owe();
+            log?.Invoke("beacon end: not free roam while picking");
+            return false;
+        }
+        if (field.MapId() != map)
+        {
+            return EndChoice("map changed");
+        }
+        if (picking is not { IsCompleted: true } done || choice is not { } made)
+        {
+            return false;
+        }
+        if (!done.IsCompletedSuccessfully)
+        {
+            return EndChoice($"pick failed: {done.Exception?.InnerException?.GetType().Name}");
+        }
+        var picked = done.Result;
+        var unit = picked.Unit;
+        log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"beacon picked after={now - pickingSince}ms"));
+        if (made.Name is null)
+        {
+            if (field.ReadPose() is not { } pose)
+            {
+                return EndChoice("no pose");
+            }
+            var (far, _, inReach) = Nearby.Measure(pose, unit, picked.DoorReachValue);
+            if (Arrived(far, inReach) && WaypointRoute.SameFloor(pose, picked.Height))
+            {
+                EndLocked();
+                announcer.Announce(new Announcement(ObjectiveGuide.ArrivedText, Interrupt: false));
+                return false;
+            }
+            announcer.Announce(new Announcement($"Guiding to {Name(picked)}", Interrupt: false));
+        }
+        // The target first: a reader without the gate (GuideControl.Walk) then always finds one of the two.
+        Volatile.Write(ref target, picked);
+        DropChoiceLocked();
+        LogStart(unit);
+        return true;
+    }
+
+    // Ends a pick that can't land and says so, under the gate.
+    private bool EndChoice(string why)
+    {
+        EndLocked();
+        log?.Invoke("beacon end: " + why);
+        announcer.Announce(new Announcement(offLine.Line(), Interrupt: false));
+        return false;
     }
 
     // The player's lock values for a pause or resume log line (#702's probe); empty without the message log, so out of dev mode.

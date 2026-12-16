@@ -58,6 +58,12 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
                 beacon.Start(target);
                 return new(true, null);
             }
+            if (beacon.Choice is { } choice)
+            {
+                // The objective key's pick is still being made (#2040): it walks there once it is. Read before the
+                // target, which is set before the pick is cleared.
+                return new(true, choice.Name is { } name ? $"Walking to {name}" : BeaconChoice.FindingText);
+            }
             if (beacon.Target is { } guided)
             {
                 return new(true, $"Walking to {Beacon.Name(guided)}");

@@ -173,7 +173,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
   contributors from play, or the place's name when it has none yet. Chapter 1's descriptions are still to be written.
 - `O`, with objective guidance on (testing), guides you to the current objective's nearest marker, with the same beep
-  as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445).
+  as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445). When the mod must first compare the
+  ways to several places, it says "Finding the way", then what it found; `O` again drops that too (#2040).
 - `Y`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
