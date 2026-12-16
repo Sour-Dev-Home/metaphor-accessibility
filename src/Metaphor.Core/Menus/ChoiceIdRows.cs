@@ -36,6 +36,23 @@ public sealed record ChoiceIdRows(string ScreenClass, int CountOffset, int IdsOf
     /// </summary>
     public static ChoiceIdRows TalkChoice { get; } = new("CommonTalkChoice@ope@ui@app", 0x4f8, 0x500, 15);
 
+    /// <summary>The game's system choice, <c>YesNoChoiceSample</c> (#2098), the same shape: its base's <c>vf14</c>
+    /// (<c>0xd67cd0</c>) keeps each shown row's line in an <c>int</c> array at <c>+0x4f0</c>, count <c>+0x4f8</c>, so the
+    /// choice after a lost battle, which hides most of its message's lines, can be told. The element base <c>+0x500</c>
+    /// and the capacity are <see cref="TalkChoice"/>'s by analogy, <c>[NEEDS VERIFICATION]</c> in memory
+    /// (docs/findings/mine-questions-and-prompts-static.md). Game build 548ddc95… (Steam build 18330018).</summary>
+    public static ChoiceIdRows SystemChoice { get; } = new(CursorScreens.YesNoDialogClass, 0x4f8, 0x500, 15);
+
+    /// <summary>Which of a choice's <paramref name="lines"/> message lines its focused row is: the row itself when
+    /// every line is shown, else <paramref name="rowId"/>, the number the screen keeps for it, or null when that can't be
+    /// so. Rows keep the lines' order, so the rows above and below must fit the lines above and below. With no lines to
+    /// check it against, the number is taken as it is; with no <paramref name="total"/> (0), it is only kept inside the
+    /// lines.</summary>
+    public static int? LineOf(int row, int? rowId, int total, int lines) =>
+        total > 0 && total == lines ? row
+        : rowId is { } line && line >= row && (lines == 0 || line - row <= lines - Math.Max(total, row + 1)) ? line
+        : null;
+
     /// <summary>The Akademeia's top menu, <c>AcademiaTopChoice</c> (#1917): its rows' <c>academia::TOP_MENU</c> values in a
     /// <c>StaticArray&lt;TOP_MENU,7&gt;</c> at <c>+0x460</c>, count <c>+0x468</c>, filled by <c>0xe42aa0</c>; element base
     /// <c>+0x470</c> <c>[NEEDS VERIFICATION]</c> (same note). Game build 548ddc95… (Steam build 18330018).</summary>

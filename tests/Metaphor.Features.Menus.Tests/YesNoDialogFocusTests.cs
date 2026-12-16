@@ -240,14 +240,14 @@ public sealed class YesNoDialogFocusTests
     }
 
     [Fact]
-    public void ASelectWithOtherChoicesGivesTheDialogNoText()
+    public void ASystemChoiceWhoseRowsDontFitItsMessageSaysPositionsOnly()
     {
         SystemFileCompiled();
 
         SelectOpened("System_mode_13", choice: "System_Choice_OK");
         Cursor(Settle, row: 0, top: 1);
 
-        Assert.Equal(["Nay, 2 of 2"], Said());
+        Assert.Equal(["Begin on this one? 2 of 2"], Said());
     }
 
     [Fact]
@@ -271,5 +271,78 @@ public sealed class YesNoDialogFocusTests
         Cursor(Settle, row: 0, top: 1);
 
         Assert.Equal(["Nay, 2 of 2"], Said());
+    }
+
+    // #2098: after a lost battle the game opens a system choice on the same screen, with most of its message's lines
+    // hidden (docs/findings/mine-questions-and-prompts-static.md): its rows were said "Yes", "No" and then nothing.
+    private const string LostChoice = "Made_Up_Lost";
+
+    private void LostBattleChoice(int kind = 1)
+    {
+        SystemFileCompiled();
+        messages.Compiled(new MessageFileCompiled("EN/message/system/Made_Up.msg", 7,
+            "@Made_Up_Prompt\n{\nCarry on?\n<WAIT>\n}\n\n@Made_Up_Lost SEL 0\n{\nFrom the save<COLOR -1>\nStand up<COLOR -1>\n" +
+            "Fight again<COLOR -1>\nTo the title\n<WAIT>\n}"));
+        messages.SelectOpened(new SelectRequested(kind, "Made_Up_Prompt", LostChoice));
+    }
+
+    private void LostRow(int row, int? line, int? count = 3) => cursors.Handled(new CursorInput(
+        Dialog, ClassRva: 0x100, Settle, Result: 1, 0, row, Flags: 0x46, YesNoClass, Count: count, RowId: line));
+
+    [Fact]
+    public void ASystemChoiceOtherThanYesOrNoSaysItsQuestionAndTheRowsItShows()
+    {
+        LostBattleChoice();
+
+        LostRow(0, line: 0);
+        LostRow(1, line: 1);
+        LostRow(2, line: 3);
+
+        Assert.Equal(["Carry on? From the save, 1 of 3", "Stand up, 2 of 3", "To the title, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void ARowWhoseLineIsUnknownSaysItsPositionNeverYesOrNo()
+    {
+        LostBattleChoice();
+
+        LostRow(0, line: null);
+        LostRow(1, line: 0);
+        LostRow(2, line: 3, count: null);
+
+        Assert.Equal(["Carry on? 1 of 3", "2 of 3", "To the title, 3"], Said());
+    }
+
+    [Fact]
+    public void ADialogOfThreeRowsWithNoKnownChoiceIsNeverYesOrNo()
+    {
+        SystemFileCompiled();
+
+        LostRow(1, line: 1);
+        LostRow(2, line: 3);
+
+        Assert.Equal(["2 of 3", "3 of 3"], Said());
+    }
+
+    [Fact]
+    public void AReplyChoiceBeforeAYesNoLeavesItsAnswersAlone()
+    {
+        LostBattleChoice(kind: 0);
+
+        Cursor(Settle, row: 0, top: 1);
+
+        Assert.Equal(["Nay, 2 of 2"], Said());
+    }
+
+    [Fact]
+    public void TheNextYesNoAfterASystemChoiceSaysItsOwnAnswers()
+    {
+        LostBattleChoice();
+        LostRow(0, line: 0);
+        SelectOpened("System_mode_13");
+
+        Cursor(Settle, row: 0, manager: 0xc0);
+
+        Assert.Equal(["Carry on? From the save, 1 of 3", "Begin on this one? Aye, 1 of 2"], Said());
     }
 }
