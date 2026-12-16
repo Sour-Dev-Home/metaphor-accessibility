@@ -141,7 +141,45 @@ public sealed class RecordedSeamsTests
         }
     }
 
+    [Fact]
+    public void AWriteThatFailsMidwayKeepsTheOlderFileAndLeavesNoPartOne()
+    {
+        var folder = Directory.CreateTempSubdirectory("metaphor-mark-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, RecordingFile.MarkName(2));
+            File.WriteAllText(path, "older");
+            var saver = new RecordingSaver(
+                recorder, folder.FullName, LogScrubber.None(), _ => { }, new SilentAnnouncer());
+
+            var saved = saver.Save(2, new FailingEntries());
+
+            Assert.Null(saved);
+            Assert.Equal("older", File.ReadAllText(path));
+            Assert.Single(folder.GetFiles());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     private static string NoFolder => Path.Combine(Path.GetTempPath(), "metaphor-no-such-folder", "deeper");
+
+    private sealed class FailingEntries : IReadOnlyList<RecordEntry>
+    {
+        public int Count => 2;
+
+        public RecordEntry this[int index] => throw new InvalidOperationException();
+
+        public IEnumerator<RecordEntry> GetEnumerator()
+        {
+            yield return new RecordEntry(1, RecordKind.Spoken, "x", null, "\"y\"");
+            throw new InvalidOperationException();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     private sealed class BrokenRecorder : IRecorder
     {

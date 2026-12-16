@@ -79,13 +79,16 @@ public sealed class RecordingSaver
         ArgumentNullException.ThrowIfNull(entries);
         var name = RecordingFile.MarkName(mark);
         var path = Path.Combine(folder, name);
+        var partial = path + ".partial";
         var took = Stopwatch.StartNew();
         try
         {
-            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read))
+            // Written aside and moved in, so quitting mid-save leaves no broken file and keeps an older one (#2002).
+            using (var stream = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.Read))
             {
                 RecordingFile.Write(stream, entries, scrubber.Scrub);
             }
+            File.Move(partial, path, overwrite: true);
             var bytes = new FileInfo(path).Length;
             log(string.Create(CultureInfo.InvariantCulture,
                 $"mark {mark} saved {name}, {entries.Count} entries, {bytes / 1024} KB, {took.ElapsedMilliseconds} ms"));
@@ -93,8 +96,22 @@ public sealed class RecordingSaver
         }
         catch (Exception failed)
         {
+            TryDelete(partial);
             NotSaved(mark, failed);
             return null;
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031", Justification = "A dev recording must never stop the mod.")]
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception)
+        {
+            // A leftover .partial is harmless; the next save of the mark replaces it.
         }
     }
 
