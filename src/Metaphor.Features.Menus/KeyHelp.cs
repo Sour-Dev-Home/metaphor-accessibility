@@ -105,12 +105,24 @@ public sealed class KeyHelp : IWindowInputControls
 
     /// <summary>The help for <paramref name="where"/> as <see cref="Line"/> says it, or null when no key works there,
     /// as the menus say it on opening (#1029).</summary>
-    public string? KeysIn(KeyPlaces where)
+    public string? KeysIn(KeyPlaces where) => KeysIn(where, general: false);
+
+    /// <summary>As <see cref="KeysIn(KeyPlaces)"/>, but without the keys that work on one screen only (the name entry
+    /// screen, the travel map, the Archetype Tree), for the first-time tip that says what works in every menu
+    /// (#1999).</summary>
+    public string? GeneralKeysIn(KeyPlaces where) => KeysIn(where, general: true);
+
+    // The features whose keys work on one screen of the menus and say so in their names.
+    private static readonly HashSet<Enum> ScreenOnly =
+        [MenusFeature.NameReadBack, CampMenusFeature.TravelMapList, CampMenusFeature.ArchetypeTreeList];
+
+    private string? KeysIn(KeyPlaces where, bool general)
     {
         var now = settings();
         var here = where & ~KeyPlaces.Anywhere;
         IEnumerable<KeyEntry> Listed(Func<KeyEntry, bool> wanted) =>
-            keys.Where(entry => wanted(entry) && !entry.Key.Hidden && now.IsOn(entry.Feature));
+            keys.Where(entry => wanted(entry) && !entry.Key.Hidden && now.IsOn(entry.Feature)
+                && !(general && ScreenOnly.Contains(entry.Feature)));
         var said = Listed(entry => (entry.Places & here) != 0)
             .Concat(where.HasFlag(KeyPlaces.Anywhere)
                 ? Listed(entry => entry.Places.HasFlag(KeyPlaces.Anywhere) && (entry.Places & here) == 0)

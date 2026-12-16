@@ -331,9 +331,9 @@ public enum MenusFeature
 
     /// <summary>The screen keys line, said as each menu screen opens (#1029).</summary>
     [SettingKey("speech", "screenKeysOnOpen", "Screen keys on open", Order = 1243, Description =
-        "As a menu screen opens, after its own line, the line the screen keys key says: the game's keys for that " +
-        "screen, then the mod's. Each different line once per opening of the menus, so menus with the same keys say them " +
-        "once. Works with the key itself off; with it on, `menuKeysOnOpen` can go off, as this says the same keys.")]
+        "As a menu screen opens, after its own line, the game's keys for that screen. Each different line once per " +
+        "opening of the menus, so menus with the same keys say them once. The mod's own keys are the first-time tip " +
+        "`menuKeysOnOpen` says; the screen keys key says both.")]
     ScreenKeysOnOpen,
 
     /// <summary>The mod's keys for menus, said as the game's menus open (#1029).</summary>

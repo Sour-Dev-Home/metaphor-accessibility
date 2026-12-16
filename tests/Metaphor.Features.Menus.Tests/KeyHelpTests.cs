@@ -47,6 +47,19 @@ public sealed class KeyHelpTests
     }
 
     [Fact]
+    public void TheGeneralMenuKeysLeaveOutThoseOfOneScreen()
+    {
+        keys.Add(new(KeyPlaces.Menu, MenusFeature.NameReadBack, new("Read the name", new BoundKey("menus", "nameKey", 0x72))));
+        keys.Add(new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, new("Next place", new BoundKey("menus", "mapKey", 0x55))));
+        keys.Add(new(KeyPlaces.Menu, CampMenusFeature.ArchetypeTreeList, new("Next archetype", new BoundKey("menus", "treeKey", 0x59))));
+
+        var general = Help.GeneralKeysIn(KeyPlaces.Menu);
+
+        Assert.Equal("Keys in menus. Details: F.", general);
+        Assert.Contains("Read the name", Help.KeysIn(KeyPlaces.Menu), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnAddedLineFollowsTheKeysWhileItGivesOne()
     {
         places = KeyPlaces.Menu;

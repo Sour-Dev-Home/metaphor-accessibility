@@ -70,7 +70,7 @@ The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue,
 travel map, the name entry and any other menu. The game's keys for the field, a battle and dialogue come from the
 game's own prompt lists, the rest from Key Configuration. They aren't read from the bar on screen, so the field's list
 names every prompt it can show, some of them for later chapters, and a screen may show a key they leave out. They name the mod's keys for that screen only; `F1` also says
-those that work anywhere. With `screenKeysOnOpen` on, a menu screen says the same as it opens, each different line once
+those that work anywhere. With `screenKeysOnOpen` on, a menu screen says the game's keys as it opens (the mod's are a first-time tip), each different line once
 each time you open the menus.
 
 In the field, `J`, `K` and `L` are the mod's keys, so they no longer turn the game's camera from the keyboard. This is
