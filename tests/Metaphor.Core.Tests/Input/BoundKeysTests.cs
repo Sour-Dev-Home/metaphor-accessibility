@@ -50,6 +50,32 @@ public sealed class BoundKeysTests
         Assert.Null(BoundKeys.Defaults.LiveName(GameActions.Cancel, InputDevice.Controller));
     }
 
+    // #2042: what moves the player sideways, as they have it bound, or nothing.
+    [Theory]
+    [InlineData(InputDevice.Controller, -2, -2, 0x41, 0x44, "the left stick")]
+    [InlineData(InputDevice.Controller, -3, -3, 0x41, 0x44, "the right stick")]
+    [InlineData(InputDevice.Controller, -2, -3, 0x41, 0x44, null)]
+    [InlineData(InputDevice.Controller, 0, 0, 0x41, 0x44, null)]
+    [InlineData(InputDevice.Keyboard, -2, -2, 0x41, 0x44, "A and D")]
+    [InlineData(InputDevice.Keyboard, -2, -2, 0x4A, 0x4C, "J and L")]
+    [InlineData(InputDevice.Keyboard, -2, -2, ActionBindings.Unbound, 0x44, null)]
+    [InlineData(null, -2, -2, 0x41, 0x44, null)]
+    public void MovingSidewaysIsNamedAsThePlayerHasItBound(
+        InputDevice? device, int leftPad, int rightPad, int leftKey, int rightKey, string? expected)
+    {
+        var keys = new BoundKeys(
+            () => new Dictionary<int, ActionBinding> { [3] = new(leftPad, 0, leftKey), [2] = new(rightPad, 0, rightKey) },
+            _ => null);
+
+        Assert.Equal(expected, keys.LiveSideways(device));
+    }
+
+    [Theory]
+    [InlineData(InputDevice.Controller)]
+    [InlineData(InputDevice.Keyboard)]
+    public void MovingSidewaysHasNoNameWhileTheBindingsAreUnread(InputDevice device) =>
+        Assert.Null(BoundKeys.Defaults.LiveSideways(device));
+
     [Fact]
     public void ARemappedKeyIsNamedForTheLayout()
     {

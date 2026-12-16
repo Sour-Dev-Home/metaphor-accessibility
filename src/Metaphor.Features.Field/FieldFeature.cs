@@ -380,4 +380,11 @@ public enum FieldFeature
         "says a short, hand-written description of the place you are in, or its name when it has no description " +
         "yet.")]
     AreaDescription,
+
+    /// <summary>What the timed run on map 146 asks, said as it starts, and the field's other sounds quiet through it
+    /// (#2042, <see cref="TimedRunLine"/>, <see cref="TimedRunQuietGate"/>).</summary>
+    [SettingKey("field", "timedRun", "Timed run", Testing = true, Order = 2490, Description = "As the game's " +
+        "timed run starts, and again on each retry, says that you run on your own and what your movement control does. The " +
+        "guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends.")]
+    TimedRun,
 }

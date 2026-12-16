@@ -1,2 +1,4 @@
+# why: said once as a 17-second run starts; what it is has to come before the control
+key-fact-late|Metaphor.Features.Field/TimedRunLine.cs|Timed run, about 17 seconds. You run on your own, and obstacles slow you down. {control is null ? "Steering only moves you sideways." : $"Steering with {control} only moves you sideways."}
 # Both lines are the open announcement, the full one on first open and the short one after; neither is a row.
 redundant-repeat|Metaphor.Features.Menus/TravelMapList.cs|Travel map, {places}

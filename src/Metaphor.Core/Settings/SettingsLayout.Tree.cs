@@ -72,7 +72,7 @@ public static partial class SettingsLayout
                 "field.peopleReach", "field.examineReach", "field.hidePassersBy", "field.pickups", "field.examineObjects", "field.openedChests", "field.checkPrompts", "field.examineNames", "field.examinePoints", "field.peopleNames", "field.doorNames", "field.doorDestinations", "field.compass", "field.stickScan", "field.landmarks"],
             ["field.nearbyHeight", "field.musicSync"]),
         new(Exploring, "Guidance",
-            ["field.guidance", "field.objectiveGuidance", "field.guidancePause", "field.cornerAdvice",
+            ["field.guidance", "field.objectiveGuidance", "field.guidancePause", "field.cornerAdvice", "field.timedRun",
                 "field.routePings", "field.autoWalk", "field.keyboardWalk"],
             ["field.objectiveExits", "field.objectiveStoryTriggers", "field.routeGapBridges", "field.lockPause", "field.turnPings", "limits.field.turnPingDegrees"]),
         new(Exploring, "Walls and sonar",
