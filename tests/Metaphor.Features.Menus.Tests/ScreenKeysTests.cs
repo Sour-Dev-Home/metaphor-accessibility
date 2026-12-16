@@ -186,12 +186,42 @@ public sealed class ScreenKeysTests
         Assert.True(said.Said[0].Interrupt);
     }
 
+    // The tips' file in memory, and the speech's progress as the test sets it.
+    private string? file = "{}";
+    private readonly Progress progress = new();
+    private InputDevice? device = InputDevice.Controller;
+
+    private ModSettings Current => ModSettings.Parse(file, SettingCatalogue.Empty, _ => { });
+
+    private TipStore Tips(bool listening = false) => new(
+        () => Current,
+        (path, value) =>
+        {
+            file = Metaphor.Core.Settings.SettingsText.Set(file, path, value);
+            return file is not null;
+        },
+        listening ? progress : null);
+
+    private static BoundKeys Pads(int confirm, int cancel) => new(
+        () => new Dictionary<int, ActionBinding>
+        {
+            [GameActions.Confirm.Id] = new(confirm, 0, 0x20),
+            [GameActions.Cancel.Id] = new(cancel, 0, 0x43),
+        },
+        _ => null);
+
+    private ScreenKeysOnOpen OnOpen(TipStore tips)
+    {
+        var screenKeys = Build();
+        return new ScreenKeysOnOpen(() => screenKeys.GameTip(device), said, () => open, TitleMenuFocus.Screen, tips);
+    }
+
     [Fact]
-    public void OnOpenEachMenuScreenSaysItsLineOncePerOpeningQueued()
+    public void OnOpenEachMenuScreenSaysItsLineOnceQueuedInThePadsNames()
     {
         places = KeyPlaces.Menu;
-        var screenKeys = Build();
-        var onOpen = new ScreenKeysOnOpen(screenKeys.GameLine, said, () => open, TitleMenuFocus.Screen);
+        bound = Pads(0x4000, 0x2000);
+        var onOpen = OnOpen(Tips());
 
         onMainMenu = true;
         onOpen.Observe(Event(Main));
@@ -200,17 +230,36 @@ public sealed class ScreenKeysTests
         onMainMenu = true;
         onOpen.Observe(Event(Main));
 
-        Assert.Equal(2, said.Said.Count);
-        Assert.StartsWith("Game keys on the main menu.", said.Said[0].Text);
-        Assert.StartsWith("Game keys in menus.", said.Said[1].Text);
+        Assert.Equal(
+            ["Game keys on the main menu. Choose: A. Close the menu: B.", "Game keys in menus. Choose: A. Back: B."],
+            said.Said.Select(line => line.Text));
         Assert.All(said.Said, line => Assert.False(line.Interrupt));
+    }
+
+    [Fact]
+    public void AfterAKeyPressItNamesKeyboardKeysAndASwapIsFollowed()
+    {
+        places = KeyPlaces.Menu;
+        bound = Pads(0x2000, 0x4000);
+        var onOpen = OnOpen(Tips());
+
+        device = InputDevice.Controller;
+        onOpen.Observe(Event(Items));
+        device = InputDevice.Keyboard;
+        onOpen.Observe(Event(Items));
+
+        Assert.Equal(
+            ["Game keys in menus. Choose: B. Back: A.", "Game keys in menus. Choose: Space. Back: C."],
+            said.Said.Select(line => line.Text));
+        Assert.Contains("screen-keys:Menu:keys", Current.HeardTips);
     }
 
     [Fact]
     public void OnOpenSaysTheGameKeysOnlyNotTheModsWhichAreATip()
     {
         places = KeyPlaces.Menu;
-        var onOpen = new ScreenKeysOnOpen(Build().GameLine, said, () => open, TitleMenuFocus.Screen);
+        bound = Pads(0x4000, 0x2000);
+        var onOpen = OnOpen(Tips());
 
         onOpen.Observe(Event(Items));
 
@@ -219,31 +268,83 @@ public sealed class ScreenKeysTests
         Assert.DoesNotContain("Details", line, StringComparison.Ordinal);
     }
 
+    // A test fails without each: first opening only.
     [Fact]
-    public void OnOpenANewOpeningSaysTheLinesAgain()
+    public void ANewOpeningDoesNotSayTheHeardLineAgainUntilTheTipsAreReplayed()
     {
         places = KeyPlaces.Menu;
-        var onOpen = new ScreenKeysOnOpen(Build().GameLine, said, () => open, TitleMenuFocus.Screen);
+        bound = Pads(0x4000, 0x2000);
+        var tips = Tips();
+        var onOpen = OnOpen(tips);
 
         onOpen.Observe(Event(Items));
         open = false;
         onOpen.Observe(Event(Items, ScreenChange.Left));
         open = true;
         onOpen.Observe(Event(Items));
+        Assert.Single(said.Said);
+
+        tips.Replay();
+        onOpen.Observe(Event(Items));
 
         Assert.Equal(2, said.Said.Count);
+    }
+
+    // A test fails without it: marked heard only once spoken in full.
+    [Fact]
+    public void ALineCutBeforeItWasSpokenIsNotMarkedHeardAndIsSaidAgainNextLaunch()
+    {
+        places = KeyPlaces.Menu;
+        bound = Pads(0x4000, 0x2000);
+        progress.Speaking = true;
+        var tips = Tips(listening: true);
+        OnOpen(tips).Observe(Event(Items));
+
+        progress.CutNow();
+        tips.Tick();
+
+        Assert.Empty(Current.HeardTips);
+        OnOpen(Tips()).Observe(Event(Items));
+        Assert.Equal(2, said.Said.Count);
+        Assert.Contains("screen-keys:Menu:pad", Current.HeardTips);
+    }
+
+    [Fact]
+    public void WithoutALiveMapOrADeviceItSaysNothingAndKeepsTheTipForLater()
+    {
+        places = KeyPlaces.Menu;
+        var onOpen = OnOpen(Tips());
+
+        onOpen.Observe(Event(Items)); // the map is unread: a default would be a guess
+        bound = Pads(0x4000, 0x2000);
+        device = null;
+        OnOpen(Tips()).Observe(Event(Items));
+
+        Assert.Empty(said.Said);
+        Assert.Empty(Current.HeardTips);
     }
 
     [Fact]
     public void OnOpenSaysNothingOnTheTitleScreenOrForAFocusMove()
     {
         places = KeyPlaces.Menu;
-        var onOpen = new ScreenKeysOnOpen(Build().GameLine, said, () => open, TitleMenuFocus.Screen);
+        var onOpen = OnOpen(Tips());
 
         onOpen.Observe(Event(TitleMenuFocus.Screen));
         onOpen.Observe(Event(Items, ScreenChange.FocusMoved));
 
         Assert.Empty(said.Said);
+    }
+
+    private sealed class Progress : ISpeechProgress
+    {
+        public bool? Speaking { get; set; }
+
+        public long Cuts { get; private set; }
+
+        public void CutNow() => Cuts++;
+
+        public bool? IsSpeaking() => Speaking;
     }
 
     private static ScreenEvent Event(Screen screen, ScreenChange change = ScreenChange.Entered) =>

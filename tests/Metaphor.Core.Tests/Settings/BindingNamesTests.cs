@@ -86,4 +86,12 @@ public sealed class BindingNamesTests
         Assert.Equal(BindingNames.None, BindingNames.KeyName(0));
         Assert.Equal(BindingNames.None, BindingNames.ButtonsName(0));
     }
+
+    [Fact]
+    public void AChordIsSaidAsItsHeldButtonsWithTheLastOrTheButtonAlone()
+    {
+        Assert.Equal("LT and RT with Y", BindingNames.SpokenChord(0x0100 | 0x0200, 0x1000));
+        Assert.Equal("Y", BindingNames.SpokenChord(0, 0x1000));
+        Assert.Null(BindingNames.SpokenChord(0x0100, 0));
+    }
 }

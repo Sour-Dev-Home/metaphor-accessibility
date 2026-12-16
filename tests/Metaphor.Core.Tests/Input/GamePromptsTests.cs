@@ -87,4 +87,44 @@ public sealed class GamePromptsTests
                 "NameEntryConfirm"],
             GamePrompts.ChapterOne.Select(screen => screen.Id));
     }
+
+    private static BoundKeys LivePads(int confirmPad, int cancelPad) => new(
+        () => new Dictionary<int, ActionBinding>
+        {
+            [GameActions.Confirm.Id] = new(confirmPad, 0, 0x20),
+            [GameActions.Cancel.Id] = new(cancelPad, 0, 0x43),
+        },
+        _ => null);
+
+    // #2065: the pad's names come from the live binding, so a swapped Confirm and Cancel is said as it is now.
+    [Fact]
+    public void TheLineIsInTheLastDevicesNamesAndFollowsASwapOfConfirmAndCancel()
+    {
+        var swapped = LivePads(confirmPad: 0x2000, cancelPad: 0x4000);
+
+        Assert.Equal("Game keys in menus. Choose: B. Back: A.", GamePrompts.Menu.Line(swapped, InputDevice.Controller));
+        Assert.Equal("Game keys in menus. Choose: Space. Back: C.", GamePrompts.Menu.Line(swapped, InputDevice.Keyboard));
+    }
+
+    [Fact]
+    public void AButtonThatCantBeToldIsLeftOutAndNoLineNamesADefault()
+    {
+        Assert.Null(GamePrompts.Menu.Line(BoundKeys.Defaults, InputDevice.Controller));
+        Assert.Null(GamePrompts.Menu.Line(LivePads(0x4000, 0x2000), device: null));
+        // Cancel is cleared on the pad: Choose only.
+        Assert.Equal("Game keys in menus. Choose: A.", GamePrompts.Menu.Line(LivePads(0x4000, 0), InputDevice.Controller));
+    }
+
+    [Fact]
+    public void MovementOnAStickAndAKeyThatIsNoActionAreLeftOutOfThePadsLine()
+    {
+        var stick = new BoundKeys(
+            () => Enumerable.Range(0, 93).ToDictionary(id => id, _ => new ActionBinding(-2, 0, 0x41)), _ => null);
+
+        Assert.DoesNotContain("Move", GamePrompts.Field.Line(stick, InputDevice.Controller), StringComparison.Ordinal);
+        Assert.Null(GamePrompts.NameEntryTyping.Line(stick, InputDevice.Controller));
+        Assert.Equal(
+            "Game keys on the name entry screen. Finish typing the name: Enter.",
+            GamePrompts.NameEntryTyping.Line(stick, InputDevice.Keyboard));
+    }
 }

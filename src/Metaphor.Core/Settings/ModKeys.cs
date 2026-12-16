@@ -1,3 +1,5 @@
+using Metaphor.Core.Input;
+
 namespace Metaphor.Core.Settings;
 
 /// <summary>Where a mod key works (#868): the help key says the keys of every place the player is in now.</summary>
@@ -81,16 +83,8 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
         {
             return Fixed;
         }
-        var key = Key is null ? 0 : Key.From(settings);
-        var keyName = key == 0 ? null
-            : (HoldOrTap ? "hold " : "") + (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
-        var button = Button is null ? 0 : Button.From(settings);
-        var hold = Hold is null ? 0 : Hold.From(settings);
-        var buttonName = button == 0 || (Hold is not null && hold == 0)
-            ? null
-            : hold == 0
-                ? BindingNames.SpokenButtons(button)
-                : $"{BindingNames.SpokenButtons(hold)} with {BindingNames.SpokenButtons(button)}";
+        var keyName = KeyboardName(settings);
+        var buttonName = PadName(settings);
         return (keyName, buttonName) switch
         {
             (null, null) => null,
@@ -98,6 +92,33 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
             (null, { } b) => $"{b} on the pad",
             ({ } k, { } b) => $"{k}, or {b} on the pad",
         };
+    }
+
+    /// <summary>The binding for one device alone, as the device's player presses it: "F1" on the keyboard, "LT and RT
+    /// with Y" on the pad; null when nothing is bound there or the device is unknown (<c>null</c>), so a line names no
+    /// button it can't tell. A fixed key is said on the keyboard only (#2065, #2066).</summary>
+    public string? KeysOn(ModSettings settings, InputDevice? device)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return device switch
+        {
+            InputDevice.Keyboard => Fixed ?? KeyboardName(settings),
+            InputDevice.Controller => Fixed is null ? PadName(settings) : null,
+            _ => null,
+        };
+    }
+
+    private string? KeyboardName(ModSettings settings)
+    {
+        var key = Key is null ? 0 : Key.From(settings);
+        return key == 0 ? null : (HoldOrTap ? "hold " : "") + (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
+    }
+
+    private string? PadName(ModSettings settings)
+    {
+        var button = Button is null ? 0 : Button.From(settings);
+        var hold = Hold is null ? 0 : Hold.From(settings);
+        return button == 0 || (Hold is not null && hold == 0) ? null : BindingNames.SpokenChord(hold, button);
     }
 
     /// <summary>Every binding it reads.</summary>

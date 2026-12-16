@@ -1,3 +1,4 @@
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Core.Tests.Settings;
@@ -60,4 +61,27 @@ public sealed class ModKeysTests
     [InlineData(0xDB, "left bracket")]
     [InlineData(0x4E, "N")]
     public void KeysAreSaidByTheirNames(int code, string said) => Assert.Equal(said, BindingNames.SpokenKey(code));
+
+    // #2065, #2066: one device's binding, as that device's player presses it, or nothing.
+    [Fact]
+    public void OneDevicesBindingIsSaidAloneAndAnUnknownDeviceNothing()
+    {
+        var help = new ModKey("Help", Repeat, Next, Hold);
+
+        Assert.Equal("R", help.KeysOn(ModSettings.Defaults, InputDevice.Keyboard));
+        Assert.Equal("LB with D-pad down", help.KeysOn(ModSettings.Defaults, InputDevice.Controller));
+        Assert.Null(help.KeysOn(ModSettings.Defaults, device: null));
+    }
+
+    [Fact]
+    public void ADevicesBindingFollowsARebindingAndIsNothingWhenCleared()
+    {
+        var settings = Parse("""{ "keys": { "dialogue": { "repeatKey": "None" } } }""");
+        var key = new ModKey("Repeat", Repeat, RepeatPad);
+
+        Assert.Null(key.KeysOn(settings, InputDevice.Keyboard));
+        Assert.Equal("X", key.KeysOn(settings, InputDevice.Controller));
+        Assert.Null(new ModKey("Move") { Fixed = "Up and Down" }.KeysOn(settings, InputDevice.Controller));
+        Assert.Equal("Up and Down", new ModKey("Move") { Fixed = "Up and Down" }.KeysOn(settings, InputDevice.Keyboard));
+    }
 }
