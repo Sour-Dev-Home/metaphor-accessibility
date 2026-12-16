@@ -26,7 +26,7 @@ namespace Metaphor.Features.Field;
 /// <see cref="WhereAmIControl"/>, <see cref="GuideControl"/> and <see cref="ObjectiveControl"/>.</summary>
 [FeatureSetting<FieldFeature>(
     FieldFeature.Nearby, FieldFeature.NearbyCategories, FieldFeature.WhereAmI, FieldFeature.Guidance,
-    FieldFeature.GuidancePause, FieldFeature.CameraTilt, FieldFeature.ObjectiveGuidance)]
+    FieldFeature.GuidancePause, FieldFeature.GuidanceResume, FieldFeature.CameraTilt, FieldFeature.ObjectiveGuidance)]
 public sealed class FieldControls : IInputControls, IMouseControls, IMessageFileObserver
 {
     /// <summary>How long the pad's place on the list lasts after a step; the next step after that starts again at the
@@ -77,7 +77,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <paramref name="storyFlag"/>, its record also lists the main-mission flags (<see cref="MainMissionFlags"/>).
     /// The beacon guides along routes from <paramref name="routes"/> when given (#690). <paramref name="stuns"/>' check
     /// runs on each keyboard read when there is one (#772). Every feature is on but the compass words (#700), which
-    /// replace the screen's directions rather than add to them, and leaving out passers-by (#1405), which lists less.
+    /// replace the screen's directions rather than add to them, leaving out passers-by (#1405), which lists less, and
+    /// guidance carrying on by itself (#2073), which is tested.
     /// </summary>
     public FieldControls(
         FieldBindings bindings, IFieldReads field, FieldPlace place, IAnnouncer announcer, ICuePlayer cues,
@@ -86,7 +87,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         StunCallouts? stuns = null, TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null,
         RoutePings? routePings = null, ObjectiveGuide? objective = null, FieldStrikes? strikes = null,
         Func<bool>? fieldIdle = null)
-        : this(() => bindings, feature => feature is not (FieldFeature.Compass or FieldFeature.HidePassersBy), field, place, announcer, cues, milliseconds, log, names, reach, mission,
+        : this(() => bindings, feature => feature is not (FieldFeature.Compass or FieldFeature.HidePassersBy or FieldFeature.GuidanceResume), field, place, announcer, cues, milliseconds, log, names, reach, mission,
             storyFlag, routes, stuns, tilt, sonar, walls, routePings, objective, strikes, fieldIdle: fieldIdle)
     {
         ArgumentNullException.ThrowIfNull(bindings);
@@ -147,7 +148,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         }.OfType<Action>()];
         beacon = new Beacon(
             field, cues, announcer, milliseconds, log, routes, routeRun, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
-            placement: placement,
+            placement: placement, resumeOn: () => this.isOn(FieldFeature.GuidanceResume),
             // The hint said the first time guidance ends by itself (#1581): the objective key or chord of the device last
             // used (#2066), or nothing when there is none or the device isn't known.
             nextStep: () => ObjectiveOn() && liveBindings().ObjectiveName(inUse())
@@ -156,8 +157,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
             field, names ?? NamesTable.Empty, isOn, milliseconds, nearbyRadius ?? (() => Nearby.Radius), log,
             routePings);
         whereAmI = new WhereAmIControl(field, place, isOn, log, mission, storyFlag, tilt, objective, date);
-        guiding = new GuideControl(beacon, field, list);
-        this.objective = objective is null ? null : new ObjectiveControl(objective, field, milliseconds, log, beacon);
+        guiding = new GuideControl(beacon, field, list, () => this.isOn(FieldFeature.Guidance));
+        this.objective = objective is null ? null : new ObjectiveControl(objective, field, milliseconds, log, beacon, ObjectiveOn);
         this.recordWaypoint = objective is null ? null : recordWaypoint;
         roam = new FreeRoamGate(field);
         this.fieldIdle = fieldIdle ?? (() => false);
@@ -308,6 +309,9 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Guiding => beacon.Active;
 
+    /// <summary>As <see cref="Beacon.Interruptions"/>, which stop auto-walk.</summary>
+    public int Interruptions => beacon.Interruptions;
+
     /// <summary>Plans the guidance route again around <paramref name="spot"/>: auto-walk's re-plan when it stands still
     /// (#1755).</summary>
     public void Replan(Vector3 spot) => beacon.Replan(spot);
@@ -353,7 +357,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         {
             return false;
         }
-        beacon.Start(target);
+        beacon.Start(target, BeaconSource.Place(target, () => isOn(FieldFeature.Guidance)));
         handedAt = clock();
         Volatile.Write(ref handed, target);
         return true;
