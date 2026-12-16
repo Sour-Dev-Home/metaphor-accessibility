@@ -59,6 +59,14 @@ public enum CampMenusFeature
         "on the quest list, and an opened quest's name and description. Needs `menus`.")]
     QuestList,
 
+    /// <summary>The quest list's per-row state and "No Deadline", and the type on the details key (#194), while tested:
+    /// tied to its row by the order of the fetches, seen on one opening.</summary>
+    [SettingKey("speech", "questRowState", "Quest row state", Testing = true, Order = 1195, Description =
+        "On the quest list, each quest's state, such as Accepted, and No Deadline when it has none, after its name; " +
+        "the details key says its type. Said only when every row of the list gave its state. Not yet checked by ear. " +
+        "Needs `questList`.")]
+    QuestRowState,
+
     /// <summary>The barracks' bounty counter's names and rewards, while tested: no session has opened it yet.</summary>
     [SettingKey("speech", "bountyCounter", "Bounty counter", Testing = true, Order = 1066, Description =
         "On the bounty counter, each bounty's name and money reward before its position. Not yet checked by ear. " +

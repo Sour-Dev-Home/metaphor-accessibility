@@ -8,17 +8,21 @@ namespace Metaphor.Features.Menus;
 /// <summary>Speaks the quest list (#194): each row's name and position ("Mad Mischief, 1 of 4"), the name the list's view
 /// fetched by serial for its place in the view (<see cref="FetchedRows"/>); and an opened quest's name and description on
 /// opening, the two the game fetches from the quest files just before its cursor. Off, or a row whose name has no known
-/// text, says the position alone, as before. Not spoken, <c>[NEEDS VERIFICATION]</c>: a row's state, deadline and rank,
-/// whose labels the list fetches once per view, not per row. Safe to call from several threads.</summary>
+/// text, says the position alone, as before. With <see cref="RowState"/> on, a row also says its state and, when it has
+/// none, "No Deadline" (<see cref="QuestRowGroups"/>), and the details key says its type. Not spoken,
+/// <c>[NEEDS VERIFICATION]</c>: a row's days left and rank. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam build 18330018): the list, <c>CampQuestChoice</c>, fetches every row's name from
 /// <see cref="MessageSerials.QuestNames"/> with flags 9, top first, before each settled cursor input; the opened quest,
 /// <c>CampQuestDetailChoice</c>, fetches its name with flags 10 and one of its texts from
 /// <see cref="MessageSerials.QuestTexts"/> with flags 7 (docs/findings/quest-message-serials-static.md).</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.QuestList)]
-public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver
+public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The flags the list fetches its row names with.</summary>
     public const int RowNameFlags = 9;
+
+    /// <summary>The flags the list fetches a row's state and "No Deadline" with.</summary>
+    public const int StateFlags = 7;
 
     /// <summary>The flags an opened quest fetches its name with.</summary>
     public const int TitleFlags = 10;
@@ -42,6 +46,7 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private readonly Func<bool> on;
     private readonly FetchedRows rows = new(List.ScreenClass);
     private readonly Lock gate = new();
+    private readonly QuestRowGroups groups;
     private int? title;
     private int? description;
 
@@ -59,7 +64,12 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         this.announcer = announcer;
         this.cleaner = cleaner;
         this.on = on;
+        groups = new QuestRowGroups(serials, List.ScreenClass);
     }
+
+    /// <summary>Whether a row says its state and "No Deadline", and the details key its type, read at each line; off
+    /// when not given.</summary>
+    public Func<bool> RowState { get; init; } = static () => false;
 
     /// <summary>Speaks a row on entering the list or moving its focus, and an opened quest on opening.</summary>
     public void Observe(ScreenEvent change)
@@ -71,8 +81,11 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
         if (change.Screen == List)
         {
-            var name = on() && rows.SerialAt(change.Index) is { } serial ? serials.TextOf(serial, cleaner) : null;
-            announcer.Announce(new Announcement(change.Positioned(name), Interrupt: true));
+            var serial = on() ? rows.SerialAt(change.Index) : null;
+            var name = serial is { } named ? serials.TextOf(named, cleaner) : null;
+            // The state and deadline follow a name; with none, the position alone.
+            string?[] parts = name is null ? [] : [name, .. RowFacts(serial)];
+            announcer.Announce(new Announcement(change.Positioned(parts), Interrupt: true));
         }
         else if (change.Screen == Detail && change.Change == ScreenChange.Entered)
         {
@@ -95,6 +108,18 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
     }
 
+    /// <summary>The focused row's type ("Investigation") for the details key, or null on another screen, for a row
+    /// whose type isn't known, or when it is off.</summary>
+    public string? Details(ScreenEvent focus)
+    {
+        ArgumentNullException.ThrowIfNull(focus);
+        if (focus.Screen != List || !on() || !RowState() || rows.SerialAt(focus.Index) is not { } serial)
+        {
+            return null;
+        }
+        return groups.Of(serial) is { } facts ? serials.TextOf(facts.Type, cleaner) : null;
+    }
+
     /// <summary>Takes the list's row names and an opened quest's name and description.</summary>
     public void Observe(SerialResolved resolve)
     {
@@ -103,9 +128,11 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
             if (resolve.Flags == RowNameFlags)
             {
                 rows.Fetched(resolve.Serial);
+                groups.Name(resolve.Serial);
             }
             else if (resolve.Flags == TitleFlags)
             {
+                groups.Detach();
                 lock (gate)
                 {
                     title = resolve.Serial;
@@ -114,10 +141,15 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
         else if (resolve.Flags == DescriptionFlags && serials.InFile(resolve.Serial, MessageSerials.QuestTexts))
         {
+            groups.Detach();
             lock (gate)
             {
                 description = resolve.Serial;
             }
+        }
+        else
+        {
+            groups.Fetched(resolve.Serial, resolve.Flags);
         }
     }
 
@@ -127,6 +159,7 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
     {
         ArgumentNullException.ThrowIfNull(input);
         rows.Cursor(input);
+        groups.Cursor(input);
         if (!string.Equals(input.ScreenClass, Detail.ScreenClass, StringComparison.Ordinal))
         {
             lock (gate)
@@ -134,6 +167,16 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
                 (title, description) = (null, null);
             }
         }
+    }
+
+    // The state and "No Deadline" of a row whose view fits, in the game's own text.
+    private IEnumerable<string> RowFacts(int? serial)
+    {
+        if (!RowState() || serial is not { } name || groups.Of(name) is not { } facts)
+        {
+            return [];
+        }
+        return new[] { Text(facts.State), Text(facts.NoDeadline) }.OfType<string>();
     }
 
     private string? Text(int? serial) => serial is { } known ? serials.TextOf(known, cleaner) : null;
