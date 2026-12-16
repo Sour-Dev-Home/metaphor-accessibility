@@ -9,8 +9,9 @@ namespace Metaphor.Settings.Tests;
 
 /// <summary>The blocked bump's rumble (#915), composed as the mod composes it: the motors the hook layer hands over
 /// (<see cref="GameReads.PadMotors"/>) run when move input is held against a wall in free roam while the testing
-/// setting is on, and never while it is off. Fails if that wiring is removed. The mod's clock is a manual one
-/// stepped past the bump's threshold, so no real sleep decides the outcome (#2018: a real one failed once).</summary>
+/// setting is on, and never while it is off. Fails if that wiring is removed. The mod's clock and the timers that
+/// start the motors are manual ones the test steps, so no sleep and no thread-pool thread decides the outcome (#2018:
+/// the real timer failed in the merge queue; with the pool starved it failed on demand).</summary>
 [Trait("Category", "Unit")]
 public sealed class BumpRumbleWiringTests
 {
@@ -27,8 +28,9 @@ public sealed class BumpRumbleWiringTests
         settings.Load(settingsFile);
         var motors = new SignallingMotors();
         long now = 1_000_000;
+        var timers = new ManualTime();
         var composed = ModComposition.Compose(
-            modules, FakeReads.Make(field: new StuckField()) with { PadMotors = motors, Clock = () => now },
+            modules, FakeReads.Make(field: new StuckField()) with { PadMotors = motors, Clock = () => now, Timers = timers },
             new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
             modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
 
@@ -36,7 +38,11 @@ public sealed class BumpRumbleWiringTests
         now += BlockedBump.ThresholdMilliseconds + 100;
         PressW(composed);
 
-        Assert.Equal(rumbles, motors.Started.Wait(TimeSpan.FromSeconds(rumbles ? 5 : 0.5)));
+        // The motors start on the pulse's timer, not on the caller's thread: nothing has run until the test fires it.
+        Assert.False(motors.Started);
+        timers.Advance(0);
+
+        Assert.Equal(rumbles, motors.Started);
     }
 
     private static void PressW(ComposedMod composed)
@@ -49,13 +55,13 @@ public sealed class BumpRumbleWiringTests
 
     private sealed class SignallingMotors : IPadMotors
     {
-        public ManualResetEventSlim Started { get; } = new();
+        public bool Started { get; private set; }
 
         public void Drive(ushort low, ushort high)
         {
             if (low != 0 || high != 0)
             {
-                Started.Set();
+                Started = true;
             }
         }
     }
