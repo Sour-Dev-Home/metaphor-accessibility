@@ -185,7 +185,11 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   you get there. Press again to stop: "Guidance off". It goes quiet in a battle, a menu or a dialogue, and comes back
   once you can walk again. A scene or another map ends it, with "Guidance off"; with `guidanceResume` on (testing) it
   carries on by itself after those too: "Guiding to the objective again", with a new route from where you stand. A thing
-  you picked carries on only on the same map and while it's still there. Auto-walk never starts again by itself (#2073).
+  you picked carries on only on the same map and while it's still there. Guidance to the objective also carries on past
+  "Reached the exit that leads on", on the next map, and stays quiet until then. In an area with no objective it says so
+  once, such as "No objective marker in this area", and carries on where there is one; a press stops it meanwhile.
+  Pressing a guide key while guidance is still coming back keeps it on: you hear the "again" line, or "Finding the way",
+  at once. Loading a save or going to the title screen ends it. Auto-walk never starts again by itself (#2073).
   The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). When the route breaks off before the thing, it says "No full

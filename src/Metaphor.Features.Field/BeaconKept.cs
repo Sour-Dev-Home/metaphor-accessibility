@@ -1,0 +1,121 @@
+using System.Diagnostics.CodeAnalysis;
+using Metaphor.Core.Announcements;
+
+namespace Metaphor.Features.Field;
+
+// The guide keys' press while guidance is coming back by itself (#2073, maintainer decision 2026-12-16): the player can't
+// tell yet that it is, so the press means "guide me" and keeps it on, with an answer at once.
+public sealed partial class Beacon
+{
+    /// <summary>How long after a press that kept guidance on another one does too, so two quick presses don't end up off.
+    /// Ours, to tune by ear [NEEDS VERIFICATION by ear].</summary>
+    public const long QuickPressMilliseconds = 1000;
+
+    // Free roam still reads open, but a scene's file has compiled: the interruption is about to begin, not over.
+    private bool sceneComing;
+    // A press is being answered: its line cuts in, as any key's does.
+    private bool pressing;
+    private long? keptAt;
+    // From an interruption until the beep or its line is back, a pick being made in between included.
+    private bool returning;
+    // "Finding the way" answered the press: the beep alone follows, with no "again".
+    private bool findingSaid;
+    // The player started this guidance and nothing has interrupted it since, so its line has no "again".
+    private bool fresh;
+
+    /// <summary>A guide key's press while guidance is on: true when it keeps it on, having answered, since guidance was
+    /// coming back after an interruption; false when the press is the cancel it usually is, as while guidance waits on
+    /// a map with nothing to guide to. With <paramref name="instead"/>, the objective key's, what comes back is the
+    /// objective, not a thing picked before.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it ends guidance.")]
+    internal bool KeepOn(BeaconSource? instead = null)
+    {
+        try
+        {
+            lock (gate)
+            {
+                var now = milliseconds();
+                var quick = keptAt is { } last && now - last < QuickPressMilliseconds;
+                if (!active || sceneComing || Loaded() || (held ? !LooksAgain() : !returning && !quick))
+                {
+                    return false;
+                }
+                pressing = true;
+                keptAt = now;
+                log?.Invoke("beacon kept on by a press");
+                try
+                {
+                    AnswerLocked(instead, now);
+                }
+                finally
+                {
+                    pressing = false;
+                }
+                return true;
+            }
+        }
+        catch (Exception e)
+        {
+            FailedRead(e);
+            return true;
+        }
+    }
+
+    private void AnswerLocked(BeaconSource? instead, long now)
+    {
+        if (instead is not null && !ReferenceEquals(source, instead))
+        {
+            source = instead;
+            target = null;
+            DropChoiceLocked();
+            route.Reset();
+            (exit, atCrossing, interrupted, fresh) = (null, false, true, true);
+            PauseLocked("the objective instead");
+        }
+        if (interrupted)
+        {
+            noneSaid = false;
+            findingSince = now;
+            ComeBackLocked(now);
+        }
+        else if (target is { } found)
+        {
+            SayAgain(Name(found), moved: false, now);
+        }
+        else
+        {
+            FindingLocked();
+        }
+    }
+
+    // Waiting on a map with nothing to guide to isn't coming back, until the player is on another map or a scene has
+    // played, which may have given an objective here.
+    private bool LooksAgain() =>
+        (heldAsk && storyMoved) || (field.MapId() is { } here && here != map);
+
+    private void FindingLocked()
+    {
+        findingSaid = true;
+        Say(BeaconChoice.FindingText);
+    }
+
+    // Still nothing to guide to here: quiet, unless a press asked, which is then the cancel it is while guidance waits.
+    private void StayHeldLocked(string? text)
+    {
+        if (pressing)
+        {
+            EndLocked();
+            Say(OffText);
+            return;
+        }
+        var owed = findingSaid;
+        HoldLocked("still nothing", heldText, exit);
+        if (owed)
+        {
+            Say(text ?? heldText);
+        }
+    }
+
+    // A line of guidance coming back: queued after the scene's last line or the area's name, unless it answers a press.
+    private void Say(string text) => announcer.Announce(new Announcement(text, Interrupt: pressing));
+}

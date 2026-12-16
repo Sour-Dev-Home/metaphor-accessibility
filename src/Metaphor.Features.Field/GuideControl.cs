@@ -10,7 +10,8 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
     private void Start(BeaconTarget target) =>
         beacon.Start(target, new BeaconSource(false, isOn, (_, _) => list.Again(target)));
 
-    /// <summary>Stops the beacon when it's on; otherwise starts it toward the thing last stepped to, while the step is
+    /// <summary>Stops the beacon when it's on, but keeps it on while it is coming back after an interruption
+    /// (<see cref="Beacon.KeepOn"/>); otherwise starts it toward the thing last stepped to, while the step is
     /// remembered, or else the nearest thing not already reached (<see cref="Beacon.Arrived(NearbyThing)"/>). Returns
     /// the line to say instead when it starts nothing: a thing already reached is "Already next to" (#183, by ear
     /// 2026-11-22: the nearest, a person within reach, was "Reached" at once). A read that throws starts nothing and
@@ -20,7 +21,10 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
     {
         if (beacon.Active)
         {
-            beacon.Stop();
+            if (!beacon.KeepOn())
+            {
+                beacon.Stop();
+            }
             return null;
         }
         var stepped = list.Stepped();
@@ -60,6 +64,10 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
                 }
                 Start(target);
                 return new(true, null);
+            }
+            if (beacon.Waits() is { } why)
+            {
+                return new(false, why);
             }
             if (beacon.Interrupted)
             {

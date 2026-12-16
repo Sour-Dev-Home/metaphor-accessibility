@@ -52,6 +52,9 @@ public static class FieldExits
     /// <summary>What the beacon calls the exit: "Guiding to the exit that leads on".</summary>
     public const string TargetName = "the exit that leads on";
 
+    /// <summary>Whether <paramref name="target"/> is that exit, so reaching it isn't reaching the objective.</summary>
+    internal static bool LeadsOn(BeaconTarget target) => target.Unit.Name == TargetName;
+
     private const int First = 0x10;
     private const int HitCountAt = 0xc;
     private const int HitNameAt = 0x4;

@@ -658,12 +658,12 @@ public sealed class ObjectiveGuideTests
     }
 
     [Fact]
-    public void StandingAtTheExitSaysArrived()
+    public void StandingAtTheExitSaysSoAndNotThatTheObjectiveIsReached()
     {
         conversion = Fit(0, 0, 1, 1);
         Exits(("collision_002", 10, 10, 151));
 
-        Assert.Equal(ObjectiveGuide.ArrivedText, GuideWithExits().Find(Map, At(10, 10)).Text);
+        Assert.Equal("Already at the exit that leads on", GuideWithExits().Find(Map, At(10, 10)).Text);
     }
 
     [Fact]

@@ -61,7 +61,7 @@ public sealed class ObjectiveFallbackHeightTests
         var (below, there) = Ask(2300);
 
         Assert.Equal((2300f, FieldExits.TargetName), (below!.Height, below.Unit.Name));
-        Assert.Equal(ObjectiveGuide.ArrivedText, there);
+        Assert.Equal(ObjectiveGuide.AtExitText, there);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class ObjectiveFallbackHeightTests
         var (below, there) = Ask(2300);
 
         Assert.Equal((2300f, FieldExits.TargetName), (below!.Height, below.Unit.Name));
-        Assert.Equal(ObjectiveGuide.ArrivedText, there);
+        Assert.Equal(ObjectiveGuide.AtExitText, there);
     }
 
     [Fact]
@@ -97,6 +97,6 @@ public sealed class ObjectiveFallbackHeightTests
         var (below, there) = Ask(2300);
 
         Assert.Equal((2300f, FieldExits.TargetName), (below!.Height, below.Unit.Name));
-        Assert.Equal(ObjectiveGuide.ArrivedText, there);
+        Assert.Equal(ObjectiveGuide.AtExitText, there);
     }
 }

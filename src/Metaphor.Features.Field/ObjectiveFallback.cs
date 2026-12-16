@@ -63,7 +63,7 @@ internal sealed class ObjectiveFallback(
         return Guide(pose, new(exit.X, exit.Y, exit.Z), FieldExits.TargetName);
     }
 
-    // "Already at the objective" when the player is at the place on its floor (#1782), else the beacon's target there,
+    // "Already at the objective", or at the exit that leads on, when the player is at the place on its floor (#1782), else the beacon's target there,
     // with the place's height as its floor. Every place here has a height from the game's data: an exit's and a
     // collision trigger's is its .hit volume's position at +0x44 (FieldExits.ParseHits, TriggerVolumeSource;
     // docs/findings/field-script-hit-exits-name-their-destination-static.md: on its floor, not its box's middle, in both
@@ -72,7 +72,7 @@ internal sealed class ObjectiveFallback(
     // docs/findings/field-door-positions-static.md). That a volume's position is on its floor for every volume is
     // [NEEDS VERIFICATION: by ear].
     private static ObjectiveAnswer Guide(FieldPose pose, Vector3 place, string name) =>
-        At(pose, place) ? new(null, ObjectiveGuide.ArrivedText) : new(Target(place, name), null);
+        At(pose, place) ? ObjectiveAnswer.Arrived(Target(place, name)) : new(Target(place, name), null);
 
     private static bool At(FieldPose pose, Vector3 place) => WaypointRoute.SameFloor(pose, place.Y) &&
         Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, place.X, place.Z)), inReach: false);
