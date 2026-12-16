@@ -8,7 +8,8 @@ namespace Metaphor.Features.Field;
 /// <summary>What the objective key found (#652): a target for the beacon, or what to say instead.</summary>
 /// <param name="Target">Where to guide, or null.</param>
 /// <param name="Text">What to say when there is no target.</param>
-public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text);
+/// <param name="Choice">With neither, the target still to be picked off the game's thread (#2040).</param>
+public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconChoice? Choice = null);
 
 /// <summary>Where the objective key guides when the field has no marker for the objective (#1215): the exit that leads
 /// on, from the field's script-hit exits, while <paramref name="IsOn"/> (the testing setting) says so.</summary>
@@ -98,12 +99,14 @@ public sealed class ObjectiveGuide
     /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593). With
     /// <paramref name="story"/> on, a field with no waypoint or marker for the objective first guides by the story
     /// guess: the next story trigger here, or the exit toward the field holding it (#652). A row in <paramref name="menus"/>
-    /// with no marker or waypoint says to use its menu (#1863).</summary>
+    /// with no marker or waypoint says to use its menu (#1863). <paramref name="run"/> plans the story guess's routes (on
+    /// the thread pool unless given, #2040).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
-        ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null)
+        ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
+        Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null)
     {
         this.mesh = mesh;
         markerPoints = new(storyFlag, markerGates ?? []);
@@ -121,7 +124,7 @@ public sealed class ObjectiveGuide
         this.waypoints = waypoints;
         this.menus = menus ?? ObjectiveMenuRows.None;
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
-            (a, b, row) => markerPoints.For(points.For(a, b), row).Any());
+            (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
     }
 
     /// <summary>Starts reading the markers of the map <paramref name="map"/> reads ahead of a press, at most once every
@@ -147,10 +150,11 @@ public sealed class ObjectiveGuide
     }
 
     /// <summary>The nearest marker or route waypoint for the current objective on map <paramref name="map"/>, from the player
-    /// at <paramref name="pose"/>, or what to say when there is none.</summary>
+    /// at <paramref name="pose"/>, or what to say when there is none. Plans no route: where the story guess must
+    /// choose between places, the answer is a <see cref="BeaconChoice"/>.</summary>
     public ObjectiveAnswer Find(int? map, FieldPose pose) => Find(map, pose, route: true);
 
-    // As Find; the story guess plans routes only with route, so the sonar's ask stays cheap.
+    // As Find; without route the story guess goes by the straight line at once, for the sonar and a route's next point.
     private ObjectiveAnswer Find(int? map, FieldPose pose, bool route)
     {
         if (objectives() is not { } table || MainMissionFlags.CurrentIndex(storyFlag, table) is not { } row)

@@ -45,6 +45,7 @@ internal static class ObjectiveWiring
                     problem => log?.FieldRead("objectives: " + problem)),
                 TriggerVolumeSource.FromArchive(context.OpenArchive, navLog, context.Background).For,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
-            new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)));
+            new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)),
+            BackgroundRun.On<BeaconTarget>(context.Background));
     }
 }
