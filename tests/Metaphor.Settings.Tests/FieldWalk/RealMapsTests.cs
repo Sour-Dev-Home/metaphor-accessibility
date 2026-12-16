@@ -63,6 +63,27 @@ public sealed class RealMapsTests
         Assert.Equal(new Arrival(7, 0, 0, -50), Assert.Single(world.Arrivals(7)));
     }
 
+    // #2054: the jumps alone (kinds 1 to 3), each with its box, flag and landing on the same map.
+    [Fact]
+    public void AFieldFileReadsItsActionSpots()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(Path.Combine(folder.Path, "index.json"), """
+            {"maps": [{"map": 7, "field": "f_0009_001", "status": "parsed", "reasons": []}]}
+            """);
+        File.WriteAllText(Path.Combine(folder.Path, "f_0009_001.json"), """
+            {"format": 2, "fields": [{"field": "f_0009_001", "maps": [7], "doors": [], "arrivals": [], "volumes": [], "crossings": [
+              {"id": 0, "name": "in_1", "at": [10, 0, 20], "size": [300, 200, 100], "turn": 0, "land": [10, 5, 620], "kind": 3, "flag": "0x2b54"},
+              {"id": 1, "name": "other", "at": [0, 0, 0], "size": [300, 300, 300], "turn": 0, "land": [9, 9, 9], "kind": 6, "flag": null}]}]}
+            """);
+
+        var spot = Assert.Single(FieldFilesWorld.Load(folder.Path, (_, _) => null).Map(7)!.Things);
+
+        Assert.Equal((ThingKind.Crossing, "in_1", 0x2b54, new Arrival(7, 10, 5, 620)), (spot.Kind, spot.Id, spot.Requires, spot.Lands));
+        Assert.True(spot.Holds(155, 110) && spot.OnFloor(50));
+        Assert.False(spot.Holds(165, 20) || spot.Holds(10, 125) || spot.OnFloor(51));
+    }
+
     [Fact]
     public void AVolumesGroundDepthIsItsSecondSizeNotItsHeight()
     {

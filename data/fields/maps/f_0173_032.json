@@ -56,6 +56,14 @@
         {"id": 45, "cells": 56, "min": [-15560.0, -2698.5, 18430.0], "max": [-15440.0, -2698.5, 18570.0]}
       ],
       "gaps": [],
+      "crossings": [
+        {"id": 0, "name": "act_000", "at": [-12000.0, -3375.0, -3600.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-12000.0, -3375.0, -2200.0], "kind": 3, "flag": null, "area": 4, "landArea": 0},
+        {"id": 2, "name": "act_002", "at": [-12000.4, -3375.0, -2400.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-12000.0, -3375.0, -3800.0], "kind": 3, "flag": null, "area": 0, "landArea": 4},
+        {"id": 4, "name": "act_004", "at": [-2000.0, 0.0, 15600.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-2000.0, 0.0, 14200.0], "kind": 3, "flag": null, "area": 6, "landArea": 3},
+        {"id": 6, "name": "act_006", "at": [-2000.0, 0.0, 14400.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-2000.0, 0.0, 15800.0], "kind": 3, "flag": null, "area": 3, "landArea": 6},
+        {"id": 8, "name": "act_008", "at": [-12600.0, -3375.0, 6000.8], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-11200.0, -3375.0, 6000.0], "kind": 3, "flag": null, "area": 0, "landArea": 0},
+        {"id": 10, "name": "act_010", "at": [-11400.0, -3375.0, 6000.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-12800.0, -3375.0, 6000.0], "kind": 3, "flag": null, "area": 0, "landArea": 0}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "c000_stair", "kind": 1, "requires": null, "done": null, "at": [11.2, 0.0, 8570.3], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 3, "to": null},
         {"name": "collision_001", "function": "c001_stair", "kind": 1, "requires": null, "done": null, "at": [16.1, -1637.4, 10419.6], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 2, "to": null},

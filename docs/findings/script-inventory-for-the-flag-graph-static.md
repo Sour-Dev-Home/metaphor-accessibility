@@ -32,7 +32,8 @@ files) or are tables that link triggers to script functions, three of which no r
 | `.gmk` | 72 | Gimmicks | `tools/Metaphor.FieldGeometry` (#1869, not run here) | | |
 | `.npctbl`, `.npc`, `.mobtbl` | 164, 167, 274 | Tables in `layout/npc`; `.npctbl` names talk functions | none | | |
 | `.ghttbl` | 46 | `GAYATBL` volumes named `gaya_*` | none | | |
-| `.act`, `.acttbl`, `.hourtbl`, `.mps` | 33, 1, 14, 3 | Tables in `layout/action`, `layout/hour`, `layout/mission` | none | | |
+| `.act`, `.acttbl` | 33, 1 | Action spots and the table of where each lands, with a flag guard ([note](field-action-spots-join-areas-static.md)) | `tools/Metaphor.FieldGeometry` (#2054, not run here) | | |
+| `.hourtbl`, `.mps` | 14, 3 | Tables in `layout/hour`, `layout/mission` | none | | |
 | `.ght` | 30 | Files in `layout/collision` beside `.ghttbl` | none | | |
 | `.enmtbl`, `.gmctbl`, `.gpstbl`, `.ladtbl`, `.objtbl`, `.tbxtbl` | 2, 2, 1, 1, 1, 1 | One table each in `layout/enemy`, `gimmick`, `gather`, `ladder`, `obj`, `tbox` (and `layout_old`) | none | | |
 | `.inc` | 1 | `COMMON/link/TrophyID.inc` | none | | |
@@ -111,8 +112,9 @@ is a constant flag; anything else is a variable flag:
    (`FldHitCollisRegisterTimerScript` 43, `FldEnemyRegisterEventHitScript` 40, `FldEntryEnemyCheckScript_Register`
    27, ...), 739 calls (step 4); which function runs when is the engine's.
 4. **Unnamed callees:** 197 calls whose closure isn't a constant name.
-5. **Tables with no reader:** `.npctbl` (talk), `.ghttbl`, `.act`, `.hourtbl`; whether their rows hold flag guards
-   like `.hittbl`'s is `[NEEDS VERIFICATION]`. The 70 event entry `.xml` hold 298 conditions, all on counters
+5. **Tables with no reader:** `.npctbl` (talk), `.ghttbl`, `.hourtbl`; whether their rows hold flag guards like
+   `.hittbl`'s is `[NEEDS VERIFICATION]`. `.acttbl`'s do
+   ([action spots](field-action-spots-join-areas-static.md)). The 70 event entry `.xml` hold 298 conditions, all on counters
    (`CNT_*`), none on flags.
 6. **Scenes:** EVT command records' four words at `+0x20` (EvtTool's condition fields) are non-zero on 8,207
    commands in 470 files, but none exceeds 26 (the four words' largest values are 4, 11, 26 and 5), never a flag

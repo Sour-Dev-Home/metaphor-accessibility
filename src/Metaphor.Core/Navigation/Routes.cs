@@ -33,6 +33,9 @@ public enum RouteOutcome
 /// go. Null otherwise.</param>
 public sealed record RoutePlan(RouteOutcome Outcome, IReadOnlyList<Vector3> Corners, string Detail, Vector3? Edge = null)
 {
+    /// <summary>The action crossings on the way (#2054), in order; none on most routes.</summary>
+    public IReadOnlyList<RouteCrossing> Crossings { get; init; } = [];
+
     /// <summary>A plan that found no route.</summary>
     public static RoutePlan Failed(RouteOutcome outcome, string detail) => new(outcome, [], detail);
 }
@@ -93,6 +96,8 @@ public sealed class NavRoutePlanner : IRoutePlanner
     private readonly Func<int, int, Task<WalkGraph?>?> load;
     private readonly Func<int, int, FieldLinks?> links;
     private readonly Func<bool> gapBridges;
+    private readonly Func<int, int, FieldLinks?> crossings;
+    private readonly Func<int?, bool> usable;
     // The last goal found for a target past the mesh's edge: every replan toward it would walk back again (a second on
     // f_0150_004, #1580). Swapped whole, so a plan on another thread reads one or the other.
     private volatile EdgeMemo? edgeMemo;
@@ -103,10 +108,14 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// omitted): a field with them routes between areas over those gaps first (#652); <see cref="NavGaps.Bridge"/>
     /// stays the last resort, and the only one for a field without them. While <paramref name="gapBridges"/> says so
     /// (off when omitted), a route the bridge can't make from the player's area tries one over the gaps to a bridge into
-    /// the goal's area (#1580).</summary>
+    /// the goal's area (#1580). <paramref name="crossings"/> gives a file's action crossings (as
+    /// <see cref="FieldLinks.ForCrossings"/>; none when omitted): when all of that finds nothing, a route goes over those
+    /// that <paramref name="usable"/> allows, given the story flag each waits for or null (#2054; every one without a
+    /// flag when omitted).</summary>
     public NavRoutePlanner(
         Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load,
-        Func<int, int, FieldLinks?>? links = null, Func<bool>? gapBridges = null)
+        Func<int, int, FieldLinks?>? links = null, Func<bool>? gapBridges = null,
+        Func<int, int, FieldLinks?>? crossings = null, Func<int?, bool>? usable = null)
     {
         ArgumentNullException.ThrowIfNull(fileFor);
         ArgumentNullException.ThrowIfNull(load);
@@ -114,6 +123,8 @@ public sealed class NavRoutePlanner : IRoutePlanner
         this.load = load;
         this.links = links ?? ((_, _) => null);
         this.gapBridges = gapBridges ?? (() => false);
+        this.crossings = crossings ?? ((_, _) => null);
+        this.usable = usable ?? (flag => flag is null);
     }
 
     /// <inheritdoc/>
@@ -152,7 +163,10 @@ public sealed class NavRoutePlanner : IRoutePlanner
         }
         var vertical = Vertical(graph.File);
         var player = Text($"{file} player=({start.X:0.#},{start.Y:0.#},{start.Z:0.#})");
-        if (graph.NearestCell(start, vertical, StartRadiusCells) is not { } first)
+        var spots = crossings(a, b);
+        List<ActionCrossing> open = spots is null ? [] : [.. spots.Crossings.Where(c => usable(c.Flag))];
+        if ((graph.NearestCell(start, vertical, StartRadiusCells) ?? ActionCrossings.StartAt(graph, start, open, vertical))
+            is not { } first)
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
         }
@@ -237,6 +251,18 @@ public sealed class NavRoutePlanner : IRoutePlanner
                 }
             }
         }
+        // Avoiding a spot can cut a walkable way in two (#1755): that is no break to cross.
+        var walkable = path is null && open.Count > 0 && avoid is not null && read.Result is { } whole &&
+            Search(whole, first, goals, ref searched).Path is not null;
+        if (path is null && open.Count > 0 && !walkable &&
+            OverCrossings(
+                graph, others.Prepend(first), [.. goals, .. ActionCrossings.BesideIsland(graph, goals[0], target, vertical)],
+                open, spots!.Gaps, vertical, ref searched) is { } over &&
+            (goals.Contains(over.Goal) || over.Legs.Any(leg => leg.By is not null)))
+        {
+            return Over(graph, over, first, target, edged || !goals.Contains(over.Goal), Text(
+                $"{player} cell={Cell(graph, over.Start)} goal={Cell(graph, over.Goal)} goalY={graph.Centre(over.Goal).Y:0.#} tried={goals.IndexOf(over.Goal) + 1} searched={searched}"));
+        }
         if (path is null)
         {
             // The best goal and the number of candidates (#1580: naming the last of twelve read as a goal snapped to
@@ -274,6 +300,75 @@ public sealed class NavRoutePlanner : IRoutePlanner
         // can say the player is as near as the cells go; the route still aims on, as an exit past the edge needs.
         Vector3? edgeAt = edged ? graph.Centre(goal) : null;
         return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}{bridged}{(edged ? " edge" : "")}"), edgeAt);
+    }
+
+    // The first of starts and goals that a chain of crossings and gaps joins, one try a pair of areas, with its legs.
+    private static (NavCell Start, NavCell Goal, IReadOnlyList<ActionCrossings.Leg> Legs)? OverCrossings(
+        WalkGraph graph, IEnumerable<NavCell> starts, List<NavCell> goals, List<ActionCrossing> open, IReadOnlyList<NavLink> gaps,
+        float vertical, ref int searched)
+    {
+        var areas = AreaLabels.For(graph);
+        var tried = new HashSet<(NavCell Start, int Area)>();
+        var begins = starts.ToList();
+        foreach (var (begin, goal) in goals.SelectMany(_ => begins, (goal, begin) => (begin, goal)))
+        {
+            if (tried.Add((begin, areas.Of(goal))) &&
+                ActionCrossings.Route(graph, begin, goal, open, gaps, vertical, ref searched) is { } legs)
+            {
+                return (begin, goal, legs);
+            }
+        }
+        return null;
+    }
+
+    // The plan over OverCrossings' legs, ending at target.
+    private static RoutePlan Over(
+        WalkGraph graph, (NavCell Start, NavCell Goal, IReadOnlyList<ActionCrossings.Leg> Legs) over, NavCell first,
+        Vector3 target, bool edged, string cells)
+    {
+        var (points, taken) = Join(graph, over.Legs, over.Start == first);
+        if (points.Count == 0)
+        {
+            points.Add(target);
+        }
+        points[^1] = target;
+        var spots = taken.Select(c => (At: points[c.Corner], Land: points[c.Corner + 1]))
+            .Select(c => Text($"({c.At.X:0},{c.At.Z:0})->({c.Land.X:0},{c.Land.Z:0})"));
+        return new(
+            RouteOutcome.Found, points,
+            Text($"{cells} path={over.Legs.Sum(leg => leg.Path.Count)} corners={points.Count} crossings={string.Join(";", spots)}{(edged ? " edge" : "")}"),
+            edged ? graph.Centre(over.Goal) : null)
+        { Crossings = taken };
+    }
+
+    // The points of ActionCrossings' legs, and which are crossings: each crossing's own spot then its landing, a gap's two
+    // sides as below, and the last point standing for the target.
+    private static (List<Vector3> Points, List<RouteCrossing> Crossings) Join(
+        WalkGraph graph, IReadOnlyList<ActionCrossings.Leg> legs, bool fromPlayer)
+    {
+        var points = new List<Vector3>();
+        var crossings = new List<RouteCrossing>();
+        for (var i = 0; i < legs.Count; i++)
+        {
+            var (by, path) = legs[i];
+            if (by is { } spot)
+            {
+                points.Add(spot.At);
+                crossings.Add(new(points.Count - 1, spot.Reach));
+                points.Add(spot.Land);
+            }
+            else if (i > 0 || !fromPlayer)
+            {
+                points.Add(graph.Centre(path[0]));
+            }
+            points.AddRange(PathFinder.Corners(graph, path).Select(graph.Centre));
+        }
+        if (crossings.Count > 0 && crossings[^1].Corner == points.Count - 2)
+        {
+            // Nothing to walk after the last landing: the target is a point of its own.
+            points.Add(default);
+        }
+        return (points, crossings);
     }
 
     // NavGaps.EdgeGoal, kept for the same graph and target.

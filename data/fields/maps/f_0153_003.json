@@ -243,6 +243,12 @@
         {"from": 47, "to": 55, "start": [8789.2, 22.2, 7894.3], "end": [8369.2, -73.8, 7454.3], "across": 608.3, "rise": -96.0, "surface": false, "wall": true, "crossable": false},
         {"from": 48, "to": 56, "start": [12009.2, 22.2, 7894.3], "end": [12409.2, -79.8, 7454.3], "across": 594.6, "rise": -102.0, "surface": false, "wall": true, "crossable": false}
       ],
+      "crossings": [
+        {"id": 0, "name": "in_1", "at": [3866.9, -485.9, -295.2], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [3457.5, -485.9, -315.5], "kind": 3, "flag": null, "area": 0, "landArea": 46},
+        {"id": 3, "name": "in_2", "at": [3556.8, -485.9, -300.8], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [4013.5, -485.9, -290.2], "kind": 3, "flag": null, "area": 38, "landArea": 0},
+        {"id": 4, "name": "in_3", "at": [14329.9, 319.6, 3840.8], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [14339.3, 319.6, 3402.3], "kind": 3, "flag": null, "area": 39, "landArea": 6},
+        {"id": 7, "name": "in_4", "at": [14339.8, 319.6, 3566.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [14330.5, 319.6, 3985.6], "kind": 3, "flag": null, "area": 39, "landArea": 0}
+      ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-1.6, 636.6, -5117.8], "size": [609.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": {"map": 157, "position": 1, "field": "f_0153_002", "at": [0.0, 0.0, 1230.0]}},
         {"name": "r_4", "function": "r_4", "kind": 1, "requires": null, "done": "0x2b1b", "at": [3455.4, -487.2, -328.2], "size": [500.0, 500.0, 100.0], "turn": 0.0, "area": 46, "to": null},
