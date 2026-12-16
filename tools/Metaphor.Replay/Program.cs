@@ -14,10 +14,17 @@
 //     Cuts a recording to a committable fixture: numbers, ids and positions, no game text.
 //   Metaphor.Replay bench [seconds]
 //     Measures the recorder's cost a frame and its buffer over a synthetic load.
-//   Metaphor.Replay diff <recording-mark-N.mrec> [--text] [--replay]
-//     The screen against the speech (#1916): per screen and focus, what was drawn and never said, and numbers said that
-//     no pane showed, with entry times. Values are hashed, for an issue; --text shows them, on this machine only. With
-//     --replay, the diff again against what the mod as built now says on the same recording.
+//   Metaphor.Replay diff <recording-mark-N.mrec> [--text] [--replay] [--all] [--numbers]
+//     The screen against the speech (#1916, #2028), with entry times: what was drawn and never said on each focus (a
+//     cursor with a screen class, or a view's focused read; it ends when every pane drawn on it is gone), text drawn
+//     with no focus open (an area map, an objective box), cursor events with no screen class, and a count of busy panes
+//     (a dialogue box, a button prompt row) that draw too many texts to list. Each distinct text is listed once, at its
+//     first time; --all lists every one. Said text counts from 2 s before a focus to its end. Cursor events written
+//     damaged are skipped and counted. Numbers the mod said that no pane showed are not checked unless --numbers: the
+//     game's own digits (HP, MAG, level, damage) don't reach the recorded panes. Values are hashed, for an issue; --text
+//     shows them, on this machine only. With --replay, the diff again against what the mod as built now says on the same
+//     recording, as what it now says that the recording left unspoken and the reverse; it also names the reads the
+//     recording lacks, whose speech is then not in the diff (old recordings lack reads newer builds ask for).
 // Exit 0 on success or a passing check, 1 when the check fails or a replay stopped, went past a read the recording lacks
 // or had no archive or data, 2 on a usage error.
 
@@ -29,7 +36,7 @@ using Metaphor.Core.Recording;
 using Metaphor.Replay;
 
 const string Usage = "usage: Metaphor.Replay <recording.mrec> [--said] [--save-baseline | --baseline] [--mod-folder <folder>] [--archive <base.cpk>]"
-    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds] | diff <recording.mrec> [--text] [--replay]";
+    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds] | diff <recording.mrec> [--text] [--replay] [--all] [--numbers]";
 
 // The game's dashes and quotes as they are, not the nearest letter of the console's code page.
 Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
@@ -55,7 +62,7 @@ if (args is ["cut", var from, var to] && File.Exists(from))
     return 0;
 }
 if (args is ["diff", var recording, ..] && File.Exists(recording)
-    && args.Skip(2).All(arg => arg is "--text" or "--replay"))
+    && args.Skip(2).All(arg => arg is "--text" or "--replay" or "--all" or "--numbers"))
 {
     if (Load(recording) is not { } recorded)
     {
@@ -64,7 +71,9 @@ if (args is ["diff", var recording, ..] && File.Exists(recording)
     var diffScrubber = new LogScrubber(LogScrubber.PathsToRedact(
         "", "", null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName));
     var shown = args.Contains("--text");
-    var diffLines = ScreenDiff.Lines(ScreenDiff.Of(recorded), diffScrubber, shown);
+    var diffOptions = new ScreenDiffOptions(args.Contains("--all"), args.Contains("--numbers"));
+    var recordedDiff = ScreenDiff.Of(recorded, diffOptions);
+    var diffLines = ScreenDiff.Lines(recordedDiff, diffScrubber, shown);
     var proven = true;
     if (args.Contains("--replay"))
     {
@@ -73,7 +82,17 @@ if (args is ["diff", var recording, ..] && File.Exists(recording)
         var replayed = Replayer.Run(recorded, diffInputs.Options);
         var against = DeterminismReport.Of(replayed);
         proven = against.Passed && diffInputs.Missing.Count == 0;
-        diffLines = [.. diffLines, .. ScreenDiff.Lines(ScreenDiff.Of(recorded, replayed), diffScrubber, shown, "screen-diff (replay)")];
+        var (fixedNow, newNow) = ScreenDiff.Changes(recordedDiff, ScreenDiff.Of(recorded, replayed, diffOptions));
+        diffLines = [
+            .. diffLines,
+            .. ScreenDiff.Lines(fixedNow, diffScrubber, shown, "screen-diff (replay), said now that the recording left unspoken", brief: true),
+            .. ScreenDiff.Lines(newNow, diffScrubber, shown, "screen-diff (replay), unspoken now that the recording said", brief: true),
+        ];
+        // A replay without a read the recording lacks (an old recording, a newer build) can't say what the mod would:
+        // its gaps may be those reads, not gaps.
+        // The names alone: a read's arguments are the game's own values.
+        diffLines = [.. diffLines, .. (replayed.Unmatched ?? []).GroupBy(read => read.Read.Split('[', 2)[0]).Select(group => diffScrubber.Scrub(
+            string.Create(CultureInfo.InvariantCulture, $"replay lacks the recorded read {group.Key} ({group.Sum(read => read.Count)} times): what the mod says from it is not in this diff")))];
         if (replayed.StoppedOn is not null)
         {
             diffLines = [.. diffLines, diffScrubber.Scrub(string.Create(
