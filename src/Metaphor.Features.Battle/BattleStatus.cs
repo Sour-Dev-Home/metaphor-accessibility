@@ -48,6 +48,9 @@ public sealed class BattleStatus : IInputControls
     /// <summary>The hold time now, read at each pad read (<see cref="HoldLimit"/>); the default when unset.</summary>
     public Func<int> HoldTime { get; init; } = () => HoldMilliseconds;
 
+    /// <summary>The battle's own objective (#2024), said last; none when unset or null.</summary>
+    public Func<string?> Objective { get; init; } = () => null;
+
     private readonly IBattleParty party;
     private readonly HitLines hits;
     private readonly IBattleScene scene;
@@ -114,6 +117,10 @@ public sealed class BattleStatus : IInputControls
         var enemies = hits.KnownEnemies()
             .Select(enemy => BattleEnemyHp.Line(new ListedEnemy(enemy.Label, enemy.Target, enemy.Hp, enemy.HpMax)));
         var parts = new[] { string.Join(", ", members) }.Where(part => part.Length > 0).Concat(enemies).ToList();
+        if (Objective() is { } objective)
+        {
+            parts.Add(objective);
+        }
         return parts.Count > 0 ? string.Join(". ", parts) : "No party status";
     }
 

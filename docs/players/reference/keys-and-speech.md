@@ -219,6 +219,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.
+- Testing, with `battleObjective` on: in a battle with an objective of its own, the status key (`B`, or `L3` held) ends
+  with it, "Objective:" and the game's words.
 - Testing, with `battlePartyKeys` on: holding `1`, `2`, `3` or `4`, or `LB` with `X`, `A`, `B` and `Menu`, says party
   members 1 to 4 by party slot, "Strohl 89 of 120 HP, 30 MP, back row, Poison", or "Third ally, knocked out", or "Slot 4
   empty". `1`, `2` and `3` are also the game's Retry, Status and Auto-Battle, so they share: hold one for 200 ms

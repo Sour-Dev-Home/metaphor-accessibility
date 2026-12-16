@@ -50,7 +50,8 @@ tomorrow"). Field flags run from `0x1165` to `0x1209`, inside the range the main
 [NEEDS VERIFICATION]: that the box picks the objective as the top set flag's field row, like the title, since the box
 builds it in `.text1` ([mission box note](mission-box-text-source-static.md)); what the second label and `+0x22` choose
 (row `0x11fd`'s second label is `MissionText_Field_08_01_01`, "Build strength for the decisive battle"); and the other
-two files (`Mission_Dungeon_Data.bin`, `0x28`-byte rows; `Mission_Battle_Data.bin`, `0x14`), not read. The 96 field rows have 96 distinct flags.
+two files (`Mission_Dungeon_Data.bin`, `0x28`-byte rows; `Mission_Battle_Data.bin`, `0x14`), not read here (the battle one is in
+[its own note](battle-objective-from-the-battle-flags.md)). The 96 field rows have 96 distinct flags.
 
 **Dungeon objectives (#1698, same build).** `Mission_Dungeon_Data.bin` (`MSN_D`, count 141) has `0x28`-byte rows from
 `+0x10`: MD5 `+0x0` objective, MD5 `+0x10` second label, `u16 +0x20` flag, six `0xff`. Rows 0 to 3: `0x3c0c` and

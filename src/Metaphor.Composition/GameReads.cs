@@ -61,6 +61,9 @@ public sealed record GameReads
     /// <summary>The main mission table's rows (#658).</summary>
     public required MissionRows MissionRows { get; init; }
 
+    /// <summary>The kind of mission the game shows now (#2024), or null when it can't be read.</summary>
+    public Func<int?> MissionKind { get; init; } = () => null;
+
     /// <summary>The game's glyph device (#778), or null when unread.</summary>
     public required Func<int?> GameDevice { get; init; }
 

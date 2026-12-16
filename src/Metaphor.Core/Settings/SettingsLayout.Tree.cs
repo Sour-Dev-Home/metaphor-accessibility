@@ -62,6 +62,7 @@ public static partial class SettingsLayout
             ["speech.battleBanners", "speech.battleBannerNames", "speech.battleStart", "speech.battleBegins",
                 "speech.battleStartStun", "speech.battleTurnLine", "speech.battleTurnGains", "speech.battleMemberTurn", "speech.battleMoveNames",
                 "speech.battleItemBanners", "speech.battleFormation", "speech.battleAutoBattle", "speech.battleRetry",
+                "speech.battleObjective",
                 "speech.battleEnd",
                 "speech.battleRewards", "speech.battleRewardExp", "speech.battleResultsScreen",
                 "speech.battleResultsText", "speech.battleLevelUps", "speech.battleRankUps"],

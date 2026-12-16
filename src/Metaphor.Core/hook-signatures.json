@@ -259,6 +259,13 @@
     "evidence": "Our reading of the exe: the mission table's row search by flag, in .ecode, whose load at +0x19 names the mission table global 0x2dff848 (docs/findings/mission-title-from-the-mission-table.md); read only, never hooked or called; not yet checked in memory"
   },
   {
+    "name": "CurrentMissionRow",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B 05 ?? ?? ?? ?? BD FF FF 00 00 48 8B 70 48 8B 0E 83 F9 05 74 46 83 E9 01 74 20 83 E9 01 74 0F 83 F9 01 75 37 BF 0B 3B 00 00",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe: the mission picker at rva 0x7241e0 in .ecode, whose load at +0x14 names the global 0x2ee79e8 that holds the mission kind (docs/findings/battle-objective-from-the-battle-flags.md, #2024); bytes read with Metaphor.SignatureCheck --bytes, 2026-12-16, this build; read only, never hooked or called; not yet checked in memory"
+  },
+  {
     "name": "BgmPlay",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 57 48 83 EC 70 48 8B 05 ?? ?? ?? ?? 8B F9 48 8B 50 08 4C 8B 40 10 49 3B D0 74 18 48 8B 1A 83 7B 74 00 75 06 83 7B 78 00 74 0B 48 83 C2 08 49 3B D0 75 E8 33 DB 48 8B 4B 10 E8 ?? ?? ?? ?? 84 C0 74 0B 48 8B 4B 10 33 D2 E8 ?? ?? ?? ?? 8B CF E8",
