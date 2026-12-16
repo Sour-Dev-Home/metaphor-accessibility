@@ -49,17 +49,17 @@ The sonar sounds up to 3 of the nearest things in the field at once, within 40 s
 (`limits.field.sonarVoices`, `limits.field.sonarPerKind`). Each thing sounds once per loop of 3 seconds by default
 (`limits.field.sonarLoop`), and exits only every second loop (`limits.field.sonarExitEvery`). With the sampled
 sounds (`field.sampledSounds`, sound set 3), exits sound every loop, and one of the 3 is kept for the nearest exit in
-range, so nearer people and objects can't crowd it out. The testing beat grid
+range, so nearer people and objects can't crowd it out. The beat grid
 (`field.sonarGrid`) instead gives each sound its own turn, one spacing apart, so a round is only as long as the
 sounds in it. It is controlled by
 `field.sonar`, and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
 Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every sonar sound up or down by up to 6
-semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G.
+semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then Y.
 Someone you have talked to stops sounding, which frees their place for the next nearest person. They sound again when
 the objective changes or you enter the area again, loading a save included. Shopkeepers keep sounding, and everyone
 stays in the nearby list. Objects include chests and things to examine. Things to pick up (`field.pickups`)
 have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
-under them; with it off they sound as objects. Field enemies have a low voice of their own while the testing
+under them; with it off they sound as objects. Field enemies have a low voice of their own while
 `field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (30 steps by default) and while alive, and not
 for an enemy the enemy pulse (`field.sightZones`, 20 steps, the 3 nearest) is sounding right then; it is for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
 
@@ -71,7 +71,7 @@ Each kind has its own pitch, so you can tell people, objects, exits, pickups and
 | Objects | A glockenspiel (bell) note, high and bright (B5), a little quieter than the others. | A gentle, crystalline shimmer, high. | A bell-like hum that swells in and out over one second with a slow flutter (3 Hz), an octave above the exits (E4). |
 | Exits | A low, soft wooden pluck (E3). | A soft breeze of filtered air over a low tone, low. | One long, low plucked tone that rises slowly and rings for 1.8 seconds (E3), the lowest layer. |
 | Pickups | Two quick bright notes a fifth apart, E6 then B6, on a hollow coin-like bar: the highest sonar voice. | A high glitter over a bright tone. | One soft, round drop that glides up an octave, E5 to E6, like a water drop: unlike the high, sharp see-saw of "enemy noticed you". |
-| Enemies (testing) | A high hiss of filtered noise around 3 kHz with no pitch, fluttering fast (5 Hz) over 0.8 seconds: the only sonar voice with no note. | A low rumble of filtered noise over a low tone. | As set 1, played whole. |
+| Enemies | A high hiss of filtered noise around 3 kHz with no pitch, fluttering fast (5 Hz) over 0.8 seconds: the only sonar voice with no note. | A low rumble of filtered noise over a low tone. | As set 1, played whole. |
 
 Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3
 is the default since 2026-11-30 (#1085); the code describes it as "for an A/B against set 1" (`tools/Metaphor.NavSounds/SetThreeRecipes.cs`).
@@ -101,7 +101,7 @@ silent at the edge of the range.
 
 ## Route pings
 
-With `field.routePings` (in testing; sounds from `soundFiles`): after you step to a place in the nearby list, one struck
+With `field.routePings` (on by default; sounds from `soundFiles`): after you step to a place in the nearby list, one struck
 ping from the way to go. Its volume is `limits.field.routePingVolume`.
 
 - **Straight:** two quick high notes, from straight ahead.
