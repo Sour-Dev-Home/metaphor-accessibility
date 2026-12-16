@@ -13,7 +13,8 @@ public sealed record FieldIndexEntry(int Map, string? Field, string Status, IRea
 /// index and per-field files (format 2, docs/findings/world-model-static.md, game build 548ddc95…). Each map of a parsed
 /// or partial field walks on that field's navmesh, read through <c>nav</c> when first walked, and holds the field's
 /// doors (<see cref="ThingKind.Door"/>, by name), its collision volumes (<see cref="ThingKind.Trigger"/>, by name, in
-/// their box; those with a destination lead there) and, when the file has placed objects, its NPCs
+/// their box; those with a destination lead there), its action spots that jump (<see cref="ThingKind.Crossing"/>,
+/// #2054) and, when the file has placed objects, its NPCs
 /// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is its full extent, scale applied: the first value
 /// across, the second the ground depth, the third its height (docs/findings/field-hit-volume-scale.md), within which, or
 /// <see cref="OneFloor"/> when that is more, the player must stand: map 169 has a way on 5,200 units over another path.
@@ -109,6 +110,7 @@ public sealed class FieldFilesWorld : IWorldModel
             var things = new List<PlacedThing>();
             things.AddRange(Array(field, "doors").Select(Door).OfType<PlacedThing>());
             things.AddRange(Array(field, "volumes").Select(Volume).OfType<PlacedThing>());
+            things.AddRange(Array(field, "crossings").Select(crossing => Crossing(crossing, Array(field, "maps"))).OfType<PlacedThing>());
             things.AddRange(Array(field, "objects").Select(Person).OfType<PlacedThing>());
             foreach (var volume in Array(field, "volumes"))
             {
@@ -143,6 +145,17 @@ public sealed class FieldFilesWorld : IWorldModel
             Requires: Flag(volume, "requires"), Done: Flag(volume, "done"),
             Rise: Math.Max(size.Z, OneFloor));
     }
+
+    // An action spot of a jump's kind (docs/findings/field-action-spots-join-areas-static.md), or null.
+    private static PlacedThing? Crossing(JsonElement crossing, JsonElement[] maps) =>
+        Text(crossing, "name") is { } name && At(crossing, "at") is { } at && At(crossing, "size") is { } size &&
+        At(crossing, "land") is { } land && maps.Length > 0 && crossing.GetProperty("kind").GetInt32() is >= 1 and <= 3
+            ? new PlacedThing(
+                name, ThingKind.Crossing, at.X, at.Y, at.Z,
+                Box: new Box(size.X / 2, size.Y / 2, crossing.GetProperty("turn").GetDouble()),
+                Requires: Flag(crossing, "flag"), Rise: size.Z / 2,
+                Lands: new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z))
+            : null;
 
     // A story flag written "0x118b", or null.
     private static int? Flag(JsonElement owner, string name) =>

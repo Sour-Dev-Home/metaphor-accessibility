@@ -73,7 +73,8 @@ public sealed class VirtualField : IDisposable
                 Clock = () => now,
                 Background = background,
             },
-            new StoppableAnnouncer(announcer, () => { }), Cues, settings, report: null, log: null, modFolder);
+            new StoppableAnnouncer(announcer, () => { }), Cues, settings, report: null, log: null, modFolder,
+            store: new SettingsText(settingsFile));
         // As the hook layer does once its hooks are in: the field tables load from the archive (ModEntryPoint), and the
         // game compiles its message files as it goes.
         var tables = Composed.Context.Find<FieldTablesSource>() ?? throw new InvalidOperationException("no field tables");
@@ -87,6 +88,17 @@ public sealed class VirtualField : IDisposable
         frame = new InputFrame(
             new NoWindow(), Composed.Screens, Composed.Context.Controls, watcher: null, padWatcher: null,
             Composed.LastDevice, block: Composed.Context.Find<IInputBlock>());
+    }
+
+    // The settings file, in memory: the mod writes to it (a first-time tip said), and with no store at all that write
+    // fails and puts every setting back to its default, mid-walk.
+    private sealed class SettingsText(string text) : ISettingsStore
+    {
+        private string text = text;
+
+        public string? Read() => text;
+
+        public void Write(string text) => this.text = text;
     }
 
     /// <summary>Where the mod's background reads run, between frames.</summary>

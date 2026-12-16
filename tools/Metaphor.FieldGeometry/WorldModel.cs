@@ -90,9 +90,10 @@ public static class WorldModel
             {
                 reasons.Add($"{label} unparsed");
             }
-            else if (path != DoorPlaces.ScenePath(a, b))
+            else if (path != DoorPlaces.ScenePath(a, b) && path != ActionTable.SpotsPath(a, b))
             {
-                // A scene layout alone places props and doors on no ground, so it doesn't make the field usable.
+                // A scene layout alone places props and doors on no ground, and action spots alone join none, so neither
+                // makes the field usable.
                 usable++;
             }
         }
@@ -208,6 +209,7 @@ public static class WorldModel
         ("door script", FieldGeometryBuilder.DoorScriptPath(a, b), x => SquirrelMapCalls.ParseThroughWrappers(x) is not null),
         // Where the doors stand (DoorPlaces); its prefabs are read only for the doors it names.
         ("scene .layout", DoorPlaces.ScenePath(a, b), x => LayoutScene.Parse(x) is not null),
+        (".act", ActionTable.SpotsPath(a, b), x => LayoutRecords.Parse(x, "ACT") is not null),
         // The placed objects' files (PlacedObjects).
         .. PlacedObjects.Files.Select(f =>
             (f.Label, f.Path(a, b), (Func<byte[], bool>)(x => LayoutRecords.Parse(x, f.Magic) is not null))),

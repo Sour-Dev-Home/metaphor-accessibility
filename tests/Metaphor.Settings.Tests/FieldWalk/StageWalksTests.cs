@@ -136,21 +136,44 @@ public sealed class StageWalksTests
         }
     }
 
+    // #2054: map 159 (f_0153_004) with 0x3c17: on top, the floor breaks before the volume that ends the flag, and the
+    // game's own dash jump crosses it. The mod leads to the spot and says so, and the player's confirm there is what crosses.
+    [GameArchiveFact]
+    public void WithRoutesOverCrossingsThePlayerIsToldOfTheBreakAndCrossesIt()
+    {
+        var stages = new StageWalks(Walks(GameArchive.Find(Environment.GetEnvironmentVariable),
+        [
+            new("f_0153_004", "collision", "e_2", [], [0x2b08], [0x3c17]),
+            new("f_0153_004", "collision", "e_3", [], [0x2b0a], [0x3c18]),
+        ]));
+        using var field = VirtualField.Start(stages.Fixture(stages.Plans.Single(plan => plan.Flag == 0x3c17)), Sweep.Settings);
+        var session = new WalkSession(field, 240_000);
+
+        new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Equal("159 in_1 (1388, 6693)", Sweep.Crossed(field.Game));
+        var said = session.Transcript.Where(entry => entry.Kind == EntryKind.Said).Select(entry => entry.Text).ToList();
+        Assert.Single(said, Beacon.CrossingText);
+        Assert.DoesNotContain("Reached " + ObjectiveGuide.TargetName, said);
+        Assert.Single(session.Transcript, entry => entry.Text.StartsWith("assumed crossing: map 159", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TheTableListsEachFlagsWalk()
     {
         StageWalk[] stages =
         [
             new(0x3c1c, 16, "interact", 164, 164, 164, true, 25_900, 3, ""),
-            new(0x3c12, 7, "walk-in", 140, 145, 143, false, 600_000, 9, "the time budget ran out"),
+            new(0x3c12, 7, "walk-in", 140, 145, 143, false, 600_000, 9, "the time budget ran out", "143 in_1 (-19600, -796)"),
             new(0x3c15, 7, "entry", null, null, null, false, 0, 0, "no way on"),
         ];
 
         var table = Sweep.Table([], [], "548ddc95", "follow-the-mod", storyEvents: true, stages);
 
         Assert.Contains("1 of 3 flags reached (33%); 1 of the 2 with a field walk (50%).", table, StringComparison.Ordinal);
-        Assert.Contains("| 0x3c12 | 7 | walk-in | 140 | 145 | failed | 143 | 600.0 | 9 | the time budget ran out |", table, StringComparison.Ordinal);
-        Assert.Contains("| 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 | no way on |", table, StringComparison.Ordinal);
+        Assert.Contains("| 0x3c12 | 7 | walk-in | 140 | 145 | failed | 143 | 600.0 | 9 | 143 in_1 (-19600, -796) | the time budget ran out |", table, StringComparison.Ordinal);
+        Assert.Contains("| 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 |  | no way on |", table, StringComparison.Ordinal);
     }
 
     private static StagePlan Plan(int flag) => new StageWalks(Walks(game: null)).Plans.Single(plan => plan.Flag == flag);

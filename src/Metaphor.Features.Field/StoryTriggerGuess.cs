@@ -171,9 +171,10 @@ public sealed class StoryTriggerGuess
                 length += Vector2.Distance(new(from.X, from.Z), new(corner.X, corner.Z));
                 from = corner;
             }
-            return (0, length);
+            // One over an action crossing (#2054) comes after every plain route, as when it had none.
+            return (plan.Crossings.Count == 0 ? 0 : 1, length);
         }
-        return (route && routes is not null ? 1 : 0, Vector2.Distance(new(start.X, start.Z), new(place.X, place.Z)));
+        return (route && routes is not null ? 2 : 0, Vector2.Distance(new(start.X, start.Z), new(place.X, place.Z)));
     }
 }
 

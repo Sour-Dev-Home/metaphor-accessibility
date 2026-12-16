@@ -823,6 +823,9 @@
         {"from": 130, "to": 131, "start": [5653.9, -1920.2, 35568.7], "end": [5793.9, -2085.2, 35568.7], "across": 140.0, "rise": -165.0, "surface": false, "wall": false, "crossable": false},
         {"from": 137, "to": 138, "start": [753.9, -1650.2, 26388.7], "end": [1073.9, -1332.2, 26388.7], "across": 320.0, "rise": 318.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "crossings": [
+        {"id": 0, "name": "down_001", "at": [6852.0, -1698.2, 27881.0], "size": [200.0, 200.0, 100.0], "turn": 0.0, "land": [6922.0, -1698.0, 27881.0], "kind": 2, "flag": "0x19d6", "area": 9, "landArea": 9}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Square", "kind": 1, "requires": null, "done": null, "at": [-577.3, -1331.0, 24288.9], "size": [1500.0, 100.0, 100.0], "turn": 0.0, "area": 2, "to": {"map": 8, "position": 1, "field": "f_0003_001", "at": [-4247.3, -775.1, 12665.8]}},
         {"name": "collision_011", "function": "Col_e08_042_001", "kind": 1, "requires": "0x11bb", "done": "0x11bc", "at": [4835.1, -2409.4, 37273.2], "size": [1585.0, 1000.0, 160.0], "turn": 0.0, "area": 2, "to": {"map": 9, "position": 6, "field": "f_0003_002", "at": [3830.6, -2409.4, 37906.1]}},

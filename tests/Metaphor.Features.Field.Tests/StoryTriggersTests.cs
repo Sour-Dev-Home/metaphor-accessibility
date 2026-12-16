@@ -57,6 +57,25 @@ public sealed class StoryTriggersTests
         Assert.Equal("reachable", Guess(table, volumes, routes).Pick(7, (1, 2), Vector3.Zero, Flag)!.Trigger!.Function);
     }
 
+    // #2054: a place reached only over an action crossing comes after one a plain route reaches, as when it had no
+    // route at all, and before one nothing reaches.
+    [Theory]
+    [InlineData(true, "plain")]
+    [InlineData(false, "over")]
+    public void APlaceOverACrossingComesBetweenAPlainRouteAndNone(bool plain, string expected)
+    {
+        var table = Table(
+            Trigger("over", sets: [0x102], step: 0x102), Trigger("plain", sets: [0x102], step: 0x102));
+        var volumes = new Dictionary<string, IReadOnlyList<Vector3>>
+        {
+            ["over"] = [new(200, 0, 0)],
+            ["plain"] = [new(0, 0, plain ? 900 : 100)],
+        };
+        var routes = new Planner(target => target.X == 200 || plain ? [target] : [], target => target.X == 200);
+
+        Assert.Equal(expected, Guess(table, volumes, routes).Pick(7, (1, 2), Vector3.Zero, Flag)!.Trigger!.Function);
+    }
+
     [Fact]
     public void AnUnreadableFlagKeepsATriggerShutAndNoneOpenIsNoNext()
     {
@@ -254,8 +273,9 @@ public sealed class StoryTriggersTests
     }
 
     // Routes whose corners are given per target.
-    private sealed class Planner(Func<Vector3, Vector3[]> corners) : IRoutePlanner
+    private sealed class Planner(Func<Vector3, Vector3[]> corners, Func<Vector3, bool>? crosses = null) : IRoutePlanner
     {
-        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => new(RouteOutcome.Found, corners(target), "");
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => new(RouteOutcome.Found, corners(target), "")
+        { Crossings = crosses?.Invoke(target) == true ? [new(0, 150)] : [] };
     }
 }

@@ -60,6 +60,17 @@ public sealed class RoutePingsTests
         Assert.Equal(RoutePings.Volume(Math.Sqrt((500 * 500) + (400 * 400)), RoutePingLimits.Default), tone.Volume);
     }
 
+    // #2054: a place over an action crossing is no walk away; only the beep says where to cross.
+    [Fact]
+    public void APlaceOverACrossingPingsAsNoPath()
+    {
+        plan = new RoutePlan(RouteOutcome.Found, [new(0, 0, 900), new(0, 0, 1500), new(0, 0, 2000)], "") { Crossings = [new(0, 150)] };
+
+        pings.Focus(Place);
+
+        Assert.Equal(RoutePings.Steps(RoutePingKind.NoPath)[0].Hertz, Assert.Single(cues.Held(ToneChannel.Route)).Hertz);
+    }
+
     [Fact]
     public void APlace100UnitsToTheLeftPingsHardLeftWithTheNearFieldGlideOn()
     {

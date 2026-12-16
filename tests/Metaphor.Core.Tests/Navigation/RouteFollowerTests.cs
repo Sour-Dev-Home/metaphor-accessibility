@@ -132,4 +132,70 @@ public sealed class RouteFollowerTests
         Assert.False(follower.HasRoute);
         Assert.Equal("start", follower.Step(Start, 0).Replan);
     }
+
+    // #2054: north 1000 to a spot 300 across, over a break of 600 to the landing, then on to the target.
+    private static readonly Vector3 Spot = new(0, 0, 1000);
+    private static readonly Vector3 Landing = new(0, 0, 1600);
+    private static readonly RoutePlan OverABreak =
+        new(RouteOutcome.Found, [Spot, Landing, new(0, 0, 3000)], "") { Crossings = [new(0, 150)] };
+
+    private void Cross()
+    {
+        follower.Step(Start, 0);
+        follower.Accept(OverABreak, Start, 0);
+    }
+
+    [Fact]
+    public void AtACrossingItAimsAtTheLandingAndWaitsAsLongAsThePlayerDoes()
+    {
+        Cross();
+
+        Assert.Equal(new RouteStep(Spot, null), follower.Step(new(0, 0, 840), 100));
+        for (var now = 200L; now < 20 * RouteFollower.StuckMilliseconds; now += 500)
+        {
+            Assert.Equal(new RouteStep(new(0, 0, 1560), null, Spot), follower.Step(new(0, 0, 960), now));
+        }
+        Assert.True(follower.CrossingAhead);
+    }
+
+    // A short jump's landing can be beside or behind a player at the edge of its spot: the way to face is the spot's own.
+    [Fact]
+    public void AtACrossingTheWayToFaceIsTheSpotsWhereverThePlayerStandsInIt()
+    {
+        Cross();
+
+        Assert.Equal(new Vector3(100, 0, 1660), follower.Step(new(100, 0, 1060), 100).Aim);
+    }
+
+    // No new route from mid-air, and the next corner only once the player is over.
+    [Fact]
+    public void OverACrossingItGoesOnOnlyFromTheLanding()
+    {
+        Cross();
+        follower.Step(new(0, 0, 1000), 100);
+
+        Assert.Equal(new RouteStep(Landing, null), follower.Step(new(0, 80, 1300), 400));
+        Assert.True(follower.CrossingAhead);
+        Assert.Equal(new RouteStep(new(0, 0, 3000), null), follower.Step(new(0, 0, 1590), 900));
+        Assert.False(follower.CrossingAhead);
+        Assert.Null(follower.Step(new(0, 0, 1700), 1200).Replan);
+    }
+
+    [Fact]
+    public void WalkingAwayFromACrossingAsksForANewRoute()
+    {
+        Cross();
+        follower.Step(new(0, 0, 1000), 100);
+
+        Assert.Equal("off path", follower.Step(new(600, 0, 1000), 2000).Replan);
+    }
+
+    // A floor below the spot isn't in it.
+    [Fact]
+    public void UnderACrossingIsNotAtIt()
+    {
+        Cross();
+
+        Assert.Null(follower.Step(new(0, -400, 1000), 100).Crossing);
+    }
 }

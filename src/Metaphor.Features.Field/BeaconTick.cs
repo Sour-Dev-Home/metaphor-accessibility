@@ -96,7 +96,9 @@ public sealed partial class Beacon
                         return;
                     }
                     var (far, _, inReach) = Nearby.Measure(pose, guided.Unit, guided.DoorReachValue);
-                    if (Arrived(far, inReach) && WaypointRoute.SameFloor(pose, guided.Height))
+                    // Over a break still to cross, only the game's own reach counts (#2054).
+                    if ((inReach || !route.CrossingAhead) && Arrived(far, inReach) &&
+                        WaypointRoute.SameFloor(pose, guided.Height))
                     {
                         if (guided.Then?.Invoke(pose) is { } following)
                         {
@@ -123,7 +125,9 @@ public sealed partial class Beacon
                     var aim = route.Aim(guided, pose, now, ref noRoute) ??
                         new Vector3(guided.Unit.X, guided.Unit.Y, guided.Unit.Z);
                     // As near as the cells go (#1871): said once, and the beep goes on, for an exit past the edge.
-                    reached = route.AtEdge(pose) ? NearestText + Name(guided) : null;
+                    reached = route.AtEdge(pose) ? NearestText + Name(guided)
+                        : route.AtCrossing(pose) ? CrossingText : null;
+                    waiting = route.WaitsAtCrossing(pose);
                     bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
                     elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);
                 }

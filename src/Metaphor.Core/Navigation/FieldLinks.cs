@@ -26,12 +26,25 @@ public sealed class FieldLinks
     /// (<c>data/fields/maps/</c>, #1869), as <c>data/fields/released-fields.txt</c> lists them.</summary>
     public const string ResourcePrefix = "Metaphor.Core.fields.";
 
-    private static readonly Lazy<IReadOnlyDictionary<string, FieldLinks>> Shipped = new(() =>
+    /// <summary>As <see cref="ResourcePrefix"/>, for the fields shipped for their action crossings alone (#2054), as
+    /// <c>Metaphor.Core.csproj</c> lists them. Their gaps and doors are read by nothing but
+    /// <see cref="ForCrossings"/>'s callers.</summary>
+    public const string CrossingsPrefix = "Metaphor.Core.crossings.";
+
+    // The crossings' kinds that a route uses: jump up, jump down and dash jump. 6 and 7 aren't decoded.
+    private const int FirstJump = 1;
+    private const int LastJump = 3;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, FieldLinks>> Shipped = new(() => Embedded(ResourcePrefix));
+
+    private static readonly Lazy<IReadOnlyDictionary<string, FieldLinks>> ShippedForCrossings = new(() => Embedded(CrossingsPrefix));
+
+    private static Dictionary<string, FieldLinks> Embedded(string prefix)
     {
         var assembly = typeof(FieldLinks).Assembly;
         var fields = new Dictionary<string, FieldLinks>(StringComparer.Ordinal);
         foreach (var resource in assembly.GetManifestResourceNames()
-            .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+            .Where(n => n.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var stream = assembly.GetManifestResourceStream(resource);
             if (stream is null)
@@ -44,10 +57,12 @@ public sealed class FieldLinks
             }
         }
         return fields;
-    });
+    }
 
-    private FieldLinks(IReadOnlyList<NavLink> gaps, IReadOnlyList<int> maps, IReadOnlyList<FieldDoor> doors)
+    private FieldLinks(
+        IReadOnlyList<NavLink> gaps, IReadOnlyList<int> maps, IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings)
     {
+        Crossings = crossings;
         Gaps = gaps;
         Maps = maps;
         Doors = doors;
@@ -62,6 +77,19 @@ public sealed class FieldLinks
     /// <summary>The doors with a position (docs/findings/field-door-positions-static.md); a door the data couldn't place
     /// is left out.</summary>
     public IReadOnlyList<FieldDoor> Doors { get; }
+
+    /// <summary>The game's action spots that jump from one spot to another (#2054).</summary>
+    public IReadOnlyList<ActionCrossing> Crossings { get; }
+
+    /// <summary>Every story flag a shipped action crossing waits for (#2054), each once.</summary>
+    public static IReadOnlyList<int> CrossingFlags =>
+        [.. Shipped.Value.Values.Concat(ShippedForCrossings.Value.Values)
+            .SelectMany(links => links.Crossings).Select(crossing => crossing.Flag).OfType<int>().Distinct().Order()];
+
+    /// <summary>The shipped links of file <c>f_AAAA_BBB</c> with its action crossings (#2054), for a route that nothing
+    /// else finds: those of <see cref="For"/>, or of a field shipped for its crossings alone; null for any other.</summary>
+    public static FieldLinks? ForCrossings(int a, int b) =>
+        For(a, b) ?? (ShippedForCrossings.Value.TryGetValue(Name(a, b), out var links) ? links : null);
 
     /// <summary>The shipped links of file <c>f_AAAA_BBB</c>, or null for a field the data doesn't cover (its routes use
     /// the cells alone). The data is read on the first call.</summary>
@@ -111,7 +139,7 @@ public sealed class FieldLinks
                     }
                 }
             }
-            fields[name.GetString()!] = new(gaps, Ints(field, "maps"), DoorsOf(field));
+            fields[name.GetString()!] = new(gaps, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field));
         }
         return fields;
     }
@@ -153,6 +181,35 @@ public sealed class FieldLinks
         }
         return doors;
     }
+
+    // Crossings of a jump's kind with a spot, a landing and a size; one whose flag isn't null or "0x" and hex is left
+    // out, since it waits for something unknown.
+    private static List<ActionCrossing> CrossingsOf(JsonElement field)
+    {
+        var crossings = new List<ActionCrossing>();
+        if (!field.TryGetProperty("crossings", out var rows) || rows.ValueKind != JsonValueKind.Array)
+        {
+            return crossings;
+        }
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind == JsonValueKind.Object &&
+                row.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.Number && k.TryGetInt32(out var kind) &&
+                kind is >= FirstJump and <= LastJump && Flag(row) is (true, var flag) &&
+                Point(row, "at") is { } at && Point(row, "land") is { } land && Point(row, "size") is { } size)
+            {
+                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, flag));
+            }
+        }
+        return crossings;
+    }
+
+    private static (bool Known, int? Flag) Flag(JsonElement row) =>
+        !row.TryGetProperty("flag", out var value) ? (false, null)
+        : value.ValueKind == JsonValueKind.Null ? (true, null)
+        : value.ValueKind == JsonValueKind.String && value.GetString() is ['0', 'x', .. var hex] &&
+            int.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var flag) ? (true, flag)
+        : (false, null);
 
     private static string Name(int a, int b) => string.Create(CultureInfo.InvariantCulture, $"f_{a:D4}_{b:D3}");
 

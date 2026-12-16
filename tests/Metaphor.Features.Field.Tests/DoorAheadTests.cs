@@ -23,11 +23,12 @@ public sealed class DoorAheadTests
     private readonly List<string> log = [];
     private bool on = true;
     private RouteOutcome outcome = RouteOutcome.Found;
+    private RouteCrossing[] crossings = [];
     private long now = 1000;
 
     public DoorAheadTests()
     {
-        beacon = new Beacon(field, new RecordingCues(), guidance, () => now, routes: new BendPlanner(() => outcome),
+        beacon = new Beacon(field, new RecordingCues(), guidance, () => now, routes: new BendPlanner(() => outcome, () => crossings),
             run: plan => Task.FromResult(plan()));
         doors = new DoorAhead(field, announcer, () => now, () => on, log.Add);
     }
@@ -64,6 +65,22 @@ public sealed class DoorAheadTests
         Guide();
 
         Assert.Equal(["Shut door ahead"], Hear(Door(300, 600, Shut)));
+    }
+
+    // #2054: the leg over a break is not walked, so a door along or past it is not ahead until the player has landed.
+    [Fact]
+    public void ADoorPastAnActionCrossingIsSaidOnlyOnceThePlayerIsOver()
+    {
+        crossings = [new(0, 150)];
+        Guide();
+
+        Assert.Empty(Hear(Door(300, 600, Shut)));
+        field.Pose = new(0, 0, 600, 0);
+        Assert.Empty(Hear(Door(300, 600, Shut)));
+        Assert.Equal(["Shut door ahead"], Hear(Door(0, 550, Shut)));
+
+        field.Pose = new(1850, 0, 600, 0);
+        Assert.Equal(["Shut door ahead"], Hear(Door(1880, 600, Shut)));
     }
 
     [Fact]
@@ -218,10 +235,13 @@ public sealed class DoorAheadTests
             ], log);
     }
 
-    private sealed class BendPlanner(Func<RouteOutcome> outcome) : IRoutePlanner
+    private sealed class BendPlanner(Func<RouteOutcome> outcome, Func<RouteCrossing[]>? crossings = null) : IRoutePlanner
     {
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) =>
-            new(outcome(), outcome() == RouteOutcome.Found ? [new(0, 0, 600), new(2000, 0, 600)] : [], "");
+            new(outcome(), outcome() == RouteOutcome.Found ? [new(0, 0, 600), new(2000, 0, 600)] : [], "")
+            {
+                Crossings = crossings?.Invoke() ?? [],
+            };
     }
 
     private sealed class DoorField : IFieldReads
