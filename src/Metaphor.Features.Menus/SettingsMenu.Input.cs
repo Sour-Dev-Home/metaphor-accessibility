@@ -46,6 +46,10 @@ public sealed partial class SettingsMenu
     {
         if (!made)
         {
+            lock (gate)
+            {
+                held.Gone(pad);
+            }
             return buttons;
         }
         lock (gate)

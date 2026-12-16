@@ -56,6 +56,9 @@ public sealed class FieldModule : IFeatureModule
         // The timed run on map 146 (#2042), testing: what it asks is said as it starts, and the field's other sounds keep
         // quiet through it. The game's own corner lines still come through, over the reads the run doesn't end.
         var timedRun = new TimedRun(gameField.MapId, context.StoryFlag);
+        // The key list never opens in the run, where the presses it keeps could cost the try (#2074): whatever the
+        // setting says, and with the flags unread too.
+        context.Provide(new TimedRunNow(() => gameField.MapId() == TimedRun.Map && timedRun.Running() is not false));
         var runReads = FieldGates.Build(context, fieldTables, gameField);
         var field = new TimedRunQuietGate(
             runReads, () => settings.Current.IsOn(FieldFeature.TimedRun) && timedRun.Running() is true);

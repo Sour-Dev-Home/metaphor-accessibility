@@ -92,4 +92,10 @@ public interface IInputBlock
 
     /// <summary>Whether the game gets no keys.</summary>
     bool BlocksKeys { get; }
+
+    /// <summary>The game's window lost the keyboard focus (#2074): a block that shouldn't outlast it ends. Called on the
+    /// window's thread, so it only takes a note and never waits.</summary>
+    void WindowLeft()
+    {
+    }
 }

@@ -149,6 +149,10 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
     {
         if (!made)
         {
+            lock (gate)
+            {
+                held.Gone(pad);
+            }
             return buttons;
         }
         lock (gate)
@@ -311,13 +315,22 @@ internal interface IActionRow
     void Run();
 }
 
-/// <summary>Keeps reads from the game while any of its blocks does (#876): the settings menu and the setup.</summary>
-public sealed class EitherInputBlock(IInputBlock first, IInputBlock second) : IInputBlock
+/// <summary>Keeps reads from the game while any of its blocks does (#876): the settings menu, the setup and the key list
+/// (#2074).</summary>
+public sealed class EitherInputBlock(params IInputBlock[] blocks) : IInputBlock
 {
     /// <summary>The blocks it asks, in order.</summary>
-    public IReadOnlyList<IInputBlock> Blocks { get; } = [first, second];
+    public IReadOnlyList<IInputBlock> Blocks { get; } = [.. blocks];
 
-    public bool BlocksPad => first.BlocksPad || second.BlocksPad;
+    public bool BlocksPad => Blocks.Any(block => block.BlocksPad);
 
-    public bool BlocksKeys => first.BlocksKeys || second.BlocksKeys;
+    public bool BlocksKeys => Blocks.Any(block => block.BlocksKeys);
+
+    public void WindowLeft()
+    {
+        foreach (var block in Blocks)
+        {
+            block.WindowLeft();
+        }
+    }
 }

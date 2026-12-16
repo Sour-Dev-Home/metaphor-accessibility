@@ -149,6 +149,9 @@ public sealed class InputFrame
         handed &= buttons;
         if (made && block?.BlocksPad == true)
         {
+            // A shoulder or trigger held now was pressed for the mod: let go after the block ends, it is no tap for the
+            // game (#2074).
+            taps?.Chord(pad);
             enter?.Pad(pad, buttons, made, kept: true);
             return new(0, window);
         }
@@ -273,6 +276,11 @@ public sealed class InputFrame
         {
             Record("WindowMessage", (long)code);
         }
+        if (code == FocusLost)
+        {
+            block?.WindowLeft();
+            return true;
+        }
         if (MouseButtons.Down(code) is { } button)
         {
             foreach (var control in mouseControls)
@@ -284,6 +292,10 @@ public sealed class InputFrame
         // The message first: it is cheap, and the block may take a lock, which no other message should wait on.
         return !CarriesACharacter(code) || block?.BlocksKeys != true;
     }
+
+    // WM_KILLFOCUS (WinUser.h, Windows SDK): sent to the window that had the keyboard focus as it loses it
+    // (https://learn.microsoft.com/windows/win32/inputdev/wm-killfocus).
+    private const uint FocusLost = 0x0008;
 
     // WM_CHAR, WM_DEADCHAR, WM_SYSCHAR, WM_SYSDEADCHAR, WM_UNICHAR and WM_IME_CHAR (WinUser.h, Windows SDK).
     private static bool CarriesACharacter(uint message) => message is 0x102 or 0x103 or 0x106 or 0x107 or 0x109 or 0x286;

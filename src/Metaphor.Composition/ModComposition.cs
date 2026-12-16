@@ -229,6 +229,8 @@ public static class ModComposition
         context.Provide(field);
         // The dialogue reads free roam too, to end its scene (#1408); it can't see the field's types.
         context.Provide(new FreeRoamNow(field.InFreeRoam));
+        // The key list closes when the player loses the controls or the map changes (#2074).
+        context.Provide(new FieldControlNow(() => field.InFreeRoam() && !field.InputLocked(), field.MapId));
         // The playing BGM, for the cues that follow the music (#1615).
         context.Provide(new BgmNow(reads.Bgm));
         if (reads.TurnIcons is not null)

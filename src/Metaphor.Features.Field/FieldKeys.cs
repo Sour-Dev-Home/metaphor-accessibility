@@ -56,7 +56,10 @@ public static class FieldKeys
             "Turn the sonar on or off", new("field", "sonarToggleKey", SonarKeys.ToggleKey),
             new("field", "sonarToggleButton", SonarKeys.ToggleButton), Hold)),
         new(KeyPlaces.Field, FieldFeature.SoundFiles, new(
-            "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))),
+            "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))
+        {
+            ForDevelopers = true,
+        }),
         new(KeyPlaces.Field, FieldFeature.StickScan, new(
             "Say the nearest thing ahead, left, right and behind", new("field", "scanKey", Sticks.ScanKey),
             new("field", "scanButtons", Sticks.ScanButtons))),

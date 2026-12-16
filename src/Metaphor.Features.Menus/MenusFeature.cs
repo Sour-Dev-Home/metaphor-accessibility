@@ -330,6 +330,15 @@ public enum MenusFeature
         "bindings.")]
     KeyHelp,
 
+    /// <summary>The help key's keys as a list to step through (#2074).</summary>
+    [SettingKey("speech", "keyHelpList", "Key help as a list", Testing = true, Order = 1242, Description = "The help " +
+        "key opens a list of the actions that work where you are, the most useful first, with the keys of the device " +
+        "you last used. Up and Down, or the D-pad, move one action at a time; Escape, your cancel button or the help " +
+        "key again closes it. The game gets no key or button while it is open, but it isn't paused: in the field " +
+        "enemies still move. It closes by itself when a battle or scene starts or the map or screen changes. Off, the " +
+        "help key says every key in one line. Needs `keyHelp`.")]
+    KeyHelpList,
+
     /// <summary>The screen keys key, which says the game's keys for the screen, then the mod's (#1029).</summary>
     [SettingKey("speech", "screenKeys", "Screen keys", Order = 1241, Description = "The screen keys " +
         "key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the " +
