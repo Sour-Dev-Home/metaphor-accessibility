@@ -34,6 +34,7 @@ public sealed class NewSkillFocusTests
     private bool on = true;
     private bool oneTab = true;
     private string? facts;
+    private string? button;
     private readonly List<(int Archetype, string? Member)> asked = [];
 
     public NewSkillFocusTests()
@@ -51,6 +52,7 @@ public sealed class NewSkillFocusTests
         focus = new NewSkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
         {
             ProtagonistName = () => "Hero",
+            SkillsButton = () => button,
             Facts = (archetype, member) =>
             {
                 asked.Add((archetype, member));
@@ -402,11 +404,67 @@ public sealed class NewSkillFocusTests
         Cursor(0, count: 3, mode: ScreenModes.CursorFree);
         Cursor(1, count: 3, mode: ScreenModes.CursorFree);
         Cursor(1, count: 3, mode: ScreenModes.CursorHeld);
-        Assert.Equal(3, Said().Count());
+        Assert.Equal(["Back to the study choice."], Said().Skip(3));
         Cursor(0, count: 3, mode: ScreenModes.CursorFree);
 
         Assert.Equal("Agi, 1 of 3", Said().Last());
-        Assert.Equal(4, Said().Count());
+        Assert.Equal(5, Said().Count());
+    }
+
+    [Fact]
+    public void AStudyPageNamesTheSkillsButtonAfterTheSkillsAndBeforeTheFacts()
+    {
+        facts = "Rank 2";
+        button = "X";
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+
+        Assert.Equal(["Archetype details, Magic Seeker, Eupha, Agi, Dia, Zio", "X goes through the skills.", facts],
+            Said());
+        Assert.Equal([true, false, false], announcer.Said.Select(said => said.Interrupt));
+    }
+
+    [Fact]
+    public void AStudyPageWithNoReadableButtonLeavesTheHintOut()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+
+        Assert.Equal(["Archetype details, Magic Seeker, Eupha, Agi, Dia, Zio"], Said());
+    }
+
+    [Fact]
+    public void AViewThatOpenedFreeNeverNamesTheSkillsButton()
+    {
+        button = "Y";
+        Opened(0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorFree);
+
+        Assert.DoesNotContain(Said(), said => said.Contains("goes through", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnUnreadModeAfterTheOpeningDoesNotSayTheCursorIsHeldAgain()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+        Cursor(0, count: 3, mode: null);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+
+        Assert.DoesNotContain(NewSkillFocus.CursorHeldAgain, Said());
+    }
+
+    [Fact]
+    public void ClosingTheStudyPageSaysNothingExtra()
+    {
+        button = "Y";
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+        var before = Said().Count();
+        focus.Observe(new ScreenEvent(
+            ScreenChange.Left, NewSkillFocus.Screen, SkillGetScreens.ScreenClass, 0, 3, Mode: ScreenModes.CursorHeld));
+
+        Assert.Equal(before, Said().Count());
     }
 
     // The other details views hold their cursor only while a page of their own covers the skills.

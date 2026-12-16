@@ -206,6 +206,10 @@ public sealed class MenusModule : IFeatureModule
         {
             On = () => settings.Current.IsOn(CampMenusFeature.NewSkillView),
             ProtagonistName = camp.Protagonist,
+            // The pad's button for the study page's skills, as <PAD_ICON 10> draws it; none on the keyboard, whose key
+            // for it isn't read (#2012).
+            SkillsButton = () => context.LastDevice.Known == InputDevice.Controller
+                ? context.BoundKeys.PadButtonDefaultingTo(NewSkillFocus.SkillsButtonDefault) : null,
             Facts = (archetype, member) => settings.Current.IsOn(CampMenusFeature.ArchetypeDetails)
                 ? camp.ArchetypeFacts.Of(archetype, member) : null,
         };

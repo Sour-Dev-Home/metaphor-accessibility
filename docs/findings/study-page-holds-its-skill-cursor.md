@@ -66,6 +66,18 @@ data getter returns `+0x10` of the array for each size checked (2, 3, 5 and 6: `
 - The manager's handler runs while the cursor is held: Y gave no cursor record, though the mod tells an unchanged input
   again after 250 ms without a call (`CursorEvents`). So the switch's change reaches the mod as a new input.
 
+### How the mod learns of Y and B (#2012)
+
+In the 2026-12-15 second session, Y (438424 ms) and B (442295 ms) each gave only a sound cue and no cursor record
+before the next cursor input; D-pad presses with the cursor held gave none either. So no event shows B: the held
+byte is read only with a cursor input, and the first one after B comes when the cursor is freed again or the page
+changes. The mod says "Back to the study choice." only if a read shows the byte back at 1 after 0 (`NewSkillFocus`); that such a
+read ever follows B is `[NEEDS VERIFICATION]` by ear. The hint "Y goes through the skills." is said after the opening,
+Y being the pad button (said only once the binding map is read) `<PAD_ICON 10>` draws now (`PadIconButtons.Current`); that action 6 is the action of that
+default is `[NEEDS VERIFICATION]`, the menus' numbers not being the input actions' (`archetype-tree-character-and-buttons-static.md`).
+The prompt bar's labels on the page (read from the log's panes) are "Archetype Explanation", "Skill Description" and
+"Rotate" beside "Back" before Y, and only "Rotate" and "Back" after it.
+
 ## Steps
 
 1. Game: in each session's `message-log.txt` (the mod's message log, dev mode), read the `pad-bits`, `cursor` and `cue`
