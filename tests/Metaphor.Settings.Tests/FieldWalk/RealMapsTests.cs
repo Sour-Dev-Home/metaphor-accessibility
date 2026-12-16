@@ -106,6 +106,92 @@ public sealed class RealMapsTests
         Assert.False(volume.Holds(60, 0));
     }
 
+    // The shipped volumes' turn: +X toward -Z (docs/findings/field-hit-volume-scale.md, "The turn's sign").
+    [Fact]
+    public void AVolumesTurnTakesItsFirstAxisTowardMinusZ()
+    {
+        var strip = new Box(100, 10, 45);
+
+        Assert.True(strip.Contains(50, -50));
+        Assert.False(strip.Contains(50, 50));
+    }
+
+    // docs/findings/mine-walk-stage-by-stage-static.md: the two ways on in the mine that a scene or menu holds.
+    [Fact]
+    public void TheShippedMineLeadsOnFromItsRestMenuAndItsBossDoor()
+    {
+        var world = FieldFilesWorld.Load(Path.Combine(DataFolder(), "fields", "maps"), (_, _) => null);
+
+        var menu = Assert.Single(world.Map(499)!.Things, thing => thing.Kind == ThingKind.Menu);
+        Assert.Equal(world.Arrivals(144)[5], menu.Leads);
+        var door = Assert.Single(world.Map(144)!.Things, thing => thing.Lands is not null && thing.Kind == ThingKind.Door);
+        Assert.Equal(("door_0001", world.Arrivals(144)[4]), (door.Id, door.Lands));
+    }
+
+    [Fact]
+    public void ConfirmTakesAMenusWayOutOnlyWithNothingElseInReach()
+    {
+        const int Talked = 0x1171;
+        WorldMap Rest(params PlacedThing[] others) => new(1, "Rest", 9001, 1, [new Ground(-500, -500, 500, 500, 0)],
+            [new("rest menu", ThingKind.Menu, 0, 0, 0, Leads: new Arrival(2, 10, 0, 10)), .. others]);
+        var mine = new WorldMap(2, "Mine", 9002, 1, [new Ground(-500, -500, 500, 500, 0)], []);
+        var graph = new InMemoryFlagGraph([], new FlagEvent(1, "npc_a", TriggerKind.Interact, [new FlagChange(Talked, true)]));
+
+        var alone = new FakeFieldGame(new InMemoryWorldModel(Rest(), mine), graph, new Arrival(1, 0, 0, 0));
+        alone.Frame([WalkKeys.Confirm], 20);
+        Assert.Equal((2, 10f), (alone.Map.Id, alone.X));
+        Assert.Equal(("rest menu", 1), (Assert.Single(alone.Crossed).Spot.Id, alone.Crossed[0].Map));
+
+        var company = new FakeFieldGame(
+            new InMemoryWorldModel(Rest(new PlacedThing("npc_a", ThingKind.Person, 0, 0, 100)), mine), graph, new Arrival(1, 0, 0, 0));
+        company.Frame([WalkKeys.Confirm], 20);
+        Assert.Equal(1, company.Map.Id);
+        Assert.True(company.Has(Talked));
+    }
+
+    [Fact]
+    public void ADoorWhoseSceneMovesThePlayerDoesSoOnceOnly()
+    {
+        var world = new InMemoryWorldModel(new WorldMap(1, "Mine", 9001, 1, [new Ground(-500, -500, 500, 3000, 0)],
+            [new("door_0001", ThingKind.Door, 0, 0, 100, Lands: new Arrival(1, 0, 0, 120))]));
+        var game = new FakeFieldGame(world, new InMemoryFlagGraph([]), new Arrival(1, 0, 0, 0));
+
+        game.Frame([WalkKeys.Confirm], 20);
+        Assert.Equal(120, game.Z);
+        for (var i = 0; i < 500; i++)
+        {
+            game.Frame([], 20);
+        }
+        game.Frame([WalkKeys.Confirm], 20);
+
+        Assert.Single(game.Crossed);
+    }
+
+    // The mine's camp: its bed is a volume the player confirms in, with someone standing near.
+    [Fact]
+    public void ConfirmInAPromptsBoxSetsItOffEvenWithSomeoneNear()
+    {
+        const int Slept = 0x1909;
+        const int Talked = 0x907;
+        var world = new InMemoryWorldModel(new WorldMap(1, "Camp", 9001, 1, [new Ground(-500, -500, 500, 500, 0)],
+            [
+                new("bed", ThingKind.Trigger, 0, 0, 0, Box: new Box(100, 100)),
+                new("npc_000", ThingKind.Person, 0, 0, 250),
+            ]));
+        var graph = new InMemoryFlagGraph([],
+            new FlagEvent(1, "bed", TriggerKind.Interact, [new FlagChange(Slept, true)]),
+            new FlagEvent(1, "npc_000", TriggerKind.Interact, [new FlagChange(Talked, true)]));
+
+        var inBox = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, 0));
+        Assert.False(inBox.Has(Slept));
+        inBox.Frame([WalkKeys.Confirm], 20);
+        Assert.Equal((true, false), (inBox.Has(Slept), inBox.Has(Talked)));
+
+        var outside = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, 150));
+        outside.Frame([WalkKeys.Confirm], 20);
+        Assert.Equal((false, true), (outside.Has(Slept), outside.Has(Talked)));
+    }
+
     [Fact]
     public void AVolumeTakesThePlayerWhenTheirBodyOverlapsItsBox()
     {
@@ -634,6 +720,7 @@ public sealed class RealMapsTests
             {"events": [
               {"trigger": "walk-in", "field": "f_0153_004", "object": "volume", "key": "e_2", "needs": [], "needsOff": ["0x2b08"], "sets": ["0x2b08", "0x3c17"]},
               {"trigger": "interact", "field": "f_0153_004", "object": "door", "key": "door_0001", "needs": ["0x1000"], "needsOff": [], "sets": ["0x3c19"]},
+              {"trigger": "interact", "field": "f_0151_009", "object": "volume", "key": "GoingtoBed", "needs": [], "needsOff": [], "sets": ["0x1909"]},
               {"trigger": "talk", "field": "f_0002_001", "object": "npc", "key": "npc_BARRACK", "needs": [], "needsOff": [], "sets": ["0x118a"]},
               {"trigger": "entry", "id": "COMMON/field/source/script/init/fini_0153_001.cnut:init", "field": "f_0153_001", "key": null, "needs": [], "needsOff": [], "sets": ["0x3c16"]},
               {"trigger": "call", "id": "COMMON/field/source/script/init/fini_0153_021.cnut:post_fadein_init#2:+0x2b42", "field": "f_0153_021", "key": null, "needs": [], "needsOff": ["0x2b42"], "sets": ["0x3c25"]},
@@ -648,6 +735,7 @@ public sealed class RealMapsTests
             [
                 ("f_0153_004", "collision", "e_2", "0x2b08", "0x2b08,0x3c17"),
                 ("f_0153_004", "door", "door_0001", "", "0x3c19"),
+                ("f_0151_009", "prompt", "GoingtoBed", "", "0x1909"),
                 ("f_0153_001", "entry", "init", "", "0x3c16"),
                 ("f_0153_021", "entry", "post_fadein_init", "0x2b42", "0x3c25"),
             ],

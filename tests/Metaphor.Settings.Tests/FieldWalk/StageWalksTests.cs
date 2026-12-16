@@ -109,6 +109,28 @@ public sealed class StageWalksTests
         }
     }
 
+    // #627: the mine from map 140's entry to the volume that starts the timed run's stage on map 145, through the rest area
+    // and the boss door (docs/findings/mine-walk-stage-by-stage-static.md, game build 548ddc95).
+    [GameArchiveFact]
+    public void ThePlayerWhoFollowsTheModWalksTheMineThroughItsRestAreaAndBossDoor()
+    {
+        var stages = new StageWalks(Walks(GameArchive.Find(Environment.GetEnvironmentVariable),
+        [
+            new("f_0151_002", "entry", "init", [], [], [0x2902, 0x3c12]),
+            new("f_0151_006", "door", "door_0001", [], [0x2a03], [0x2a03, 0x1172]),
+            new("f_0151_007", "collision", "e_1", [], [0x2a16], [0x2903, 0x2a16, 0x3c13]),
+        ]));
+        using var field = VirtualField.Start(stages.Fixture(stages.Plans.Single(plan => plan.Flag == 0x3c12)), Sweep.Settings);
+        var session = new WalkSession(field, 600_000);
+
+        new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        var crossed = Sweep.Crossed(field.Game);
+        Assert.Contains("499 rest menu", crossed, StringComparison.Ordinal);
+        Assert.EndsWith("144 door_0001 (-22200, 4000)", crossed, StringComparison.Ordinal);
+    }
+
     // #2048: map 159 (f_0153_004) with 0x3c17 on top and map 169 (f_0153_014) with 0x3c22, whose markers are on a floor no
     // route reaches (game build 548ddc95): the mod says so, and never that the spot below is the objective.
     [GameArchiveFact]

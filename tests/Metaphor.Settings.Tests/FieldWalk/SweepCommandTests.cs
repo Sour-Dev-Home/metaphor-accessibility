@@ -6,6 +6,13 @@ namespace Metaphor.Settings.Tests.FieldWalk;
 public sealed class SweepCommandTests
 {
     [Fact]
+    public void TheFieldSettingsNamedAreTheOnesOn()
+    {
+        Assert.Equal("""{"field":{"routeCrossings":true,"shutDoors":true}}""", Sweep.SettingsWith("routeCrossings, shutDoors,routeCrossings"));
+        Assert.Equal("""{"field":{}}""", Sweep.SettingsWith(""));
+    }
+
+    [Fact]
     public void ASweepWithoutStoryEventsIsRefusedAndSaysHowToMakeThem()
     {
         using var output = new StringWriter();

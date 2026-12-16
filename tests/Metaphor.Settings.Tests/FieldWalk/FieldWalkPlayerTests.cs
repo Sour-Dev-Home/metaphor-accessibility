@@ -208,6 +208,17 @@ public sealed class FieldWalkPlayerTests
         Assert.Equal([3, 4], seat.ConfirmedAt);
     }
 
+    // The rest area (#1871): the objective key names the menu on the screen, whose way out the player takes.
+    [Fact]
+    public void ToldToUseAMenuThePlayerTakesItsWayOut()
+    {
+        var seat = new ScriptedSeat(["Guiding to the objective"], ["Use the rest menu"]);
+
+        new FollowTheModPlayer().Follow(seat);
+
+        Assert.Equal([2], seat.ConfirmedAt);
+    }
+
     // #2054: the mod said "Crossing here" because a break lies ahead: the fake game takes the player over only on their
     // confirm in the spot, facing the landing, and the transcript and the sweep's column say it did.
     private static FakeFieldGame AtTheBreak(params int[] flags) => new(
