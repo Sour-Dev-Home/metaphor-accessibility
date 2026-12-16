@@ -28,7 +28,7 @@ public sealed class NavAreasTimingTests(ITestOutputHelper output)
             $"{BigField.Searched(plan)} cells searched");
 
         var (pathMs, pathBytes) = Time(() => PathFinder.Path(mesh.Graph, mesh.MainStart, mesh.OtherGoal));
-        output.WriteLine($"one search to its bound ({WalkGraph.DefaultMaxVisited} cells): {pathMs:F1} ms, " +
+        output.WriteLine($"one search toward the other area (the labels tell them apart, #2035): {pathMs:F1} ms, " +
             $"{pathBytes / 1e6:F1} MB");
 
         // The bounds leave room for a Debug build on a busy machine; both run on the thread pool.

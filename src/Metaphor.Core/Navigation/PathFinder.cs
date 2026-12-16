@@ -11,25 +11,40 @@ public static class PathFinder
     /// a corner every this many cells rather than a test over the whole map.</summary>
     public const int MaxCornerSpan = 64;
 
+    /// <summary>The most cells a path's search closes unless told otherwise: every cell a file may hold
+    /// (<see cref="NavMeshFile.MaxCells"/>). A path only starts between two cells of one area (<see cref="AreaLabels"/>),
+    /// so a search this long almost always ends in one; stopping at 200,000 cells lost the way over map 168's main area
+    /// of 362,195 (#2035).</summary>
+    public const int DefaultMaxVisited = NavMeshFile.MaxCells;
+
     private const int Sides = 4;
     private static readonly float Diagonal = MathF.Sqrt(2);
 
     /// <summary>The shortest path from <paramref name="from"/> to <paramref name="to"/>, both included, with straight
     /// steps costing one and diagonal ones √2; or null when there is none, either isn't walkable, or the search closed
-    /// <paramref name="maxVisited"/> cells first.</summary>
+    /// <paramref name="maxVisited"/> cells first. At the graph's own climb, cells of two areas are told apart without a
+    /// search.</summary>
     public static IReadOnlyList<NavCell>? Path(
-        WalkGraph graph, NavCell from, NavCell to, float? climb = null, int maxVisited = WalkGraph.DefaultMaxVisited) =>
+        WalkGraph graph, NavCell from, NavCell to, float? climb = null, int maxVisited = DefaultMaxVisited) =>
         Find(graph, from, to, out _, climb, maxVisited);
 
     // Path, with how many cells the search closed in closed: its cost, for the planner's log (#652).
     internal static IReadOnlyList<NavCell>? Find(WalkGraph graph, NavCell from, NavCell to, out int closed,
-        float? climb = null, int maxVisited = WalkGraph.DefaultMaxVisited)
+        float? climb = null, int maxVisited = DefaultMaxVisited)
     {
         ArgumentNullException.ThrowIfNull(graph);
         closed = 0;
         if (!graph.IsWalkable(from) || !graph.IsWalkable(to))
         {
             return null;
+        }
+        if (climb is null)
+        {
+            var areas = AreaLabels.For(graph);
+            if (areas.Of(from) != areas.Of(to))
+            {
+                return null;
+            }
         }
         var limit = climb ?? graph.Climb;
         var goal = graph.GridCell(to);
