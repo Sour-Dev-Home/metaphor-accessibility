@@ -713,6 +713,23 @@ public sealed class BeaconTests
         Assert.Equal(["Guiding to Testa", Beacon.CrossingText, "Reached Testa"], Said());
     }
 
+    // Back at a spot after leaving it, the line is said again; on its edge it isn't.
+    [Fact]
+    public void ComingBackToACrossingSaysItAgain()
+    {
+        var routed = Routed(new FixedPlanner(
+            new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(0, 0, 1600), new(0, 0, 3000)], "") { Crossings = [new(0, 150)] }));
+        routed.Start(Person(0, 3000));
+        routed.Tick();
+
+        foreach (var z in new[] { 900, 800, 900, 500, 900 })
+        {
+            Stand(routed, 0, z, 0);
+        }
+
+        Assert.Equal(2, Said().Count(line => line == Beacon.CrossingText));
+    }
+
     // The target just over the break is near across the ground, but the player isn't there yet.
     [Fact]
     public void ATargetAcrossACrossingIsNotReachedFromTheNearSide()

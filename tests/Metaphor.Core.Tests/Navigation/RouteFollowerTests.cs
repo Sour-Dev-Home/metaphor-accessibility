@@ -153,9 +153,18 @@ public sealed class RouteFollowerTests
         Assert.Equal(new RouteStep(Spot, null), follower.Step(new(0, 0, 840), 100));
         for (var now = 200L; now < 20 * RouteFollower.StuckMilliseconds; now += 500)
         {
-            Assert.Equal(new RouteStep(Landing, null, Spot), follower.Step(new(0, 0, 960), now));
+            Assert.Equal(new RouteStep(new(0, 0, 1560), null, Spot), follower.Step(new(0, 0, 960), now));
         }
         Assert.True(follower.CrossingAhead);
+    }
+
+    // A short jump's landing can be beside or behind a player at the edge of its spot: the way to face is the spot's own.
+    [Fact]
+    public void AtACrossingTheWayToFaceIsTheSpotsWhereverThePlayerStandsInIt()
+    {
+        Cross();
+
+        Assert.Equal(new Vector3(100, 0, 1660), follower.Step(new(100, 0, 1060), 100).Aim);
     }
 
     // No new route from mid-air, and the next corner only once the player is over.

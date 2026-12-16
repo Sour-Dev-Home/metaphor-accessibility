@@ -66,6 +66,8 @@ hits. So a spot is used with the same press that talks to a person. The prompt's
 and 2 come as separate `up_` and `down_` spots. On map 168 the four `down_` spots wait for `0x2b54` or `0x2b55` and the
 `up_` spots wait for nothing.
 
+**Sizes.** In the fields below a spot is 140 to 540 across by that reading, 300 on the mine's.
+
 **Chapter 1's fields** (centre and landing, rounded; `data/fields/maps/` has them all under `crossings`):
 
 | Map | Field | Crossings |

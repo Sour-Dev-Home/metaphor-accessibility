@@ -85,8 +85,8 @@ public sealed class FieldModule : IFeatureModule
         // The game's own spots over a break in the floor (#2054), testing: used when nothing else finds a route, and one
         // that waits for a story flag only while that reads set.
         var crossings = new CrossingFlags(
-            () => settings.Current.IsOn(FieldFeature.RouteCrossings), context.StoryFlag, FieldLinks.CrossingFlags, clock);
-        context.AddControls(new EveryKeysRead(crossings.Poll));
+            () => settings.Current.IsOn(FieldFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
+        context.AddControls(crossings);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         var routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For,
             () => settings.Current.IsOn(FieldFeature.RouteGapBridges),

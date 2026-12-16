@@ -251,10 +251,14 @@ public sealed class NavRoutePlanner : IRoutePlanner
                 }
             }
         }
-        if (path is null && open.Count > 0 &&
+        // Avoiding a spot can cut a walkable way in two (#1755): that is no break to cross.
+        var walkable = path is null && open.Count > 0 && avoid is not null && read.Result is { } whole &&
+            Search(whole, first, goals, ref searched).Path is not null;
+        if (path is null && open.Count > 0 && !walkable &&
             OverCrossings(
                 graph, others.Prepend(first), [.. goals, .. ActionCrossings.BesideIsland(graph, goals[0], target, vertical)],
-                open, spots!.Gaps, vertical, ref searched) is { } over)
+                open, spots!.Gaps, vertical, ref searched) is { } over &&
+            (goals.Contains(over.Goal) || over.Legs.Any(leg => leg.By is not null)))
         {
             return Over(graph, over, first, target, edged || !goals.Contains(over.Goal), Text(
                 $"{player} cell={Cell(graph, over.Start)} goal={Cell(graph, over.Goal)} goalY={graph.Centre(over.Goal).Y:0.#} tried={goals.IndexOf(over.Goal) + 1} searched={searched}"));

@@ -45,5 +45,5 @@ public sealed class CrossingFlagsTests
     {
         reads++;
         return game[flag];
-    }, [1, 2, 3], () => now);
+    }, () => [1, 2, 3], () => now);
 }

@@ -6,7 +6,7 @@ namespace Metaphor.Core.Navigation;
 /// <param name="Aim">The point to guide toward, or null when there is no route (guide straight to the target).</param>
 /// <param name="Replan">Why a new route is wanted, or null when none is.</param>
 /// <param name="Crossing">While the player stands in an action crossing's spot (#2054), where that spot is; the aim is
-/// then its landing, the way to face. Null anywhere else.</param>
+/// then straight on the way from it to its landing, the way to face. Null anywhere else.</param>
 public readonly record struct RouteStep(Vector3? Aim, string? Replan, Vector3? Crossing = null);
 
 /// <summary>Follows a planned route (#690): aims at the next corner, moves on within <see cref="AdvanceRadius"/>, and
@@ -41,8 +41,8 @@ public sealed class RouteFollower
     /// to the spot.</summary>
     public const double LandedRadius = 200;
 
-    /// <summary>How near a crossing's spot, across the ground, counts as in it at least: half the smallest spot's size
-    /// (docs/findings/field-action-spots-join-areas-static.md).</summary>
+    /// <summary>How near a crossing's spot, across the ground, counts as in it at least: half the smallest spot's size,
+    /// 140 (docs/findings/field-action-spots-join-areas-static.md).</summary>
     public const double SpotRadius = 70;
 
     // How far above or below a crossing's spot the player may stand and still be at it.
@@ -131,7 +131,8 @@ public sealed class RouteFollower
             if (Vector2.Distance(at, Flat(aim)) <= Math.Max(spot.Reach, SpotRadius) && Math.Abs(player.Y - aim.Y) <= SpotHeight)
             {
                 bestAt = now;
-                return new(land, null, aim);
+                // The game tests the way from the spot, not from the player, who may stand past it or beside it.
+                return new(player + land - aim, null, aim);
             }
             if (!requested && now - bestAt < StuckMilliseconds && Between(at, Flat(aim), Flat(land)))
             {

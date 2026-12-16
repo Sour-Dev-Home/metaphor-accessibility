@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Field;
 
@@ -265,6 +266,48 @@ public sealed class FieldWalkPlayerTests
         game.Frame([WalkKeys.Confirm], 20);
 
         Assert.Empty(game.Crossed);
+    }
+
+    // On the mod's line the player turns to the next beep and confirms, again on each beep until it has been silent long
+    // enough that they are over.
+    [Fact]
+    public void AtACrossingThePlayerConfirmsOnEachBeepUntilTheBeepHasPaused()
+    {
+        var beep = new CueCall(ToneChannel.Guidance, new HeldTone(Beacon.AheadHertz, 0, 80), null);
+        var seat = new CrossingSeat(beep);
+
+        new FollowTheModPlayer().Follow(seat);
+
+        Assert.Equal(2, seat.Confirms);
+    }
+
+    // Says the line, beeps at once twice, then after a long pause beeps on.
+    private sealed class CrossingSeat(CueCall beep) : IWalkSeat
+    {
+        private int heard;
+
+        public int Confirms { get; private set; }
+
+        public long Elapsed { get; private set; }
+
+        public bool Finished => heard > 6;
+
+        public (IReadOnlyList<string> Lines, IReadOnlyList<CueCall> Cues) Hear()
+        {
+            heard++;
+            Elapsed += heard == 4 ? FollowTheModPlayer.OverMilliseconds : 0;
+            return (heard == 1 ? [Beacon.CrossingText] : [], heard > 1 ? [beep] : []);
+        }
+
+        public void Hold(int milliseconds, params int[] keys) => Elapsed += milliseconds;
+
+        public void Press(int key) => Confirms += key == WalkKeys.Confirm ? 1 : 0;
+
+        public void Act(string text)
+        {
+        }
+
+        public void GiveUp(string why) => heard = 7;
     }
 
     private static readonly string[] Sonar = ["field", "sonar"];

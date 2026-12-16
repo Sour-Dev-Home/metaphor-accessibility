@@ -49,8 +49,12 @@ internal sealed class BeaconRoute(
     /// (docs/findings/field-action-spots-join-areas-static.md), so a turn a little short still gets the prompt.</summary>
     public const double FacingLimit = Math.PI / 4;
 
+    /// <summary>How far across the ground from a crossing's spot the player has left it: outside every spot of chapter 1
+    /// (up to 540 across, data/fields/maps/) and short of a dash jump's far side.</summary>
+    public const double CrossingLeft = 400;
+
     /// <summary>True once on coming to an action crossing's spot: what to do there is said then. True again after the
-    /// player has been to another, or <see cref="Nearby.Radius"/> away from it.</summary>
+    /// player has been to another, or <see cref="CrossingLeft"/> away from it, as over the break.</summary>
     public bool AtCrossing(FieldPose pose)
     {
         if (here.Crossing is { } at)
@@ -62,7 +66,7 @@ internal sealed class BeaconRoute(
             saidCrossing = at;
             return true;
         }
-        if (saidCrossing is { } said && Vector2.Distance(new(pose.X, pose.Z), new(said.X, said.Z)) > Nearby.Radius)
+        if (saidCrossing is { } said && Vector2.Distance(new(pose.X, pose.Z), new(said.X, said.Z)) > CrossingLeft)
         {
             saidCrossing = null;
         }

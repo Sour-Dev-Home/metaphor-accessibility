@@ -140,6 +140,48 @@ public sealed class ActionCrossingRouteTests
     [Fact]
     public void ATargetOnAnIslandIsLedToFromTheFloorBesideIt()
     {
+        var target = new Vector3(2550, 0, 170);
+
+        var plan = Planner(Both, mesh: Mesh(Island())).Plan(1, InFirst, target);
+
+        Assert.Equal((RouteOutcome.Found, 2), (plan.Outcome, plan.Crossings.Count));
+        Assert.Equal(2230, plan.Edge!.Value.X);
+        Assert.Equal(target, plan.Corners[^1]);
+    }
+
+    // With the island beside the player's own area no crossing is needed: the plan is what it was without any.
+    [Fact]
+    public void ATargetOnAnIslandBesideThePlayersOwnAreaIsPlannedAsBefore()
+    {
+        var target = new Vector3(2550, 0, 170);
+        var mesh = Mesh(Island());
+
+        var plan = Planner(Both, mesh: mesh).Plan(1, InLast, target);
+
+        Assert.Equal(new NavRoutePlanner(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(mesh)).Plan(1, InLast, target).Corners, plan.Corners);
+        Assert.Equal(RouteOutcome.NoPath, plan.Outcome);
+    }
+
+    // Auto-walk stuck in a corridor (#1755): going around the spot cuts it, but the way is walkable, so no crossing.
+    [Fact]
+    public void GoingAroundASpotThatCutsAWalkableWayUsesNoCrossing()
+    {
+        var corridor = NavBytes.Layer.Open(0, 0, 16, 20);
+        for (var y = 2; y < 16; y++)
+        {
+            for (var x = 0; x < 16; x++)
+            {
+                corridor = corridor.Blocked(x, y);
+            }
+        }
+        var mesh = new WalkGraph(NavMeshFile.Parse(NavBytes.File([corridor.Entry()], cellSize: 20, tileCells: 16, climb: 50))!);
+        var planner = Planner(Row(new(30, 0, 20), new(290, 0, 20)), mesh: mesh);
+
+        Assert.Empty(planner.Plan(1, new(10, 0, 10), new(310, 0, 10), new Vector3(160, 0, 20)).Crossings);
+    }
+
+    private static NavBytes.Layer Island()
+    {
         var island = NavBytes.Layer.Open(7, 0, 16, 20);
         for (var y = 0; y < 16; y++)
         {
@@ -148,13 +190,7 @@ public sealed class ActionCrossingRouteTests
                 island = (x, y) == (15, 8) ? island : island.Blocked(x, y);
             }
         }
-        var target = new Vector3(2550, 0, 170);
-
-        var plan = Planner(Both, mesh: Mesh(island)).Plan(1, InFirst, target);
-
-        Assert.Equal((RouteOutcome.Found, 2), (plan.Outcome, plan.Crossings.Count));
-        Assert.Equal(2230, plan.Edge!.Value.X);
-        Assert.Equal(target, plan.Corners[^1]);
+        return island;
     }
 
     private static NavRoutePlanner Planner(string rows, Func<int?, bool>? usable = null, string gaps = "", WalkGraph? mesh = null) =>
