@@ -95,7 +95,7 @@ public sealed class FieldModule : IFeatureModule
         // The navigation sounds take turns (#823): the sonar waits for the beep and a route ping, and the wall tones
         // duck under them. The controls, made below, say whether the beep guides.
         FieldControls? controls = null;
-        var floor = new NavFloor(clock, () => controls?.Guiding == true);
+        var floor = new NavFloor(clock, () => controls?.Beeping == true);
         // The generated navigation sounds (#841) ship as data/sounds/*.wav in the mod folder in two A/B sets (#928),
         // read at start and again on the reload key; a bad file is left out (said in the dev log) and its feature plays
         // the tone instead. Testing.
@@ -334,6 +334,7 @@ public sealed class FieldModule : IFeatureModule
         MapJumpControl.AddTo(context, gameField);
         // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
         context.Events.ObserveFiles(controls);
+        SaveLeftWatch.AddTo(context, controls);
         if (trail is not null)
         {
             // The probes (#1598, #1619) before the trail, so what they raise is written on the same read.

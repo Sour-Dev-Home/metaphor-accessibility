@@ -38,8 +38,10 @@ public enum FieldFeature
     [SettingKey("field", "guidanceResume", "Guidance carries on", Testing = true, Order = 2041, Description = "After " +
         "a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: \"Guiding " +
         "to the objective again\", with a new route from where you stand. A thing you picked carries on only on the same " +
-        "map and while it's still there; otherwise \"Guidance off\". Off, a scene or another map ends guidance. Needs " +
-        "`guidancePause`.")]
+        "map and while it's still there; otherwise \"Guidance off\". Guidance to the objective carries on past an exit " +
+        "that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. " +
+        "A guide key pressed while guidance is coming back keeps it on. " +
+        "Off, a scene or another map ends guidance. Needs `guidancePause`.")]
     GuidanceResume,
 
     /// <summary>The callout when a door or chest comes into reach (#644).</summary>

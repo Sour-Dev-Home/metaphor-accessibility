@@ -309,8 +309,18 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Guiding => beacon.Active;
 
+    /// <summary>Whether the beep has the field's sounds to itself: guiding, and not waiting for another map
+    /// (<see cref="Beacon.Held"/>).</summary>
+    public bool Beeping => beacon.Active && !beacon.Held;
+
     /// <summary>As <see cref="Beacon.Interruptions"/>, which stop auto-walk.</summary>
     public int Interruptions => beacon.Interruptions;
+
+    /// <summary>The load question opened, or was declined (<see cref="Beacon.LoadAsked"/>).</summary>
+    internal void LoadAsked(bool asked) => beacon.LoadAsked(asked);
+
+    /// <summary>The player is leaving for the title screen (<see cref="Beacon.SaveLeft"/>).</summary>
+    internal void SaveLeft() => beacon.SaveLeft();
 
     /// <summary>Plans the guidance route again around <paramref name="spot"/>: auto-walk's re-plan when it stands still
     /// (#1755).</summary>

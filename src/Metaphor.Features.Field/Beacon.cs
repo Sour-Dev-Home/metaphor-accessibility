@@ -162,6 +162,10 @@ public sealed partial class Beacon
     /// <summary>Whether it waits for the game to give control back, to carry on by itself (#2073).</summary>
     internal bool Interrupted => Volatile.Read(ref interrupted);
 
+    /// <summary>Whether it waits without a beep for a map with something to guide to, its exit reached or this area
+    /// having no objective (#2073).</summary>
+    internal bool Held => Volatile.Read(ref held);
+
     /// <summary>The target still being picked off the game's thread (#2040), or null.</summary>
     internal BeaconChoice? Choice => Volatile.Read(ref choice);
 
@@ -270,6 +274,8 @@ public sealed partial class Beacon
         paused = false;
         interrupted = false;
         (againOwed, againAt, againName, resumedAt) = (false, null, null, null);
+        (held, exit, loadAsked, noneSaid, storyMoved) = (false, null, false, false, false);
+        (sceneComing, keptAt, returning, findingSaid, fresh) = (false, null, false, false, true);
         DropChoiceLocked();
         route.Reset();
         polled = false;
@@ -338,6 +344,7 @@ public sealed partial class Beacon
             if (resumeOn())
             {
                 InterruptLocked($"scene {scene}");
+                (storyMoved, sceneComing) = (true, true);
                 atCrossing = false;
                 return;
             }
@@ -384,6 +391,7 @@ public sealed partial class Beacon
         DropChoiceLocked();
         active = false;
         interrupted = false;
+        held = false;
         source = null;
         sounding = false;
         cues.Silence(ToneChannel.Guidance);

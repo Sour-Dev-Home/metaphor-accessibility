@@ -83,7 +83,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Field | Field | Auto-walk or beacon "No path" text | Guidance ends with no route | Callout | queue | no | no | Metaphor.Features.Field/Beacon.cs:313 |
 | Field | Field | "Reached <name>" | Guidance reaches its target | Callout | queue | yes | no | Metaphor.Features.Field/Beacon.cs:309 |
 | Field | Field | "Guiding to <name>" | Guidance starts | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:184 |
-| Field | Field | "Guiding to <name> again", "Guidance off" or "Already at the objective" | Guidance carries on, or can't, after the game took control | Callout | queue | no | no | Metaphor.Features.Field/BeaconAgain.cs (#2073) |
+| Field | Field | "Guiding to <name> again", "Guidance off", "Already at the objective" (or "the exit that leads on"), or why this area has no objective | Guidance carries on, or can't, after the game took control; a save is loaded or left; interrupts when it answers a guide key | Callout | queue | no | no | Metaphor.Features.Field/BeaconAgain.cs (#2073) |
 | Field | Field | "Guidance off" | Player cancels guidance | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:192 |
 | Field | Field | Guide or objective toggle result | Guide or objective key | Key | interrupt | yes | no | Metaphor.Features.Field/FieldControls.cs:296 |
 | Field | Field | Nearby list, category, one thing, or place | Nearby, category, next, previous, identify, place keys | Key | interrupt | yes | no | Metaphor.Features.Field/FieldControls.cs:319 |

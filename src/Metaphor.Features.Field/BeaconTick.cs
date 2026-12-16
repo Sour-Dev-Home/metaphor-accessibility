@@ -11,7 +11,7 @@ public sealed partial class Beacon
 {
     /// <summary>Moves the beacon on to now: reads the field when a poll is due, stops on arrival or on leaving free
     /// roam, and starts or ends a pulse when one is due. Returns at once when idle. A read that throws stops it
-    /// silently, so nothing reaches the game.</summary>
+    /// silently, or with "Guidance off" while <see cref="FieldFeature.GuidanceResume"/> is on.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it stops the beacon.")]
     public void Tick()
     {
@@ -139,8 +139,15 @@ public sealed partial class Beacon
                             log?.Invoke("beacon step: route point reached, next point");
                             return;
                         }
-                        EndLocked();
                         reached = $"Reached {Name(guided)}";
+                        if (CarriesOnPast(guided))
+                        {
+                            HoldLocked("reached the exit", $"Already at {Name(guided)}", guided);
+                        }
+                        else
+                        {
+                            EndLocked();
+                        }
                         var unit = guided.Unit;
                         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                             $"beacon reached kind={unit.Kind} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) player=({pose.X:0.#},{pose.Y:0.#},{pose.Z:0.#}) distance={far:0.#} inReach={inReach}"));
@@ -174,14 +181,15 @@ public sealed partial class Beacon
                     cues.Hold(ToneChannel.Guidance,
                         placement.Place(new HeldTone(Hertz(bearing), 0, Volume), bearing, elevation));
                     sounding = true;
+                    (returning, findingSaid) = (false, false);
                     pulseEndsAt = now + PulseMilliseconds;
                     nextPulseAt = now + IntervalMilliseconds(distance);
                 }
             }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            End();
+            FailedRead(e);
             return;
         }
         finally
@@ -237,7 +245,13 @@ public sealed partial class Beacon
         var picked = done.Result;
         var unit = picked.Unit;
         log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"beacon picked after={now - pickingSince}ms"));
-        if (made.Name is null)
+        if (exit is { } before && StillReached(before, picked))
+        {
+            HoldLocked("the same exit", exitText, before);
+            return false;
+        }
+        exit = null;
+        if (made.Name is null || againOwed)
         {
             if (field.ReadPose() is not { } pose)
             {
@@ -246,8 +260,7 @@ public sealed partial class Beacon
             var (far, _, inReach) = Nearby.Measure(pose, unit, picked.DoorReachValue);
             if (Arrived(far, inReach) && WaypointRoute.SameFloor(pose, picked.Height))
             {
-                EndLocked();
-                announcer.Announce(new Announcement(ObjectiveGuide.ArrivedText, Interrupt: false));
+                ArrivedAtLocked(ObjectiveAnswer.Arrived(picked));
                 return false;
             }
             if (againOwed)
