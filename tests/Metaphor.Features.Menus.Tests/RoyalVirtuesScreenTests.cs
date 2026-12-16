@@ -20,16 +20,15 @@ public sealed class RoyalVirtuesScreenTests
     public RoyalVirtuesScreenTests()
     {
         // Through the menus' speech tap, as CampScreensWiring wires it, so the repeat binding can say it again.
-        screen = new RoyalVirtuesScreen(virtues, names, row.Tap(announcer));
+        screen = new RoyalVirtuesScreen(virtues, names, row.Tap(announcer), new TextCleaner(TextCleanerRules.None));
         virtues.Points = [5, 10, 45, 99, 120];
     }
 
     private const string WholeLine =
-        "Royal Virtues. Grit, rank 1, 5 to next rank. Lore, rank 2, 20 to next rank. Calm, rank 3, 15 to next rank. " +
-        "Tongue, rank 4, 1 to next rank. Dream, rank 5, max.";
+        "Royal Virtues. Grit 1. Lore 2. Calm 3. Tongue 4. Dream 5 max.";
 
     [Fact]
-    public void OpeningTheScreenSaysEachVirtuesRankAndThePointsToTheNext()
+    public void OpeningTheScreenSaysEachVirtuesRankAndMaxAtTheTop()
     {
         virtues.Open = true;
         screen.Pad(0, 0, made: true);
@@ -82,8 +81,7 @@ public sealed class RoyalVirtuesScreenTests
         screen.Pad(0, 0, made: true);
 
         Assert.Equal(
-            "Royal Virtues. Grit, rank 1, 5 to next rank. Calm, 45 points. Tongue, rank 4, 1 to next rank. " +
-            "Dream, rank 5, max.",
+            "Royal Virtues. Grit 1. Calm, 45 points. Tongue 4. Dream 5 max.",
             announcer.Said[^1].Text);
     }
 
@@ -94,7 +92,17 @@ public sealed class RoyalVirtuesScreenTests
         virtues.Open = true;
         screen.Pad(0, 0, made: true);
 
-        Assert.Contains("virtue 2, rank 2, 20 to next rank", announcer.Said[^1].Text, StringComparison.Ordinal);
+        Assert.Contains("virtue 2 2.", announcer.Said[^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATagInANameIsNotSpoken()
+    {
+        names.Tagged = true;
+        virtues.Open = true;
+        screen.Pad(0, 0, made: true);
+
+        Assert.Equal(WholeLine, announcer.Said[^1].Text);
     }
 
     private sealed class FakeVirtues : IRoyalVirtues
@@ -118,13 +126,15 @@ public sealed class RoyalVirtuesScreenTests
 
         public string? Missing { get; set; }
 
+        public bool Tagged { get; set; }
+
         public GameMessage? Find(string label)
         {
             for (var n = 0; n < Shown.Length; n++)
             {
                 if (label == $"PcParam_0{n + 1}" && label != Missing)
                 {
-                    return new GameMessage(label, null, Shown[n] + "\n");
+                    return new GameMessage(label, null, Shown[n] + (Tagged ? " <WAIT>\n" : "\n"));
                 }
             }
             return null;

@@ -313,7 +313,7 @@ public sealed class ModCompositionTests
             controls.Keys([]);
         }
 
-        Assert.Equal(said, announcer.Said.Any(line => line.Text.StartsWith("Royal Virtues. virtue 1, rank 2", StringComparison.Ordinal)));
+        Assert.Equal(said, announcer.Said.Any(line => line.Text.StartsWith("Royal Virtues. virtue 1 2", StringComparison.Ordinal)));
     }
 
     private sealed class OpenVirtues : Metaphor.Core.Menus.IRoyalVirtues
