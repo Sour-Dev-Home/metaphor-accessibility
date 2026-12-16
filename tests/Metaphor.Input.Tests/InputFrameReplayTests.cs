@@ -72,7 +72,7 @@ public sealed class InputFrameReplayTests
         // dialogue's choice are the dialogue's. Each press toggles once, and every one is hidden from the game.
         Assert.Equal(3, menuReader.Toggles);
         Assert.Equal(
-            ["Dialogue reader off", "Dialogue reader on", "Dialogue reader off", "Dialogue reader on"],
+            ["Automatic speech off", "Automatic speech on", "Automatic speech off", "Automatic speech on"],
             dialogueSpeech.Said.Select(said => said.Text));
         Assert.All(reads.Where(read => read.Buttons == LbRb), read => Assert.Equal(0, read.Handed));
     }

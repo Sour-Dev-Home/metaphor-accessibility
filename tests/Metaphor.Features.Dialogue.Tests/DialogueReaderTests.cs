@@ -58,4 +58,10 @@ public sealed class DialogueReaderTests
 
         Assert.Equal(["Off, press T.", "On."], announcer.Said.Select(said => said.Text));
     }
+
+    [Fact]
+    public void ANewReaderIsOnSoOffDoesNotSurviveARestart()
+    {
+        Assert.True(new DialogueReader(announcer).On);
+    }
 }

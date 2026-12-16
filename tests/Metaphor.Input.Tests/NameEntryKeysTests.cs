@@ -62,6 +62,6 @@ public sealed class NameEntryKeysTests
         Assert.Empty(Press(T));
 
         Assert.False(reader.On);
-        Assert.Equal(["Dialogue reader off"], announcer.Said.Select(said => said.Text));
+        Assert.Equal(["Automatic speech off"], announcer.Said.Select(said => said.Text));
     }
 }

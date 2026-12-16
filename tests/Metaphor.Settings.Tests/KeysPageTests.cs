@@ -189,4 +189,10 @@ public sealed class KeysPageTests
         }
         throw new DirectoryNotFoundException("no Metaphor.slnx above the test folder");
     }
+
+    [Fact]
+    public void TheDialogueAndMenuKeysShareOneNameForTheSpeechSwitch()
+    {
+        Assert.Contains(DialogueKeys.All, entry => entry.Key.Does == Metaphor.Features.Menus.ReaderSwitchWords.Does);
+    }
 }
