@@ -135,7 +135,7 @@ public static class SweepCommand
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"row {wanted}: {plan.Setter!.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}), ground {Height(map.GroundAt(goal.X, goal.Z, goal.Y ?? 0, 200))}; " +
             $"start ({start.X:0}, {start.Y:0}, {start.Z:0}), ground {Height(map.GroundAt(start.X, start.Z, start.Y, 200))}"));
-        using var field = VirtualField.Start(walks.Fixture(plan));
+        using var field = VirtualField.Start(walks.Fixture(plan), Sweep.Settings);
         var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
         return Play(session, $"row {wanted}", player, transcript, output);
     }
@@ -155,7 +155,7 @@ public static class SweepCommand
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"flag 0x{wanted:x}: {plan.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}); " +
             $"start on map {start.Map} ({start.X:0}, {start.Y:0}, {start.Z:0})"));
-        using var field = VirtualField.Start(stages.Fixture(plan));
+        using var field = VirtualField.Start(stages.Fixture(plan), Sweep.Settings);
         return Play(new WalkSession(field, Sweep.StageBudgetMilliseconds), $"flag 0x{wanted:x}", player, transcript, output);
     }
 

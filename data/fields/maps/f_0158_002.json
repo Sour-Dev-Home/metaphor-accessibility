@@ -88,6 +88,15 @@
         {"from": 15, "to": 20, "start": [-1369.7, 4502.0, -1563.5], "end": [-1589.7, 4013.0, -1083.5], "across": 528.0, "rise": -489.0, "surface": false, "wall": false, "crossable": false},
         {"from": 16, "to": 18, "start": [370.3, 4502.0, -1563.5], "end": [590.3, 4013.0, -1083.5], "across": 528.0, "rise": -489.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "crossings": [
+        {"id": 0, "name": "d_1", "at": [-493.9, 2000.0, -207.8], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-493.0, 1500.0, -36.0], "kind": 2, "flag": null, "area": 3, "landArea": 1},
+        {"id": 2, "name": "d_2", "at": [-1508.1, 3000.0, -237.4], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-1498.3, 2500.0, 112.8], "kind": 2, "flag": null, "area": 4, "landArea": 8},
+        {"id": 4, "name": "d_3", "at": [4.5, 3000.0, -216.2], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-5.5, 2500.0, 113.1], "kind": 2, "flag": null, "area": 4, "landArea": 6},
+        {"id": 6, "name": "d_4", "at": [758.2, 4010.0, 1062.5], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [558.5, 3500.0, 1076.6], "kind": 2, "flag": null, "area": 9, "landArea": 2},
+        {"id": 8, "name": "d_5", "at": [-1.7, 4010.0, 1816.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-15.6, 3500.0, 1600.0], "kind": 2, "flag": null, "area": 10, "landArea": 2},
+        {"id": 10, "name": "d_6", "at": [-1005.4, 5010.0, -717.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-999.4, 4500.0, -465.8], "kind": 2, "flag": null, "area": 13, "landArea": 7},
+        {"id": 12, "name": "d_7", "at": [1498.7, 5010.0, -721.0], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [1496.3, 4500.0, -498.2], "kind": 2, "flag": null, "area": 12, "landArea": 0}
+      ],
       "volumes": [
         {"name": "c_1", "function": "c_1", "kind": 1, "requires": null, "done": "0x3024", "at": [-491.7, 1500.0, -95.5], "size": [300.0, 300.0, 300.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "c_4", "function": "c_4", "kind": 1, "requires": null, "done": "0x3025", "at": [230.7, 3500.0, 1289.2], "size": [1000.0, 1000.0, 100.0], "turn": 0.0, "area": 2, "to": null},

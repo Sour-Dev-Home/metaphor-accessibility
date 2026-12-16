@@ -231,7 +231,7 @@ public sealed class RoutePings
         var outcome = planned is { IsCompletedSuccessfully: true, Result: { } done } ? done : null;
         var kind = RoutePingKind.Straight;
         var aim = new Vector3(unit.X, unit.Y, unit.Z);
-        if (outcome is { Outcome: RouteOutcome.Found } found)
+        if (outcome is { Outcome: RouteOutcome.Found, Crossings.Count: 0 } found)
         {
             var follower = new RouteFollower();
             follower.Accept(found, plannedFrom, now);
@@ -242,8 +242,9 @@ public sealed class RoutePings
                 aim = corner;
             }
         }
-        else if (outcome is { Outcome: RouteOutcome.NoPath })
+        else if (outcome is { Outcome: RouteOutcome.NoPath } or { Crossings.Count: > 0 })
         {
+            // Over an action crossing (#2054) is no way to walk, and only the beep says where to cross.
             kind = RoutePingKind.NoPath;
         }
         var dx = unit.X - pose.X;

@@ -589,6 +589,28 @@ public sealed class FeatureModulesTests
         Assert.Equal(trails, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
     }
 
+    // #2054: the flags the action crossings wait for are read only while the testing setting is on.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheCrossingsFlagsAreReadOnlyWithTheirSettingOn(bool on)
+    {
+        var read = new List<int>();
+        var registered = Registered(withReport: false, fieldRoaming: true, storyFlag: flag =>
+        {
+            read.Add(flag);
+            return true;
+        });
+        registered.Context.Settings.Load($$"""{ "field": { "routeCrossings": {{(on ? "true" : "false")}} } }""");
+        read.Clear();
+
+        var flags = registered.Added[typeof(FieldModule)].OfType<CrossingFlags>().Single();
+        flags.Keys([]);
+
+        Assert.Equal(on ? 2 : 0, read.Count);
+        Assert.Equal(on, flags.Usable(0x2b54));
+    }
+
     // #1598: the playthrough probes poll only in dev mode, and only when the hook layer provided their reads (its
     // opt-in file); a player's run, with no trail, never polls them. With their reads, the session probes (#1619) and
     // the follower probes (#196) and the story flag log (#1870) poll too.
