@@ -82,9 +82,16 @@ public sealed class FieldModule : IFeatureModule
         var navLog = log is null ? (Action<string>)(_ => { }) : log.FieldRead;
         var navMeshes = new NavMeshSource(context.OpenArchive, navLog, background: context.Background);
         var navFiles = NavMapFiles.FromArchive(context.OpenArchive, navLog);
+        // The game's own spots over a break in the floor (#2054), testing: used when nothing else finds a route, and one
+        // that waits for a story flag only while that reads set.
+        var crossings = new CrossingFlags(
+            () => settings.Current.IsOn(FieldFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
+        context.AddControls(crossings);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         var routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For,
-            () => settings.Current.IsOn(FieldFeature.RouteGapBridges));
+            () => settings.Current.IsOn(FieldFeature.RouteGapBridges),
+            (a, b) => settings.Current.IsOn(FieldFeature.RouteCrossings) ? FieldLinks.ForCrossings(a, b) : null,
+            crossings.Usable);
         // The navigation sounds take turns (#823): the sonar waits for the beep and a route ping, and the wall tones
         // duck under them. The controls, made below, say whether the beep guides.
         FieldControls? controls = null;
@@ -324,6 +331,7 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(blockedBump);
         context.AddControls(controls);
         AddStoryJump(context, gameField);
+        MapJumpControl.AddTo(context, gameField);
         // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
         context.Events.ObserveFiles(controls);
         if (trail is not null)

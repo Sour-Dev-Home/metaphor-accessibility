@@ -1,8 +1,8 @@
 # Player docs
 
-For people installing and using the mods. The newest download is the pre-release `v0.0.1-unstable.5` on the
-[releases page](https://github.com/Sour-Dev-Home/metaphor-accessibility/releases); there is no stable release yet,
-so pages here are drafts for testers. Start with [Install the mod](how-to/install-the-mod.md).
+For people installing and using the mods. The newest download is the stable release `v0.1.0` on the
+[releases page](https://github.com/Sour-Dev-Home/metaphor-accessibility/releases). The mod is still early, so pages
+here are drafts that testers are still checking by ear. Start with [Install the mod](how-to/install-the-mod.md).
 [`../README.md`](../README.md) says which type of page goes in which folder.
 
 - [Your first hour with the mod](tutorials/your-first-hour.md) (draft): from the download to the first battle, the

@@ -1,6 +1,6 @@
 # Install the mod
 
-> **Draft for testers.** The newest download is the pre-release `v0.0.1-unstable.5`; there is no stable release yet.
+> **Draft for testers.** The newest download is the stable release `v0.1.0`.
 > Some details have not been checked by ear with a screen reader yet; they are listed in
 > [Not checked by ear yet](#not-checked-by-ear-yet). If a step is wrong, say so in an issue.
 
@@ -167,8 +167,8 @@ default applies.
 
 ### Update check
 
-Each time the game starts, the mod asks GitHub once for its newest release, and the title screen says "A newer version
-of the mod is available:" and the version when there is one. It sends nothing about you. To stop it, add
+Each time the game starts, the mod asks GitHub once for its newest release, and the title screen says "Mod update available:"
+and the version when there is one (`v0.1.0` says "A newer version of the mod is available:" instead). It sends nothing about you. To stop it, add
 `"checkForUpdates": false` to the same `settings.json`; see
 [turn off the update check](turn-off-the-update-check.md).
 
@@ -214,7 +214,7 @@ do. The other steps still run. Reloaded-II's settings file in your AppData folde
 Use the Alpha feedback form on the project's issues page. Everything is keyboard only; you need a free GitHub account
 to file it, and the mod itself sends nothing anywhere.
 
-1. When something goes wrong in the game, press `F8`, or on a controller hold `View` and `Menu` for a second: the
+1. When something goes wrong in the game, press `F8`, or on a controller hold `LT` and `RT`, then `Menu`, for a second: the
    [mark key](../reference/keys-and-speech.md#mark-key-note-a-moment-for-your-report): two short clicks, and a marker
    with the time goes into the log.
 2. Find `report-log.txt`, and `report-log.previous.txt` beside it, which is the log of the game start before. If you

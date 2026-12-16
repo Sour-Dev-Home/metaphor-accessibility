@@ -1,6 +1,6 @@
 # Keys and what the mod speaks
 
-> **Draft for testers.** Written against the pre-release `v0.0.1-unstable.3` and the code after it. Lines marked
+> **Draft for testers.** Written against the stable release `v0.1.0` and the code on `main` after it. Where they differ, the line says which. Lines marked
 > `[NEEDS VERIFICATION]` have not been heard in the game with a screen reader yet.
 
 Every key and button the mod adds, and what it speaks where. The mod reads no mouse input. A press counts when the key
@@ -25,9 +25,9 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | What it does | Keyboard | Controller | When it works |
 |---|---|---|---|
 | Repeat the last dialogue line in full | `R` | `X` | A dialogue window is open |
-| Stop the speech (testing) | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
-| Say who is speaking, even with the reader off (testing) | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
-| Say the line on screen, without its speaker, even with the reader off (testing) | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
+| Stop the speech | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
+| Say who is speaking, even with the reader off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
+| Say the line on screen, without its speaker, even with the reader off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
 | Turn the mod's speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
@@ -37,34 +37,34 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
-| Walk you to the thing you picked on the nearby list (testing) | `H` | `Y`, with `LB` held | Walking in the field |
+| Walk you to the thing you picked on the nearby list | `H` | `Y`, with `LB` held | Walking in the field |
 | Next or previous nearby category | `]` and `[` | `RB` held, then D-pad `Down` and `Up` | Walking in the field |
-| Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
-| Turn the sonar on or off, saying "Sonar on" or "Sonar off" (testing) | `End` | `LB` held, then `B` | Walking in the field |
-| Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
-| Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
-| With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
+| Hold to hear the sonar in held mode | `Z` held | `LB` held, then `X` | Walking in the field |
+| Turn the sonar on or off, saying "Sonar on" or "Sonar off" | `End` | `LB` held, then `B` | Walking in the field |
+| Reload the navigation sound files | `F5` | none | Walking in the field |
+| Move the map cursor | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
+| With the map cursor out: bookmark its spot, jump to a bookmark, guide there | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `F4` | `R3` | The name entry screen |
-| Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
-| Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | `LB` held, then `Menu` | The travel map |
-| Jump the cursor to the next or previous archetype, in tree order (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
+| Jump the pin to the next or previous place, nearest first | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
+| Jump the pin to the objective's place, or the next objective's when this one has no map | `O` | `LB` held, then `Menu` | The travel map |
+| Jump the cursor to the next or previous archetype, in tree order | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
-| Say the party's HP and MP (testing) | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
-| Say what the enemy looks like (testing) | `I` | `LB` held, then `Y` | In a battle |
-| Say party member 1, 2, 3 or 4, by party slot (testing) | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
-| Change what the party member keys say: everything, HP only, MP only, ailments only (testing) | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
+| Say the party's HP and MP | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
+| Say what the enemy looks like | `I` | `LB` held, then `Y` | In a battle |
+| Say party member 1, 2, 3 or 4, by party slot | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
+| Change what the party member keys say: everything, HP only, MP only, ailments only | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
 | Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter`, or the details key `F3` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at a described moment |
-| Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description-testing)) (testing) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
-| Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
+| Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
+| Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
-| Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
-| Say the game's keys for this screen, with your bindings, then the mod's (testing) | `F11` | `LT` and `RT` held, then `B`, except in the mod's settings menu, where `B` closes it | Anywhere in the game |
+| Say the mod's keys that work here | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
+| Say the game's keys for this screen, with your bindings, then the mod's | `F11` | `LT` and `RT` held, then `B`, except in the mod's settings menu, where `B` closes it | Anywhere in the game |
 
 The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
 travel map, the name entry and any other menu. The game's keys for the field, a battle and dialogue come from the
@@ -78,8 +78,8 @@ on purpose: the right stick and Reset Camera (`0`) still turn and reset it. The 
 Back in a battle) to `F6`, and the guidance beep from `G` (the game's Fae Sight) to `Y`; a key you saved keeps its
 value.
 
-The first rows are in the code on `main` and in `v0.0.1-unstable.3`. Coming: spoken details for menu entries. Until
-details arrive, the menu key says "No more details".
+The rows above are in the code on `main`; the `v0.1.0` section of [`CHANGELOG.md`](../../../CHANGELOG.md) says what shipped in
+that release. Where a menu entry has no spoken details yet, the details key says "No more details".
 `[NEEDS VERIFICATION]` All of the table by ear in the game, with a supported game build.
 
 ### Mark key: note a moment for your report
@@ -87,10 +87,10 @@ details arrive, the menu key says "No more details".
 `F8` on the keyboard, anywhere in the game: when something was wrong or the mod said nothing, press it. The mod plays
 two short clicks and writes a numbered marker with the time to `report-log.txt`, such as `mark number=2
 session=0:12:03`, so whoever reads your report finds that moment. The game never sees `F8` while the mark key is on.
-On the controller, hold `View` and `Menu` together for 1 second: the same two clicks and the same marker, once per hold; a tap does nothing. The game sees neither button while both are down. Whether the game uses `F8` for anything is `[NEEDS VERIFICATION]`; you can move the
+On the controller, hold `LT` and `RT`, then press `Menu`, and keep all three down for 1 second: the same two clicks and the same marker, once per hold; a tap does nothing. The game never sees `Menu` for this, and does not see `LT` and `RT` while the chord forms. (Before `v0.1.0`, the chord was `View` and `Menu`.) Whether the game uses `F8` for anything is `[NEEDS VERIFICATION]`; you can move the
 mark key and the chord in the settings file (`report.markKey`, `report.markButtons`).
 
-### Flag key: report a scene description (testing)
+### Flag key: report a scene description
 
 `8` on the keyboard, anywhere in the game, with `descriptionFlags` and `sceneDescriptions` on: during a scene
 description or up to 30 seconds after it, press `8` once to flag it as too long, twice as wrong, three times as
@@ -128,7 +128,7 @@ open, the game gets none of your keys or buttons. `[NEEDS VERIFICATION]` By ear 
 
 ### First-launch setup: full or brief speech
 
-Testing, with `firstLaunchSetup` on in `speech`: the first time the game starts with the mod, after the welcome on the
+With `firstLaunchSetup` on (the default) in `speech`: the first time the game starts with the mod, after the welcome on the
 title screen, the mod says that its speech works and asks how much lists and menus say. `Enter` or `A` picks full,
 which says positions such as "3 of 37"; `Escape` or `B` picks brief, which says just the name. The mod saves your
 answer (the `positions` setting) and says which keys open the mod's settings and say the keys where you are. Any other
@@ -145,10 +145,10 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   the settings message.
 - `R` or `X` with no line yet says "No dialogue to repeat". `T` or `LB` and `RB` says "Dialogue reader on" or
   "Dialogue reader off".
-- Testing, with `dialogueKeys` on: `P` stops whatever the mod is saying. `O` says the speaker's name, or "No speaker",
+- With `dialogueKeys` on (the default): `P` stops whatever the mod is saying. `O` says the speaker's name, or "No speaker",
   and `U` the line without its speaker; with no line on screen, both say "No line on screen". Whether the game uses
   `P`, `O` or `U` in dialogue is `[NEEDS VERIFICATION]`; you can move them in the settings file.
-- Testing, with `messageLog` on: opening the game's message log says "Message log, " and the newest line, then each
+- With `messageLog` on (the default): opening the game's message log says "Message log, " and the newest line, then each
   move the new line: its speaker, its words and its position, such as "Gallica: Let's go. 28 of 29". A line whose
   words can't be read says its position only, such as "Line 28 of 29".
 - Reply choices: when they appear, "Choice, N options" and not the options themselves, or with the `choiceCount` setting off, "Choose:" and the options. Moving the cursor speaks the option and its position, such
@@ -172,7 +172,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   once you're back in the field.
 - `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
   contributors from play, or the place's name when it has none yet. Chapter 1's descriptions are still to be written.
-- `O`, with objective guidance on (testing), guides you to the current objective's nearest marker, with the same beep
+- `O`, with objective guidance on (`objectiveGuidance`, the default), guides you to the current objective's nearest marker, with the same beep
   as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445). When the mod must first compare the
   ways to several places, it says "Finding the way", then what it found; `O` again drops that too (#2040). When the
   marker is on another floor and nothing there can be walked on, it starts no beep and says "The objective is on a
@@ -188,7 +188,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   you can walk on, such as a marker inside a building, it says "Nearest walkable point to", then the name, once you get as
   close as the ground goes, and the beep carries on; a door there is the usual way on (#1871). It plays only while sound
   cues are on.
-- `H`, or `Y` with `LB` held (testing, `autoWalk`): walks you to the thing you last stepped to on the nearby list,
+- `H`, or `Y` with `LB` held (`autoWalk`, on by default): walks you to the thing you last stepped to on the nearby list,
   starting the beep there: "Guiding to", then the name. With nothing stepped to in the last 10 seconds it walks to
   what the beep already guides to ("Walking to", then the name), else to the current objective; with none of those,
   "Pick something from the nearby list first". Any button, key or stick you press stops it: "Auto-walk off" (#184).
@@ -197,7 +197,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
   reach", or "Person, in reach" without a name.
 - Distances are rough steps: treat them as near or far.
-- Testing, with `mapCursor` on: holding `V` says "Map cursor" and puts a cursor on you. Each arrow key moves it 5
+- With `mapCursor` on (the default): holding `V` says "Map cursor" and puts a cursor on you. Each arrow key moves it 5
   steps, up being ahead on screen, and says what is there, such as "Door, open, 5 steps ahead" or "Wall, 10 steps
   left": a bookmark, a map icon or the objective's marker, the nearest thing, and open floor or wall once the area's
   walking map has loaded. Let go and it is back on you. Bookmarks are kept per area in `map-bookmarks.json`, beside
@@ -224,7 +224,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.
 - Testing, with `battleObjective` on: in a battle with an objective of its own, the status key (`B`, or `L3` held) ends
   with it, "Objective:" and the game's words.
-- Testing, with `battlePartyKeys` on: holding `1`, `2`, `3` or `4`, or `LB` with `X`, `A`, `B` and `Menu`, says party
+- With `battlePartyKeys` on (the default): holding `1`, `2`, `3` or `4`, or `LB` with `X`, `A`, `B` and `Menu`, says party
   members 1 to 4 by party slot, "Strohl 89 of 120 HP, 30 MP, back row, Poison", or "Third ally, knocked out", or "Slot 4
   empty". `1`, `2` and `3` are also the game's Retry, Status and Auto-Battle, so they share: hold one for 200 ms
   (`sharedKeys.holdTime`) to hear the member, or tap it for the game's command. `4` is no battle key of the game's, so
@@ -235,7 +235,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   choice. It stays in the settings file (`battlePartyDetail`). Under `LB`, `Y` and the D-pad stay the enemy keys' and
   `RB` the dialogue reader's, so the party keys take the other face buttons and `Menu`. The number keys stay the
   game's (1 Retry, 2 Status, 3 Auto-Battle). Buffs and debuffs aren't read yet.
-- Testing, with `battleActionLines` on: the move's name and the target you chose are said as the move starts, "Skill on
+- With `battleActionLines` on (the default): the move's name and the target you chose are said as the move starts, "Skill on
   Spear Foe", or "on all enemies", and the line after its hits gives only the result, "533 damage, weak", or "Missed".
   An enemy's move says its name as it starts and its target with the result. The result gives the numbers, then what
   stands out. A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary
@@ -250,23 +250,23 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   starts, the damage after its hits. Eighths are the enemy's health left." `[NEEDS VERIFICATION]` By ear.
 - A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
   when its place isn't known. `[NEEDS VERIFICATION]` By ear.
-- Testing, with `battleRewardExp` on: as the results close, the money line starts with what the battle gave, such as
+- With `battleRewardExp` on (the default): as the results close, the money line starts with what the battle gave, such as
   "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money".
-- Testing, with `battleAnalyse` on: the Analyse screen says the enemy's name, level and HP, and its skills as you
+- With `battleAnalyse` on (the default): the Analyse screen says the enemy's name, level and HP, and its skills as you
   move. With `battleAffinities` on it adds the affinities you have found. The enemy's race isn't read yet. `[NEEDS VERIFICATION]` By ear.
 - As the target cursor moves, the mod says the name of the enemy it is on. Not
   yet its HP or its place in the line.
-- Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
+- With `battleEnemyList` on (the default): the keys know every enemy in the battle from its start, hit or not, and a step
   ends with its place, such as "First enemy, about 6 eighths left, 1 of 3". An enemy not hit yet says "not hit yet".
   `K`, or its pad chord, no longer steps: it says the enemy the target cursor is on, or was last on, with its HP,
   place and the weaknesses and resistances you know, the same each press. Before any target in this battle it says
   "No enemy selected". With `battleAffinities` or `battleEnemyLooks` on as well, the enemy keys say an enemy by its
   name even before the target cursor has been on it, unless another enemy in the battle has the same name.
   `[NEEDS VERIFICATION]` By ear.
-- Testing, with `battleEnemyTarget` on as well: after the target cursor moves, `J` says the enemy the cursor is on,
+- With `battleEnemyTarget` on (the default) as well: after the target cursor moves, `J` says the enemy the cursor is on,
   then steps on, and `L` starts from it. With no target yet in this battle, they start from the first or last enemy.
-- Testing, with `battleHpMp` on: `M` says each party member's HP and MP.
-- Testing, with `battleEnemyLooks` on: `I` says what the enemy the keys are on looks like, from descriptions written
+- With `battleHpMp` on (the default): `M` says each party member's HP and MP.
+- With `battleEnemyLooks` on (the default): `I` says what the enemy the keys are on looks like, from descriptions written
   for the mod. None is written yet, so for now it says the enemy's name and "no description yet".
 - In a battle the game keeps `F` (Wield Arms) and a quick right stick press (auto-battle).
 - The command wheel's controller line says the default buttons, Item on Menu and Pass on RB, even if you've remapped
@@ -281,19 +281,19 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
 - The menu during play: "Menu, Equipment, 3 of 9", then each move, such as "Party, 4 of 9". The entries, in order:
   Skill, Item, Equipment, Party, Follower, Quest, Calendar, Memorandum, System. The names are the mod's own wording, as
   the game draws them as pictures.
-- Testing, with `partyLevel` on: on the Party screen, each member's level after their name.
-- Testing, with `statusExpToNext` on: a member's Status page says the EXP to their next level, such as "15985 EXP to
+- With `partyLevel` on (the default): on the Party screen, each member's level after their name.
+- With `statusExpToNext` on (the default): a member's Status page says the EXP to their next level, such as "15985 EXP to
   next level", instead of their total EXP. ATK and DEF aren't said yet.
 - The System menu's row for the game's settings is called "Settings". The game's own settings screens say their values
   as you move, such as Custom, 100% or SMAA in Graphics.
-- Testing, with `storyList` on: the System menu's Story list says "Story" as it opens, then each entry's title and
+- With `storyList` on (the default): the System menu's Story list says "Story" as it opens, then each entry's title and
   position, such as "Death of a King, 1 of 42". Off, "Story" and the position alone. Opening an entry says its title,
   page count and first page, like a tutorial pop-up, then each page as you turn to it, "Page 2 of 2" and its text; `R`
   or `X` says the page again. `[NEEDS VERIFICATION]` By ear: that the pop-up's title matches the entry opened.
-- Testing, with `memorandumList` on: the Memorandum list says "Memorandum" as it opens, then each entry's title and
+- With `memorandumList` on (the default): the Memorandum list says "Memorandum" as it opens, then each entry's title and
   position. Off, "Memorandum" and the position alone. The tabs aren't said yet. `[NEEDS VERIFICATION]` By ear: that
   each title matches the entry on screen.
-- Testing, with `archetypeTreeList` on: on the Archetype Tree, the travel map list's keys (`U` and `Y`, or `LB` with
+- With `archetypeTreeList` on (the default): on the Archetype Tree, the travel map list's keys (`U` and `Y`, or `LB` with
   the D-pad) move the cursor from archetype to archetype in tree order, one lineage after another, and say each one's
   name, the rank the character has earned in it or "not studied", and its position, such as "Brute, rank 12, 5 of 12".
   One the screen shows as "Unknown" is said as "Unknown" and its position; `F3` or `R3` there starts with what unlocks
@@ -303,11 +303,11 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
 - Buttons the game's text shows as icons are said by name, such as RB, Y, Menu, or the command wheel's Item and Pass.
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.
-- Testing, with `menuKeysOnOpen` on: as the menus open, after the first screen's line, the mod's keys that work in
+- With `menuKeysOnOpen` on (the default): as the menus open, after the first screen's line, the mod's keys that work in
   menus, with your bindings, such as "Keys in menus. Read the focused item's details: F3, or R3 on the pad." Not on the
   title screen. `F1` says them at any time. The game's own button prompts at the bottom of the screen aren't read yet.
   `[NEEDS VERIFICATION]` By ear.
-- Testing, with `tutorialGuidance` on: after the last page of some chapter 1 tutorial pop-ups, "From the mod:" and what
+- With `tutorialGuidance` on (the default): after the last page of some chapter 1 tutorial pop-ups, "From the mod:" and what
   the mod says on that screen or system, such as what it says in the field or on the save screen.
   `[NEEDS VERIFICATION]` By ear, and which tutorials have it.
 - Coming (on `main`, not in a release yet): settings rows by name, the settings confirm questions, the key configuration
@@ -321,16 +321,19 @@ supports that, and to speech alone where it doesn't.
 
 ## What works and what doesn't, by chapter
 
-The mod is not tied to a chapter yet. For `v0.0.1-unstable.3`, in any part of the game:
+The mod is not tied to a chapter yet. In any part of the game, with `v0.1.0` or the code on `main`:
 
-| Works | Not yet |
-|---|---|
-| Dialogue, reply choices and the dialogue keys | Battle |
-| Title menu, the menu during play, other menu lists by position | Most menus' contents, such as items and skills |
-| What is near, and where you are, in the field | Finding your way: walking guidance, the map |
-| Update notice, voiced-lines setting, sound cues setting | The key that reads a name you typed back |
+Works:
 
-This table is kept in step with each release's notes in [`CHANGELOG.md`](../../../CHANGELOG.md), which also lists what
+- Dialogue, reply choices and the dialogue keys.
+- The title menu, the menu during play and most other menu lists.
+- What is near, where you are, and guidance to the objective, in the field.
+- Battles: each hit, the command wheel, the enemy keys, the party keys and the results.
+- The key that reads a name you typed back, the update notice, and the voiced-lines and sound cue settings.
+
+Not yet: shops, the "New entry" pop-ups, and more listed in [Known issues](known-issues.md).
+
+This list is kept in step with each release's notes in [`CHANGELOG.md`](../../../CHANGELOG.md), which also lists what
 is on `main` and not yet released. A per-chapter list starts when the first chapter is played through blind.
 
 ## Related

@@ -24,7 +24,7 @@ public readonly record struct Arrival(int Index, Vector3 At, int? Area);
 public readonly record struct Door(int Id, string Name, string? Label, Vector3? At, Destination? To);
 
 /// <summary>One field's geometry: its map ids, navmesh numbers, areas, gaps, volumes, arrival points and doors, and its
-/// placed objects (#1869; null where a caller built none).</summary>
+/// placed objects (#1869; null where a caller built none), and its action spots' crossings (#2054; null for none).</summary>
 public sealed record FieldGeometryData(
     string Field,
     IReadOnlyList<int> Maps,
@@ -43,7 +43,8 @@ public sealed record FieldGeometryData(
     IReadOnlyList<Volume> Volumes,
     IReadOnlyList<Arrival> Arrivals,
     IReadOnlyList<Door> Doors,
-    IReadOnlyList<PlacedObject>? Objects = null);
+    IReadOnlyList<PlacedObject>? Objects = null,
+    IReadOnlyList<Crossing>? Crossings = null);
 
 /// <summary>Builds <see cref="FieldGeometryData"/> from a field's files, read through a lookup by archive path (#1619
 /// item 1). Pure: the archive is the caller's (docs/findings/field-geometry-chapter1-static.md).</summary>
@@ -62,6 +63,7 @@ public static class FieldGeometryBuilder
     [
         NavPath(a, b), FieldExits.HitPath(a, b), FieldExits.TablePath(a, b), FieldExits.ScriptPath(a, b),
         PosPath(a, b), DoorPath(a, b), DoorScriptPath(a, b), DoorPlaces.ScenePath(a, b),
+        ActionTable.SpotsPath(a, b), ActionTable.Path,
     ];
 
     /// <summary>The field's navmesh file.</summary>
@@ -131,11 +133,15 @@ public static class FieldGeometryBuilder
         var doors = doorRows.Select(d => new Door(d.Id, d.Name, d.Label,
             places.TryGetValue(d.Id, out var at) ? at : null,
             doorCalls is not null && doorCalls.TryGetValue(d.Name, out var call) ? Lead(call) : null)).ToList();
+        var crossings = read(ActionTable.SpotsPath(a, b)) is { } spotBytes && LayoutRecords.Parse(spotBytes, "ACT") is { Count: > 0 } spots &&
+            read(ActionTable.Path) is { } actionBytes && ActionTable.Parse(actionBytes) is { } actions
+            ? ActionTable.Crossings(a, b, spots, actions, AreaAt)
+            : null;
         var mapIds = maps is null ? [] : Enumerable.Range(0, maps.Count).Where(m => maps.FileOf(m) == (a, b)).ToList();
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,
             nav.File?.CellSize ?? 0, graph?.Climb ?? 0, nav.File?.WalkableRadius ?? 0, nav.Source?.MaxSlope,
             nav.Source?.TriangleCount ?? 0, nav.Source is { } s ? (s.TailA, s.TailB) : null, areas?.Areas ?? [],
             areas?.SmallAreas ?? 0, areas?.SmallCells ?? 0, areas?.Gaps(nav.Source) ?? [], volumes, arrivals, doors,
-            PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt));
+            PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt), crossings);
     }
 }

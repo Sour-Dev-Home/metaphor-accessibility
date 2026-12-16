@@ -73,6 +73,34 @@ public sealed class KeyClashAuditTests
         Assert.Equal([KeyShare.HoldOrTap, KeyShare.HoldOrTap, KeyShare.HoldOrTap, KeyShare.Free], shares);
     }
 
+    // #2055: the dev-mode map jump's keys and chords, on no list since players never have them, clash with nothing: it
+    // answers everywhere, so it is audited against every place, and against the hidden keys and the story jump's too.
+    [Fact]
+    public void TheMapJumpsKeysAndChordsAreFree()
+    {
+        int[] keys = [MapJumpControl.NextKey, MapJumpControl.JumpKey];
+        int[] chords = [MapJumpControl.NextChord, MapJumpControl.JumpChord];
+        var places = Enum.GetValues<KeyPlaces>().Aggregate((all, place) => all | place);
+        var taken = Entries.Where(entry => entry.Key.Fixed is null).ToList();
+
+        Assert.All(keys, key =>
+        {
+            Assert.True(BindingNames.Listed(key));
+            Assert.DoesNotContain(key, taken.Where(entry => entry.Key.Key is not null).Select(entry => entry.Key.Key!.Default));
+            Assert.Empty(GameKeyUses.Clashing(key, places, BoundKeys.Defaults));
+            Assert.DoesNotContain(key, new List<int> { StoryJumpControl.NextKey, StoryJumpControl.PreviousKey });
+        });
+        Assert.All(chords, chord =>
+        {
+            Assert.DoesNotContain(chord, taken.Select(entry => PadMask(entry.Key)));
+            Assert.DoesNotContain(chord, new List<int>
+            {
+                StoryJumpControl.HoldButtons | StoryJumpControl.NextButton,
+                StoryJumpControl.HoldButtons | StoryJumpControl.PreviousButton,
+            });
+        });
+    }
+
     private static IEnumerable<KeyEntry> Entries =>
         [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All];
 

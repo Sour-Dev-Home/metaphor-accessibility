@@ -24,6 +24,13 @@ namespace Metaphor.Hooks;
 /// a plain write is all the game's own <c>BitOn</c> and <c>BitOff</c> do is in
 /// docs/findings/story-flag-write-static.md. Without dev mode the builder hands this hook no writes, so nothing is
 /// written.</para>
+/// <para>In dev mode only, with its own setting on, the frame also makes the map jump's one call (#2055, ADR 0036): the
+/// game's own map request <c>0x522510(request*)</c>, a whole <c>.ecode</c> body that copies the <c>0x38</c>-byte request
+/// and itself runs protected code twice, as it does on the game's readable map changes. ADR 0036 allows this call and no
+/// other. The request comes from <see cref="MapJumps.Take"/>, which hands each over once
+/// (docs/findings/script-function-calls-for-a-dev-jump-static.md). Without dev mode, or
+/// with the setting off as the game starts, its signature isn't in <see cref="Calls"/>, so it is never looked for, the
+/// pause doesn't depend on it, and a jump asked for later is refused.</para>
 /// <para>The idea is Arcana's (<c>ChipsAhoiMcCoy/arcana</c>, Zlib licence, no commit pinned; CREDITS.md): its settings
 /// menu pauses the game while exploring. Idea only, no code seen or taken.</para></summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -35,6 +42,7 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
 
     private readonly ISettingsFieldPause? pause;
     private readonly IStoryFlagWrites? writes;
+    private readonly IMapJumps? jumps;
     private readonly GameDataRead gameData;
     private readonly Action<double, bool> setRate;
 
@@ -42,23 +50,31 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
     // reads only ecx, r8b and xmm1's low 32 bits (SettingsFieldPause.InLowHalf). It returns nothing.
     private delegate* unmanaged<nint, double, nint, void> setSpeedRate;
 
+    // (request* in rcx), the request's id in eax: pointer-sized, as rule 9 asks.
+    private delegate* unmanaged<nint, nint> fileMapRequest;
+
     public FieldIdleFrameHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         pause = services.FieldPause;
         writes = services.DevMode.IsOn ? services.StoryFlagWrites : null;
+        jumps = services.DevMode.IsOn ? services.MapJumps : null;
         gameData = services.GameData;
         setRate = SetRate;
     }
 
     public string SignatureName => "FldSceneIdleFrame";
 
-    public IReadOnlyList<string> Calls => [Setter];
+    public IReadOnlyList<string> Calls => MapJumps.CallsWith(Setter, jumps);
 
     public void UseCalls(IReadOnlyDictionary<string, nint> calls)
     {
         ArgumentNullException.ThrowIfNull(calls);
         setSpeedRate = (delegate* unmanaged<nint, double, nint, void>)calls[Setter];
+        if (calls.TryGetValue(MapJumps.Signature, out var request))
+        {
+            fileMapRequest = (delegate* unmanaged<nint, nint>)request;
+        }
     }
 
     public void Observe(nint first, double second)
@@ -66,6 +82,10 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
         if (writes?.Take() is { } change)
         {
             change.Done(Write(change));
+        }
+        if (jumps?.Take() is { } jump)
+        {
+            FileMapRequest(jump);
         }
         pause?.FieldFrame(setRate);
     }
@@ -99,6 +119,25 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
             }
         }
         return true;
+    }
+
+    // The one call ADR 0036 allows. The function copies the request before it returns, so it is pinned only for the
+    // call; an array, as the hooks' other buffers (rule 10).
+    private void FileMapRequest(MapJumpRequest jump)
+    {
+        if (fileMapRequest == null)
+        {
+            jump.Dropped("no-function");
+            return;
+        }
+        var request = new byte[MapJumpRequest.Size];
+        jump.Fill(request);
+        int id;
+        fixed (byte* at = request)
+        {
+            id = (int)fileMapRequest((nint)at);
+        }
+        jump.Called(id);
     }
 
     // The rate comes already encoded for xmm1 (SettingsFieldPause.InLowHalf), so it is passed on as it is.

@@ -150,6 +150,7 @@ internal sealed record HookServices
         MissionKind,
         MissionTable,
         PersonTable,
+        TaskList,
         TextLanguage,
         VirtueTable,
         Voice,
@@ -163,6 +164,9 @@ internal sealed record HookServices
     /// locates what it reads.
     /// </summary>
     public BgmObjectRead BgmObject { get; init; } = new();
+
+    /// <summary>Where the engine's task list starts, for the live inspector (#2058); the loader locates what it reads.</summary>
+    public TaskListGlobal TaskList { get; init; } = new();
 
     /// <summary>Reads the calendar data's day events (#193); the loader locates what it reads.</summary>
     public CalendarTableRead CalendarTable { get; init; } = new();
@@ -284,6 +288,10 @@ internal sealed record HookServices
     /// <summary>The dev-mode story jump's pending flag change (#1919): the field frame hook writes it; null without dev
     /// mode (ADR 0034) or when no feature asks.</summary>
     public IStoryFlagWrites? StoryFlagWrites { get; init; }
+
+    /// <summary>The dev-mode map jump's request (#2055, ADR 0036): the field frame hook makes its one call; null without
+    /// dev mode.</summary>
+    public IMapJumps? MapJumps { get; init; }
 
     /// <summary>Pauses a movie at its described moments (#1018): the movie playing step hook runs it each frame; null
     /// for none.</summary>

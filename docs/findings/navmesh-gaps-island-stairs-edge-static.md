@@ -60,10 +60,11 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
   player=(-2618.4,-163.9,-361.9) cell=387:1371,194 goal=205:17,163 tried=12`. The player's area 0 (59,836 cells) ends at
   x -19374; area 1 (10,717) spans x -23514 to -20054; area 2 (3,300), with the marker and the exit `w_2` to map 144,
   starts east at x -24254. So the breaks are about 680 and 740 units wide, level (y about -391), and past the 15 cells
-  a bridge crosses. The world model lists no gap between areas 0 and 1 or 1 and 2. What fills them in the game is
-  [NEEDS VERIFICATION]. The straight line the beacon fell back on meets a wall at about (-5143, -385). The plan now
-  also gives the way over the player's own area to its cell nearest the target (`NavGaps.Lead`): in the virtual walk
-  it leads to (-19343, -843), beside the break, in 65 s.
+  a bridge crosses. The world model lists no gap between areas 0 and 1 or 1 and 2. The game's own dash jumps cross
+  both (corrected 2026-12-16, #2054; [action spots](field-action-spots-join-areas-static.md)): from (-19600, -796) to
+  (-20204, -801) over the first, and three pairs over the second. The straight line the beacon fell back on meets a
+  wall at about (-5143, -385). The plan now also gives the way over the player's own area to its cell nearest the
+  target (`NavGaps.Lead`): in the virtual walk it leads to (-19343, -843), beside the break, in 65 s.
 - **f_0153_013, map 168 (2026-12-16, #2035): no gap at all, the search stopped early.** From the first arrival and from
   `c021` to `door_0002` the plan was `NoPath ... tried=12 searched=200000 path=none`. Both ends are in area 0, 362,195
   cells, and the search gave up after 200,000. Without that limit the paths are 2,079 and 1,294 cells long and took 0.35

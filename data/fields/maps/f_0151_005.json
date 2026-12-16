@@ -58,6 +58,16 @@
         {"from": 9, "to": 14, "start": [-25493.9, -388.9, -3455.9], "end": [-25153.9, -388.9, -3075.9], "across": 509.9, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 11, "to": 16, "start": [-12753.9, -196.9, -2675.9], "end": [-12633.9, -196.9, -2675.9], "across": 120.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
       ],
+      "crossings": [
+        {"id": 0, "name": "in_1", "at": [-19600.3, -389.1, -795.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-20203.9, -401.1, -800.7], "kind": 3, "flag": null, "area": null, "landArea": 1},
+        {"id": 2, "name": "in_2", "at": [-19930.5, -392.7, -791.2], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-19324.0, -391.9, -797.5], "kind": 3, "flag": null, "area": 1, "landArea": 0},
+        {"id": 4, "name": "in_3", "at": [-23294.0, -395.4, 406.6], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-23897.6, -394.3, 401.7], "kind": 3, "flag": null, "area": null, "landArea": null},
+        {"id": 6, "name": "in_4", "at": [-23624.2, -394.9, 411.1], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-23017.7, -395.0, 404.8], "kind": 3, "flag": null, "area": null, "landArea": 1},
+        {"id": 8, "name": "in_5", "at": [-23700.8, -393.8, -1604.5], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-24304.3, -392.8, -1609.4], "kind": 3, "flag": null, "area": null, "landArea": 2},
+        {"id": 10, "name": "in_6", "at": [-24030.9, -391.1, -1600.0], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-23424.4, -393.0, -1606.2], "kind": 3, "flag": null, "area": null, "landArea": 1},
+        {"id": 12, "name": "in_7", "at": [-23625.5, -398.4, -2744.2], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-24179.6, -399.4, -2828.6], "kind": 3, "flag": null, "area": null, "landArea": null},
+        {"id": 14, "name": "in_8", "at": [-23955.6, -398.4, -2739.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-23410.3, -388.8, -2627.7], "kind": 3, "flag": null, "area": null, "landArea": 1}
+      ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-1927.5, 49.9, -301.6], "size": [100.0, 1219.0, 100.0], "turn": -12.0, "area": 0, "to": {"map": 142, "position": 1, "field": "f_0151_004", "at": [-13100.9, -576.8, -778.5]}},
         {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-27977.6, -735.7, -1008.6], "size": [100.0, 1219.0, 100.0], "turn": 6.0, "area": 2, "to": {"map": 144, "position": 0, "field": "f_0151_006", "at": [-2432.3, -32.6, -360.0]}},

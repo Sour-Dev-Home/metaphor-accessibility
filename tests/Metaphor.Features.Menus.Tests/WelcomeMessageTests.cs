@@ -20,14 +20,14 @@ public sealed class WelcomeMessageTests
 
     private ModSettings Current => ModSettings.Parse(file, SettingCatalogue.Of<MenusFeature>(), _ => { });
 
-    private TipStore Tips(bool listening = false) => new(
+    private TipStore Tips(bool listening = false, TimeProvider? clock = null) => new(
         () => Current,
         (path, value) =>
         {
             file = Metaphor.Core.Settings.SettingsText.Set(file, path, value);
             return file is not null;
         },
-        listening ? progress : null);
+        listening ? progress : null, clock);
 
     private WelcomeMessage Welcome(TipStore? tips = null) => new(
         "0.1.0", TitleMenuFocus.Screen, announcer, () => Current,
@@ -135,6 +135,40 @@ public sealed class WelcomeMessageTests
         Assert.Equal(2, announcer.Said.Count);
     }
 
+    // The help key comes last, so a cut well into the line still leaves it for the next launch.
+    [Fact]
+    public void AWelcomeCutAfterItsFirstSecondsIsSaidAgainAtTheNextLaunch()
+    {
+        var clock = new StepClock();
+        var tips = Tips(listening: true, clock);
+        progress.Speaking = true;
+        Welcome(tips).Observe(On(TitleMenuFocus.Screen));
+        for (var spoken = TimeSpan.Zero; spoken <= TipStore.EarlyCut + TipStore.EarlyCut; spoken += TipStore.PollInterval)
+        {
+            clock.Step(TipStore.PollInterval);
+            tips.Tick();
+        }
+        progress.CutNow();
+        clock.Step(TipStore.PollInterval);
+        tips.Tick();
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void ReplayTipsBringsTheWelcomeBackAtTheNextLaunch()
+    {
+        var tips = Tips();
+        Welcome(tips).Observe(On(TitleMenuFocus.Screen));
+        Assert.True(tips.Replay());
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
     [Fact]
     public void SettingWelcomedBackToFalseSaysItAgain()
     {
@@ -180,6 +214,17 @@ public sealed class WelcomeMessageTests
 
         Assert.Empty(announcer.Said);
         Assert.Equal(0, marked);
+    }
+
+    private sealed class StepClock : TimeProvider
+    {
+        private long now = 1;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public void Step(TimeSpan by) => now += by.Ticks;
+
+        public override long GetTimestamp() => now;
     }
 
     private sealed class Progress : ISpeechProgress

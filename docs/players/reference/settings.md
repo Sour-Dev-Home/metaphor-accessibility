@@ -272,6 +272,7 @@ the game.
 | `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger that works at this point in the story. Where they go to different places, the one into an area with the objective's marker, once that area's markers are read (from the second press); with none, O says there's no marker as before. The sonar's exit sound plays this trigger ahead of the nearest door. | `true` |
 | `objectiveStoryTriggers` | When the current objective has no marker or waypoint in this area, O guides to the next story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), such as the rest area's, O says "Use the rest menu". Otherwise O works as before. | `true` |
 | `routeGapBridges` | When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the walking map leaves out, and you're in an area further away, the route leads on through the areas between and down or up to it, instead of saying there's no path and pointing straight. Still being tested. | testing, off |
+| `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", the beep plays from the other side, and guidance carries on once you're over. Still being tested. | testing, off |
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, fieldResultItems. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
@@ -321,6 +322,7 @@ the game.
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies stand still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. Still being tested. | testing, off |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
+| `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 | `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
 
@@ -629,6 +631,7 @@ read as one list, without its group names.
   - `field.objectiveExits`
   - `field.objectiveStoryTriggers`
   - `field.routeGapBridges`
+  - `field.routeCrossings`
   - `field.lockPause`
   - `field.turnPings`
   - `limits.field.turnPingDegrees`
@@ -683,6 +686,8 @@ read as one list, without its group names.
   - `field.cursorListener`
   - `field.cursorWalls`
   - `field.cursorWalk`
+- Exploring › Map cursor, advanced
+  - `field.mapJump`
 - Exploring › Camera, advanced
   - `field.cameraTilt`
   - `limits.field.cameraDownDegrees`
@@ -801,11 +806,11 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `dialogue.repeatButtons` | The same on the pad. | `"X"` |
 | `dialogue.readerKey` | Turns the dialogue reader on or off, in dialogue and in menus. | `"T"` |
 | `dialogue.readerButtons` | The same on the pad. | `"LB+RB"` |
-| `dialogue.stopKey` | In dialogue, stops the speech (testing: `dialogueKeys`). | `"P"` |
-| `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off (testing: `dialogueKeys`). | `"O"` |
-| `dialogue.lineKey` | In dialogue, says the line on screen without its speaker (testing: `dialogueKeys`). | `"U"` |
+| `dialogue.stopKey` | In dialogue, stops the speech. | `"P"` |
+| `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off. | `"O"` |
+| `dialogue.lineKey` | In dialogue, says the line on screen without its speaker. | `"U"` |
 | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"LT+RT+DpadDown"`, `"LT+RT+DpadLeft"`, `"LT+RT+DpadUp"` |
-| `dialogue.flagKey` | Flags the last scene description for fixing (testing: `descriptionFlags`). | `"8"` |
+| `dialogue.flagKey` | Flags the last scene description for fixing. | `"8"` |
 | `dialogue.flagButtons` | The same on the pad. | `"LT+RT+A"` |
 | `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F3"` |
 | `menus.nameReadBackKey` | Reads back the name you typed, on the name entry screen. | `"F4"` |
@@ -815,13 +820,13 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `battle.enemyNextKey` | In a battle, steps to the next enemy hit so far and says its HP (`battleEnemyKeys`). | `"K"` |
 | `battle.enemyPreviousKey` | The enemy before. | `"J"` |
 | `battle.enemyHpKey` | In a battle, says the HP of every enemy hit so far, in one line. | `"L"` |
-| `battle.enemyHoldButtons` | Held for the battle's enemy chords (testing: `battleEnemyPad`). | `"LB"` |
+| `battle.enemyHoldButtons` | Held for the battle's enemy chords. | `"LB"` |
 | `battle.enemyNextButton` | With the held button: the next enemy. | `"DpadDown"` |
 | `battle.enemyPreviousButton` | With the held button: the enemy before. | `"DpadLeft"` |
 | `battle.enemyHpButton` | With the held button: every enemy's HP. | `"DpadRight"` |
-| `battle.hpMpKey` | In a battle, says each party member's HP and MP (testing: `battleHpMp`). | `"M"` |
+| `battle.hpMpKey` | In a battle, says each party member's HP and MP. | `"M"` |
 | `battle.hpMpButtons` | The same on the pad. | `"LT+RT+DpadRight"` |
-| `battle.enemyLookKey` | In a battle, says what the enemy looks like (testing: `battleEnemyLooks`). | `"I"` |
+| `battle.enemyLookKey` | In a battle, says what the enemy looks like. | `"I"` |
 | `battle.enemyLookButton` | With the battle's held button: the same. | `"Y"` |
 | `field.nearbyKey` | Speaks the whole nearby list. | `"N"` |
 | `field.nearbyButton` | With the held button: the same. | `"LS"` |
@@ -839,27 +844,27 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.categoryHoldButtons` | Held for the pad's category chords. | `"RB"` |
 | `field.categoryButton` | With the category's held button: the next nearby category. | `"DpadDown"` |
 | `field.categoryPreviousButton` | With the category's held button: the category before. | `"DpadUp"` |
-| `field.areaKey` | Says the area's hand-written description, or its name (testing: `areaDescription`). | `"P"` |
+| `field.areaKey` | Says the area's hand-written description, or its name. | `"P"` |
 | `field.areaButton` | With the held button: the same. | `"Back"` |
-| `field.objectiveKey` | Starts the guidance beep toward the current objective (testing: `objectiveGuidance`). | `"O"` |
+| `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
 | `field.objectiveButton` | With the held button: the same. | `"Start"` |
-| `field.scanKey` | Says the nearest thing ahead, left, right and behind (testing: `stickScan`). | `"U"` |
+| `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |
 | `field.scanButtons` | The same on the pad. | `"RB+RS"` |
-| `field.walkKey` | Starts or stops auto-walk toward the guidance beep (testing: `autoWalk`). | `"H"` |
+| `field.walkKey` | Starts or stops auto-walk toward the guidance beep. | `"H"` |
 | `field.walkButton` | With the held button: the same. | `"Y"` |
-| `field.moveUpKey`, `field.moveLeftKey`, `field.moveDownKey`, `field.moveRightKey` | The game's movement keys, which auto-walk presses with no controller (testing: `keyboardWalk`). Set them to the game's own if you changed those. | `"W"`, `"A"`, `"S"`, `"D"` |
+| `field.moveUpKey`, `field.moveLeftKey`, `field.moveDownKey`, `field.moveRightKey` | The game's movement keys, which auto-walk presses with no controller. Set them to the game's own if you changed those. | `"W"`, `"A"`, `"S"`, `"D"` |
 | `field.identifyKey` | For the mod's developers; does nothing in a player's install. Logs the nearest thing for the names table. | `"I"` |
 | `field.recordWaypointKey` | For the mod's developers; does nothing in a player's install. Logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
 | `report.markKey` | Writes a marker to the report log. | `"F8"` |
 | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"LT+RT+Start"` |
-| `menus.settingsMenuKey` | Opens or closes the mod's settings menu (testing: `settingsMenu`). | `"F2"` |
+| `menus.settingsMenuKey` | Opens or closes the mod's settings menu. | `"F2"` |
 | `menus.chordButtons` | Held on the pad for the settings menu's and the help's buttons. | `"LT+RT"` |
 | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |
-| `menus.helpKey` | Says the mod's keys that work where you are (testing: `keyHelp`). | `"F1"` |
+| `menus.helpKey` | Says the mod's keys that work where you are. | `"F1"` |
 | `menus.helpButton` | With the held buttons: the same. | `"Y"` |
-| `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's (testing: `screenKeys`). | `"F11"` |
+| `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's. | `"F11"` |
 | `menus.screenKeysButton` | With the held buttons: the same. | `"B"` |
-| `menus.travelMapObjectiveKey` | On the travel map, jumps the pin to the objective's place (testing: `travelMapList`). | `"O"` |
+| `menus.travelMapObjectiveKey` | On the travel map, jumps the pin to the objective's place. | `"O"` |
 | `menus.travelMapObjectiveButton` | With the travel map's held button (`menus.travelMapHoldButtons`, `"LB"`): the same. | `"Start"` |
 
 A key the game also uses still reaches the game whenever the mod isn't using it, so choose one the game leaves free

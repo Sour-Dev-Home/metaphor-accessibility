@@ -58,6 +58,7 @@ docs_checks() {
     missing_tool lychee
   fi
   check_github_links "${files[@]}"
+  check_newest_version "${files[@]}"
   if tool="$(find_tool vale)"; then
     check_style "$tool" "${files[@]}"
   else
@@ -162,6 +163,30 @@ url_encode() {
     esac
   done
   printf '%s' "$out"
+}
+
+# check_newest_version FILE...: report a player page (README.md, docs/players/) that names a version as "the newest
+# download" other than the latest stable release in CHANGELOG.md (its first "## X.Y.Z - date" heading, no suffix), or
+# says there is no stable release when one is recorded (#2064). It reads only the repository, no network.
+check_newest_version() {
+  local latest file line number text
+  [ -f CHANGELOG.md ] || return 0
+  latest="$(sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\) - .*/\1/p' CHANGELOG.md | head -n 1)"
+  [ -n "$latest" ] || return 0
+  for file in "$@"; do
+    case "$file" in README.md | docs/players/*) ;; *) continue ;; esac
+    number=0
+    while IFS= read -r line; do
+      number=$((number + 1))
+      text="$(printf '%s' "$line" | sed -n 's/.*newest download is[^`]*`v\([^`]*\)`.*/\1/p')"
+      if [ -n "$text" ] && [ "$text" != "$latest" ]; then
+        report "$file:$number: names v$text as the newest download; the latest stable release is v$latest"
+      fi
+      case "$line" in
+        *"no stable release yet"*) report "$file:$number: says there is no stable release; v$latest is recorded in CHANGELOG.md" ;;
+      esac
+    done < "$file"
+  done
 }
 
 # check_github_links FILE...: report each relative link in Markdown under .github/. GitHub shows those files outside

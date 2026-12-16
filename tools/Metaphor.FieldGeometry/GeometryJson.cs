@@ -55,6 +55,13 @@ public static class GeometryJson
         List(text, "areas", f.Areas, a => $"{{\"id\": {Int(a.Id)}, \"cells\": {Int(a.Cells)}, \"min\": {Vec(a.Min)}, \"max\": {Vec(a.Max)}}}");
         List(text, "gaps", f.Gaps, g => $"{{\"from\": {Int(g.From)}, \"to\": {Int(g.To)}, \"start\": {Vec(g.Start)}, " +
             $"\"end\": {Vec(g.End)}, \"across\": {Num(g.Across)}, \"rise\": {Num(g.Rise)}, \"surface\": {Bool(g.Surface)}, \"wall\": {Bool(g.Wall)}, \"crossable\": {Bool(g.Crossable)}}}");
+        // Only on a field that has some, so every other field's file is as it was.
+        if (f.Crossings is { Count: > 0 } crossings)
+        {
+            List(text, "crossings", crossings, c => $"{{\"id\": {Int(c.Id)}, \"name\": {Str(c.Name)}, \"at\": {Vec(c.At)}, " +
+                $"\"size\": {Vec(c.Size)}, \"turn\": {Num(c.Turn)}, \"land\": {Vec(c.Land)}, \"kind\": {Int(c.Kind)}, " +
+                $"\"flag\": {Flag(c.Flag)}, \"area\": {Opt(c.Area)}, \"landArea\": {Opt(c.LandArea)}}}");
+        }
         List(text, "volumes", f.Volumes, v => $"{{\"name\": {Str(v.Name)}, \"function\": {OptStr(v.Function)}, " +
             $"\"kind\": {Opt(v.Kind)}, \"requires\": {Flag(v.Requires)}, \"done\": {Flag(v.Done)}, \"at\": {Vec(v.At)}, " +
             $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");

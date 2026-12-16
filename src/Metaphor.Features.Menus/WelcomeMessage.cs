@@ -9,8 +9,8 @@ namespace Metaphor.Features.Menus;
 /// <summary>The first-launch welcome (#617): the first time the title screen opens with the mod, it says which version
 /// is running and the help key, in the names of the device last used (#2066) from the bindings now, both when none has
 /// been used yet; queued after the title screen's own speech and the load message before it. It is a first-time tip
-/// (ADR 0029, <see cref="TipStore"/>): remembered once spoken in full, so a press that cuts it leaves it for the next
-/// launch. The settings file's <c>welcomed</c> flag is set when it is queued, so a player from before this change is not
+/// (ADR 0029, <see cref="TipStore"/>): remembered once spoken in full, since the help key comes last, so a press that
+/// cuts it at any point leaves it for the next launch, and "Replay tips" brings it back there too. The settings file's <c>welcomed</c> flag is set when it is queued, so a player from before this change is not
 /// welcomed again, and the "welcome-started" tip id says it was queued. Its own setting turns it off without setting
 /// the flag. Safe to use from several threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.Welcome)]
@@ -29,7 +29,7 @@ public sealed class WelcomeMessage : IScreenObserver
     public const string TipId = "welcome";
 
     /// <summary>Marks that the welcome was queued once, so a cut one is said again though the flag is set.</summary>
-    public const string StartedId = "welcome-started";
+    public const string StartedId = TipId + TipStore.MarkerSuffix;
 
     /// <param name="modVersion">The mod's own version, from its ModConfig.json.</param>
     /// <param name="titleScreen">The title screen, as the menus feature names it.</param>
@@ -100,7 +100,7 @@ public sealed class WelcomeMessage : IScreenObserver
         {
             return;
         }
-        if (!tips.Say(TipId, Text(modVersion, now, device()), announcer))
+        if (!tips.Say(TipId, Text(modVersion, now, device()), announcer, inFull: true))
         {
             return;
         }

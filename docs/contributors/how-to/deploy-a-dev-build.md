@@ -96,6 +96,11 @@ need off, and says `Story at objective row <n>.` once the field frame has writte
 for good once you save, so use a test save. Without dev mode both keys go to the game. The `field` log line
 `story jump: row <n> on=... off=...` lists the flags.
 
+### Jump a test save to a map
+
+In dev mode only, and behind its own setting: [test the map jump](test-the-map-jump.md). Copy your save folder first, as
+every jump overwrites the autosave.
+
 ### Summarise a log
 
 `tools/Metaphor.SessionLog` summarises `message-log.txt` without printing game text:

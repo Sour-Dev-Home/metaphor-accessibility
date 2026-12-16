@@ -61,9 +61,28 @@ response never spans lines: a control character in it, such as one in a class na
 | `watches` | `ok <id>=<addr>+<count> ...` |
 | `changes` | `ok <id>=<hex bytes or unreadable> ...`: each watch whose bytes changed since it was set or last reported |
 | `unwatch <id>` | `ok`, or `err no watch <id>` |
+| `tasks` | `ok <n> tasks: "<name>" "<name>" x<count> ...`: the names of the tasks the game is running, in order, and remembers them |
+| `taskchanges` | `ok +"<name>" ... -"<name>" ...`: the tasks that started and ended since the last `tasks` or `taskchanges`; a bare `ok` when none did |
 
 Watches stay in the mod until the game exits, so `watch` in one run of the script and `changes` in a later one report
-what changed in between.
+what changed in between. The last task list stays the same way.
+
+## Find a screen by its tasks
+
+The engine runs its work, screens included, as named tasks
+([finding](../../findings/engine-task-list-static.md), #2058). What starts as a screen opens can name one the mod
+doesn't recognise yet, above all one without a cursor class:
+
+1. Just before the screen opens: `inspect tasks`.
+2. With it open: `inspect taskchanges`. The `+` names started since.
+3. With it closed: `inspect taskchanges`. The ones that were the screen's come back with `-`.
+
+Some tasks come and go on their own, so do it twice and keep the names both runs share. To search the exe for a name
+afterwards, see [query the Ghidra project](query-the-ghidra-project.md).
+
+Both commands answer `err` rather than guess: when the loader didn't locate the list on this game build, when a pointer
+is bad or the list loops, or when the list kept changing while it was read (ask again). A name is cut at 64 characters,
+with `?` for anything outside printable ASCII, and a long reply ends by counting the names it left out.
 
 ## Log story flags, quests and chests instead
 

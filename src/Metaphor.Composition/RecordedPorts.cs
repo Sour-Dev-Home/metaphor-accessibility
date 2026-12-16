@@ -57,6 +57,7 @@ public static class RecordedPorts
             FieldPlace = ports.FieldPlace is { } place ? new Place(place, r) : null,
             FieldPause = ports.FieldPause is { } pause ? new FieldPause(pause, r) : null,
             StoryFlagWrites = ports.StoryFlagWrites is { } writes ? new FlagWrites(writes) : null,
+            MapJumps = ports.MapJumps is { } jumps ? new Jumps(jumps) : null,
             MovieCuePause = ports.MovieCuePause is { } cuePause ? new CuePause(cuePause, r) : null,
             TutorialPopups = ports.TutorialPopups is { } tutorials ? new Tutorials(tutorials, r) : null,
             StoryPopups = ports.StoryPopups is { } stories ? new Stories(stories, r) : null,
@@ -280,6 +281,14 @@ public static class RecordedPorts
     private sealed class FlagWrites(IStoryFlagWrites inner) : IStoryFlagWrites
     {
         public StoryFlagChange? Take() => inner.Take();
+    }
+
+    // As the flag writes: a question, whose answer is the mod's call to the game.
+    private sealed class Jumps(IMapJumps inner) : IMapJumps
+    {
+        public bool Wanted => inner.Wanted;
+
+        public MapJumpRequest? Take() => inner.Take();
     }
 
     private sealed class CuePause(IMovieCuePause inner, IRecorder r) : IMovieCuePause
