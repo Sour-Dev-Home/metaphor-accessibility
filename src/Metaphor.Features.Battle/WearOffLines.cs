@@ -16,8 +16,8 @@ namespace Metaphor.Features.Battle;
 /// <see cref="ReadEveryMilliseconds"/>, reads every party member's and listed enemy's condition word and buff stages and
 /// keeps what went (a stage back to 0, a condition bit cleared, not on a knock-out). A loss is a wear-off when a banner
 /// of its kind comes within <see cref="BannerBeforeMilliseconds"/> before it or <see cref="BannerAfterMilliseconds"/>
-/// after it, and the unit wasn't hit in the <see cref="HitQuietMilliseconds"/> before it (a hit's row, a cure or a
-/// dispel, is applied after its popup); losses no banner explains are dropped. Whether other code, a cure skill say,
+/// after it, and the unit wasn't hit in the <see cref="HitQuietMilliseconds"/> before it by a hit other than plain damage (a hit's
+/// row, a cure or a dispel, is applied after its popup); losses no banner explains are dropped. Whether other code, a cure skill say,
 /// shows these banners too is <c>[NEEDS VERIFICATION]</c>: such a banner is still taken, and said as the game words it
 /// when no loss explains it. Once no wear-off banner has come for <see cref="SettleMilliseconds"/>, or the battle ends,
 /// the burst is said in one queued line, with the game's own text for a banner no loss explains (a critical rate or
@@ -151,10 +151,18 @@ public sealed class WearOffLines : IInputControls, IBattleHitObserver
         return keys;
     }
 
-    /// <summary>A hit landed: its target's losses in the next <see cref="HitQuietMilliseconds"/> are the hit's.</summary>
+    /// <summary>A hit landed that heals, changes nothing, or takes conditions off or gives them: its target's losses in
+    /// the next <see cref="HitQuietMilliseconds"/> are the hit's. A plain damage hit starts no quiet (#2000).</summary>
     public void Observe(BattleHit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
+        if (hit is { HpChange: < 0, Inflicted: 0, Removed: 0 })
+        {
+            // Plain damage: its row takes nothing off and gives nothing, so it can't be what ended a buff or ailment
+            // (#2000: an enemy's boost ended 2090 ms after such a hit and the 3000 ms quiet dropped its wear-off).
+            // Whether a damage skill's other effects, a buff cancelled, show in the row is [NEEDS VERIFICATION].
+            return;
+        }
         var now = Now();
         lock (gate)
         {
