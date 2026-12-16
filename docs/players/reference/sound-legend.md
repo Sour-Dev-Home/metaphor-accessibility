@@ -5,7 +5,9 @@ Every sound the mod makes, in words: what it means, what it sounds like, when it
 into the field's navigation sounds (the sonar, walls, route pings) and what changes between sound sets.
 
 To hear them rather than read about them, open the mod's settings menu (`F2`), go to **Sounds and volume**, then
-**Hear the sounds**. Moving to a row plays that sound and says what it means.
+**Hear the sounds**. Moving to a row plays that sound and says what it means. Each row plays the sound your settings
+use in the game now: your sound set, the sampled sounds, the wall sound, the sight zone sound and a missing sound
+file all change what it plays, and the sonar's tips name the same sound.
 
 Checked against the mod's code on 2026-11-30. Nothing here has been checked by ear for this page; the descriptions
 come from how each sound is made. Where the code doesn't say, the page says so with `[NEEDS VERIFICATION]`.

@@ -127,18 +127,24 @@ public sealed class NavSamples
     /// <see cref="Cue.EnemyNoticed"/> and <see cref="Cue.EnemyGaveUp"/> (#649), <see cref="Cue.StrikeInReach"/> (#186)
     /// and <see cref="Cue.SquadBattleInReach"/> (#1583) have one so far. Set 3 plays the cue's own <c>-c</c> file when
     /// the folder has one (#649), and a <c>sampled-</c> one before it with <see cref="Sampled"/> on (ADR 0033, #636), and set 1's otherwise.</summary>
-    public CueSample? For(Cue cue)
+    public CueSample? For(Cue cue) => CueFile(cue) is { } name ? ResolveCue(name).Sample : null;
+
+    /// <summary>Whether <paramref name="setOneFile"/> is a one-shot cue's designed file (<see cref="For(Cue)"/>).</summary>
+    public static bool IsCueFile(string setOneFile) => Enum.GetValues<Cue>().Any(cue => string.Equals(CueFile(cue), setOneFile, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The sample and file a designed cue's <paramref name="setOneFile"/> plays: nothing in set 2 or with the
+    /// sound files off (the cue's notes play).</summary>
+    public (CueSample? Sample, string? File) ResolveCue(string setOneFile) =>
+        on() && ActiveSet != 2 ? FromBank(s => NavSoundFiles.WithSet(setOneFile, s)) : (null, null);
+
+    private static string? CueFile(Cue cue) => cue switch
     {
-        var name = cue switch
-        {
-            Cue.EnemyNoticed => EnemyNoticedFileName,
-            Cue.EnemyGaveUp => EnemyGaveUpFileName,
-            Cue.StrikeInReach => StrikeInReachFileName,
-            Cue.SquadBattleInReach => SquadBattleInReachFileName,
-            _ => null,
-        };
-        return name is not null && on() && ActiveSet != 2 ? FindFromBank(s => WithSet(Path.GetFileNameWithoutExtension(name), s)) : null;
-    }
+        Cue.EnemyNoticed => EnemyNoticedFileName,
+        Cue.EnemyGaveUp => EnemyGaveUpFileName,
+        Cue.StrikeInReach => StrikeInReachFileName,
+        Cue.SquadBattleInReach => SquadBattleInReachFileName,
+        _ => null,
+    };
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
     public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));
@@ -147,9 +153,34 @@ public sealed class NavSamples
     /// (since <see cref="FieldFeature.BlockedBump"/> gates it directly); null when the bank holds none.</summary>
     public CueSample? Bump() => FindFromBank(BumpFileName);
 
-    private CueSample? FindGated(Func<int, string> nameForSet) => on() ? FindFromBank(nameForSet) : null;
+    /// <summary>Whether the loaded bank holds <paramref name="file"/>; the sonar's tips ask it, so they name the sound
+    /// the field plays and not one whose file is missing (#2067).</summary>
+    public bool Has(string file)
+    {
+        lock (gate)
+        {
+            return bank.Find(file) is not null;
+        }
+    }
 
-    private CueSample? FindFromBank(Func<int, string> nameForSet)
+    /// <summary>The sound set and sampled switch the next lookup uses (#2067): <see cref="ActiveSet"/>, and whether the
+    /// sampled files come first. The tips and the settings menu's rows read these through here.</summary>
+    public (int Set, bool Sampled) Choice => (ActiveSet, ActiveSet == SampledSounds.Set && Sampled());
+
+    /// <summary>Whether the sound files play at all (<see cref="FieldFeature.SoundFiles"/>).</summary>
+    public bool FilesOn => on();
+
+    /// <summary>The sample the field plays for the sound whose file is named by <paramref name="nameForSet"/> in each
+    /// set, and the file it came from (null for both: the tone). Gated by <see cref="FieldFeature.SoundFiles"/>
+    /// unless <paramref name="gated"/> is false (the blocked bump).</summary>
+    public (CueSample? Sample, string? File) Resolve(Func<int, string> nameForSet, bool gated = true) =>
+        gated && !on() ? (null, null) : FromBank(nameForSet);
+
+    private CueSample? FindGated(Func<int, string> nameForSet) => Resolve(nameForSet).Sample;
+
+    private CueSample? FindFromBank(Func<int, string> nameForSet) => FromBank(nameForSet).Sample;
+
+    private (CueSample? Sample, string? File) FromBank(Func<int, string> nameForSet)
     {
         var chosen = NoteActiveSet();
         SoundBank current;
@@ -157,10 +188,9 @@ public sealed class NavSamples
         {
             current = bank;
         }
-        var sampled = chosen == SampledSounds.Set && Sampled()
-            ? current.Find(SampledSounds.FileName(nameForSet(1)))
-            : null;
-        return sampled ?? current.Find(nameForSet(chosen)) ?? (chosen != 1 ? current.Find(nameForSet(1)) : null);
+        var sampled = Sampled();
+        var file = NavSoundFiles.Pick(NavSoundFiles.Candidates(nameForSet, chosen, sampled), name => current.Find(name) is not null);
+        return file is null ? (null, null) : (current.Find(file), file);
     }
 
     private int NoteActiveSet()
@@ -183,7 +213,7 @@ public sealed class NavSamples
     }
 
     // Set 3 (#1085 round 2) is the highest set and the one whose sonar files play whole.
-    private const int WholeSet = 3;
+    private const int WholeSet = NavSoundFiles.WholeSet;
 
     private static string Name(int set) => set switch
     {
@@ -192,12 +222,7 @@ public sealed class NavSamples
         _ => "A",
     };
 
-    private static string WithSet(string stem, int set) => set switch
-    {
-        2 => $"{stem}-b.wav",
-        WholeSet => $"{stem}-c.wav",
-        _ => $"{stem}.wav",
-    };
+    private static string WithSet(string stem, int set) => NavSoundFiles.WithSet(stem + ".wav", set);
 
 #pragma warning disable CA1308 // The files are named in lower case; nothing compares these names as identifiers.
     private static string Lower(Enum value) => value.ToString().ToLowerInvariant();

@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field.Tests;
@@ -14,7 +15,10 @@ public sealed class SonarTipsTests
     private string? file;
     private long now;
 
-    private ModSettings Current => ModSettings.Parse(file, SettingCatalogue.Empty, _ => { });
+    private static readonly SettingCatalogue Catalogue = SettingCatalogue.From(
+        Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>()));
+
+    private ModSettings Current => ModSettings.Parse(file, Catalogue, _ => { });
 
     private Sonar Sonar()
     {
@@ -91,25 +95,25 @@ public sealed class SonarTipsTests
     {
         file = """{ "keys": { "field": { "nextKey": "B", "nextButton": "none", "guideKey": "V", "guideButton": "none" } } }""";
         Assert.StartsWith(
-            "That pair of mallet notes shows where people are. To go to someone, pick them with B, then guide with V;",
+            "That marimba note shows where people are. To go to someone, pick them with B, then guide with V;",
             SonarTips.Text(SonarKind.People, Current));
 
         file = """{ "keys": { "field": { "nextKey": "none", "nextButton": "none", "guideKey": "none", "guideButton": "none" } } }""";
         Assert.StartsWith(
-            "That pair of mallet notes shows where people are;", SonarTips.Text(SonarKind.People, Current));
+            "That marimba note shows where people are;", SonarTips.Text(SonarKind.People, Current));
     }
 
     [Fact]
     public void TheTipNamesTheSonarKeyAsBoundNow()
     {
         Assert.Equal(
-            "That pair of mallet notes shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad; in the settings the sonar can sound only while you hold Z, or LB with X " +
+            "That marimba note shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad; in the settings the sonar can sound only while you hold Z, or LB with X " +
             "on the pad. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.People, ModSettings.Defaults));
 
         file = """{ "keys": { "field": { "sonarKey": "G", "sonarButton": "none" } } }""";
         Assert.Equal(
-            "That long low pluck is an exit nearby; in the settings the sonar can sound only while you hold G. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
+            "That wooden knock is an exit nearby; in the settings the sonar can sound only while you hold G. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Exits, Current));
     }
 
@@ -130,7 +134,7 @@ public sealed class SonarTipsTests
     [InlineData(3, "pair of mallet notes", "bell-like hum", "long low pluck")]
     public void EachSoundSetNamesItsOwnSounds(int set, string person, string objects, string exit)
     {
-        file = $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""";
+        file = $$"""{ "field": { "sampledSounds": false }, "limits": { "field": { "soundSet": {{set}} } } }""";
 
         Assert.StartsWith($"That {person} shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad", SonarTips.Text(SonarKind.People, Current));
         Assert.StartsWith($"That {objects} is an object nearby", SonarTips.Text(SonarKind.Objects, Current));
@@ -142,16 +146,38 @@ public sealed class SonarTipsTests
     [Theory]
     [InlineData(1, "two-note chime", "fluttering hiss")]
     [InlineData(2, "glitter", "low rumble")]
-    [InlineData(3, "two-note chime", "fluttering hiss")]
+    [InlineData(3, "gliding drop", "fluttering hiss")]
     public void PickupsAndEnemiesNameTheirOwnSounds(int set, string pickup, string enemy)
     {
-        file = $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""";
+        file = $$"""{ "field": { "sampledSounds": false }, "limits": { "field": { "soundSet": {{set}} } } }""";
 
         Assert.StartsWith($"That {pickup} is something to pick up nearby", SonarTips.Text(SonarKind.Pickups, Current));
         Assert.StartsWith($"That {enemy} is an enemy nearby", SonarTips.Text(SonarKind.Enemies, Current));
         var voiceOff = ModSettings.Parse(
             """{ "field": { "pickupVoice": false } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
         Assert.StartsWith("That bell-like hum is an object or a pickup nearby", SonarTips.Text(SonarKind.Objects, voiceOff));
+    }
+
+    [Fact]
+    public void SampledSetThreeNamesTheRecordedPeopleAndExitsAndTheGeneratedRest()
+    {
+        // #2067: the default is set 3 with sampled sounds; the tip names the file the field plays.
+        file = """{ "field": { "sampledSounds": true }, "limits": { "field": { "soundSet": 3 } } }""";
+
+        Assert.StartsWith("That marimba note shows where people are", SonarTips.Text(SonarKind.People, Current));
+        Assert.StartsWith("That wooden knock is an exit nearby", SonarTips.Text(SonarKind.Exits, Current));
+        Assert.StartsWith("That bell-like hum is an object nearby", SonarTips.Text(SonarKind.Objects, Current));
+        Assert.StartsWith("That gliding drop is something to pick up", SonarTips.Text(SonarKind.Pickups, Current));
+    }
+
+    [Fact]
+    public void AMissingFileMakesTheTipSayTheNextFilesSoundOrATone()
+    {
+        file = """{ "field": { "sampledSounds": true }, "limits": { "field": { "soundSet": 3 } } }""";
+
+        Assert.StartsWith("That pair of mallet notes shows", SonarTips.Text(SonarKind.People, Current, f => !f.StartsWith("sampled-", StringComparison.Ordinal)));
+        Assert.StartsWith("That mallet note shows", SonarTips.Text(SonarKind.People, Current, f => f == "sonar-people.wav"));
+        Assert.StartsWith("That tone shows", SonarTips.Text(SonarKind.People, Current, _ => false));
     }
 
     [Fact]
