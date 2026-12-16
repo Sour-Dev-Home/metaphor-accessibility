@@ -98,6 +98,10 @@ internal sealed record HookServices
     /// <summary>What the input hooks' frame (#301) tells which device each read came from (#623), or nothing.</summary>
     public LastInputDevice? LastDevice { get; init; }
 
+    /// <summary>The first-time tips' one store (#1109), which the first-launch welcome says itself through (#2066).
+    /// </summary>
+    public TipStore? Tips { get; init; }
+
     /// <summary>Whether a name entry screen is up (#585), so the keyboard hook's dev log gives a key count, not the
     /// codes of a name being typed, and the input frame keeps those keys from the mod's bindings (#807).</summary>
     public Func<bool> NameEntryUp { get; init; } = () => false;

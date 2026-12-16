@@ -234,6 +234,37 @@ public sealed class TipStore
         }
     }
 
+    /// <summary>Writes <paramref name="id"/> to the tips heard now, for a marker that is no spoken tip (the welcome's
+    /// "queued once"); <see cref="Replay"/> forgets it too.</summary>
+    public void Remember(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        lock (gate)
+        {
+            if (!settings().HasHeardTip(id))
+            {
+                MarkHeard(id);
+            }
+        }
+    }
+
+    /// <summary>Forgets that <paramref name="id"/> was heard, so it is said again at its next trigger (the welcome,
+    /// when the player resets <c>welcomed</c>).</summary>
+    public void Forget(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        lock (gate)
+        {
+            saidThisRun.Remove(id);
+            retryFrom.Remove(id);
+            retried.Remove(id);
+            if (settings().HasHeardTip(id))
+            {
+                set([ModSettings.TipsHeardKey], ModSettings.TipsJson(settings().HeardTips.Where(heard => heard != id)));
+            }
+        }
+    }
+
     // A failed write is said again next launch; saidThisRun keeps this run from repeating it.
     private void MarkHeard(string id) =>
         set([ModSettings.TipsHeardKey], ModSettings.TipsJson(settings().HeardTips.Append(id)));

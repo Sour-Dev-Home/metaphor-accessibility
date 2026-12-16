@@ -1,3 +1,4 @@
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -39,6 +40,15 @@ public sealed record FieldBindings(
     int AreaKey = 0x50, int NearbyButton = FieldBindings.LeftThumb, int AreaButton = FieldBindings.View,
     int CategoryPreviousButton = FieldBindings.DpadUp)
 {
+    /// <summary>The objective guide's key, or its pad chord, as the player of <paramref name="device"/> presses it
+    /// (#2066): "O", or "LB with Menu"; null when it has none there or the device isn't known.</summary>
+    public string? ObjectiveName(InputDevice? device) => device switch
+    {
+        InputDevice.Keyboard => BindingNames.SpokenKey(ObjectiveKey),
+        InputDevice.Controller => BindingNames.SpokenChord(HoldButtons, ObjectiveButton),
+        _ => null,
+    };
+
     // The pad chords for the keys that had none (#1787: every action gets a pad binding), in the game's mask
     // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95, Steam 18330018). Under LB the D-pad, X,
     // B, Y and R3 were the mod's; Menu, View and L3 were free, and A is left alone (SonarBindings: a slipped chord

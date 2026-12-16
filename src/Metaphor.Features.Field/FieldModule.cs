@@ -265,7 +265,8 @@ public sealed class FieldModule : IFeatureModule
             BackgroundRun.On<RoutePlan>(context.Background),
             // Shut doors on the route (#2056), testing: said through their own setting's gate.
             new DoorAhead(field, context.Output(ExamineFeature.ShutDoors).Now, clock,
-                () => settings.Current.IsOn(ExamineFeature.ShutDoors), log is null ? null : log.FieldRead));
+                () => settings.Current.IsOn(ExamineFeature.ShutDoors), log is null ? null : log.FieldRead),
+            () => context.LastDevice.Known);
         if (hudDate is not null)
         {
             context.AddControls(settings.Input(FieldFeature.HudDate, hudDate));

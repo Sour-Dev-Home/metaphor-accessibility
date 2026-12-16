@@ -1,36 +1,94 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
-/// <summary>The first-launch welcome (#617): said once, queued after the title screen's own speech, on the first launch
-/// only, and remembered by the settings file's flag.</summary>
+/// <summary>The first-launch welcome (#617, #2066): said once, queued after the title screen's own speech, naming the
+/// help key of the device in use, and remembered once spoken in full.</summary>
 [Trait("Category", "Unit")]
 public sealed class WelcomeMessageTests
 {
-    private const string Expected =
-        "Metaphor accessibility 0.1.0 is running. In the field, N says what's near you, L says where you are, " +
-        "Y guides you.";
-
     private static readonly Screen Other = new("Main menu", "RootMenuChoice@ope@ui@app");
 
     private readonly RecordingAnnouncer announcer = new();
-    private ModSettings settings = ModSettings.Defaults;
+    private readonly Progress progress = new();
+    private string? file = "{}";
+    private InputDevice? device;
     private int marked;
 
-    private WelcomeMessage Welcome() => new("0.1.0", TitleMenuFocus.Screen, announcer, () => settings, () => marked++);
+    private ModSettings Current => ModSettings.Parse(file, SettingCatalogue.Of<MenusFeature>(), _ => { });
+
+    private TipStore Tips(bool listening = false) => new(
+        () => Current,
+        (path, value) =>
+        {
+            file = Metaphor.Core.Settings.SettingsText.Set(file, path, value);
+            return file is not null;
+        },
+        listening ? progress : null);
+
+    private WelcomeMessage Welcome(TipStore? tips = null) => new(
+        "0.1.0", TitleMenuFocus.Screen, announcer, () => Current,
+        () =>
+        {
+            marked++;
+            file = Metaphor.Core.Settings.SettingsText.Set(file, ["welcomed"], "true");
+        },
+        tips ?? Tips(), () => device);
 
     private static ScreenEvent On(Screen screen, ScreenChange change = ScreenChange.Entered) =>
         new(change, screen, screen.ScreenClass, Index: 0);
 
     [Fact]
-    public void TheFirstLaunchSaysTheWelcomeOnTheTitleScreenAfterWhatItSays()
+    public void WithNoDeviceYetItNamesTheHelpKeyAndChordAfterWhatTheTitleScreenSays()
     {
         Welcome().Observe(On(TitleMenuFocus.Screen));
 
-        Assert.Equal([new Announcement(Expected, Interrupt: false)], announcer.Said);
+        var said = Assert.Single(announcer.Said);
+        Assert.Equal("Metaphor accessibility 0.1.0 is running. Press F1, or LT and RT with Y, for help.", said.Text);
+        Assert.False(said.Interrupt);
         Assert.Equal(1, marked);
+    }
+
+    [Fact]
+    public void ItIsNoLongerThanBefore()
+    {
+        const string before =
+            "Metaphor accessibility 0.1.0 is running. In the field, N says what's near you, L says where you are, Y guides you.";
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+
+        Assert.True(announcer.Said[0].Text.Split(' ').Length <= before.Split(' ').Length);
+    }
+
+    [Theory]
+    [InlineData(InputDevice.Controller, "Metaphor accessibility 0.1.0 is running. Press LT and RT with Y for help.")]
+    [InlineData(InputDevice.Keyboard, "Metaphor accessibility 0.1.0 is running. Press F1 for help.")]
+    public void AfterAPressItNamesThatDevicesHelpAlone(InputDevice used, string expected)
+    {
+        device = used;
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+
+        Assert.Equal(expected, Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void ItFollowsChangedBindingsAndNamesNothingThatIsCleared()
+    {
+        file = """{ "keys": { "menus": { "helpKey": "Q", "helpButton": "X" } } }""";
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+        Assert.Equal(
+            "Metaphor accessibility 0.1.0 is running. Press Q, or LT and RT with X, for help.", announcer.Said[0].Text);
+
+        file = """{ "keys": { "menus": { "helpKey": "None", "helpButton": "None" } } }""";
+        device = InputDevice.Controller;
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+
+        Assert.Equal("Metaphor accessibility 0.1.0 is running.", announcer.Said[^1].Text);
+        Assert.Equal(2, announcer.Said.Count);
     }
 
     [Fact]
@@ -47,14 +105,58 @@ public sealed class WelcomeMessageTests
     }
 
     [Fact]
-    public void ALaterLaunchWhoseFileHasTheFlagSaysNothing()
+    public void ALaterLaunchWhoseFileHasTheFlagButNoMarkSaysNothing()
     {
-        settings = ModSettings.Parse("""{ "welcomed": true }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
+        file = """{ "welcomed": true }""";
 
         Welcome().Observe(On(TitleMenuFocus.Screen));
 
         Assert.Empty(announcer.Said);
         Assert.Equal(0, marked);
+    }
+
+    // A test fails without it: a press that cuts the welcome leaves it for the next launch.
+    [Fact]
+    public void AWelcomeCutBeforeItWasSpokenIsSaidAgainAtTheNextLaunchAndNotOnceHeard()
+    {
+        progress.Speaking = true;
+        var tips = Tips(listening: true);
+        Welcome(tips).Observe(On(TitleMenuFocus.Screen));
+        progress.CutNow();
+        tips.Tick();
+        Assert.True(Current.Welcomed);
+        Assert.False(Current.HasHeardTip(WelcomeMessage.TipId));
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+        Assert.Equal(2, announcer.Said.Count);
+        Assert.True(Current.HasHeardTip(WelcomeMessage.TipId));
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void SettingWelcomedBackToFalseSaysItAgain()
+    {
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+        file = Metaphor.Core.Settings.SettingsText.Set(file, ["welcomed"], "false");
+
+        Welcome().Observe(On(TitleMenuFocus.Screen));
+
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void AFlagThatCannotBeWrittenStillSaysItOnlyOnceThisLaunch()
+    {
+        var welcome = new WelcomeMessage(
+            "0.1.0", TitleMenuFocus.Screen, announcer, () => Current, () => throw new IOException("locked"), Tips(),
+            () => device);
+
+        welcome.Observe(On(TitleMenuFocus.Screen));
+        welcome.Observe(On(TitleMenuFocus.Screen));
+
+        Assert.Single(announcer.Said);
     }
 
     [Fact]
@@ -72,8 +174,7 @@ public sealed class WelcomeMessageTests
     [Fact]
     public void TurnedOffItSaysNothingAndLeavesTheFlagForWhenItIsBackOn()
     {
-        settings = ModSettings.Parse(
-            """{ "speech": { "welcome": false } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
+        file = """{ "speech": { "welcome": false } }""";
 
         Welcome().Observe(On(TitleMenuFocus.Screen));
 
@@ -81,15 +182,14 @@ public sealed class WelcomeMessageTests
         Assert.Equal(0, marked);
     }
 
-    [Fact]
-    public void AFlagThatCannotBeWrittenStillSaysItOnlyOnceThisLaunch()
+    private sealed class Progress : ISpeechProgress
     {
-        var welcome = new WelcomeMessage(
-            "0.1.0", TitleMenuFocus.Screen, announcer, () => settings, () => throw new IOException("locked"));
+        public bool? Speaking { get; set; }
 
-        welcome.Observe(On(TitleMenuFocus.Screen));
-        welcome.Observe(On(TitleMenuFocus.Screen));
+        public long Cuts { get; private set; }
 
-        Assert.Single(announcer.Said);
+        public void CutNow() => Cuts++;
+
+        public bool? IsSpeaking() => Speaking;
     }
 }

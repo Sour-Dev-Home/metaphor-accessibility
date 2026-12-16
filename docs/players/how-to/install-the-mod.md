@@ -132,8 +132,9 @@ and the game runs as normal), or `Metaphor accessibility couldn't start; the mod
 hear the first, the install worked. If you hear another, or nothing, see [Troubleshoot the mod](troubleshoot.md).
 
 The first time the game starts with the mod, the title screen then adds, once: "Metaphor accessibility" and the
-version, "is running. In the field, N says what's near you, L says where you are, Y guides you." After that the mod
-sets `"welcomed": true` in its `settings.json`, and later launches skip it. Set it to `false` to hear it again;
+version, "is running. Press F1 for help", or the pad's chord, LT and RT with Y, for a pad player (both before you have
+pressed anything). After that the mod sets `"welcomed": true` in its `settings.json`; if a press cut it short, the next
+launch says it again, and later launches skip it. Set it to `false` to hear it again;
 `[NEEDS VERIFICATION]` by ear in the game.
 
 ## If the mod says nothing: run the install check

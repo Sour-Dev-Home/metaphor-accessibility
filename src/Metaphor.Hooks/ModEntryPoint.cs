@@ -180,9 +180,12 @@ public sealed class ModEntryPoint : IMod
             var updateLog = DevModeLogs.UpdateOutcome(devMode, log.For(LogArea.Updates));
             // The first-launch welcome (#617), queued after the load message and the title screen's own speech, before
             // any update notice; the file's flag keeps later launches quiet.
-            services.MenuScreens.Observe(new WelcomeMessage(
-                config.ModVersion ?? "", TitleMenuFocus.Screen, settings.Speech(MenusFeature.Welcome, announcer),
-                () => settings.Current, file.MarkWelcomed));
+            if (services.Tips is { } tips)
+            {
+                services.MenuScreens.Observe(new WelcomeMessage(
+                    config.ModVersion ?? "", TitleMenuFocus.Screen, settings.Speech(MenusFeature.Welcome, announcer),
+                    () => settings.Current, file.MarkWelcomed, tips, () => services.LastDevice?.Known));
+            }
             StartUpdateCheck(config.ModVersion ?? "", announcer, settings, services.MenuScreens, updateLog);
             log.Result(settings.Current.CheckForUpdates ? "updates: check on" : "updates: check off in the settings");
             // The mod runs inside the game, so this process's exe is the game executable whose hash identifies the
