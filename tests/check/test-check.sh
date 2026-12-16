@@ -1015,6 +1015,36 @@ test_docs_stage_fails_on_a_missing_anchor() {
   expect 1 "broken link" "notes.md:3" "other.md#no-such-part"
 }
 
+test_docs_stage_fails_on_an_older_newest_version_than_the_latest_stable_release() {
+  docs_repo
+  mkdir -p docs/players
+  printf '# Log\n\n## Unreleased\n\n## 0.2.0 - 2026-12-20\n\n## 0.1.0 - 2026-12-09\n' > CHANGELOG.md
+  printf '# Players\n\nThe newest download is the stable release `v0.1.0`.\n' > docs/players/README.md
+  git add .
+  run_check docs
+  expect 1 "docs/players/README.md:3: names v0.1.0 as the newest download; the latest stable release is v0.2.0"
+}
+
+test_docs_stage_fails_on_no_stable_release_when_one_is_recorded() {
+  docs_repo
+  mkdir -p docs/players
+  printf '# Log\n\n## 0.1.0 - 2026-12-09\n' > CHANGELOG.md
+  printf '# Players\n\nThere is no stable release yet.\n' > docs/players/README.md
+  git add .
+  run_check docs
+  expect 1 "docs/players/README.md:3: says there is no stable release"
+}
+
+test_docs_stage_passes_when_the_newest_version_is_the_latest_stable_release() {
+  docs_repo
+  mkdir -p docs/players
+  printf '# Log\n\n## Unreleased\n\n## 0.1.0 - 2026-12-09\n\n## 0.0.1-unstable.7 - 2026-12-03\n' > CHANGELOG.md
+  printf '# Players\n\nThe newest download is the stable release `v0.1.0`.\n' > docs/players/README.md
+  git add .
+  run_check docs
+  expect 0
+}
+
 # This repository's own GitHub links are checked against the working tree, still offline (#436).
 own_repo=https://github.com/Sour-Dev-Home/metaphor-accessibility
 
