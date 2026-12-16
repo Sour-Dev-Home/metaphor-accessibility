@@ -279,6 +279,135 @@ public sealed class RealMapsTests
         Assert.True(game.Z > 0);
     }
 
+    // As on map 164 (f_0153_009), where door_0002 stands across the way and its event stops once it has run.
+    [Fact]
+    public void AClosedDoorInsideAMapStopsThePlayerUntilItIsOpened()
+    {
+        var game = Doorway([]);
+
+        Walk(game, 3000);
+        Assert.InRange(game.Z, 350, 400);
+        Assert.Equal("door_0002", game.ClosedDoorInReach?.Id);
+
+        game.Frame([0x0D], 20);
+        Assert.Null(game.ClosedDoorInReach);
+        Walk(game, 1500);
+        Assert.True(game.Z > 600);
+    }
+
+    [Fact]
+    public void ADoorWhoseEventHasAlreadyRunStandsOpen()
+    {
+        var game = Doorway([0x2b27]);
+
+        Walk(game, 3000);
+
+        Assert.True(game.Z > 600);
+    }
+
+    [Fact]
+    public void TwoClosedDoorsInLineOpenOneAfterTheOther()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(1, "Nave", 9001, 1, [new Ground(-100, 0, 100, 1200, 0)],
+                [new PlacedThing("first", ThingKind.Door, 0, 0, 500), new PlacedThing("second", ThingKind.Door, 0, 0, 560)])),
+            InMemoryFlagGraph.Empty, new Arrival(1, 0, 0, 100));
+
+        for (var door = 0; door < 2; door++)
+        {
+            Walk(game, 3000);
+            Assert.InRange(game.Z, 350, 500);
+            game.Frame([0x0D], 20);
+            game.Frame([], 20);
+        }
+        Walk(game, 3000);
+
+        Assert.True(game.Z > 700);
+    }
+
+    [Fact]
+    public void AClosedDoorOnAnotherFloorIsWalkedUnder()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(1, "Nave", 9001, 1, [new Ground(-100, 0, 100, 1200, 0)],
+                [new PlacedThing("above", ThingKind.Door, 0, 1000, 500, Rise: 300)])),
+            InMemoryFlagGraph.Empty, new Arrival(1, 0, 0, 100));
+
+        Walk(game, 3000);
+
+        Assert.True(game.Z > 700);
+    }
+
+    [Fact]
+    public void APlayerWhoArrivesBesideAClosedDoorWalksAwayFromItButNotRoundIt()
+    {
+        FakeFieldGame Beside() => new(
+            new InMemoryWorldModel(new WorldMap(1, "Nave", 9001, 1, [new Ground(-100, 0, 100, 1000, 0)],
+                [new PlacedThing("door_0001", ThingKind.Door, 0, 0, 500)])),
+            InMemoryFlagGraph.Empty, new Arrival(1, 0, 0, 480));
+        var back = Beside();
+        var round = Beside();
+
+        for (var frame = 0; frame < 100; frame++)
+        {
+            back.Frame([0x53], 20); // S
+        }
+        for (var turn = 0; turn < 40; turn++)
+        {
+            round.Frame([0x41], 100); // A, then W
+            round.Frame([0x57], 100);
+        }
+
+        Assert.True(back.Z < 300);
+        Assert.True(round.Z < 500);
+    }
+
+    // 0x3c10's door_0004 (f_0150_002) has no flag that stops its event, and a door of two events is used after both.
+    [Fact]
+    public void ADoorIsUsedOnceAllItsEventsFlagsAreSet()
+    {
+        StoryTriggerRecord[] events =
+        [
+            new("f_0001_001", "door", "plain", [], [], [0x3c10]),
+            new("f_0001_001", "door", "twice", [], [0x2b02], [0x2b10]),
+            new("f_0001_001", "door", "twice", [0x2b10], [0x2b02], [0x2b02]),
+            new("f_0001_001", "door", "stopped", [], [0x2e03], [0x2e04]),
+        ];
+        var graph = new StoryFlagGraph([], events, [], _ => "f_0001_001", (_, _) => null);
+
+        bool Used(string door, params int[] flags) => ((IFlagGraph)graph).Used(1, door, flags.Contains);
+
+        Assert.True(Used("plain", 0x3c10));
+        Assert.False(Used("plain"));
+        Assert.False(Used("twice", 0x2b10));
+        Assert.True(Used("twice", 0x2b10, 0x2b02));
+        Assert.False(Used("stopped", 0x2e03));
+        Assert.False(Used("unknown", 0x3c10));
+    }
+
+    // As on map 138 (f_0150_002), whose door_0001 leads further up the same map.
+    [Fact]
+    public void ADoorThatLeadsAwayIsNeverWalkedThrough()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(1, "Nave", 9001, 1, [new Ground(-100, 0, 100, 3000, 0)],
+                [new PlacedThing("door_0001", ThingKind.Door, 0, 0, 500, Leads: new Arrival(1, 0, 0, 2000))])),
+            InMemoryFlagGraph.Empty, new Arrival(1, 0, 0, 100));
+
+        Walk(game, 3000);
+        Assert.InRange(game.Z, 350, 400);
+
+        game.Frame([0x0D], 20);
+        Assert.Equal(2000, game.Z);
+    }
+
+    // A hall with a door across it, whose event runs while 0x2b27 is off.
+    private static FakeFieldGame Doorway(IReadOnlyCollection<int> flags) => new(
+        new InMemoryWorldModel(new WorldMap(
+            1, "Nave", 9001, 1, [new Ground(-100, 0, 100, 1000, 0)], [new PlacedThing("door_0002", ThingKind.Door, 0, 0, 500)])),
+        new StoryFlagGraph([], [new("f_0001_001", "door", "door_0002", [], [0x2b27], [0x2b27])], flags, _ => "f_0001_001", (_, _) => null),
+        new Arrival(1, 0, 0, 100));
+
     // Holds W (ahead, +z on a test map) for the milliseconds given.
     private static void Walk(FakeFieldGame game, int milliseconds)
     {

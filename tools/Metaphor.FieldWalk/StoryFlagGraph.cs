@@ -227,6 +227,17 @@ public sealed class StoryFlagGraph : IFlagGraph
         return changes;
     }
 
+    /// <summary>A door is used once every flag its events set is set, as <c>f_0153_009</c>'s <c>door_0002</c> sets
+    /// <c>0x2b27</c>. That such a door then stands open is [NEEDS VERIFICATION].</summary>
+    public bool Used(int map, string door, Func<int, bool> flags)
+    {
+        ArgumentNullException.ThrowIfNull(flags);
+        return fieldOf(map) is { } field &&
+            triggers.Where(record => record.Field == field && record.Function == door && Kind(record) == TriggerKind.Interact)
+                .ToList() is { Count: > 0 } events &&
+            events.All(record => record.Sets.Count > 0 && record.Sets.All(flags));
+    }
+
     // An entry script's init functions (init, post_fadein_init) run on arrival; another function an entry script names
     // is a volume's, which its collision record already covers.
     internal static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch

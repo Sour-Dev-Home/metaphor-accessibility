@@ -42,6 +42,8 @@ public sealed class FieldWalkPlayerTests
         Assert.InRange(summary.Bumps, 5, int.MaxValue);
         Assert.InRange(summary.DeadEnds, 1, int.MaxValue);
         Assert.StartsWith("the 20 s budget ran out; the guidance led into walls: ", summary.Why);
+        // No door was heard of, so no bump is taken for one.
+        Assert.DoesNotContain(report.Transcript, entry => entry.Text.Contains("door", StringComparison.Ordinal));
         // It never got past the hall's west wall, at x 100.
         Assert.InRange(summary.X, -100, 100);
     }
@@ -122,6 +124,70 @@ public sealed class FieldWalkPlayerTests
 
         Assert.Equal("pressed O 20 times without arriving", session.GaveUp);
         Assert.Equal(FollowTheModPlayer.MaxWalkOns, session.Transcript.Count(entry => entry.Text.EndsWith(FollowTheModPlayer.WalksOn, StringComparison.Ordinal)));
+    }
+
+    // #2037: a closed door across the way. The follower hears it is in reach, bumps into it and opens it; the route
+    // player opens it once it holds it up.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APlayerOpensTheClosedDoorAcrossTheWay(bool follows)
+    {
+        var hall = TestMaps.Square with
+        {
+            World = new InMemoryWorldModel(new WorldMap(
+                3, "Market Square", 9002, 1, [new Ground(-100, -200, 100, 1200, 0)],
+                [
+                    new PlacedThing("gate-0", ThingKind.Door, 0, 0, 400),
+                    new PlacedThing("scene-0", ThingKind.Trigger, 0, 0, 1000, Radius: 100),
+                ])),
+            Flags = new InMemoryFlagGraph(
+                [TestMaps.EnterTheInn],
+                new FlagEvent(3, "scene-0", TriggerKind.WalkIn, [new FlagChange(TestMaps.SpeakToTheInnkeeper, true)])),
+            Waypoints = [(3, 0, 0, 1000)],
+            Goal = new WalkGoal(TestMaps.SpeakToTheInnkeeper, 3, 0, 1000),
+        };
+        using var field = VirtualField.Start(hall);
+        var session = new WalkSession(field, 60_000);
+
+        IWalkPlayer player = follows ? new FollowTheModPlayer() : new ScriptedRoutePlayer();
+        player.Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Contains(session.Transcript, entry => entry.Text.Contains("door", StringComparison.OrdinalIgnoreCase) &&
+            entry.Text.Contains("confirms", StringComparison.Ordinal));
+    }
+
+    // #2037: a door that leads to another map stands beside the way: both players go past it.
+    [Theory]
+    [InlineData(true, 60)]
+    [InlineData(true, 90)]
+    [InlineData(false, 60)]
+    [InlineData(false, 90)]
+    public void APlayerWalksPastADoorThatLeadsAway(bool follows, float x)
+    {
+        var hall = TestMaps.Square with
+        {
+            World = new InMemoryWorldModel(
+                new WorldMap(3, "Market Square", 9002, 1, [new Ground(-150, -200, 150, 1200, 0)],
+                    [
+                        new PlacedThing("door-0", ThingKind.Door, x, 0, 400, Leads: new Arrival(4, 0, 0, 50)),
+                        new PlacedThing("scene-0", ThingKind.Trigger, 0, 0, 1000, Radius: 100),
+                    ]),
+                new WorldMap(4, "Wayfarer Inn", 9002, 2, [new Ground(-300, 0, 300, 600, 0)], [])),
+            Flags = new InMemoryFlagGraph(
+                [TestMaps.EnterTheInn],
+                new FlagEvent(3, "scene-0", TriggerKind.WalkIn, [new FlagChange(TestMaps.SpeakToTheInnkeeper, true)])),
+            Waypoints = [(3, 0, 0, 1000)],
+            Goal = new WalkGoal(TestMaps.SpeakToTheInnkeeper, 3, 0, 1000),
+        };
+        using var field = VirtualField.Start(hall);
+        var session = new WalkSession(field, 60_000);
+
+        IWalkPlayer player = follows ? new FollowTheModPlayer() : new ScriptedRoutePlayer();
+        player.Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
     }
 
     // #1871 row 9: at an edge goal (the inn's door, its marker inside) the mod says it is as near as the cells go. The

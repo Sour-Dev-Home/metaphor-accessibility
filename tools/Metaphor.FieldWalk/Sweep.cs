@@ -199,8 +199,7 @@ public static partial class Sweep
         var walked = stages.Count(stage => stage.Walked);
         var reached = stages.Count(stage => stage.Reached);
         text.AppendLine().AppendLine("## Dungeon flags").AppendLine()
-            .AppendLine("One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.")
-            .AppendLine("A door inside a map doesn't block the player yet, so one that ends a stage can be reached from behind.").AppendLine()
+            .AppendLine("One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.").AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {stages.Count} flags reached ({Percent(reached, stages.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
             .AppendLine("| Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Reason |")
             .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
