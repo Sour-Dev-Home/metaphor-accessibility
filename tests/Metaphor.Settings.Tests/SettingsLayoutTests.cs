@@ -20,6 +20,7 @@ public sealed class SettingsLayoutTests
             feature => feature is MenusFeature.SettingsMenu),
         new Fake(SettingsLayout.PresetKey, "Preset"),
         new Fake(SettingsLayout.ReplayTipsKey, "Replay tips"),
+        new Fake(SettingsLayout.WhatsNewKey, "Hear what's new"),
         new Fake(SettingsLayout.SetupKey, "Run the first-launch setup again"),
         new Fake(SettingsLayout.KeyListKey, "Hear the key list"),
         new Fake(SettingsLayout.HearTheSoundsKey, "Enemy hit"),

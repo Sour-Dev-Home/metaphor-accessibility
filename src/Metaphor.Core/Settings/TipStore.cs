@@ -225,7 +225,8 @@ public sealed class TipStore
     }
 
     /// <summary>Forgets every tip, so each is said again at its trigger (the settings menu's "Replay tips"); a marker
-    /// (<see cref="MarkerSuffix"/>) stays. False when the file couldn't be written.</summary>
+    /// (<see cref="MarkerSuffix"/>) stays, and so does what's new (<see cref="WhatsNewFile.IdPrefix"/>, #2078): it
+    /// says what changed in one version, which a replayed tip would say again at every launch. False when the file couldn't be written.</summary>
     public bool Replay()
     {
         lock (gate)
@@ -236,7 +237,8 @@ public sealed class TipStore
             pending.Clear();
             Volatile.Write(ref pendingCount, 0);
             return set([ModSettings.TipsHeardKey], ModSettings.TipsJson(
-                settings().HeardTips.Where(id => id.EndsWith(MarkerSuffix, StringComparison.Ordinal))));
+                settings().HeardTips.Where(id => id.EndsWith(MarkerSuffix, StringComparison.Ordinal)
+                    || id.StartsWith(WhatsNewFile.IdPrefix, StringComparison.Ordinal))));
         }
     }
 

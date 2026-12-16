@@ -30,6 +30,9 @@ public static partial class SettingsLayout
     /// <summary>The <see cref="PlayerSetting.Key"/> of the "Replay tips" row.</summary>
     public const string ReplayTipsKey = "replayTips";
 
+    /// <summary>The <see cref="PlayerSetting.Key"/> of the "Hear what's new" row (#2078).</summary>
+    public const string WhatsNewKey = "whatsNew";
+
     /// <summary>The <see cref="PlayerSetting.Key"/> of the row that runs the first-launch setup again.</summary>
     public const string SetupKey = "setup";
 
