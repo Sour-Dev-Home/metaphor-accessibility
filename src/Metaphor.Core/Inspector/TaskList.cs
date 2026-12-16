@@ -1,14 +1,16 @@
 namespace Metaphor.Core.Inspector;
 
-/// <summary>A task the game is running: where it is, the number the engine gave it when it started, never reused in a
-/// run, and its name, cleaned for one line of ASCII.</summary>
+/// <summary>A task the game is running: where it is, the number the engine gave it when it started, by
+/// which a new task under an old name is told apart, and its name, cleaned for one line of ASCII.</summary>
 public sealed record GameTask(long Address, long Uid, string Name);
 
 /// <summary>Reads the engine's lists of running tasks (#2058), by memory reads only: the tasks being updated each frame,
 /// from the pointer at <paramref name="updating"/> on, then those waiting to start, from the pointer 0x10 before it, as
 /// the game's own find-by-name (<c>0x1070220</c>, <c>.ecode</c>) walks them. Game build 548ddc95… (Steam build 18330018);
 /// docs/findings/engine-task-list-static.md. The task's layout was first described by OpenGFD (rirurin/opengfd,
-/// LGPL-3.0, commit 16773940, opengfd/src/kernel/task.rs; CREDITS.md); no code from it is used.
+/// LGPL-3.0, commit 16773940, opengfd/src/kernel/task.rs), and the idea of finding screens by it is Unseen Desire's
+/// (AquaRose7/unseen-desire, GPL-3.0, commit a849efc9, p5r.accessibility/Native/TaskRegistry.cs); no code from either is
+/// used (CREDITS.md).
 /// <para>The game changes the lists while this reads them, and its lock can't be taken without writing. So nothing read
 /// is trusted: a copy fails instead of faulting, each task must link back to the one before it, and a list counts only
 /// when two walks in a row read the same tasks.</para></summary>
