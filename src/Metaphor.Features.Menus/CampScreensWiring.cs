@@ -207,6 +207,7 @@ internal static class CampScreensWiring
             ProtagonistName = Protagonist,
             Units = context.Find<IUnitArchetypes>(),
             Shown = () => treeList,
+            Visited = screens.Interlude,
             Describe = () => settings.Current.IsOn(CampMenusFeature.ArchetypeTreeDescription),
             Tables = archetypeTables,
             ValuesOn = () => settings.Current.IsOn(CampMenusFeature.ArchetypeTreeValues),
