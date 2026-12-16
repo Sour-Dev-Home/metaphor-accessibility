@@ -22,6 +22,17 @@ public sealed class RealMapsTests
         Assert.InRange(parsed.Count(entry => world.Map(entry.Map)!.Things.Any(thing => thing.Leads is not null)), parsed.Count / 3, parsed.Count);
     }
 
+    // #2098: the day loads map 139 at position 1, which its file doesn't have; its entry script then places the player at
+    // (0, -21, 0), the spot of the one position there is (docs/findings/mine-walk-stage-by-stage-static.md).
+    [Fact]
+    public void TheMinesFirstMapStartsWhereItsEntryScriptPlacesThePlayer()
+    {
+        var arrival = Assert.Single(Committed.Value.World.Arrivals(139));
+
+        Assert.Equal((0, 0), (arrival.X, arrival.Z));
+        Assert.InRange(arrival.Y, -FakeFieldGame.Climb, FakeFieldGame.Climb);
+    }
+
     [Fact]
     public void AFieldFileReadsDoorsVolumesPeopleAndArrivals()
     {
@@ -431,6 +442,25 @@ public sealed class RealMapsTests
         Walk(game, 3000);
 
         Assert.True(game.Z > 700);
+    }
+
+    // #2098: the mod reads a door's state as the hook layer gives it: shut until opened, and one that leads away always.
+    [Fact]
+    public void ADoorsStateIsShutUntilItIsOpened()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(1, "Nave", 9001, 1, [new Ground(-100, 0, 100, 1200, 0)],
+                [new PlacedThing("first", ThingKind.Door, 0, 0, 200),
+                    new PlacedThing("away", ThingKind.Door, 0, 0, 900, Leads: new Arrival(1, 0, 0, 100)),
+                    new PlacedThing("exit", ThingKind.Exit, 90, 0, 1100)])),
+            InMemoryFlagGraph.Empty, new Arrival(1, 0, 0, 100));
+        IEnumerable<bool?> Shut() => game.Reads.Read()!.Units.Select(unit => unit.Door?.Shut);
+
+        Assert.Equal([true, true, null], Shut());
+        game.Frame([0x0D], 20);
+
+        Assert.Equal([false, true, null], Shut());
+        Assert.True(game.Reads.Read()!.Units[0].Door!.Value.Opened);
     }
 
     [Fact]

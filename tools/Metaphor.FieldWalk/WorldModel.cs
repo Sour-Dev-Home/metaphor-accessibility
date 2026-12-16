@@ -150,6 +150,10 @@ public sealed record WorldMap(
     /// which nobody has yet seen the game do, so <see cref="FakeFieldGame.Crossed"/> has each one used.</summary>
     public IReadOnlyList<FloorHole> Holes { get; init; } = [];
 
+    /// <summary>The navmesh file the mod finds for this map in the fake archive, for its routes, or null for none. A
+    /// made-up map's only: a walk over real maps opens the game's archive.</summary>
+    public byte[]? Nav { get; init; }
+
     /// <summary>The hole under (<paramref name="x"/>, <paramref name="z"/>) within <paramref name="climb"/> of
     /// <paramref name="fromY"/>, where the floor itself has no ground, or null.</summary>
     public FloorHole? HoleAt(float x, float z, float fromY, float climb)

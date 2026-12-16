@@ -386,6 +386,61 @@ public sealed class FieldWalkPlayerTests
         public void GiveUp(string why) => heard = 7;
     }
 
+    // #2098: the mod says a door is in reach a little before the game's own reach, so one confirm can come too soon.
+    [Fact]
+    public void ADoorSaidInReachIsTriedAgainAtTheNextBumps()
+    {
+        var seat = new BumpSeat("Door, in reach", bumps: 7);
+
+        new FollowTheModPlayer().Follow(seat);
+
+        Assert.Equal(1 + FollowTheModPlayer.MaxDoorTries, seat.Pressed.Count(key => key == WalkKeys.Confirm));
+    }
+
+    // #2098: map 165's way on is a door the player walked past, then bumped along the wall beyond for the whole walk.
+    [Fact]
+    public void AsNearAsTheGroundGoesThePlayerHasTheModGuideToTheNearestDoor()
+    {
+        var seat = new BumpSeat($"{Beacon.NearestText}the objective", bumps: FollowTheModPlayer.MaxEdgeBumps + 2);
+
+        new FollowTheModPlayer().Follow(seat);
+
+        Assert.Equal(1 + FollowTheModPlayer.MaxEdgeBumps, seat.Pressed.Count(key => key == WalkKeys.Confirm));
+        Assert.Contains(FieldBindings.Default.CategoryNextKey, seat.Pressed);
+        Assert.Contains(FieldBindings.Default.GuideKey, seat.Pressed);
+    }
+
+    // Says the line, then bumps at every listen; its nearby list has one door.
+    private sealed class BumpSeat(string line, int bumps) : IWalkSeat
+    {
+        private int heard;
+
+        public List<int> Pressed { get; } = [];
+
+        public long Elapsed { get; private set; }
+
+        public bool Finished => heard > bumps;
+
+        public (IReadOnlyList<string> Lines, IReadOnlyList<CueCall> Cues) Hear()
+        {
+            if (Pressed.Count > 0 && Pressed[^1] == FieldBindings.Default.CategoryNextKey)
+            {
+                return ([$"{Nearby.CategoryWord(NearbyCategory.DoorsAndExits)}, 1 nearby"], []);
+            }
+            return heard++ == 0 ? ([line], []) : ([], [new CueCall(ToneChannel.Bump, new HeldTone(90, 0, 80), null)]);
+        }
+
+        public void Hold(int milliseconds, params int[] keys) => Elapsed += milliseconds;
+
+        public void Press(int key) => Pressed.Add(key);
+
+        public void Act(string text)
+        {
+        }
+
+        public void GiveUp(string why) => heard = bumps + 1;
+    }
+
     private static readonly string[] Sonar = ["field", "sonar"];
 
     // The mod's first-time tips write to the settings file, which must not lose a walk's settings on the way.
