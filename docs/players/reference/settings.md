@@ -209,6 +209,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `followerRankUp` | When a follower's bond starts or ranks up, "New bond" or "Rank up", the follower and rank, then each new ability and its description. Needs `menus`. | `true` |
 | `buttonNames` | A button icon in a line said as the controller button it shows, where known, or as "key" after keyboard input. Needs `termNames`. | `true` |
 | `choiceCount` | A reply choice saying how many options there are, with each option said as the focus moves, rather than every option up front. Needs `dialogue`. | `true` |
+| `questRowState` | On the quest list, each quest's state, such as Accepted, and No Deadline when it has none, after its name; the details key says its type. Said only when every row of the list gave its state. Not yet checked by ear. Needs `questList`. Still being tested. | testing, off |
 | `choiceDelay` | A reply choice's options waiting until they are on screen, not said straight after the prompt. Needs `dialogue`. | `true` |
 | `windowCloseStop` | A closed dialogue window stopping the line still being spoken. Needs `dialogue`. | `true` |
 | `dialogueKeys` | In dialogue, the keys that stop the speech, say who is speaking and say the line on screen, with the reader on or off. | `true` |
@@ -453,6 +454,7 @@ read as one list, without its group names.
   - `speech.travelMapList`
   - `speech.calendar`
   - `speech.questList`
+  - `speech.questRowState`
   - `speech.bountyCounter`
   - `speech.questStart`
   - `speech.followerRankUp`

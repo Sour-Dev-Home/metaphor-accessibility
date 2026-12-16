@@ -16,6 +16,7 @@ internal sealed record CampScreens(
     ShopFocus Shop,
     ItemFocus Item,
     QuickMenuHelp QuickHelp,
+    QuestFocus Quest,
     SettingsHelp SettingsHelp,
     ArchetypeTreeFocus ArchetypeTree,
     ArchetypeDetailsFacts ArchetypeFacts,
@@ -123,7 +124,10 @@ internal static class CampScreensWiring
         // list's view is taken before its screen event is told.
         // The quest list's rows and an opened quest, by the names and text fetched from the quest files, while tested
         // (#194); off, the list says positions through the menus' speech as before.
-        var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.QuestList));
+        var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.QuestList))
+        {
+            RowState = () => settings.Current.IsOn(CampMenusFeature.QuestRowState),
+        };
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
         // The bounty counter's rows by the quest names fetched, and each one's reward from the quest table, read on the
@@ -372,7 +376,7 @@ internal static class CampScreensWiring
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.PartyMenu), menuSpeech));
         return new CampScreens(
-            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, archetypeFacts, levelUp, statusPoints,
+            shopFocus, itemFocus, quickHelp, questFocus, settingsHelp, archetypeTree, archetypeFacts, levelUp, statusPoints,
             equipmentFocus, skillFocus, partyFocus, statusPage, Protagonist);
     }
 }

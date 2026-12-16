@@ -69,6 +69,7 @@ speech.partyMenu | Party menu | on | done
 speech.placeNames | Place names | on | done
 speech.prepScreen | Prep screen | off | testing
 speech.questList | Quest list | on | done
+speech.questRowState | Quest row state | off | testing
 speech.questStart | Quest start screen | on | done
 speech.quickMenuHelp | Quick menu help | on | done
 speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
