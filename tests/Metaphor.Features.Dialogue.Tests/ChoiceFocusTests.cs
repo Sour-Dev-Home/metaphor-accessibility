@@ -93,6 +93,18 @@ public sealed class ChoiceFocusTests
         Assert.Equal(["North, 1 of 3", "South"], Said());
     }
 
+    // #2019: "Yes., 1 of 2" was said for an option that ends a sentence.
+    [Fact]
+    public void AnOptionThatEndsASentenceIsFollowedByItsPositionAfterASpaceNotAComma()
+    {
+        messages.Compiled("@MES_s SEL 0\n{\n<SEL_ITEM>Yes.\n\nNo\n<WAIT>\n}");
+        ChoiceOpens("MES_s");
+
+        focus.Observe(Input(Choice, Settle, row: 0));
+
+        Assert.Equal(["Yes. 1 of 2"], Said());
+    }
+
     [Fact]
     public void TheFirstFocusWaitsForTheOptionsToBeSpoken()
     {

@@ -34,32 +34,45 @@ public sealed class FollowerRankUpNotice : ISerialResolveObserver
     /// <summary>How far apart the batch's fetches can be: the logged one was fetched in one millisecond.</summary>
     public const long BatchMilliseconds = 150;
 
+    /// <summary>How long the splash waits after its latest fetch before it is said (#2019): the game's own log showed
+    /// the name's line and the whole line 1 to 5 ms apart, so the first started and the second cut it. Short enough
+    /// that the player hears no wait.</summary>
+    public const int SettleMilliseconds = 30;
+
     private readonly MessageSerials serials;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
     private readonly Func<long> millisecondsNow;
+    private readonly TimeProvider time;
     private readonly Func<bool> on;
     private readonly Lock gate = new();
     private (int Serial, int Follower, long At)? name;
     private Splash? splash;
+    private ITimer? settle;
+    private long settleSerial;
+    private string? pendingLine;
 
     /// <param name="serials">The game's messages by serial.</param>
     /// <param name="announcer">Where the splash is said: the menus' speech.</param>
     /// <param name="cleaner">Cleans a message's text for speech.</param>
     /// <param name="millisecondsNow">The clock the batch is timed by.</param>
+    /// <param name="time">Where the settle timer runs (<see cref="SettleMilliseconds"/>).</param>
     /// <param name="on">Whether it is on (<see cref="CampMenusFeature.FollowerRankUp"/>).</param>
     public FollowerRankUpNotice(
-        MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow, Func<bool> on)
+        MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow, TimeProvider time,
+        Func<bool> on)
     {
         ArgumentNullException.ThrowIfNull(serials);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(cleaner);
         ArgumentNullException.ThrowIfNull(millisecondsNow);
+        ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(on);
         this.serials = serials;
         this.announcer = announcer;
         this.cleaner = cleaner;
         this.millisecondsNow = millisecondsNow;
+        this.time = time;
         this.on = on;
     }
 
@@ -73,7 +86,6 @@ public sealed class FollowerRankUpNotice : ISerialResolveObserver
         {
             return;
         }
-        string line;
         lock (gate)
         {
             var now = millisecondsNow();
@@ -98,7 +110,7 @@ public sealed class FollowerRankUpNotice : ISerialResolveObserver
                 }
                 open.Abilities.Add((ability.Number, resolve.Serial, null));
                 open.At = now;
-                line = open.Line(this);
+                Settle(open.Line(this));
             }
             else if (resolve.Flags == AbilityTextFlags
                 && Ability(resolve.Serial, MessageSerials.AbilityDescriptions, AbilityText) is { } text
@@ -109,14 +121,42 @@ public sealed class FollowerRankUpNotice : ISerialResolveObserver
             {
                 current.Abilities[at] = current.Abilities[at] with { Text = resolve.Serial };
                 current.At = now;
-                line = current.Line(this);
+                Settle(current.Line(this));
             }
             else
             {
                 return;
             }
         }
-        announcer.Announce(new Announcement(line, Interrupt: true));
+    }
+
+    // Under the gate: the splash so far is said SettleMilliseconds after the latest fetch, so a batch is heard once,
+    // whole, and a later fetch within that time replaces the line not yet said.
+    private void Settle(string line)
+    {
+        pendingLine = line;
+        settle?.Dispose();
+        var armed = ++settleSerial;
+        settle = time.CreateTimer(
+            _ => Settled(armed), null, TimeSpan.FromMilliseconds(SettleMilliseconds), Timeout.InfiniteTimeSpan);
+    }
+
+    private void Settled(long armed)
+    {
+        string? line;
+        lock (gate)
+        {
+            if (armed != settleSerial)
+            {
+                return;
+            }
+            line = pendingLine;
+            pendingLine = null;
+        }
+        if (line is not null && on())
+        {
+            announcer.Announce(new Announcement(line, Interrupt: true));
+        }
     }
 
     // The follower, rank and number of the ability message at this serial in this file, from its label.

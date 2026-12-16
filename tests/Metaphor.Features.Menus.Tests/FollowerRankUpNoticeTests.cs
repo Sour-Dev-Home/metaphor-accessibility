@@ -38,6 +38,7 @@ public sealed class FollowerRankUpNoticeTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly FocusedRowMemory row = new();
     private readonly MessageEvents messages = new();
+    private readonly FakeClock time = new();
     private bool on = true;
     private long now = 90_000;
 
@@ -50,7 +51,7 @@ public sealed class FollowerRankUpNoticeTests
         ]);
         // Through the menus' speech tap, as MenusModule wires it, so the repeat binding can say it again.
         var notice = new FollowerRankUpNotice(
-            serials, row.Tap(announcer), new TextCleaner(TextCleanerRules.None), () => now, () => on);
+            serials, row.Tap(announcer), new TextCleaner(TextCleanerRules.None), () => now, time, () => on);
         messages.ObserveFiles(serials);
         messages.ObserveSerials(notice);
         messages.Compiled(new MessageFileCompiled("EN/" + MessageSerials.CharacterNames, 1, File(Names)));
@@ -62,6 +63,8 @@ public sealed class FollowerRankUpNoticeTests
         string.Join("\n\n", entries.Select(entry => $"//--------\n@{entry.Label}\n{{\n{entry.Text}\n<WAIT>\n}}"));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+
+    private void Settle() => time.Advance(TimeSpan.FromMilliseconds(FollowerRankUpNotice.SettleMilliseconds));
 
     private void Fetched(int flags, params int[] fetched)
     {
@@ -81,6 +84,7 @@ public sealed class FollowerRankUpNoticeTests
             Fetched(FollowerRankUpNotice.AbilityNameFlags, AbilityFirst + ability);
             Fetched(FollowerRankUpNotice.AbilityTextFlags, TextFirst + ability);
         }
+        Settle();
     }
 
     [Fact]
@@ -95,17 +99,30 @@ public sealed class FollowerRankUpNoticeTests
     }
 
     [Fact]
-    public void EachLineHoldsEverythingFetchedSoFarSoTheLastIsTheWholeSplash()
+    public void TheBatchIsSaidOnceWholeNotStartedAndCutByTheLongerLine()
     {
+        // #2019: the name's line and the whole line came 1 to 5 ms apart, and the first started before it was cut.
         Splash(More, 0, 1);
 
         Assert.Equal(
-        [
-            "New bond. Mira, rank 1. New ability. Seer Path.",
-            "New bond. Mira, rank 1. New ability. Seer Path. Study a new path.",
-            "New bond. Mira, rank 1. New ability. Seer Path. Study a new path. Keen Pupil.",
-            "New bond. Mira, rank 1. New ability. Seer Path. Study a new path. Keen Pupil. Change paths at school.",
-        ], Said());
+            ["New bond. Mira, rank 1. New ability. Seer Path. Study a new path. Keen Pupil. Change paths at school."],
+            Said());
+    }
+
+    [Fact]
+    public void NothingIsSaidUntilTheBatchHasSettled()
+    {
+        Fetched(FollowerRankUpNotice.NameFlags, More);
+        Fetched(FollowerRankUpNotice.AbilityNameFlags, AbilityFirst);
+        time.Advance(TimeSpan.FromMilliseconds(FollowerRankUpNotice.SettleMilliseconds - 1));
+        Assert.Empty(Said());
+
+        Fetched(FollowerRankUpNotice.AbilityTextFlags, TextFirst);
+        time.Advance(TimeSpan.FromMilliseconds(FollowerRankUpNotice.SettleMilliseconds - 1));
+        Assert.Empty(Said());
+
+        Settle();
+        Assert.Equal(["New bond. Mira, rank 1. New ability. Seer Path. Study a new path."], Said());
     }
 
     // The rank comes from the ability's label; a rank above 1 is a rank-up, not a new bond.
@@ -131,6 +148,7 @@ public sealed class FollowerRankUpNoticeTests
         Fetched(FollowerRankUpNotice.NameFlags, More);
         now += FollowerRankUpNotice.BatchMilliseconds + 1;
         Fetched(FollowerRankUpNotice.AbilityNameFlags, AbilityFirst);
+        Settle();
 
         Assert.Equal("New bond. Rank 1. New ability. Seer Path.", announcer.Said[^1].Text);
     }
@@ -171,6 +189,7 @@ public sealed class FollowerRankUpNoticeTests
         Fetched(FollowerRankUpNotice.NameFlags, More);
         Fetched(FollowerRankUpNotice.AbilityNameFlags, AbilityFirst);
         Fetched(FollowerRankUpNotice.AbilityNameFlags, TextFirst);
+        Settle();
 
         Assert.Equal(["New bond. Mira, rank 1. New ability. Seer Path."], Said());
     }
@@ -181,6 +200,18 @@ public sealed class FollowerRankUpNoticeTests
         on = false;
 
         Splash(More, 0, 1);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void TurnedOffBeforeItSettlesItSaysNothing()
+    {
+        Fetched(FollowerRankUpNotice.NameFlags, More);
+        Fetched(FollowerRankUpNotice.AbilityNameFlags, AbilityFirst);
+        on = false;
+
+        Settle();
 
         Assert.Empty(Said());
     }

@@ -389,6 +389,19 @@ public sealed class ArchetypeTreeFocusTests
         Assert.Equal("Hacker help, Studied", focus.Details(PickFocus));
     }
 
+    // #2019: "weak points., Study Requirements" was said, a comma right after the description's full stop.
+    [Fact]
+    public void ADescriptionThatEndsASentenceIsFollowedByASpaceNotAComma()
+    {
+        describe = true;
+        CompileHelp("Academy_Text_HELP_CLASS02", "Hacker help.");
+        OpenPick();
+        Node(Hacker);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Hacker help. Studied", focus.Details(PickFocus));
+    }
+
     [Fact]
     public void WithDescriptionsOnTheDetailsSayTheDescriptionThenTheRequirements()
     {

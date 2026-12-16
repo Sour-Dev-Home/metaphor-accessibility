@@ -363,7 +363,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 : studied ? [] : needed.Select(serial => Needed(tables, classId, serial)),
             studied || classId is not { } costly || tables is null ? null : Cost(tables, costly, shown),
             !secret && classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
-        var said = string.Join(", ", parts.OfType<string>().Where(part => part.Length > 0));
+        var said = SpeechJoin.Parts(parts);
         return said.Length > 0 ? said : null;
     }
 

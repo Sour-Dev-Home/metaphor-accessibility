@@ -110,7 +110,7 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
             firstOption?.Invoke();
         }
         announcer.Announce(new Announcement(
-            SayPositions(first) ? $"{option}, {input.Index + 1} of {total}" : option, Interrupt: !first));
+            SayPositions(first) ? SpeechJoin.Parts([option, $"{input.Index + 1} of {total}"]) : option, Interrupt: !first));
     }
 
     /// <summary>Whether an option says its "n of total" after it (#664), asked with whether it is the choice's first
