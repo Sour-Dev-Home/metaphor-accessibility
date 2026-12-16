@@ -183,7 +183,14 @@ $project = Join-Path $root $build.Sha256.Substring(0, 16)
 $programName = Split-Path $GameExe -Leaf
 New-Item -ItemType Directory -Force (Join-Path $root 'out'), (Join-Path $root 'logs') | Out-Null
 # The folder ignores itself, so it stays out of git on a branch whose .gitignore predates it.
-Set-Content -LiteralPath (Join-Path $root '.gitignore') -Value '*' -Encoding ascii
+# Written only when missing or different, so runs started together don't collide on it (#2071): a run that loses the
+# race for the write accepts the file the other run just wrote, and any other failure still stops this one.
+$ignoreFile = Join-Path $root '.gitignore'
+function Test-IgnoreFile { (Test-Path -LiteralPath $ignoreFile) -and (@(Get-Content -LiteralPath $ignoreFile -ErrorAction SilentlyContinue) -join '') -eq '*' }
+if (-not (Test-IgnoreFile)) {
+    try { Set-Content -LiteralPath $ignoreFile -Value '*' -Encoding ascii -ErrorAction Stop }
+    catch { if (-not (Test-IgnoreFile)) { throw } }
+}
 
 # Runs analyzeHeadless on the project in $Folder; true when it exited 0 and this run's own logs name no script error.
 # Only one run at a time uses a given $Name: build holds the gate exclusively, and a query names its copy.
