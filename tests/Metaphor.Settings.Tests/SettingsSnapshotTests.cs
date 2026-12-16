@@ -71,7 +71,7 @@ public sealed class SettingsSnapshotTests
     private static string Line(SettingKey key, bool on) =>
         $"{key.Path} | {key.Spoken} | {(on ? "on" : "off")} | {(key.Testing ? "testing" : "done")}";
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
         {

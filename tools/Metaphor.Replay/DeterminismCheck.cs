@@ -7,9 +7,10 @@ namespace Metaphor.Replay;
 /// the mod heard or read wasn't recorded. On one that starts mid-run (an F8 file after three minutes of play), it may
 /// also be something the mod knew from before (#1991); <see cref="ReplayBaseline"/> tells a code change apart.
 /// A replay that went past reads the recording lacks (#1983) doesn't pass, even when every line matched: what the
-/// mod did on those reads is unproven.</summary>
+/// mod did on those reads is unproven. Nor does one that took a member newer than the recording as unread (#2100).
+/// </summary>
 /// <param name="Passed">Whether the replay said every recorded line and nothing else, ran to the end and asked for
-/// no read the recording lacks.</param>
+/// no read or member the recording lacks.</param>
 /// <param name="Line">The first line that differs, counted from 0, or null when none does.</param>
 /// <param name="Summary">One line for the report: the outcome, and the first difference.</param>
 /// <param name="Differences">Every line only one of the two said, each with its entry.</param>
@@ -27,17 +28,17 @@ public sealed record DeterminismReport(bool Passed, int? Line, string Summary, I
             var matched = recorded.Count - changes.Count(change => change.Before is not null);
             var kind = result.StartsMidRun ? "differs from the live run" : "recorder bug";
             return new(false, first, string.Create(CultureInfo.InvariantCulture,
-                $"determinism: {kind} at line {first + 1}: recorded {Quote(recorded, first)}, replay said {Quote(said, first)}; {matched} of {recorded.Count} recorded lines matched, {recorded.Count - matched} not said, {said.Count - matched} said besides{Stopped(result)}{Unmatched(result)}{Faults(result)}"),
+                $"determinism: {kind} at line {first + 1}: recorded {Quote(recorded, first)}, replay said {Quote(said, first)}; {matched} of {recorded.Count} recorded lines matched, {recorded.Count - matched} not said, {said.Count - matched} said besides{Stopped(result)}{Unmatched(result)}{Filled(result)}{Faults(result)}"),
                 [.. changes.Select(change => Difference(result, recorded, change))]);
         }
         if (result.StoppedOn is not null)
         {
             return new(false, said.Count, string.Create(CultureInfo.InvariantCulture,
-                $"determinism: stopped after {said.Count} matching lines{Stopped(result)}{Unmatched(result)}{Faults(result)}"), []);
+                $"determinism: stopped after {said.Count} matching lines{Stopped(result)}{Unmatched(result)}{Filled(result)}{Faults(result)}"), []);
         }
-        return result.UnmatchedCount > 0 || result.Faults is { Count: > 0 }
+        return result.UnmatchedCount > 0 || result.Filled is { Count: > 0 } || result.Faults is { Count: > 0 }
             ? new(false, null, string.Create(CultureInfo.InvariantCulture,
-                $"determinism: not proven, {said.Count} lines matched{Unmatched(result)}{Faults(result)}"), [])
+                $"determinism: not proven, {said.Count} lines matched{Unmatched(result)}{Filled(result)}{Faults(result)}"), [])
             : new(true, null, string.Create(CultureInfo.InvariantCulture, $"determinism: pass, {said.Count} lines"), []);
     }
 
@@ -56,6 +57,14 @@ public sealed record DeterminismReport(bool Passed, int? Line, string Summary, I
             ? string.Create(CultureInfo.InvariantCulture,
                 $"; {result.UnmatchedCount} unmatched reads ({reads.Count} different), first at entry {reads[0].FirstAt}: {Brief(reads[0].Read)}")
             : "";
+    }
+
+    /// <summary>How many members the recording lacks were taken as unread (#2100).</summary>
+    public static string Filled(ReplayResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.Filled is { Count: > 0 } filled
+            ? string.Create(CultureInfo.InvariantCulture, $"; {filled.Count} members newer than the recording taken as unread") : "";
     }
 
     /// <summary>The exceptions a feature threw, which the mod's events kept to themselves.</summary>

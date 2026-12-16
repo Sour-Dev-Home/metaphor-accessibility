@@ -39,12 +39,14 @@ public sealed record ReplayOptions
 /// <param name="RecordedInterrupting">The same for <paramref name="Recorded"/>.</param>
 /// <param name="Faults">Each exception thrown while the entries were handled that isn't about a missing read, with how
 /// often: the mod's events keep a feature's fault from the others, so nothing else shows it (#1991).</param>
+/// <param name="Filled">Each member added to a recorded type since the recording was made (#2100), given to the mod as
+/// its type's value for unread; a replay with any is not proven.</param>
 public sealed record ReplayResult(
     IReadOnlyList<string> Said, IReadOnlyList<string> Recorded, string? StoppedOn, int StoppedAt,
     IReadOnlyList<int>? SaidAfter = null, IReadOnlyList<UnmatchedRead>? Unmatched = null,
     IReadOnlyList<int>? RecordedAt = null, bool StartsMidRun = false,
     IReadOnlyList<bool>? SaidInterrupting = null, IReadOnlyList<bool>? RecordedInterrupting = null,
-    IReadOnlyList<UnmatchedRead>? Faults = null)
+    IReadOnlyList<UnmatchedRead>? Faults = null, IReadOnlyList<FilledMember>? Filled = null)
 {
     /// <summary>How many times a read had no value in the recording, repeats included.</summary>
     public int UnmatchedCount => Unmatched?.Sum(read => read.Count) ?? 0;
@@ -58,6 +60,11 @@ public sealed record ReplayResult(
     private static IReadOnlyList<string> Marked(IReadOnlyList<string> lines, IReadOnlyList<bool>? interrupting) =>
         interrupting is null ? lines : [.. lines.Select((line, at) => interrupting[at] ? line + " [interrupting]" : line)];
 }
+
+/// <summary>A member the recording lacks, taken as unread (#2100).</summary>
+/// <param name="Member">The member and the read that has it, such as <c>FieldUnit.Door in Field.Read</c>.</param>
+/// <param name="FirstAt">The index of the entry whose handling met it first.</param>
+public sealed record FilledMember(string Member, int FirstAt);
 
 /// <summary>A read the replayed mod made that the recording has no value for (#1983): the replay can't know what the
 /// game gave the mod there, so what the mod did next is unproven. It threw to the feature and the replay went on.</summary>

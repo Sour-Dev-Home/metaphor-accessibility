@@ -18,7 +18,7 @@ public static class PortCalls
 
     /// <summary>Calls the port <paramref name="entry"/> names on <paramref name="ports"/>; a view of game memory the call
     /// hands in is one that answers from <paramref name="reads"/> (<see cref="RecordedViews"/>).</summary>
-    public static void Raise(ModPorts ports, RecordEntry entry, IReadBoundary? reads = null)
+    public static void Raise(ModPorts ports, RecordEntry entry, ReplayBoundary? reads = null)
     {
         ArgumentNullException.ThrowIfNull(ports);
         var name = entry.Name[RecordedPorts.Prefix.Length..];
@@ -38,10 +38,11 @@ public static class PortCalls
             && method.GetParameters().Count(p => !IsHandedIn(p)) == args.Count)
             ?? throw new InvalidDataException($"a call to {entry.Name} with {args.Count} arguments, which it doesn't take");
         var next = 0;
+        var boundary = reads ?? new ReplayBoundary();
         var values = method.GetParameters().Select(parameter => IsDelegate(parameter)
             ? DoNothing(parameter.ParameterType)
             : IsView(parameter) ? View(parameter.ParameterType, reads, entry)
-            : args[next++].Deserialize(parameter.ParameterType, RecordJson.Options)).ToArray();
+            : boundary.ReadBack(parameter.ParameterType, args[next++].GetRawText(), entry.Name + " call")).ToArray();
         try
         {
             method.Invoke(port, values);

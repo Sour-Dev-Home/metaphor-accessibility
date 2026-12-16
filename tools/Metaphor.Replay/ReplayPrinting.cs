@@ -30,7 +30,15 @@ public static class ReplayPrinting
         }
         var faults = (result.Faults ?? []).Select(fault => string.Create(
             CultureInfo.InvariantCulture, $"exception: {fault.Read} x{fault.Count}, first at entry {fault.FirstAt}"));
-        return [.. (said ? result.Said : []).Concat(report.Differences).Append(report.Summary).Concat(unmatched).Concat(faults).Select(line => scrubber.Scrub(line))];
+        return [.. (said ? result.Said : []).Concat(report.Differences).Append(report.Summary).Concat(unmatched).Concat(Filled(result)).Concat(faults).Select(line => scrubber.Scrub(line))];
+    }
+
+    /// <summary>A line for each member newer than the recording that was taken as unread (#2100).</summary>
+    public static IEnumerable<string> Filled(ReplayResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return (result.Filled ?? []).Select(filled => string.Create(
+            CultureInfo.InvariantCulture, $"newer than the recording, taken as unread: {filled.Member}, first at entry {filled.FirstAt}"));
     }
 
     // What follows the arguments, such as "(can't be read back)", stays.
