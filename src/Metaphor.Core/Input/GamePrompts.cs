@@ -19,6 +19,20 @@ public sealed record GamePrompt(string Does, params GameAction[] Actions)
         ArgumentNullException.ThrowIfNull(keys);
         return $"{Does}: {Fixed ?? GamePrompts.Joined([.. Actions.Select(keys.Name)])}";
     }
+
+    /// <summary>"Move: W, A, S and D" or "Choose: A", as the player of <paramref name="device"/> presses it, from the
+    /// live bindings (#2065); null when none of its buttons can be told, so a line never names a default the player may
+    /// have changed. A key that is no action is a keyboard key and is left out for the pad.</summary>
+    public string? Said(BoundKeys keys, InputDevice? device)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (Fixed is not null)
+        {
+            return device == InputDevice.Keyboard ? $"{Does}: {Fixed}" : null;
+        }
+        var names = Actions.Select(action => keys.LiveName(action, device)).OfType<string>().ToList();
+        return names.Count == 0 ? null : $"{Does}: {GamePrompts.Joined(names)}";
+    }
 }
 
 /// <summary>A screen's game keys in the order its prompt bar would show them (#1029): <see cref="Where"/> names the
@@ -30,6 +44,15 @@ public sealed record ScreenPrompts(string Id, string Where, IReadOnlyList<GamePr
     {
         ArgumentNullException.ThrowIfNull(keys);
         return $"Game keys {Where}. {string.Join(". ", Prompts.Select(prompt => prompt.Said(keys)))}.";
+    }
+
+    /// <summary>As <see cref="Line(BoundKeys)"/>, for the player of <paramref name="device"/> (#2065), leaving out each
+    /// prompt whose button can't be told; null when none can.</summary>
+    public string? Line(BoundKeys keys, InputDevice? device)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var said = Prompts.Select(prompt => prompt.Said(keys, device)).OfType<string>().ToList();
+        return said.Count == 0 ? null : $"Game keys {Where}. {string.Join(". ", said)}.";
     }
 }
 

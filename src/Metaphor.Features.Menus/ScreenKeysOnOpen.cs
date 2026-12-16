@@ -4,60 +4,51 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>The screen keys line as each menu screen opens (#1029), the game's keys only (the mod's are a
-/// first-time tip), queued after the screen's own line: each distinct line once per opening of the menus, so going back to a screen doesn't say it again until the menus close. The title
-/// screen is left out, as in <see cref="MenuKeysOnOpen"/>. The idea of each menu saying its keys as it opens comes from
-/// Unseen Desire 0.1.8 (<see cref="ScreenKeys"/>, CREDITS.md); the idea only, no code. Safe to call from several
-/// threads.</summary>
+/// <summary>The game's keys as each menu screen first opens (#1029, #2065): a first-time tip (#1109, ADR 0029,
+/// <see cref="TipStore"/>) for each screen and device, in the names of the device last used (<see cref="ScreenKeys.GameTip"/>),
+/// queued after the screen's own line. It is marked heard only once spoken in full, and "Replay tips" says it again; the
+/// help key says it on demand. The mod's keys are another tip (<see cref="MenuKeysOnOpen"/>). The title screen is left
+/// out, as there. The idea of each menu saying its keys as it opens comes from Unseen Desire 0.1.8
+/// (<see cref="ScreenKeys"/>, CREDITS.md); the idea only, no code. Safe to call from several threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.ScreenKeysOnOpen)]
 public sealed class ScreenKeysOnOpen : IScreenObserver
 {
-    private readonly Lock gate = new();
-    private readonly HashSet<string> said = new(StringComparer.Ordinal);
-    private readonly Func<string?> line;
+    private readonly Func<(string Id, string Line)?> tip;
     private readonly IAnnouncer announcer;
     private readonly Func<bool> menusOpen;
     private readonly Screen titleScreen;
+    private readonly TipStore tips;
 
-    /// <param name="line">The screen keys line for the screen now, read as it is entered.</param>
+    /// <param name="tip">The tip for the screen now and the device last used, read as the screen is entered; null for
+    /// none.</param>
     /// <param name="announcer">Where it is said, queued after the screen's line.</param>
     /// <param name="menusOpen">Whether the game's menus read open now.</param>
     /// <param name="titleScreen">The title screen, left out.</param>
-    public ScreenKeysOnOpen(Func<string?> line, IAnnouncer announcer, Func<bool> menusOpen, Screen titleScreen)
+    /// <param name="tips">The first-time tips' store, which remembers it was said.</param>
+    public ScreenKeysOnOpen(
+        Func<(string Id, string Line)?> tip, IAnnouncer announcer, Func<bool> menusOpen, Screen titleScreen,
+        TipStore tips)
     {
-        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(tip);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(menusOpen);
         ArgumentNullException.ThrowIfNull(titleScreen);
-        this.line = line;
+        ArgumentNullException.ThrowIfNull(tips);
+        this.tip = tip;
         this.announcer = announcer;
         this.menusOpen = menusOpen;
         this.titleScreen = titleScreen;
+        this.tips = tips;
     }
 
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (!menusOpen())
-        {
-            // The menus closed: the next opening says each screen's line again.
-            lock (gate)
-            {
-                said.Clear();
-            }
-            return;
-        }
-        if (change.Change != ScreenChange.Entered || change.Screen == titleScreen || line() is not { Length: > 0 } now)
+        if (!menusOpen() || change.Change != ScreenChange.Entered || change.Screen == titleScreen
+            || tip() is not { } now)
         {
             return;
         }
-        lock (gate)
-        {
-            if (!said.Add(now))
-            {
-                return;
-            }
-        }
-        announcer.Announce(new Announcement(now, Interrupt: false) { Kind = SpeechKind.Help });
+        tips.Say(now.Id, now.Line, announcer);
     }
 }
