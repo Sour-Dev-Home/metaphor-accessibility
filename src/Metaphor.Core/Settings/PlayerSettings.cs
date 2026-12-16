@@ -54,6 +54,11 @@ public abstract record PlayerSetting(string Section, string Spoken, string Descr
     /// <summary>The change Enter or A makes: a toggle turns over, a choice steps on and wraps round, a number moves one
     /// step up. Null when it can't change.</summary>
     public virtual SettingChange? Activate(ModSettings settings) => Change(settings, 1);
+
+    /// <summary>The change putting it back to the mod's own default (#2068), read from <see cref="ModSettings.Defaults"/>
+    /// so it can't drift from what a new file does; null for a row with no value of its own (a key, which F2 resets by
+    /// its own rule, or an action).</summary>
+    public virtual SettingChange? ToDefault(ModSettings settings) => null;
 }
 
 /// <summary>A setting that is <c>true</c> or <c>false</c>: left turns it off, right on (#959), and Enter turns it
@@ -70,6 +75,9 @@ public sealed record ToggleSetting(
         steps == 0 || (steps > 0) == Read(settings) ? null : new(Path, steps > 0 ? "true" : "false");
 
     public override SettingChange? Activate(ModSettings settings) => new(Path, Read(settings) ? "false" : "true");
+
+    public override SettingChange? ToDefault(ModSettings settings) =>
+        new(Path, Read(ModSettings.Defaults) ? "true" : "false");
 }
 
 /// <summary>A setting that is one of a few words (<paramref name="Names"/>, as the file writes them, said as
@@ -97,6 +105,8 @@ public sealed record ChoiceSetting(
 
     public override SettingChange? Activate(ModSettings settings) =>
         new(Path, $"\"{Names[(Read(settings) + 1) % Count(settings)]}\"");
+
+    public override SettingChange? ToDefault(ModSettings settings) => new(Path, $"\"{Names[Read(ModSettings.Defaults)]}\"");
 
     private int Count(ModSettings settings) => Offered?.Invoke(settings) ?? Names.Count;
 }
@@ -127,6 +137,13 @@ public sealed record NumberSetting(
         var change = new SettingChange(Path, next.ToString(CultureInfo.InvariantCulture));
         return Companion?.Invoke(settings, next) is { } also ? change with { Also = [also] } : change;
     }
+
+    public override SettingChange? ToDefault(ModSettings settings)
+    {
+        var next = Read(ModSettings.Defaults);
+        var change = new SettingChange(Path, next.ToString(CultureInfo.InvariantCulture));
+        return Companion?.Invoke(settings, next) is { } also ? change with { Also = [also] } : change;
+    }
 }
 
 /// <summary>A setting kept in two keys of the file, shown as one row (#1174): a feature's on or off and its mode, such
@@ -151,6 +168,8 @@ public sealed record ModeSetting(
 
     public override SettingChange? Activate(ModSettings settings) => To((Read(settings) + 1) % Words.Count);
 
+    public override SettingChange? ToDefault(ModSettings settings) => To(Read(ModSettings.Defaults));
+
     // Off turns the toggle off and leaves the mode; a mode sets it and turns the toggle on.
     private SettingChange To(int mode) => mode == 0
         ? new(TogglePath, "false")
@@ -163,7 +182,7 @@ public sealed record ModeSetting(
 /// <summary>A key binding, said but not changed here (#754's decision: "edit settings.json to change" until #564).
 /// </summary>
 public sealed record KeySetting(string Section, string Spoken, Func<ModSettings, string> Read)
-    : PlayerSetting(Section, Spoken, "Keys are changed in settings.json, in its keys object.")
+    : PlayerSetting(Section, Spoken, "Keys are changed in Controls and keys.")
 {
     /// <summary>The <see cref="PlayerSetting.Key"/> every key row shares.</summary>
     public const string RowsKey = "keys";
