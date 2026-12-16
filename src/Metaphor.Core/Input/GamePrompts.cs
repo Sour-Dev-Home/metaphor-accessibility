@@ -7,6 +7,10 @@ public sealed record GamePrompt(string Does, params GameAction[] Actions)
     /// <summary>A key said as written, not read from the bindings.</summary>
     public string? Fixed { get; init; }
 
+    /// <summary>The pad's button said as written, where the player presses another one than the action holds; else the
+    /// action's.</summary>
+    public string? Pad { get; init; }
+
     /// <summary>Whether the game holds or repeats its keys (movement, cursor cycling), so a mod key never shares them
     /// by hold or tap (#1739); false for a key the game acts on as a tap. Each mark is the action's kind (moving, a
     /// cursor, a command), not a measurement: <c>[NEEDS VERIFICATION]</c> by ear per screen, as the prompts are.
@@ -29,6 +33,10 @@ public sealed record GamePrompt(string Does, params GameAction[] Actions)
         if (Fixed is not null)
         {
             return device == InputDevice.Keyboard ? $"{Does}: {Fixed}" : null;
+        }
+        if (Pad is not null && device == InputDevice.Controller)
+        {
+            return $"{Does}: {Pad}";
         }
         var names = Actions.Select(action => keys.LiveName(action, device)).OfType<string>().ToList();
         return names.Count == 0 ? null : $"{Does}: {GamePrompts.Joined(names)}";
@@ -124,6 +132,17 @@ public static class GamePrompts
     public static ScreenPrompts Settings { get; } =
         new("Settings", "in the settings", [Choose, Back, new("Restore defaults", GameActions.Menu)]);
 
+    /// <summary>The level-up and Status point screens (#2101): guide set 31, the only one with "Allocate Points" (actions
+    /// 2 and 3, the pad's D-pad right and left) and "Reset Stats", which is on Back's action
+    /// (docs/findings/prompt-bar-sets-from-guide-tables.md). D-pad right put a point in on 2026-12-15 (the level-up
+    /// finding); that D does, and that the other way takes one out, is [NEEDS VERIFICATION] by ear.</summary>
+    public static ScreenPrompts Points { get; } = new("Points", "on the points screen",
+    [
+        new("Put a point in", GameActions.MoveD) { Pad = "D-pad right", Held = true },
+        new("Take one out", GameActions.MoveA) { Pad = "D-pad left", Held = true },
+        new("Reset stats", GameActions.Cancel), new("Confirm", GameActions.Confirm),
+    ]);
+
     /// <summary>The travel map. [NEEDS VERIFICATION]: its route and day prompts aren't matched to actions yet.</summary>
     public static ScreenPrompts TravelMap { get; } = new("TravelMap", "on the travel map",
         [new("Travel to the place", GameActions.Confirm), Back]);
@@ -139,7 +158,7 @@ public static class GamePrompts
 
     /// <summary>Every screen above, places before the menus within them.</summary>
     public static IReadOnlyList<ScreenPrompts> ChapterOne { get; } =
-        [Field, Battle, Dialogue, Menu, MainMenu, Settings, TravelMap, NameEntryTyping, NameEntryConfirm];
+        [Field, Battle, Dialogue, Menu, MainMenu, Settings, Points, TravelMap, NameEntryTyping, NameEntryConfirm];
 
     /// <summary>"W", "W and A", "W, A and S".</summary>
     internal static string Joined(IReadOnlyList<string> names) => names.Count switch

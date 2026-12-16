@@ -30,7 +30,7 @@ given here already adjusted).
 | Member (chara ID) | `+0x3e0`, `u32` | `vf73` copies it to `+0x494` and passes it to `0x3b0eb0` (party unit by ID); `vf16` switches on it, cases 1 to 10 | High |
 | Rows | `+0x3e8` list, count `+0x3f0` | the shared choice row list | High |
 | A level | `+0x420`, `u32` | passed as `n` to `UnitStatGrowthSum` | Medium: the level before the level-up is a lead |
-| Mode flag | `+0x425`, byte | `vf73` takes one of two set-up paths on it; copied to `+0x498` | Meaning `[NEEDS VERIFICATION]` |
+| Mode flag | `+0x425`, byte | `vf73` takes one of two set-up paths on it; copied to `+0x498` | Set while points are handed out (see "The headings and keys") |
 | Five values | `StaticArray<u32,5>` at `+0x428`, count `+0x430`, data `+0x438` | written per stat by `vf73`; handed to the layout | High that the layout shows them; current value is a lead |
 | Five shown values | `StaticArray<u32,5>` at `+0x450`, data `+0x460` | `vf73` writes `UnitStat` (plus the row's points with `+0x425` set) clamped 1..99; first read as caps | Medium, see the second reading |
 | Five flags | `StaticArray<bool,5>` at `+0x478`, data `+0x488` | `vf73` writes "this stat's gain is not 0" | Lead |
@@ -43,7 +43,7 @@ and sets `+0x490` to the counter (`0x3c81b0`, which calls `0x3b07e0(0x99)`) minu
 set, adds each row to stat `i` of member 1 (`0xf02e70`) and passes the sum to `0x3c8600`. So with the byte set: the row
 list is the points put in each stat, `+0x460` the value the row shows, `+0x490` the points left, and `+0x425` the mode
 that hands out points. With it clear, `+0x438` is the level's gains (`UnitStatGrowthSum` at the current level minus at
-`+0x420`), `+0x460` the plain stat and `+0x490` 0. Which mode the post-battle screen opens in is `[NEEDS VERIFICATION]`.
+`+0x420`), `+0x460` the plain stat and `+0x490` 0. The post-battle screen opens with it clear (below).
 The constructor sets each array's count to 5 (`+0x430`, `+0x458`, `+0x480`: `param_1 + 0x86`, `+ 0x8b`, `+ 0x90` in
 8-byte words), `+0x490` to 0 and `+0x494` to `0xffff`. `LevelUpPoints` (#624) reads
 these fields.
@@ -55,6 +55,20 @@ The party unit is `G + 0x228 + id × 0x16a8` (`0x3b0eb0`,
 The results screen (#166) is a different screen: `ResultLevelUpLayout` and `ResultGrowParamLayout` animate without a
 cursor. #624 is this choice. `StatusDistributionPointChoice@ope@ui@app` is a second class of the same kind, likely the
 Status menu's own distribution `[NEEDS VERIFICATION]`.
+
+## The headings and keys
+
+From a dev-mode recording of 2026-12-15 (build above, kept outside git; `Metaphor.Replay`'s `Cursor` and `Screen.Text`
+entries) and that session's message log, for #2101:
+
+- The screen opens for each member with the mode byte `+0x425` clear and draws `System_LVUP_GUIDE_02` (serial 1882),
+  "Stats increased.". For member 1 the same choice then refreshes with the byte set and one point left, and draws
+  `System_LVUP_GUIDE` (1747), "Distribute Remaining Points". So the byte set is the mode that hands out points. Both
+  texts are fetched as the screen opens, so the fetch can't tell them apart; the byte does.
+- The screen came after a battle with the menus reading closed (`Input.MenusOpen` false throughout).
+- Pad D-pad right (`0x0020`) put a point in the focused stat (command 22), and "Reset Stats" was then drawn in the
+  prompt bar. It is on Back's action ([the guide tables](prompt-bar-sets-from-guide-tables.md), set 31). That Back takes
+  every point out is `[NEEDS VERIFICATION]` by ear.
 
 ## Live check
 

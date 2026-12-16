@@ -135,21 +135,24 @@ public sealed class ScreenKeysTests
         var entries = ScreenKeys.ChapterOne(() => null, () => null, () => null);
 
         Assert.Equal(
-            ["NameEntryTyping", "NameEntryConfirm", "TravelMap", "Settings", "MainMenu", "Dialogue", "Battle", "Menu",
+            ["NameEntryTyping", "NameEntryConfirm", "TravelMap", "Settings", "MainMenu", "Points", "Dialogue", "Battle", "Menu",
                 "Field"],
             entries.Select(entry => entry.Prompts.Id));
-        Assert.All(entries.Take(5), entry => Assert.NotNull(entry.Here));
-        Assert.All(entries.Skip(5), entry => Assert.Null(entry.Here));
+        Assert.All(entries.Take(6), entry => Assert.NotNull(entry.Here));
+        Assert.All(entries.Skip(6), entry => Assert.Null(entry.Here));
     }
 
     [Theory]
     [InlineData(0, "Game keys in the settings.")]
     [InlineData(1, "Game keys on the main menu.")]
     [InlineData(2, "Game keys in menus.")]
+    [InlineData(3, "Game keys on the points screen.")]
+    [InlineData(4, "Game keys on the points screen.")]
     public void ChapterOneTellsTheGamesSettingsAndMainMenuByTheirScreen(int which, string expected)
     {
         places = KeyPlaces.Menu;
-        string?[] classes = [SettingsFocus.Screens[0].ScreenClass, MainMenuFocus.Screen.ScreenClass, Items.ScreenClass];
+        string?[] classes = [SettingsFocus.Screens[0].ScreenClass, MainMenuFocus.Screen.ScreenClass, Items.ScreenClass,
+            LevelUpFocus.Screen.ScreenClass, StatusPointsFocus.Screen.ScreenClass];
         var screenKeys = new ScreenKeys(
             Help(), ScreenKeys.ChapterOne(() => null, () => null, () => classes[which]), bound, said, () => F11);
 
@@ -214,6 +217,47 @@ public sealed class ScreenKeysTests
     {
         var screenKeys = Build();
         return new ScreenKeysOnOpen(() => screenKeys.GameTip(device), said, () => open, TitleMenuFocus.Screen, tips);
+    }
+
+    // #2101: the level-up points follow a battle, where the menus read closed.
+    [Fact]
+    public void TheLevelUpPointsSayTheirKeysWithTheMenusClosed()
+    {
+        places = KeyPlaces.Menu;
+        bound = Pads(0x4000, 0x2000);
+        open = false;
+        var onOpen = OnOpen(Tips());
+
+        onOpen.Observe(Event(Items));
+        Assert.Empty(said.Said);
+        onOpen.Observe(Event(LevelUpFocus.Screen) with { LevelUp = Points(distributing: false) });
+        Assert.Empty(said.Said);
+        onOpen.Observe(Event(LevelUpFocus.Screen, ScreenChange.ValueChanged) with { LevelUp = Points(distributing: true) });
+
+        Assert.Single(said.Said);
+    }
+
+    private static LevelUpPoints Points(bool distributing)
+    {
+        var bytes = new byte[LevelUpPoints.Length];
+        bytes[0x45] = distributing ? (byte)1 : (byte)0;
+        bytes[0x50] = bytes[0x78] = LevelUpPoints.Stats;
+        return LevelUpPoints.Of(bytes)!;
+    }
+
+    // Nothing leaves the level-up points, so back in the field they are still the menus' last screen.
+    [Fact]
+    public void ThePointsKeysAreNotSaidOnceTheScreenIsGone()
+    {
+        places = KeyPlaces.Field;
+        var shown = true;
+        var screenKeys = new ScreenKeys(
+            Help(), ScreenKeys.ChapterOne(() => null, () => null, () => LevelUpFocus.Screen.ScreenClass, _ => shown), bound,
+            said, () => F11);
+
+        Assert.StartsWith("Game keys on the points screen.", screenKeys.Line());
+        shown = false;
+        Assert.StartsWith("Game keys in the field.", screenKeys.Line());
     }
 
     [Fact]
