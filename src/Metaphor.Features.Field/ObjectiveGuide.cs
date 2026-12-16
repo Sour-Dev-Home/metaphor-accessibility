@@ -9,7 +9,14 @@ namespace Metaphor.Features.Field;
 /// <param name="Target">Where to guide, or null.</param>
 /// <param name="Text">What to say when there is no target.</param>
 /// <param name="Choice">With neither, the target still to be picked off the game's thread (#2040).</param>
-public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconChoice? Choice = null);
+public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconChoice? Choice = null)
+{
+    /// <summary>The answer while the field can't be read.</summary>
+    public static ObjectiveAnswer NotRead { get; } = new(null, ObjectiveGuide.NotReadyText);
+
+    /// <summary>Whether the text says only that something isn't read yet, which a moment later may be.</summary>
+    public bool Unread => Text is ObjectiveGuide.LoadingText or ObjectiveGuide.NotReadyText or ObjectiveGuide.NoObjectiveText;
+}
 
 /// <summary>Where the objective key guides when the field has no marker for the objective (#1215): the exit that leads
 /// on, from the field's script-hit exits, while <paramref name="IsOn"/> (the testing setting) says so.</summary>

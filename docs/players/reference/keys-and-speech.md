@@ -182,7 +182,11 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
   lower behind, faster as you get closer. Walk so the beep is high and in the middle. "Reached", then the name, when
-  you get there. Press again to stop: "Guidance off". A menu or a dialogue stops it too. The beep points at the next
+  you get there. Press again to stop: "Guidance off". It goes quiet in a battle, a menu or a dialogue, and comes back
+  once you can walk again. A scene or another map ends it, with "Guidance off"; with `guidanceResume` on (testing) it
+  carries on by itself after those too: "Guiding to the objective again", with a new route from where you stand. A thing
+  you picked carries on only on the same map and while it's still there. Auto-walk never starts again by itself (#2073).
+  The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). When the route breaks off before the thing, it says "No full
   path found, guiding part of the way" and leads as near as your side goes (#2021). When the thing lies past the ground

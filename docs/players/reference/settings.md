@@ -257,6 +257,7 @@ the game.
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
+| `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Off, a scene or another map ends guidance. Needs `guidancePause`. Still being tested. | testing, off |
 | `reach` | The callout when a door, chest or thing to pick up comes into reach: "Door, in reach", "Item, in reach". | `true` |
 | `stunCallouts` | The callout when a field enemy near you is stunned: "Enemy stunned". | `true` |
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
@@ -627,6 +628,7 @@ read as one list, without its group names.
   - `field.autoWalk`
   - `field.keyboardWalk`
 - Exploring › Guidance, advanced
+  - `field.guidanceResume`
   - `field.shutDoors`
   - `field.objectiveExits`
   - `field.objectiveStoryTriggers`
