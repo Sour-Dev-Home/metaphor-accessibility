@@ -37,8 +37,18 @@ public sealed class SettingsSnapshotTests
 
     [Fact]
     public void ASessionThatTurnsTestingOnTurnsEveryFeatureOn() =>
-        Assert.All(AllFeatures.Catalogue().Features,
+        Assert.All(AllFeatures.Catalogue().Features.Where(feature => !SettingKey.Of(feature).OnlyByHand),
             feature => Assert.True(ModSettings.Defaults.WithTesting(true).IsOn(feature)));
+
+    // #2055: the map jump overwrites the autosave, so a session leaves it off; only the settings file turns it on.
+    [Fact]
+    public void OnlyTheMapJumpIsLeftOffByASession()
+    {
+        var byHand = AllFeatures.Catalogue().Features.Where(feature => SettingKey.Of(feature).OnlyByHand).ToList();
+
+        Assert.Equal(["field.mapJump"], byHand.Select(feature => SettingKey.Of(feature).Path));
+        Assert.All(byHand, feature => Assert.False(ModSettings.Defaults.WithTesting(true).IsOn(feature)));
+    }
 
     /// <summary>The snapshot lines of each project, by the assembly that declares the setting's enum.</summary>
     private static Dictionary<string, List<string>> Actual()

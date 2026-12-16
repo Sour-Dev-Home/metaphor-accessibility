@@ -111,8 +111,13 @@ public sealed record ModSettings
     public ModSettings WithTesting(bool on) => this with { TestingOn = on };
 
     /// <summary>Whether <paramref name="feature"/> speaks, plays and takes its keys (#661). On unless the file turns
-    /// it off; a feature marked testing is off unless the file turns it on or the session does (#783).</summary>
-    public bool IsOn(Enum feature) => IsOn(feature, SettingKey.Of(feature).Testing);
+    /// it off; a feature marked testing is off unless the file turns it on or the session does (#783);
+    /// one marked only-by-hand is off unless the file turns it on (#2055).</summary>
+    public bool IsOn(Enum feature)
+    {
+        var key = SettingKey.Of(feature);
+        return key.OnlyByHand ? Toggles.Get(feature, false) : IsOn(feature, key.Testing);
+    }
 
     /// <summary><see cref="IsOn(Enum)"/> for a feature that is, or is not, <paramref name="markedTesting"/>.</summary>
     public bool IsOn(Enum feature, bool markedTesting) => Toggles.Get(feature, !markedTesting || TestingOn);

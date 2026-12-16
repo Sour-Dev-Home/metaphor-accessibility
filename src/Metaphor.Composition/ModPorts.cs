@@ -72,6 +72,9 @@ public sealed record ModPorts
     /// <summary>The dev-mode story jump's flag change (#1919).</summary>
     public IStoryFlagWrites? StoryFlagWrites { get; init; }
 
+    /// <summary>The dev-mode map jump's request (#2055).</summary>
+    public IMapJumps? MapJumps { get; init; }
+
     /// <summary>The movie cue pause.</summary>
     public IMovieCuePause? MovieCuePause { get; init; }
 
@@ -124,6 +127,7 @@ public sealed record ModPorts
             FieldPlace = context.Find<FieldPlace>(),
             FieldPause = context.Find<SettingsFieldPause>(),
             StoryFlagWrites = context.Find<StoryFlagWrites>(),
+            MapJumps = context.Find<MapJumps>(),
             MovieCuePause = context.Find<MovieCuePause>(),
             TutorialPopups = context.Find<TutorialPopups>(),
             StoryPopups = context.Find<StoryPopups>(),

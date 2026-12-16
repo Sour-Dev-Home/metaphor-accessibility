@@ -387,4 +387,10 @@ public enum FieldFeature
         "timed run starts, and again on each retry, says that you run on your own and what your movement control does. The " +
         "guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends.")]
     TimedRun,
+
+    /// <summary>The dev-mode map jump (#2055, ADR 0036, <see cref="MapJumpControl"/>): off even in a session that turns
+    /// the testing features on, so only someone who means to use it has it.</summary>
+    [SettingKey("field", "mapJump", "Map jump", Testing = true, OnlyByHand = true, Order = 2495, Description = "For " +
+        "testing the mod only: it does nothing in a player's install, even when on.")]
+    MapJump,
 }

@@ -321,6 +321,7 @@ the game.
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies stand still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. Still being tested. | testing, off |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
+| `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 | `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
 
@@ -683,6 +684,8 @@ read as one list, without its group names.
   - `field.cursorListener`
   - `field.cursorWalls`
   - `field.cursorWalk`
+- Exploring › Map cursor, advanced
+  - `field.mapJump`
 - Exploring › Camera, advanced
   - `field.cameraTilt`
   - `limits.field.cameraDownDegrees`

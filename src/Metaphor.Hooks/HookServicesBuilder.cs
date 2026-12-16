@@ -206,6 +206,7 @@ internal static class HookServicesBuilder
             FieldPause = ports.FieldPause,
             // Dev mode only (ADR 0034, #1919): a player's run never hands the frame hook anything to write.
             StoryFlagWrites = devMode.IsOn ? ports.StoryFlagWrites : null,
+            MapJumps = devMode.IsOn ? ports.MapJumps : null,
             MovieCuePause = ports.MovieCuePause,
             TravelMapList = ports.TravelMapList,
             ArchetypeTreeList = ports.ArchetypeTreeList,

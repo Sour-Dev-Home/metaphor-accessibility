@@ -14,6 +14,10 @@ public sealed class SettingKeyAttribute(string group, string name, string spoken
     /// settings file turns it on, on in a session build. Passing the check is a pull request that removes this.</summary>
     public bool Testing { get; init; }
 
+    /// <summary>True for a testing feature a session build doesn't turn on either (#2055): only the settings file does.
+    /// </summary>
+    public bool OnlyByHand { get; init; }
+
     /// <summary>What the setting does, for players: its row in <c>docs/players/reference/settings.md</c>. A testing
     /// feature's row adds "Still being tested." itself.</summary>
     public string Description { get; init; } = "";
@@ -46,6 +50,9 @@ public sealed record SettingKey(string Group, string Name, string Spoken, bool T
     /// <summary><c>group.name</c>, as log lines name it.</summary>
     public string Path => $"{Group}.{Name}";
 
+    /// <summary>Whether only the settings file turns it on, never a session.</summary>
+    public bool OnlyByHand { get; init; }
+
     /// <summary>The setting's row text in the settings reference.</summary>
     public string Description { get; init; } = "";
 
@@ -61,6 +68,7 @@ public sealed record SettingKey(string Group, string Name, string Spoken, bool T
             ?? throw new ArgumentOutOfRangeException(nameof(setting), member, "no settings key");
         return new(attribute.Group, attribute.Name, attribute.Spoken, attribute.Testing)
         {
+            OnlyByHand = attribute.OnlyByHand,
             Description = attribute.Description,
             Order = attribute.Order,
         };

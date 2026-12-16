@@ -149,6 +149,10 @@ public interface IFieldReads
     /// <see cref="InputLockGate"/> calls it, and only while <see cref="FieldFeature.LockPause"/> is on.</summary>
     bool InputLocked() => false;
 
+    /// <summary><see cref="InputLocked"/>, or null when the lock word couldn't be read: for a caller that must not take
+    /// an unread lock for an open one (#2055).</summary>
+    bool? InputLockState() => InputLocked();
+
     /// <summary>The field around the player, or null when it can't be read; the <see cref="OptInLists"/> are left out
     /// (#1127).</summary>
     FieldView? Read();
