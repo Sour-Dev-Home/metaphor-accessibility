@@ -129,6 +129,9 @@ public sealed class StageWalksTests
         var crossed = Sweep.Crossed(field.Game);
         Assert.Contains("499 rest menu", crossed, StringComparison.Ordinal);
         Assert.EndsWith("144 door_0001 (-22200, 4000)", crossed, StringComparison.Ordinal);
+        var acts = session.Transcript.Where(entry => entry.Kind == EntryKind.Act).Select(entry => entry.Text).ToList();
+        Assert.Contains("assumed crossing: map 499's rest menu takes the player to map 144", acts);
+        Assert.Contains("assumed crossing: map 144's door_0001 opens on a scene that puts the player at (-23604, 3918)", acts);
     }
 
     // #2048: map 159 (f_0153_004) with 0x3c17 on top and map 169 (f_0153_014) with 0x3c22, whose markers are on a floor no

@@ -118,7 +118,7 @@ public sealed class FakeFieldGame
     /// <summary>Each action spot the player used (#2054) and each hole in the floor they walked over (#1580,
     /// <see cref="ThingKind.Hole"/>), in order: where the walk takes the game to let them over a break in the floor, which
     /// no walk has seen it do. A menu they left a map by (<see cref="ThingKind.Menu"/>)
-    /// and a door whose scene put them past it are in it too.</summary>
+    /// a door whose scene put them past it, and a prompt they confirmed in, taken as answered yes, are in it too.</summary>
     public IReadOnlyList<(int Map, PlacedThing Spot)> Crossed => crossed;
 
     /// <summary>The maps.</summary>
@@ -312,10 +312,11 @@ public sealed class FakeFieldGame
         // A volume the player confirms in, such as the camp's bed (docs/findings/field-prompt-volumes-are-kind-2-rows.md).
         // That the game takes it before someone within reach is [NEEDS VERIFICATION].
         if (Map.Things.Where(thing => thing.Kind == ThingKind.Trigger && thing.Holds(X, Z) && thing.OnFloor(Y) && thing.Active(flags.Contains))
-            .Select(thing => graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains))
-            .FirstOrDefault(changes => changes.Count > 0) is { } prompted)
+            .Select(thing => (Thing: thing, Changes: graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)))
+            .FirstOrDefault(prompt => prompt.Changes.Count > 0) is { Thing: { } prompted } prompt)
         {
-            Apply(prompted);
+            crossed.Add((Map.Id, prompted));
+            Apply(prompt.Changes);
             return;
         }
         // A door with no way on still runs its script (#1871: f_0153_004's door_0001 sets dungeon row 13's 0x3c19, per

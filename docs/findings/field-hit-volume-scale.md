@@ -38,7 +38,24 @@ and `collision_report_e04_021` (1.2); `f_0001_001` `collision_e02_002_001` (2.0)
   that the engine's collision test reads it so is inferred, not read from code: `[NEEDS VERIFICATION]` by a by-ear walk
   into a volume whose two footprint values differ.
 
-**Not checked:** the turn's sign (the 45° square can't tell), whether a scale's y and z ever differ from its x on
+**The turn's sign.** A positive turn takes the box's first axis from +x toward -z (u = d.x cos t - d.z sin t, v =
+d.x sin t + d.z cos t). Not read from code; from play and from the layout:
+
+- **Two recorded exits.** In two 2026-12-05 sessions (17.19 and 23.10, not committed) scene `e02_001_001m` began and
+  `0x1168` was set with the player at (-17327.2, -20572.1) and (-17294.4, -20727.7). `f_0150_004`'s `collision_004`, at
+  (-17071.4, -21820.4), size 100 by 9,000, turn -12, is the volume there that sets it. With this sign both spots are in
+  its 100-wide strip; with the other they are 460 and 395 outside.
+- **The other way.** One recorded exit fits the other sign a little better: `f_0150_001`'s `collision_002`
+  ([navmesh gaps](navmesh-gaps-island-stairs-edge-static.md)), turn -3, where the last free spot is 92 units outside
+  the box with this sign and 3 inside with the other. A spot logged just before the player touched the box would be
+  outside, so it doesn't decide.
+- **Layout.** An arrival should stand in front of the way on it came by.
+
+Of 38 turned ways on (turns well off a right angle) with an arrival within 1,500 units that the way back uses, 34 arrivals are
+over 50 units nearer the strip's middle line with this sign, 1 with the other, 3 within 50. Of 32 turned action spots,
+26 have their landing nearer an axis of the box with this sign, 6 with the other.
+
+**Not checked:** whether a scale's y and z ever differ from its x on
 trigger volumes, and the engine's collision function in Ghidra.
 
 ## Steps
@@ -58,3 +75,7 @@ trigger volumes, and the engine's collision function in Ghidra.
    (`grep -oh '"size": \[[^]]*\]' data/fields/maps/f_*.json` counted with `awk`).
 5. `dotnet run --project tools/Metaphor.FieldWalk -c Release -- sweep --events out/sf/story-events.json`: still 9 of
    the 10 chapter 1 rows with a field walk; row 2 (`0x116a`, the volume above) is reached in 13.6 s, not 16.0.
+6. The sign (2026-12-16): a throwaway Python script over `data/fields/maps/`, skipping turns with |sin 2t| < 0.15. For each
+   volume with a destination it took the arrivals of the volumes and doors that lead back, put each in the box's frame
+   with both signs, and compared the distance from the thin axis; for each `crossings` entry with a landing over 100
+   units off, the smaller of |u| and |v|. The recorded exits: the `trail.txt` lines at the `e02_001_001m` scene.

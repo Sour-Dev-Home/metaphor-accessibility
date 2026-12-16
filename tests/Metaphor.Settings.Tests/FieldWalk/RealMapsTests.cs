@@ -186,6 +186,7 @@ public sealed class RealMapsTests
         Assert.False(inBox.Has(Slept));
         inBox.Frame([WalkKeys.Confirm], 20);
         Assert.Equal((true, false), (inBox.Has(Slept), inBox.Has(Talked)));
+        Assert.Equal("bed", Assert.Single(inBox.Crossed).Spot.Id);
 
         var outside = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, 150));
         outside.Frame([WalkKeys.Confirm], 20);
@@ -596,6 +597,31 @@ public sealed class RealMapsTests
 
         Assert.True(session.Reached, session.GaveUp);
         Assert.All(session.Transcript, entry => Assert.Equal(1, entry.Map));
+    }
+
+    // Two recorded sessions left map 151 through collision_004 here (docs/findings/field-hit-volume-scale.md, "The turn's
+    // sign"): both spots are in its 100-wide strip, and the row's waypoint is one of them.
+    [Theory]
+    [InlineData(-17327.2f, -20572.1f)]
+    [InlineData(-17294.4f, -20727.7f)]
+    public void TheRecordedExitsFromMap151AreInItsTurnedStrip(float x, float z)
+    {
+        var world = FieldFilesWorld.Load(Path.Combine(DataFolder(), "fields", "maps"), (_, _) => null);
+
+        Assert.True(world.Map(151)!.Things.Single(thing => thing.Id == "collision_004").Holds(x, z));
+    }
+
+    [GameArchiveFact]
+    public void ThePlayerWhoFollowsTheModLeavesMap151WithoutABump()
+    {
+        var walks = RealWalks.Load(DataFolder(), GameArchive.Find(Environment.GetEnvironmentVariable));
+        using var field = VirtualField.Start(walks.Fixture(walks.Plan(walks.Rows.Single(row => row.Row == 1))));
+        var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+
+        new FollowTheModPlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Equal(0, WalkSummary.Of("row 1", "follow-the-mod", session).Bumps);
     }
 
     [GameArchiveFact]

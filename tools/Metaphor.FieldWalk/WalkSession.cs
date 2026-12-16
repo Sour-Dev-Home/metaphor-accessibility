@@ -177,6 +177,7 @@ public sealed class WalkSession : IWalkSeat
                 ThingKind.Hole => FormattableString.Invariant($"map {map}'s hole in the floor lets the player walk from ({spot.X:0}, {spot.Z:0}) to ({spot.Lands!.X:0}, {spot.Lands.Z:0})"),
                 ThingKind.Menu => FormattableString.Invariant($"map {map}'s {spot.Id} takes the player to map {spot.Leads!.Map}"),
                 ThingKind.Door => FormattableString.Invariant($"map {map}'s {spot.Id} opens on a scene that puts the player at ({spot.Lands!.X:0}, {spot.Lands.Z:0})"),
+                ThingKind.Trigger => FormattableString.Invariant($"map {map}'s prompt {spot.Id} is answered yes"),
                 _ => FormattableString.Invariant($"map {map}'s spot {spot.Id} takes the player from ({spot.X:0}, {spot.Z:0}) to ({spot.Lands!.X:0}, {spot.Lands.Z:0})"),
             });
         }

@@ -17,6 +17,13 @@ public static class SweepCommand
         "       Metaphor.FieldWalk similarity <sessions folder>\n" +
         "       --field: the field settings a walk has on, such as routeCrossings,shutDoors; \"\" for the defaults";
 
+    /// <summary>The settings file the walks of <paramref name="args"/> have: <c>--field</c>'s, or the sweep's.</summary>
+    public static string SettingsOf(string[] args)
+    {
+        var at = Array.IndexOf(args, "--field");
+        return at >= 0 && at + 1 < args.Length ? Sweep.SettingsWith(args[at + 1]) : Sweep.Settings;
+    }
+
     /// <summary>Runs <paramref name="args"/>, reading the environment through <paramref name="environment"/>.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error, Func<string, string?> environment)
     {
@@ -55,7 +62,7 @@ public static class SweepCommand
         Func<IWalkPlayer> stagePlayer = () => new FollowTheModPlayer(maxPresses: Sweep.StagePresses);
         var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
         string? events = null;
-        var settings = Sweep.Settings;
+        var settings = SettingsOf(args);
         for (var i = 1; i < args.Length; i++)
         {
             switch (args[i])
@@ -67,7 +74,7 @@ public static class SweepCommand
                     playerName = route ? "route" : "follow-the-mod";
                     break;
                 case "--field" when i + 1 < args.Length:
-                    settings = Sweep.SettingsWith(args[++i]);
+                    i++;
                     break;
                 case "--transcript":
                     transcript = true;
@@ -100,6 +107,10 @@ public static class SweepCommand
             }
         }
         var walks = RealWalks.Load(data, game, events);
+        if (args[0] != "sweep")
+        {
+            output.WriteLine($"settings: {settings}");
+        }
         if (args[0] == "row")
         {
             return row is { } wanted ? Row(walks, wanted, player(), settings, transcript, output, error) : Fail(error);
@@ -113,7 +124,7 @@ public static class SweepCommand
         var rows = Sweep.Rows(walks, player, error.WriteLine, settings);
         var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine, settings);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
-        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages);
+        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings);
         if (outFile is not null)
         {
             File.WriteAllText(outFile, table);
