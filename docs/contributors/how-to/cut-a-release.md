@@ -42,7 +42,14 @@ A run by hand builds, attests and verifies the zip and the installer exe of `mai
    `0.1.0`, and merge that to `main`. The mod's update notice compares it with the tags
    ([ADR 0018](../../adr/0018-one-update-check-per-launch.md)), and the gate fails a tag that isn't `v` plus
    `ModVersion` in the tagged commit.
-3. Tag the commit on `main` with an annotated tag, and push that tag alone:
+3. Write what's new: the mod says one or two sentences once after an update (#2078), from
+   [`src/Metaphor.Core/whats-new.txt`](../../../src/Metaphor.Core/whats-new.txt). Set its `version:` to this release's,
+   write the `text:` (at most 40 words; name a button by its action, `{help}` or `{settings}`, never by its key), and
+   get the maintainer's approval together with the release notes, then set `approved: yes`. The file ships with a
+   placeholder marked `approved: no`. `bash scripts/release/check-whats-new.sh 0.2.0` runs the check the gate runs; it
+   fails for another version, no text, more than 40 words or text not approved. Merge it to `main` with the version
+   bump.
+4. Tag the commit on `main` with an annotated tag, and push that tag alone:
 
    ```sh
    git fetch origin
@@ -52,7 +59,8 @@ A run by hand builds, attests and verifies the zip and the installer exe of `mai
 
    GitHub starts no workflow for tags when more than three are pushed at once
    ([sources](../../raw-sources/github-release-provenance-2026-11-18.md)), so push one at a time.
-4. The push starts `Release`. `gate` fails a tag whose commit isn't on `main`, or that doesn't match `ModVersion`.
+5. The push starts `Release`. `gate` fails a tag whose commit isn't on `main`, that doesn't match `ModVersion`, or whose
+   what's-new text fails the check.
    Then `build` builds and rebuilds, `attest` signs and verifies the zip and the exe, and `release` drafts the
    release `v0.1.0` with three assets: `metaphor-accessibility-v0.1.0-installer.exe`,
    `metaphor-accessibility-v0.1.0.zip` and

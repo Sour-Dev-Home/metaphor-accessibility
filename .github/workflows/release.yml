@@ -65,6 +65,12 @@ jobs:
               echo "::error::Tag $GITHUB_REF_NAME isn't v + ModVersion in src/Metaphor.Hooks/ModConfig.json (v$mod_version); bump ModVersion before tagging"
               exit 1
             fi
+            # The mod says what's new once after an update (#2078): the tagged commit holds approved text of at most
+            # 40 words for this version. The script is the tagged commit's own, which this checkout is.
+            bash scripts/release/check-whats-new.sh "$mod_version" || {
+              echo "::error::The what's-new text isn't ready for $GITHUB_REF_NAME; see docs/contributors/how-to/cut-a-release.md"
+              exit 1
+            }
             name="metaphor-accessibility-$GITHUB_REF_NAME"
           else
             if [ "$GITHUB_REF" != refs/heads/main ]; then

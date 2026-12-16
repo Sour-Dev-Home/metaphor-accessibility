@@ -184,7 +184,11 @@ public sealed class ModEntryPoint : IMod
             {
                 services.MenuScreens.Observe(new WelcomeMessage(
                     config.ModVersion ?? "", TitleMenuFocus.Screen, settings.Speech(MenusFeature.Welcome, announcer),
-                    () => settings.Current, file.MarkWelcomed, tips, () => services.LastDevice?.Known));
+                    () => settings.Current, file.MarkWelcomed, tips, () => services.LastDevice?.Known,
+                    // What's new after an update (#2078), said at a launch where the welcome isn't.
+                    new WhatsNewMessage(
+                        WhatsNewFile.Embedded(), config.ModVersion ?? "", tips, settings.Speech(MenusFeature.WhatsNew, announcer),
+                        () => services.LastDevice?.Known)));
             }
             StartUpdateCheck(config.ModVersion ?? "", announcer, settings, services.MenuScreens, updateLog);
             log.Result(settings.Current.CheckForUpdates ? "updates: check on" : "updates: check off in the settings");

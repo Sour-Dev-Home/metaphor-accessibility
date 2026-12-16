@@ -221,6 +221,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `loadMessage` | "Metaphor accessibility loaded" as the game starts. Off leaves it out; a line saying the mod is off, or that part of it couldn't start, is always said. | `true` |
 | `welcome` | The welcome on the title screen the first time the game starts with the mod: the mod's version and the help key, in the names of the device you last used. | `true` |
 | `speechMoves` | "Speech moved to the Windows voice" when your screen reader stops answering, and "Speech is back on NVDA" when it answers again, each said once on the new voice. | `true` |
+| `whatsNew` | After an update, one or two sentences at the title screen on what you would notice, said once, naming your own buttons. A fresh install hears the welcome instead. "Hear what's new" in the settings says it again. Still being tested. | testing, off |
 | `firstLaunchSetup` | After the welcome, the first time the game starts with the mod: says that speech works, asks for full or brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu runs it again from its Setup section. While it asks, the game gets no keys or buttons. | `true` |
 | `settingsMenu` | The mod's own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter or A turns a setting over, F or R3 says what it does, and Escape or B closes. While it is open the game gets no keys or buttons. | `true` |
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. | `true` |
@@ -752,11 +753,13 @@ read as one list, without its group names.
   - `speech.screenKeys`
   - `speech.tutorials`
   - `speech.welcome`
+  - `speech.whatsNew`
   - `speech.loadMessage`
   - `speech.speechMoves`
   - `checkForUpdates`
   - `speech.updateNotice`
   - Replay tips (an action)
+  - `whatsNew`
   - `speech.settingsMenuAdvanced`
   - `speech.firstLaunchSetup`
   - Run the first-launch setup again (while `speech.firstLaunchSetup` is on)
