@@ -52,11 +52,11 @@ internal sealed class BeaconRoute(
         Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z)) <= Beacon.ArrivalDistance;
 
     /// <summary>The next corner of the route to guide toward from <paramref name="pose"/>, or null to guide straight
-    /// at <paramref name="unit"/>: takes a finished plan, follows the route, and asks for a new one when the follower
+    /// at <paramref name="target"/>: takes a finished plan, follows the route, and asks for a new one when the follower
     /// wants it. Sets <paramref name="noRoute"/> to what to say when a plan has found no route, the first time since the
     /// start: <see cref="Beacon.PartWayText"/> when it leads part of the way (#2021), else
     /// <see cref="Beacon.NoPathText"/>.</summary>
-    public Vector3? Aim(FieldUnit unit, FieldPose pose, long now, ref string? noRoute)
+    public Vector3? Aim(BeaconTarget target, FieldPose pose, long now, ref string? noRoute)
     {
         if (routes is null)
         {
@@ -67,7 +67,7 @@ internal sealed class BeaconRoute(
         var step = follower.Step(player, now);
         if (step.Replan is { } why && pending is null)
         {
-            Ask(routes, field.MapId(), player, new Vector3(unit.X, unit.Y, unit.Z));
+            Ask(routes, field.MapId(), player, target);
             log?.Invoke($"beacon route asked: {why}");
             // A plan that finished at once (or a planner run inline) is followed from this poll.
             noRoute = TakePlan(now) ?? noRoute;
@@ -79,25 +79,27 @@ internal sealed class BeaconRoute(
         return step.Aim;
     }
 
-    /// <summary>Plans anew from <paramref name="pose"/> to <paramref name="unit"/> going around <paramref name="spot"/>
+    /// <summary>Plans anew from <paramref name="pose"/> to <paramref name="target"/> going around <paramref name="spot"/>
     /// (#1755: the player stands against something the map's files miss), in place of a plan still being made. Does
     /// nothing without a planner.</summary>
-    public void Avoid(FieldUnit unit, FieldPose pose, Vector3 spot)
+    public void Avoid(BeaconTarget target, FieldPose pose, Vector3 spot)
     {
         if (routes is null)
         {
             return;
         }
-        Ask(routes, field.MapId(), new Vector3(pose.X, pose.Y, pose.Z), new Vector3(unit.X, unit.Y, unit.Z), spot);
+        Ask(routes, field.MapId(), new Vector3(pose.X, pose.Y, pose.Z), target, spot);
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"beacon route asked: avoiding ({spot.X:0.#},{spot.Z:0.#})"));
     }
 
     // Starts planning; its own method so the closure is allocated only when a route is asked for.
-    private void Ask(IRoutePlanner planner, int? mapId, Vector3 player, Vector3 to, Vector3? avoid = null)
+    private void Ask(IRoutePlanner planner, int? mapId, Vector3 player, BeaconTarget target, Vector3? avoid = null)
     {
         pendingFrom = player;
-        pending = run(() => planner.Plan(mapId, player, to, avoid));
+        var to = new Vector3(target.Unit.X, target.Unit.Y, target.Unit.Z);
+        // A known floor (#2048): the way below or above it isn't the way there.
+        pending = run(() => planner.Plan(mapId, player, to, avoid, target.Height is not null));
     }
 
     // Hands a finished plan to the follower; what to say when it is the first since the start to find no route.

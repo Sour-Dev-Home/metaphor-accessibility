@@ -57,6 +57,16 @@ public sealed class ObjectiveGuide
     /// next scene (#1097).</summary>
     public const string NoPointsText = "No marker here; explore to continue";
 
+    /// <summary>Said when the ground at the marker is on other floors than its own
+    /// and the player is on its floor (#2048, <see cref="MarkerFloors"/>).</summary>
+    public const string NoPathText = "No path found to the objective";
+
+    /// <summary>As <see cref="NoPathText"/>, with the marker's floor above the player's.</summary>
+    public const string AboveText = "No path found, the objective is on a floor above";
+
+    /// <summary>As <see cref="NoPathText"/>, with the marker's floor below the player's.</summary>
+    public const string BelowText = "No path found, the objective is on a floor below";
+
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
 
@@ -84,6 +94,7 @@ public sealed class ObjectiveGuide
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
     private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ObjectiveMarkers markerPoints;
+    private readonly MarkerFloors markerFloors;
     private readonly ObjectiveFallback fallback;
     private readonly ObjectiveMenuRows menus;
     private readonly Lock gate = new();
@@ -121,6 +132,7 @@ public sealed class ObjectiveGuide
         this.fieldOf = fieldOf;
         this.points = points;
         this.toWorld = toWorld;
+        markerFloors = new(toWorld, mesh);
         this.waypoints = waypoints;
         this.menus = menus ?? ObjectiveMenuRows.None;
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
@@ -189,12 +201,22 @@ public sealed class ObjectiveGuide
             places.Clear();
         }
         var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);
+        string? noPath = null;
         foreach (var marker in markers)
         {
             if (toWorld.ToWorld(spot, marker.X, marker.Y) is { } world)
             {
-                places.Add((world.X, null, world.Z));
+                var place = markerFloors.Place(id, file, marker, world, pose);
+                if (place.NoPath is null)
+                {
+                    places.Add((place.X, place.Y, place.Z));
+                }
+                noPath ??= place.NoPath;
             }
+        }
+        if (places.Count == 0 && noPath is not null)
+        {
+            return new(null, noPath);
         }
         if (places.Count == 0 && markers.Count == 0 && menus.Says(field, row) is { } menuText)
         {

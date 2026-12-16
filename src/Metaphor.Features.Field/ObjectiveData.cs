@@ -18,6 +18,10 @@ public interface IMapToWorld
 
     /// <summary>Which conversion <paramref name="spot"/> gets, for the dev-mode log: numbers and words, no spaces.</summary>
     string Describe(MapSpot spot);
+
+    /// <summary>Map <paramref name="map"/>'s minimap floors in slot order (#2048); empty while they are read and for a
+    /// conversion that knows none.</summary>
+    IReadOnlyList<MiniMapFloor> Floors(int map) => [];
 }
 
 /// <summary>The hand-fitted fields of <paramref name="overrides"/> first, then <paramref name="frames"/> (#652).
@@ -33,6 +37,9 @@ public sealed class OverriddenMapToWorld(FittedMapToWorld overrides, IMapToWorld
 
     /// <inheritdoc/>
     public string Describe(MapSpot spot) => overrides.Has(spot.Field) ? overrides.Describe(spot) : frames.Describe(spot);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MiniMapFloor> Floors(int map) => frames.Floors(map);
 }
 
 /// <summary>One field's fitted conversion (#652): world <c>x = OriginX + ScaleX × x</c> and

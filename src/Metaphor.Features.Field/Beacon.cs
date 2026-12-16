@@ -264,7 +264,7 @@ public sealed partial class Beacon
             {
                 if (active && target is { } guided && field.ReadPose() is { } pose)
                 {
-                    route.Avoid(guided.Unit, pose, spot);
+                    route.Avoid(guided, pose, spot);
                 }
             }
         }
