@@ -656,5 +656,12 @@
     "pattern": "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 6F 48 8B 05 ?? ?? ?? ?? 48 39 05 ?? ?? ?? ?? 74 5F 48 8D 0D ?? ?? ?? ?? E8",
     "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
     "evidence": "Our reading of the exe: in VoicePlayByName 0x7c3a00 (.ecode), at rva 0x7c3bd5, lea rcx names the lip-sync controller 0x2ee89b0 for LipSyncIsActive 0x102e3e0 (docs/findings/message-voice-play-path-static.md, #1091); bytes read with Metaphor.SignatureCheck --bytes and one match on disk, 2026-12-05, this build; read only, never hooked or called; not yet checked in memory"
+  },
+  {
+    "name": "TaskFindByName",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B 1D ?? ?? ?? ?? 48 8B F9 48 85 DB 74 20 0F 1F 80 00 00 00 00 48 8D 4B 10 48 8B D7 E8 ?? ?? ?? ?? 85 C0 74 46 48 8B 5B 78 48 85 DB 75 E7 48 8B 1D ?? ?? ?? ?? 48 85 DB 74 24 66 66 66 0F 1F 84 00 00 00 00 00 48 8D 4B 10 48 8B D7 E8 ?? ?? ?? ?? 85 C0 74 16 48 8B 5B 68 48 85 DB 75 E7 33 C0",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the engine's find-task-by-name at rva 0x1070220 in .ecode, whose load at +0xa names the updating tasks' list at 0x2f12db0; its body holds the name and link offsets the list is walked by (docs/findings/engine-task-list-static.md, #2058); bytes read with Metaphor.SignatureCheck --bytes and one match on disk, 2026-12-16, this build; read only, never hooked or called; for the dev-mode inspector; not yet checked in memory"
   }
 ]

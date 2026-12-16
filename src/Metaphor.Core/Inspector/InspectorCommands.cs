@@ -8,7 +8,13 @@ namespace Metaphor.Core.Inspector;
 /// one line, a command name and its arguments separated by spaces; the response is one line, <c>ok ...</c> or
 /// <c>err ...</c>. The commands are documented in docs/contributors/how-to/inspect-the-running-game.md. Not
 /// thread-safe: one session asks at a time.</summary>
-public sealed class InspectorCommands(long moduleBase, long moduleSize, MemoryText.ReadAddress read)
+/// <param name="moduleBase">The game exe's address.</param>
+/// <param name="moduleSize">The game exe's size in memory.</param>
+/// <param name="read">Reads memory, failing instead of faulting.</param>
+/// <param name="taskList">The address the engine's task list starts from (<see cref="TaskList"/>), or null when the
+/// loader didn't locate it on this game build.</param>
+public sealed class InspectorCommands(
+    long moduleBase, long moduleSize, MemoryText.ReadAddress read, long? taskList = null)
 {
     /// <summary>The most bytes one <c>read</c> returns.</summary>
     public const int MaxReadBytes = 4096;
@@ -22,15 +28,19 @@ public sealed class InspectorCommands(long moduleBase, long moduleSize, MemoryTe
     /// <summary>The most bytes one watch covers.</summary>
     public const int MaxWatchBytes = 256;
 
+    /// <summary>The most characters of task names one reply holds; the rest are counted.</summary>
+    public const int MaxTaskText = 8192;
+
     /// <summary>Every command, in the order <c>help</c> lists them.</summary>
-    public static IReadOnlyList<string> Names { get; } = ["help", "base", "read", "follow", "rtti", "watch", "watches", "changes", "unwatch"];
+    public static IReadOnlyList<string> Names { get; } = ["help", "base", "read", "follow", "rtti", "watch", "watches", "changes", "unwatch", "tasks", "taskchanges"];
 
     private const string Help =
         "ok help | base | read <addr> <count> | follow <addr> <offset>... | rtti <addr> | watch <addr> <count> | " +
-        "watches | changes | unwatch <id>; <addr> is 0x<hex> or base+0x<hex>, <offset> 0x<hex> or -0x<hex>";
+        "watches | changes | unwatch <id> | tasks | taskchanges; <addr> is 0x<hex> or base+0x<hex>, <offset> 0x<hex> or -0x<hex>";
 
     private readonly SortedDictionary<int, Watch> watches = [];
     private int nextWatch = 1;
+    private IReadOnlyList<GameTask>? lastTasks;
 
     /// <summary>The response line to the request <paramref name="line"/>, without a newline. Never throws on a bad
     /// request.</summary>
@@ -49,6 +59,8 @@ public sealed class InspectorCommands(long moduleBase, long moduleSize, MemoryTe
             "watches" when words.Length == 1 => ListWatches(),
             "changes" when words.Length == 1 => Changes(),
             "unwatch" => Unwatch(words),
+            "tasks" when words.Length == 1 => Tasks(),
+            "taskchanges" when words.Length == 1 => TaskChanges(),
             _ => Unknown,
         };
     }
@@ -170,6 +182,71 @@ public sealed class InspectorCommands(long moduleBase, long moduleSize, MemoryTe
             return "err usage: unwatch <id>";
         }
         return watches.Remove(id) ? "ok" : $"err no watch {Id(id)}";
+    }
+
+    /// <summary>Every running task's name, and remembers them for <see cref="TaskChanges"/>.</summary>
+    private string Tasks()
+    {
+        if (ReadTasks(out var whyNot) is not { } tasks)
+        {
+            return whyNot;
+        }
+        lastTasks = tasks;
+        return Ok([$"{Id(tasks.Count)} tasks:", .. Named("", tasks)]);
+    }
+
+    /// <summary>The tasks that started (<c>+</c>) and ended (<c>-</c>) since the last list, which this one replaces. Told
+    /// apart by the engine's own number, so a task that ended and started again under the same name shows as both.</summary>
+    private string TaskChanges()
+    {
+        if (lastTasks is not { } before)
+        {
+            return "err no task list to compare; run tasks first";
+        }
+        if (ReadTasks(out var whyNot) is not { } tasks)
+        {
+            return whyNot;
+        }
+        lastTasks = tasks;
+        return Ok([.. Named("+", tasks.ExceptBy(before.Select(task => task.Uid), task => task.Uid)),
+            .. Named("-", before.ExceptBy(tasks.Select(task => task.Uid), task => task.Uid))]);
+    }
+
+    private IReadOnlyList<GameTask>? ReadTasks(out string whyNot)
+    {
+        if (taskList is not { } start)
+        {
+            whyNot = "err the task list wasn't located on this game build";
+            return null;
+        }
+        var (tasks, reason) = new TaskList(read, start).Read();
+        whyNot = "err " + reason;
+        return tasks;
+    }
+
+    /// <summary>The names in order, each once with how many tasks have it, up to half of <see cref="MaxTaskText"/> so
+    /// what started and what ended both fit.</summary>
+    private static List<string> Named(string sign, IEnumerable<GameTask> tasks)
+    {
+        var items = new List<string>();
+        var length = 0;
+        var left = 0;
+        foreach (var name in tasks.GroupBy(task => task.Name).OrderBy(name => name.Key, StringComparer.Ordinal))
+        {
+            var item = $"{sign}\"{name.Key}\"{(name.Count() > 1 ? $" x{Id(name.Count())}" : "")}";
+            if (left > 0 || length + item.Length + 1 > MaxTaskText / 2)
+            {
+                left++;
+                continue;
+            }
+            length += item.Length + 1;
+            items.Add(item);
+        }
+        if (left > 0)
+        {
+            items.Add($"{sign}({Id(left)} more names)");
+        }
+        return items;
     }
 
     /// <summary>The bytes at <paramref name="address"/> as hex, or null when they can't all be read.</summary>
