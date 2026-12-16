@@ -53,13 +53,13 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Jump the cursor to the next or previous archetype, in tree order | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
-| Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
+| Step to the previous enemy | `J` | `LB` held, then D-pad `Up` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
 | Say what the enemy looks like | `I` | `LB` held, then `Y` | In a battle |
 | Say party member 1, 2, 3 or 4, by party slot | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
-| Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
+| Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
 | Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter`, or the details key `F3` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at a described moment |
 | Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
@@ -69,10 +69,10 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 
 With `keyHelpList` on (testing), the help key opens a list instead of saying one line: the actions that work where you
 are, the most useful first, with the keys of the device you last used and their place in the list, such as "Next thing
-nearby: K, 2 of 17". `Up` and `Down`, or the D-pad, move one action at a time and go round at the ends. `Escape`, your
+nearby: K, 2 of 20". `Up` and `Down`, or the D-pad, move one action at a time and go round at the ends. `Escape`, your
 own cancel button, or the help key or chord again closes it. While it is open the game gets no key or button, but it
 isn't paused, so in the field enemies still move. It closes by itself, and says "Key list closed.", when a battle or
-scene starts, the map or the screen changes, you leave the game's window or the controller is unplugged. In the timed
+scene starts, the map or the screen changes, you leave the game's window or the controller you drive it with stays unplugged for a second. In the timed
 run it doesn't open, and the help key says its one line. "Hear the key list" in the settings menu still reads every key.
 
 The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
@@ -193,7 +193,11 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   you get there. Press again to stop: "Guidance off". It goes quiet in a battle, a menu or a dialogue, and comes back
   once you can walk again. A scene or another map ends it, with "Guidance off"; with `guidanceResume` on (testing) it
   carries on by itself after those too: "Guiding to the objective again", with a new route from where you stand. A thing
-  you picked carries on only on the same map and while it's still there. Auto-walk never starts again by itself (#2073).
+  you picked carries on only on the same map and while it's still there. Guidance to the objective also carries on past
+  "Reached the exit that leads on", on the next map, and stays quiet until then. In an area with no objective it says so
+  once, such as "No objective marker in this area", and carries on where there is one; a press stops it meanwhile.
+  Pressing a guide key while guidance is still coming back keeps it on: you hear the "again" line, or "Finding the way",
+  at once. Loading a save or going to the title screen ends it. Auto-walk never starts again by itself (#2073).
   The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). When the route breaks off before the thing, it says "No full
@@ -225,13 +229,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - The enemy HP keys `K`, `J` and `L` are on (`battleEnemyKeys`), and so are the pad's `LB` chords
   (`battleEnemyPad`, [settings](settings.md)). `LB` tapped alone opens Tactics when you let go. They know only the
   enemies hit so far in this battle, numbered by the order they were first hit.
-- `K` and `J`, or `LB` with D-pad `Down` for the next, step to the next or previous enemy and say its HP bar in
+- `K` and `J`, or `LB` with D-pad `Down` for the next and `Up` for the one before, step to the next or previous enemy and say its HP bar in
   eighths, as the game shows it, never the number: "Second enemy, about 3 eighths left", "full", "nearly full" or
   "defeated". An enemy the target cursor has named is said by that name, such as "Feral Hundo, about 4 eighths left",
   unless another enemy in the battle has the same name. With no enemy hit yet: "No enemy hit yet". The status key
   says the enemies the same way.
 - With `battleCommandWheel` on (the default): `F6` says the command wheel's commands with the keyboard key for each,
-  "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
+  "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Left`, or `R3` held for 400 ms, says them with the
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.

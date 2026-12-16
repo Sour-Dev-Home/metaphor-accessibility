@@ -167,7 +167,7 @@ internal static class SettingSections
                 }
             }
         }
-        return new(read);
+        return new(SupersededBindings.Apply(read, log));
     }
 
     // Every group in "limits", as for "keys": each value a JSON whole number, anything else the feature's default.

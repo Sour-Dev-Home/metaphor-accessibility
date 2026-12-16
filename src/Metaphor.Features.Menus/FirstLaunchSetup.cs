@@ -142,8 +142,19 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         }
     }
 
+    /// <summary>The time in milliseconds, for how long a pad has gone unread.</summary>
+    public required Func<long> MillisecondsNow { get; init; }
+
     /// <summary>The settings menu's row that runs the setup again (#876).</summary>
     public PlayerSetting Row() => new RunAgainRow(this);
+
+    public void KeysUnread()
+    {
+        lock (gate)
+        {
+            held.KeysUnread();
+        }
+    }
 
     public int Pad(int pad, int buttons, bool made)
     {
@@ -151,7 +162,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         {
             lock (gate)
             {
-                held.Gone(pad);
+                held.Unread(pad, MillisecondsNow());
             }
             return buttons;
         }
@@ -331,6 +342,14 @@ public sealed class EitherInputBlock(params IInputBlock[] blocks) : IInputBlock
         foreach (var block in Blocks)
         {
             block.WindowLeft();
+        }
+    }
+
+    public void KeysUnread()
+    {
+        foreach (var block in Blocks)
+        {
+            block.KeysUnread();
         }
     }
 }

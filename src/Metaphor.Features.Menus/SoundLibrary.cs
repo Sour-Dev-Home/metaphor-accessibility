@@ -8,7 +8,8 @@ namespace Metaphor.Features.Menus;
 /// and the fuller description (meaning and sound) on the details key.</summary>
 public sealed record SoundLibraryEntry(
     string Spoken, string Meaning, string Description, Cue? Cue = null, ToneChannel? Channel = null,
-    string? SampleFile = null, IReadOnlyList<ToneStep>? FallbackSteps = null, double Pan = 0, int Volume = 100);
+    string? SampleFile = null, IReadOnlyList<ToneStep>? FallbackSteps = null, double Pan = 0, int Volume = 100,
+    int? ClipMilliseconds = null);
 
 /// <summary>A sound library section in the mod's settings menu (#906, #651): lists every mod sound cue (<see cref="Cue"/>
 /// and the field navigation sounds from <c>docs/players/reference/sound-cues.md</c>) and plays it on focus, and again on
@@ -23,17 +24,25 @@ public sealed class SoundLibrary
 
     private readonly ICuePlayer cues;
     private readonly Func<SoundBank> bank;
+    private readonly Func<INavSoundSource?> source;
+    private readonly Func<ModSettings> settings;
     private readonly Lock gate = new();
     private readonly Dictionary<string, CueSample> fallbackSamples = new(StringComparer.Ordinal);
     private ToneChannel? activeChannel;
 
     /// <param name="cues">The feature's gated cue player.</param>
     /// <param name="bank">The generated navigation WAV files from <c>data/sounds</c>, loaded when first needed.</param>
-    public SoundLibrary(ICuePlayer cues, Func<SoundBank>? bank = null)
+    /// <param name="source">What the field plays for each navigation sound under the settings now (#2067), read on each
+    /// preview; null before the field provides it, when a row plays the set 1 file from <paramref name="bank"/>.</param>
+    /// <param name="settings">The settings in force, read on each preview.</param>
+    public SoundLibrary(
+        ICuePlayer cues, Func<SoundBank>? bank = null, Func<INavSoundSource?>? source = null, Func<ModSettings>? settings = null)
     {
         ArgumentNullException.ThrowIfNull(cues);
         this.cues = cues;
         this.bank = bank ?? (() => SoundBank.Empty);
+        this.source = source ?? (() => null);
+        this.settings = settings ?? (() => ModSettings.Defaults);
     }
 
     /// <summary>The library entry for a <see cref="Cue"/> (#651, #906). Throws for any unmapped cue so a test catches a
@@ -138,16 +147,26 @@ public sealed class SoundLibrary
             SampleFile: "sonar-enemies.wav",
             FallbackSteps: [new ToneStep(110, 120), new ToneStep(156, 120)]),
         new(
+            "Enemy pulse",
+            "a field enemy near you, pulsing from where it stands",
+            "A field enemy within 20 steps pulses from where it stands, so you know where enemies are without looking: " +
+            "the first 0.4 seconds of the sound chosen under Sight zone sound, from the side it is on. This plays that sound.",
+            Channel: ToneChannel.SightZone,
+            SampleFile: "sight-zone.wav",
+            FallbackSteps: [new ToneStep(330, 400)],
+            Volume: 75,
+            ClipMilliseconds: 400),
+        new(
             "Wall ahead",
             "a wall ahead of you in the field",
-            "A wall or walkable edge ahead of you in the field: the highest of the four steady wall tones, louder as it nears.",
+            "A wall or walkable edge ahead of you in the field, louder as it nears. This plays the sound Wall sound is set to: a pitched tone (the highest of four), a low hum of noise, or a soft pad.",
             Channel: ToneChannel.Wall,
             SampleFile: "wall-ahead.wav",
             FallbackSteps: [new ToneStep(262, 350)]),
         new(
             "Wall left",
             "a wall to your left in the field",
-            "A wall or walkable edge to your left in the field: a low steady tone on the left, louder as it nears.",
+            "A wall or walkable edge to your left in the field, louder as it nears. This plays the sound Wall sound is set to: a low pitched tone, a low hum of noise, or a soft pad.",
             Channel: ToneChannel.WallLeft,
             SampleFile: "wall-left.wav",
             FallbackSteps: [new ToneStep(196, 350)],
@@ -155,7 +174,7 @@ public sealed class SoundLibrary
         new(
             "Wall right",
             "a wall to your right in the field",
-            "A wall or walkable edge to your right in the field: a low steady tone on the right, louder as it nears.",
+            "A wall or walkable edge to your right in the field, louder as it nears. This plays the sound Wall sound is set to: a low pitched tone, a low hum of noise, or a soft pad.",
             Channel: ToneChannel.WallRight,
             SampleFile: "wall-right.wav",
             FallbackSteps: [new ToneStep(196, 350)],
@@ -163,10 +182,26 @@ public sealed class SoundLibrary
         new(
             "Wall behind",
             "a wall behind you in the field",
-            "A wall or walkable edge behind you in the field: the lowest of the four steady wall tones, louder as it nears.",
+            "A wall or walkable edge behind you in the field, louder as it nears. This plays the sound Wall sound is set to: a pitched tone (the lowest of four), a low hum of noise, or a soft pad.",
             Channel: ToneChannel.WallBehind,
             SampleFile: "wall-behind.wav",
             FallbackSteps: [new ToneStep(131, 350)]),
+        new(
+            "Landmark chime",
+            "a quiet chime from the nearest exit",
+            "A quiet, soft round bell from the direction of the nearest exits, the same loudness near or far: the " +
+            "direction is what it tells you.",
+            Channel: ToneChannel.Landmark,
+            SampleFile: "landmark.wav",
+            FallbackSteps: [new ToneStep(523, 300)],
+            Volume: 60),
+        new(
+            "Blocked bump",
+            "you are pushing against something you can't pass",
+            "A short low thud when you hold a move key or the left stick for 0.4 seconds without moving.",
+            Channel: ToneChannel.Bump,
+            SampleFile: "bump.wav",
+            FallbackSteps: [new ToneStep(90, 150)]),
         new(
             "Route ping: straight",
             "a straight path to the nearby place",
@@ -202,15 +237,22 @@ public sealed class SoundLibrary
         Quiet();
         if (entry.Cue is { } cue)
         {
-            // A cue with a designed sound (#1085) plays its file when the folder has it, else its notes.
-            cues.Play(cue, 0, headShadow: false, entry.SampleFile is { } designed ? bank().Find(designed) : null);
+            // The battle hits play their recorded files under sampled sounds, as the battle does (#855); a cue with a
+            // designed sound (#1085) plays what the field plays for it, else its notes.
+            var hit = SampledSounds.For(cue, bank(), SampledSounds.On(settings()));
+            cues.Play(cue, 0, headShadow: false, hit ?? (entry.SampleFile is { } designed ? SampleOf(designed) : null));
             return;
         }
         if (entry.Channel is not { } channel)
         {
             return;
         }
-        var sample = (entry.SampleFile is { } file ? bank().Find(file) : null) ?? SampleFor(entry);
+        var sample = (entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry);
+        if (sample is not null && entry.ClipMilliseconds is { } clip)
+        {
+            var kept = Math.Min(sample.Samples.Length, clip * CueWave.SampleRate / 1000);
+            sample = CueSample.FromSamples(sample.Name + " (clipped)", sample.Samples[..kept].ToArray());
+        }
         var hertz = entry.FallbackSteps is { Count: > 0 } steps && steps[0].Hertz > 0 ? steps[0].Hertz : 440;
         lock (gate)
         {
@@ -218,6 +260,11 @@ public sealed class SoundLibrary
         }
         cues.Hold(channel, new HeldTone(hertz, entry.Pan, entry.Volume, sample, Loops: false, Broadband: true));
     }
+
+    // The sample the field plays for this set 1 file under the settings now; set 1's file from the folder when the field
+    // has not provided its source (#2067).
+    private CueSample? SampleOf(string setOneFile) =>
+        source() is { } field ? field.Resolve(setOneFile).Sample : bank().Find(setOneFile);
 
     /// <summary>Silences any preview channel currently playing.</summary>
     public void Quiet()

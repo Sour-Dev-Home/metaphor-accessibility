@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -12,21 +13,22 @@ namespace Metaphor.Features.Field;
 public static class SonarTips
 {
     /// <summary>What the sonar calls when a kind first sounds: says its tip once, queued, through <paramref name="tips"/>.</summary>
-    public static Action<SonarKind> OnSounded(TipStore tips, Func<ModSettings> settings, IAnnouncer announcer)
+    public static Action<SonarKind> OnSounded(
+        TipStore tips, Func<ModSettings> settings, IAnnouncer announcer, Func<string, bool>? exists = null)
     {
         ArgumentNullException.ThrowIfNull(tips);
         ArgumentNullException.ThrowIfNull(settings);
-        return kind => tips.Say(Id(kind), Text(kind, settings()), announcer);
+        return kind => tips.Say(Id(kind), Text(kind, settings(), exists), announcer);
     }
 
     /// <summary>The tip's id in the list of tips heard.</summary>
     public static string Id(SonarKind kind) => $"sonar-{kind.ToString().ToLowerInvariant()}";
 
     /// <summary>The tip for <paramref name="kind"/> under <paramref name="settings"/>.</summary>
-    public static string Text(SonarKind kind, ModSettings settings)
+    public static string Text(SonarKind kind, ModSettings settings, Func<string, bool>? exists = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var meaning = Meaning(kind, settings);
+        var meaning = Meaning(kind, settings, exists ?? (file => NavSoundFiles.SoundName(file) is not null));
         var keys = FieldKeys.All
             .Select(entry => entry.Key)
             .First(key => key.Key?.Name == "sonarKey")
@@ -41,10 +43,10 @@ public static class SonarTips
             : $"{meaning}; in the settings the sonar can sound only while you hold {keys}.{WhereToHear}";
     }
 
-    // What each sound is called, from docs/players/reference/sound-legend.md: plain tones with soundFiles off, else the
-    // active set's sounds (1 mallet, bell, pluck; 2 murmur, shimmer, breeze; 3 mallet pair, bell-like hum, long pluck;
-    // pickups a two-note chime and enemies a fluttering hiss in sets 1 and 3).
-    private static string Meaning(SonarKind kind, ModSettings settings)
+    // What each sound is called: the file the field plays now (NavSoundFiles, #2067) and its name in that one table,
+    // which docs/players/reference/sound-legend.md follows; a plain tone with soundFiles off or no file in the folder.
+    // `exists` says whether the sound folder holds a file; null counts the files the table names as there (the shipped ones).
+    private static string Meaning(SonarKind kind, ModSettings settings, Func<string, bool> exists)
     {
         var (sound, what) = kind switch
         {
@@ -56,23 +58,10 @@ public static class SonarTips
         };
         if (settings.IsOn(FieldFeature.SoundFiles))
         {
-            sound = (NavSamples.SoundSet.From(settings), kind) switch
-            {
-                // Sets 1 and 3 share the pickup and enemy sounds; set 2 has their steady loops (#1584, #1583).
-                (2, SonarKind.Pickups) => "glitter",
-                (2, SonarKind.Enemies) => "low rumble",
-                (_, SonarKind.Pickups) => "two-note chime",
-                (_, SonarKind.Enemies) => "fluttering hiss",
-                (2, SonarKind.People) => "murmur",
-                (2, SonarKind.Objects) => "shimmer",
-                (2, _) => "breeze",
-                (3, SonarKind.People) => "pair of mallet notes",
-                (3, SonarKind.Objects) => "bell-like hum",
-                (3, _) => "long low pluck",
-                (_, SonarKind.People) => "mallet note",
-                (_, SonarKind.Objects) => "bell note",
-                _ => "low wooden pluck",
-            };
+            var file = NavSoundFiles.Pick(
+                NavSoundFiles.Candidates(NavSamples.FileName(kind), NavSamples.SoundSet.From(settings), SampledSounds.On(settings)),
+                exists);
+            sound = file is null ? "" : NavSoundFiles.SoundName(file) ?? "";
         }
         var heard = sound.Length == 0 ? "tone" : sound;
         return kind == SonarKind.People

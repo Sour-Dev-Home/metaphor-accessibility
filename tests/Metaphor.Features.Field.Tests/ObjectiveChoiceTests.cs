@@ -141,6 +141,71 @@ public sealed class ObjectiveChoiceTests
     }
 
     [Fact]
+    public void AtTheDoorPickedItSaysTheExitNotTheObjective()
+    {
+        ADoorToAnotherMap(50);
+        Press();
+        Plan();
+        Wait();
+
+        Assert.Equal([BeaconChoice.FindingText, ObjectiveGuide.AtExitText], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    // The map can change while the routes are planned, with free roam still read as open.
+    [Fact]
+    public void WithGuidanceCarryingOnAMapChangeWhilePickingPicksAgainOnTheNewMap()
+    {
+        CarryingOn();
+        Press();
+        field.Map = 8;
+        Wait();
+        Plan();
+        Wait();
+        Assert.Equal(0, planner.Plans);
+        Assert.Equal([Objective], Said());
+        Assert.Empty(cues.Held);
+
+        Wait(Beacon.FreeRoamSettleMilliseconds);
+        Plan();
+        Wait();
+
+        Assert.Equal(8, planner.Map);
+        Assert.Equal([Objective, Objective + " again"], Said());
+        Assert.NotNull(controls.GuideBearing);
+    }
+
+    // The exit picked is reached; a battle beside it picks the same one, and nothing starts again.
+    [Fact]
+    public void AnExitReachedThenPickedAgainOnTheSameMapStaysQuiet()
+    {
+        CarryingOn();
+        ADoorToAnotherMap(1000);
+        Press();
+        Plan();
+        Wait();
+        field.Pose = new FieldPose(0, 0, 950, 0);
+        Wait();
+        string[] reached = [BeaconChoice.FindingText, Exit, "Reached the exit that leads on"];
+        Assert.Equal(reached, Said());
+        var sounded = cues.Held.Count;
+
+        field.Pose = new FieldPose(0, 0, 0, 0);
+        field.Roaming = false;
+        Wait();
+        field.Roaming = true;
+        Wait();
+        Wait(Beacon.FreeRoamSettleMilliseconds);
+        Plan();
+        Wait();
+        Wait(30_000);
+
+        Assert.Equal(reached, Said());
+        Assert.Equal(sounded, cues.Held.Count);
+        Assert.True(controls.Guiding);
+    }
+
+    [Fact]
     public void ASecondPressDropsTheAnswerAndPlansNoMore()
     {
         ADoorToAnotherMap(1000);
@@ -253,19 +318,80 @@ public sealed class ObjectiveChoiceTests
         Assert.NotNull(controls.GuideBearing);
     }
 
-    [Fact]
-    public void WithGuidanceCarryingOnAPickDroppedByTheKeyStaysDropped()
+    // Guidance has begun to come back by itself, and the routes are still being compared.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithGuidanceCarryingOnAPressDuringItsOwnPickKeepsItOn(bool door)
     {
         CarryingOn();
+        if (door)
+        {
+            ADoorToAnotherMap(1000);
+        }
         Press();
+        Plan();
+        Wait();
         field.Roaming = false;
         Wait();
         field.Roaming = true;
+        Wait();
+        Wait(Beacon.FreeRoamSettleMilliseconds);
+        Assert.Single(waiting);
+        var before = Said().ToList();
+        if (!door)
+        {
+            // The name is known, so the line came first: guidance is back, and a press is the cancel.
+            Assert.Equal(Objective + " again", before[^1]);
+            Press();
+            Assert.False(controls.Guiding);
+            return;
+        }
         Press();
-        Wait(5000);
+        Wait(2000);
+        Press();
+        Assert.Equal([.. before, BeaconChoice.FindingText, BeaconChoice.FindingText], Said());
+        Assert.Single(waiting);
+        Plan();
+        Wait();
 
-        Assert.Equal([Objective, Beacon.OffText], Said());
-        Assert.False(controls.Guiding);
+        Assert.Equal(before.Count + 2, Said().Count());
+        Assert.NotNull(controls.GuideBearing);
+    }
+
+    // The routes aren't compared yet, so the press hears that, and the beep alone follows.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithGuidanceCarryingOnAPressWhileItComesBackPicksOnceAndSaysOneLine(bool door)
+    {
+        CarryingOn();
+        if (door)
+        {
+            ADoorToAnotherMap(1000);
+        }
+        Press();
+        Plan();
+        Wait();
+        var before = Said().ToList();
+        var plans = planner.Plans;
+        field.Roaming = false;
+        Wait();
+        field.Roaming = true;
+        Wait();
+        Press();
+        Assert.Equal([.. before, BeaconChoice.FindingText], Said());
+        Assert.Single(waiting);
+        Plan();
+        var compared = planner.Plans - plans;
+        Wait(Beacon.FreeRoamSettleMilliseconds);
+        Wait();
+        Wait();
+        Assert.Empty(waiting);
+
+        Assert.Equal([.. before, BeaconChoice.FindingText], Said());
+        Assert.Equal(plans + compared, planner.Plans);
+        Assert.NotNull(controls.GuideBearing);
     }
 
     [Fact]
@@ -314,9 +440,12 @@ public sealed class ObjectiveChoiceTests
 
         public bool Throws { get; set; }
 
+        public int? Map { get; private set; }
+
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target)
         {
             Plans++;
+            Map = mapId;
             return Throws ? throw new InvalidOperationException("stand-in failure")
                 : target.X == 500 ? RoutePlan.Failed(RouteOutcome.NoPath, "") : new(RouteOutcome.Found, [target], "");
         }
@@ -336,6 +465,8 @@ public sealed class ObjectiveChoiceTests
 
         public string? PlayerLocks() => null;
 
-        public FieldPose? ReadPose() => new FieldPose(0, 0, 0, 0);
+        public FieldPose Pose { get; set; } = new(0, 0, 0, 0);
+
+        public FieldPose? ReadPose() => Pose;
     }
 }

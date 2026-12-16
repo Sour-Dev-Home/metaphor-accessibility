@@ -56,13 +56,36 @@ public sealed class HeldInputTests
         Assert.False(held.KeepsPad);
     }
 
+    // docs/raw-sources/pad-read-return-session5-2026-11-17.md: up to 207 ms, the keyboard's with it.
+    [Fact]
+    public void AGapLetsNothingGoAndIsNoNewPressAfterwards()
+    {
+        held.Pad(0, B);
+        held.Keys([W]);
+        held.KeepAll();
+
+        Assert.False(held.Unread(0, 0));
+        Assert.False(held.Unread(0, 207));
+        held.KeysUnread();
+        Assert.Empty(held.Keys([]));
+
+        Assert.Equal(0, held.Pad(0, B));
+        Assert.Empty(held.Keys([W]));
+        Assert.Equal(0, held.Hand(B));
+        Assert.Empty(held.Hand([W]));
+        Assert.False(held.Unread(0, 5000)); // a new gap, timed from its own start
+    }
+
     [Fact]
     public void APadThatWentAwayHoldsNothing()
     {
         held.Pad(0, B);
         held.KeepAll();
 
-        held.Gone(0);
+        Assert.False(held.Unread(0, 5000));
+        Assert.False(held.Unread(0, 5000 + HeldInput.GoneAfter - 1));
+        Assert.True(held.KeepsPad);
+        Assert.True(held.Unread(0, 5000 + HeldInput.GoneAfter));
 
         Assert.False(held.KeepsPad);
         Assert.Equal(B, held.Pad(0, B));

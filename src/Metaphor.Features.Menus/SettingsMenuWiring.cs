@@ -33,7 +33,10 @@ internal static class SettingsMenuWiring
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
-            () => settings.Current.IsOn(MenusFeature.FirstLaunchSetup));
+            () => settings.Current.IsOn(MenusFeature.FirstLaunchSetup))
+        {
+            MillisecondsNow = context.Clock,
+        };
         context.Screens.Observe(setup);
         IReadOnlyList<PlayerSetting> setupRows = [setup.Row()];
         SoundBank? loadedBank = null;
@@ -41,7 +44,10 @@ internal static class SettingsMenuWiring
             context.Output(MenusFeature.SoundLibrary).Cues,
             () => loadedBank ??= SoundBank.Load(
                 Path.Combine(context.ModFolder, "data", "sounds"),
-                problem => context.Log?.MenuNote("sound library: " + problem)));
+                problem => context.Log?.MenuNote("sound library: " + problem)),
+            // What the field plays under the settings now (#2067), provided by the field after this module is wired.
+            context.Find<INavSoundSource>,
+            () => settings.Current);
         var libraryRows = soundLibrary.Rows();
         KeyRebinding? rebinding = null;
         var settingsMenu = new SettingsMenu(

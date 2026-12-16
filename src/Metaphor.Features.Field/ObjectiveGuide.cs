@@ -14,6 +14,15 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconC
     /// <summary>The answer while the field can't be read.</summary>
     public static ObjectiveAnswer NotRead { get; } = new(null, ObjectiveGuide.NotReadyText);
 
+    /// <summary>With <see cref="ObjectiveGuide.AtExitText"/>, the exit the player stands at; else null.</summary>
+    public BeaconTarget? Exit { get; private init; }
+
+    /// <summary>The answer for a player who already stands at <paramref name="target"/>: an exit that only leads on
+    /// toward the objective isn't the objective (#2073).</summary>
+    public static ObjectiveAnswer Arrived(BeaconTarget target) => FieldExits.LeadsOn(target)
+        ? new(null, ObjectiveGuide.AtExitText) { Exit = target }
+        : new(null, ObjectiveGuide.ArrivedText);
+
     /// <summary>Whether the text says only that something isn't read yet, which a moment later may be.</summary>
     public bool Unread => Text is ObjectiveGuide.LoadingText or ObjectiveGuide.NotReadyText or ObjectiveGuide.NoObjectiveText;
 }
@@ -76,6 +85,9 @@ public sealed class ObjectiveGuide
 
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
+
+    /// <summary>As <see cref="ArrivedText"/>, at the exit that only leads on toward the objective (#2073).</summary>
+    public const string AtExitText = "Already at " + FieldExits.TargetName;
 
     /// <summary>Said in dev mode when the record key logged a waypoint entry (#652, #1097).</summary>
     public const string RecordedText = "Waypoint logged";

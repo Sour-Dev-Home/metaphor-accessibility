@@ -98,9 +98,9 @@ enemy, 45", followed by whether it knocked someone out. A battle that starts wit
 
 Keys in a fight:
 
-- `F6`, or hold `LB` and press D-pad Up, or hold `R3`, says the command wheel: each command and the key or button for
+- `F6`, or hold `LB` and press D-pad Left, or hold `R3`, says the command wheel: each command and the key or button for
   it. A quick `R3` press still does Auto Battle.
-- `K` and `J`, or `LB` held with D-pad Down and Left, step to the next and previous enemy and say its HP. They know
+- `K` and `J`, or `LB` held with D-pad Down and Up, step to the next and previous enemy and say its HP. They know
   only the enemies you have hit so far, so with none hit yet they say "No enemy hit yet".
 - `L`, or `LB` held with D-pad Right, says every enemy's HP in one line.
 - `L3` held for about a third of a second says the party's HP.

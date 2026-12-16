@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Battle.Tests;
 
 /// <summary>The enemy HP keys in a battle (#767, the maintainer's decision of 2026-11-23): K and J step to the next and
-/// previous enemy and say its name and HP, L says them all, and the pad's LB held with D-pad Down, Up and Left does the
+/// previous enemy and say its name and HP, L says them all, and the pad's LB held with D-pad Down, Up and Right does the
 /// same. Each is hidden from the game in a battle only; F is left to the game. Made-up numbers only.</summary>
 [Trait("Category", "Unit")]
 public sealed class BattleEnemyHpTests
@@ -64,10 +64,10 @@ public sealed class BattleEnemyHpTests
         var keys = BattleBindings.Default;
 
         Assert.Equal((KeyK, KeyJ, KeyL), (keys.EnemyNextKey, keys.EnemyPreviousKey, keys.EnemyHpKey));
-        // D-pad Up with LB is the command wheel's (#252, the maintainer's decision of 2026-11-24); the enemy before is
-        // on Left and every enemy's HP on Right (#1007, the maintainer's decision of 2026-11-24).
+        // D-pad Left with LB is the command wheel's (#2075; it was Up, #252); the enemy before is
+        // on Up and every enemy's HP on Right (#2075, #1007).
         Assert.Equal(
-            (LB, DpadDown, DpadLeft, DpadRight),
+            (LB, DpadDown, DpadUp, DpadRight),
             (keys.EnemyHoldButtons, keys.EnemyNextButton, keys.EnemyPreviousButton, keys.EnemyHpButton));
         // The game's battle keys read aloud on 2026-11-22 (Q, H, F, E, Tab, N, T, 1 to 5), the status key B, the
         // menus' details key F, the reader key T and the repeat key R.
@@ -241,11 +241,11 @@ public sealed class BattleEnemyHpTests
         Assert.Equal(LB, enemies.Pad.Pad(0, LB | DpadDown, made: true));
         Assert.Equal(LB, enemies.Pad.Pad(0, LB, made: true));
         Chord(DpadDown);
-        // The enemy before on Left and every enemy's HP on Right (#1007).
-        Chord(DpadLeft);
+        // The enemy before on Up and every enemy's HP on Right (#2075, #1007).
+        Chord(DpadUp);
         Chord(DpadRight);
-        // Up is the command wheel's by default (#252), not the enemy keys'.
-        Assert.Equal(LB | DpadUp, enemies.Pad.Pad(0, LB | DpadUp, made: true));
+        // Left is the command wheel's by default (#2075), not the enemy keys'.
+        Assert.Equal(LB | DpadLeft, enemies.Pad.Pad(0, LB | DpadLeft, made: true));
 
         Assert.Equal(
             [

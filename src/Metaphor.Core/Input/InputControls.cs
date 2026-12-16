@@ -98,4 +98,10 @@ public interface IInputBlock
     void WindowLeft()
     {
     }
+
+    /// <summary>The keyboard read the controls get next is one the game reports as not made (#2074), so a key missing
+    /// from it wasn't let go.</summary>
+    void KeysUnread()
+    {
+    }
 }

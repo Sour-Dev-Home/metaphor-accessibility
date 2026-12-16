@@ -11,7 +11,7 @@ namespace Metaphor.Features.Battle;
 /// hit, in the order <see cref="HitLines"/> numbers them, and say the one stepped to by name when the target cursor
 /// gave one, its bar in eighths ("Feral Hundo, about 4 eighths left", <see cref="Line"/>); the all-enemies key
 /// (<c>enemyHpKey</c>, L) says every one in a line ("First enemy, full. Second enemy, about 1 eighth left"). On the pad, <c>enemyHoldButtons</c> (LB) held with the next, previous and
-/// all-enemies buttons (D-pad Down, Up and Left) does the same, mirroring the field list. <see cref="Keyboard"/> and
+/// all-enemies buttons (D-pad Down, Up and Right) does the same, mirroring the field list. <see cref="Keyboard"/> and
 /// <see cref="Pad"/> are separate controls, so each can wait for its own by-ear check. Each key acts as
 /// <see cref="ScopedKey"/> does in a battle: pressed alone in a battle it is hidden from the game, elsewhere it reaches it; a chord
 /// hides only its D-pad button, and the shoulder taps hold LB back (#811, <see cref="HeldShoulders"/>). A step keeps to the enemy, not its place, so a newly hit enemy doesn't move it, and a
@@ -87,7 +87,7 @@ public sealed class BattleEnemyHp
     /// <summary>The keyboard's keys, K, J and L by default.</summary>
     public IInputControls Keyboard { get; }
 
-    /// <summary>The pad's chords, LB held with D-pad Down, Up and Left by default.</summary>
+    /// <summary>The pad's chords, LB held with D-pad Down, Up and Left by default; the command wheel has Left (#2075).</summary>
     public IInputControls Pad { get; }
 
     /// <summary>The pad chords' hold for the shoulder taps (#811): in a battle, the hold buttons while any chord is

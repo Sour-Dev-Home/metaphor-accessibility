@@ -54,9 +54,22 @@ public sealed partial class Beacon
     private long? againAt;
     private string? againName;
     private int interruptions;
+    // Guidance to the objective with nothing to guide to on this map: quiet until another map, or until the game has
+    // taken control and the story may have moved on.
+    private bool held;
+    private bool heldAsk;
+    private string heldText = "";
+    private bool noneSaid;
+    // The exit reached on this map, whose beep doesn't start again here.
+    private BeaconTarget? exit;
+    private string exitText = "";
+    // A scene has played since, so another exit may be the way on now.
+    private bool storyMoved;
+    private bool loadAsked;
 
-    /// <summary>How often the game has taken control from guidance that carries on by itself: auto-walk stops when it
-    /// changes, so it never moves the player again by itself.</summary>
+    /// <summary>How often guidance that carries on by itself has stopped for a while, the game having taken control or
+    /// nothing being left to guide to on this map: auto-walk stops when it changes, so it never moves the player again
+    /// by itself.</summary>
     public int Interruptions => Volatile.Read(ref interruptions);
 
     /// <summary>What is said when guidance to <paramref name="name"/> carries on by itself.</summary>
@@ -67,11 +80,13 @@ public sealed partial class Beacon
     private void InterruptLocked(string why)
     {
         atCrossing = !interrupted && target is not null && route.AtCrossingSpot;
+        heldAsk = true;
         interrupted = true;
         away = false;
         Interlocked.Increment(ref interruptions);
         interruptedAt = milliseconds();
         findingSince = null;
+        (returning, findingSaid, fresh) = (true, false, false);
         DropChoiceLocked();
         PauseLocked(why);
     }
@@ -88,10 +103,17 @@ public sealed partial class Beacon
     // One poll while interrupted. Every line is queued: it must not cut the line of a scene just over or the area's name.
     private void ResumeLocked(long now)
     {
+        if (Loaded())
+        {
+            LeftLocked("save loaded");
+            return;
+        }
         if (!roam.Open())
         {
             findingSince = null;
             var taken = !field.InFreeRoam();
+            heldAsk |= taken;
+            sceneComing &= !taken;
             if (taken && !away)
             {
                 // Taken again after a moment of free roam, in which the player may have started auto-walk.
@@ -101,6 +123,13 @@ public sealed partial class Beacon
             return;
         }
         away = false;
+        // Free roam with the load question gone: the player said no.
+        loadAsked = false;
+        sceneComing = false;
+        if (held && source?.IsOn() == true && resumeOn() && !heldAsk && (field.MapId() is not { } at || at == map))
+        {
+            return;
+        }
         if (now - interruptedAt < FreeRoamSettleMilliseconds || (findingSince is not null && now < findAt))
         {
             return;
@@ -110,6 +139,12 @@ public sealed partial class Beacon
             findingSince = now;
             log?.Invoke("beacon resume: free roam held" + Locks());
         }
+        ComeBackLocked(now);
+    }
+
+    // Looks for the target and carries on to it, once free roam has held or at once for a press.
+    private void ComeBackLocked(long now)
+    {
         if (source is not { } from || !from.IsOn() || !resumeOn())
         {
             EndAndSay("turned off in the settings");
@@ -118,14 +153,31 @@ public sealed partial class Beacon
         var (read, here, pose, answer) = FindAgain(from);
         var moved = map is not null && here != map;
         // On a new map what says where the objective is may still load, so finding nothing there isn't final yet.
-        if (!read || (moved && answer is { Target: null, Choice: null } && answer.Text != ObjectiveGuide.ArrivedText))
+        var none = answer is { Target: null, Choice: null } &&
+            answer.Text is not (ObjectiveGuide.ArrivedText or ObjectiveGuide.AtExitText);
+        if (!read || (moved && none))
         {
-            if (now - findingSince >= FindLimitMilliseconds)
+            if (now - findingSince < FindLimitMilliseconds)
             {
-                EndAndSay(read ? "no target on this map" : "target unread");
-                return;
+                findAt = now + FindRetryMilliseconds;
+                if (pressing)
+                {
+                    FindingLocked();
+                }
             }
-            findAt = now + FindRetryMilliseconds;
+            else if (held && here == map)
+            {
+                StayHeldLocked(answer?.Text);
+            }
+            else if (from.OnAnyMap && none && !Unreachable(answer) &&
+                answer?.Text is { } unread and not ObjectiveGuide.LoadingText)
+            {
+                HoldNoneLocked(here, unread);
+            }
+            else
+            {
+                EndAndSay(read ? "no way to the target" : "target unread");
+            }
             return;
         }
         if (answer is null && moved)
@@ -133,40 +185,82 @@ public sealed partial class Beacon
             EndAndSay("map changed");
             return;
         }
+        if (moved)
+        {
+            exit = null;
+        }
         if (answer is { Target: null, Choice: null })
         {
-            EndAndSay("no target now", answer.Text == ObjectiveGuide.ArrivedText ? answer.Text : null);
+            if (!none)
+            {
+                map = here;
+                ArrivedAtLocked(answer);
+            }
+            else if (Unreachable(answer))
+            {
+                EndAndSay("no way to the target", pressing ? answer.Text : null);
+            }
+            else if (held)
+            {
+                StayHeldLocked(answer?.Text);
+            }
+            else if (from.OnAnyMap)
+            {
+                HoldNoneLocked(here, answer.Text!);
+            }
+            else
+            {
+                EndAndSay("no target now");
+            }
+            return;
+        }
+        if (exit is { } reached && answer?.Target is { } found && StillReached(reached, found))
+        {
+            HoldLocked("the same exit", exitText, reached);
             return;
         }
         map = here;
         paused = false;
         interrupted = false;
+        held = false;
+        returning = true;
+        noneSaid = false;
         nextPulseAt = now;
         resumedAt = now;
         if (answer is null)
         {
             log?.Invoke("beacon again: over the crossing");
+            if (pressing && target is { } ahead)
+            {
+                SayAgain(Name(ahead), moved, now);
+            }
             return;
         }
-        if (answer.Choice is { } found)
+        if (answer.Choice is { } asked)
         {
             target = null;
             route.Reset();
-            choice = found;
-            picking = found.Begin();
+            choice = asked;
+            picking = asked.Begin();
             pickingSince = now;
             log?.Invoke("beacon again: routes asked");
-            againOwed = found.Name is null;
+            // With an exit reached here the pick may be that exit again, so nothing is said before it is known.
+            againOwed = asked.Name is null || exit is not null || pressing;
             if (moved)
             {
                 againName = null;
             }
-            if (found.Name is { } name)
+            if (pressing)
+            {
+                FindingLocked();
+            }
+            else if (!againOwed && asked.Name is { } name)
             {
                 SayAgain(name, moved, now);
             }
             return;
         }
+        exit = null;
         var next = answer.Target!;
         var same = !moved && target is { } before && SamePlace(before, next);
         target = next;
@@ -184,6 +278,10 @@ public sealed partial class Beacon
         if (!ArrivedLocked(pose, next))
         {
             SayAgain(Name(next), moved, now);
+        }
+        else if (pressing)
+        {
+            EndAndSay("already there", $"Already next to {Name(next)}");
         }
     }
 
@@ -208,8 +306,9 @@ public sealed partial class Beacon
             var answer = from.Find(here, pose);
             return (!answer.Unread, here, pose, answer);
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            log?.Invoke($"beacon again: read failed: {e.GetType().Name}");
             return default;
         }
     }
@@ -223,9 +322,152 @@ public sealed partial class Beacon
     {
         var repeats = !moved && name == againName && againAt is { } at && now - at < AgainQuietMilliseconds;
         (againName, againAt, againOwed) = (name, now, false);
-        if (!repeats)
+        if (pressing || (!repeats && !findingSaid))
         {
-            announcer.Announce(new Announcement(AgainText(name), Interrupt: false));
+            returning = false;
+            Say(fresh ? $"Guiding to {name}" : AgainText(name));
+        }
+    }
+
+    // Whether reaching this only leads on: an exit on the way to the objective, with guidance carrying on.
+    private bool CarriesOnPast(BeaconTarget reached) =>
+        source is { OnAnyMap: true } && resumeOn() && FieldExits.LeadsOn(reached);
+
+    // After an exit reached on this map another one isn't guided to either, unless the story has moved on since: which
+    // of two exits leads on is by the nearer, so walking about would start the beep again. A press asks for it, though.
+    private bool StillReached(BeaconTarget reached, BeaconTarget found) =>
+        !pressing && !findingSaid && FieldExits.LeadsOn(found) && (!storyMoved || SamePlace(reached, found));
+
+    // The objective is on this map with no path from the floor the player stands on. Guidance ends, as they can walk to
+    // the right floor, where nothing would tell a silent wait to look again.
+    private static bool Unreachable(ObjectiveAnswer? answer) =>
+        answer?.Text is ObjectiveGuide.NoPathText or ObjectiveGuide.AboveText or ObjectiveGuide.BelowText;
+
+    // Quiet on this map, at the exit reached or with nothing to guide to; text is what auto-walk's key says meanwhile.
+    private void HoldLocked(string why, string text, BeaconTarget? at)
+    {
+        target = null;
+        DropChoiceLocked();
+        route.Reset();
+        (held, heldAsk, heldText, storyMoved) = (true, false, text, false);
+        noneSaid &= at is null;
+        (exit, exitText) = (at, at is null ? "" : text);
+        interrupted = true;
+        away = false;
+        interruptedAt = milliseconds();
+        findingSince = null;
+        againName = null;
+        (returning, findingSaid, fresh, keptAt) = (false, false, false, null);
+        Interlocked.Increment(ref interruptions);
+        PauseLocked(why);
+    }
+
+    // Nothing to guide to on this map: said once until guidance carries on, with the line a press would get.
+    private void HoldNoneLocked(int? here, string text)
+    {
+        map = here;
+        HoldLocked("no target on this map", text, null);
+        if (!noneSaid)
+        {
+            noneSaid = true;
+            Say(text);
+        }
+    }
+
+    // Already there when it was looked for: the objective ends guidance, an exit on the way to it doesn't.
+    private void ArrivedAtLocked(ObjectiveAnswer there)
+    {
+        var known = exit is { } before && there.Exit is { } same && StillReached(before, same);
+        if (there.Exit is { } leads && CarriesOnPast(leads))
+        {
+            HoldLocked("at the exit", there.Text!, leads);
+        }
+        else
+        {
+            EndLocked();
+            log?.Invoke("beacon end: already there");
+        }
+        if (!known || pressing)
+        {
+            Say(there.Text!);
+        }
+    }
+
+    /// <summary>With guidance waiting for another map, why there is nothing to walk to here; else null. Away from the
+    /// exit it was reached at there is: guidance ends without a line, for the caller to start again.</summary>
+    internal string? Waits()
+    {
+        var pose = field.ReadPose();
+        var here = field.MapId();
+        lock (gate)
+        {
+            // On another map it is looked for again by itself, and the walk waits for that.
+            if (!held || here != map)
+            {
+                return null;
+            }
+            if (exit is { } left && pose is { } at && !ArrivedLocked(at, left))
+            {
+                EndLocked();
+                log?.Invoke("beacon end: started again from the exit");
+                return null;
+            }
+            return heldText;
+        }
+    }
+
+    /// <summary>The game asks whether to load a save, or (<paramref name="asked"/> false) another screen shows the
+    /// player said no. A load then shows as the map going unread, or changing, before free roam is back.</summary>
+    internal void LoadAsked(bool asked)
+    {
+        lock (gate)
+        {
+            loadAsked = asked && active;
+        }
+    }
+
+    /// <summary>The player is leaving this save for the title screen: guidance that carries on by itself ends for good,
+    /// and says so. Does nothing when idle, or with <see cref="FieldFeature.GuidanceResume"/> off.</summary>
+    internal void SaveLeft()
+    {
+        lock (gate)
+        {
+            if (active && resumeOn())
+            {
+                LeftLocked("title screen");
+            }
+        }
+    }
+
+    private bool Loaded() =>
+        loadAsked && field.MapId() is var here && (here is null || (map is not null && here != map));
+
+    private void LeftLocked(string why)
+    {
+        EndLocked();
+        log?.Invoke("beacon end: " + why);
+        // Without the next-step hint: there is no next step on a title or loading screen.
+        announcer.Announce(new Announcement(OffText, Interrupt: false));
+    }
+
+    // A read threw: guidance ends, and with it carrying on by itself the player hears so.
+    private void FailedRead(Exception e)
+    {
+        lock (gate)
+        {
+            if (!active)
+            {
+                return;
+            }
+            log?.Invoke($"beacon end: read failed: {e.GetType().Name}");
+            if (resumeOn())
+            {
+                EndAndSay("read failed");
+            }
+            else
+            {
+                EndLocked();
+            }
         }
     }
 
@@ -234,7 +476,7 @@ public sealed partial class Beacon
     {
         EndLocked();
         log?.Invoke("beacon end: " + why);
-        announcer.Announce(new Announcement(text ?? offLine.Line(), Interrupt: false));
+        Say(text ?? offLine.Line());
     }
 
     private bool ArrivedLocked(FieldPose pose, BeaconTarget guided)

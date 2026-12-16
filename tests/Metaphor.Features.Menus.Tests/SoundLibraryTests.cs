@@ -191,6 +191,112 @@ public sealed class SoundLibraryTests
     }
 
     [Fact]
+    public void TheEnemyPulseTheLandmarkChimeAndTheBlockedBumpHaveRows()
+    {
+        // #2067: the three sounds the audit found missing; the bump and the landmark hold on their own channels.
+        var names = SoundLibrary.Entries.Select(entry => entry.Spoken).ToList();
+
+        Assert.Contains("Enemy pulse", names);
+        Assert.Contains("Landmark chime", names);
+        Assert.Contains("Blocked bump", names);
+        Assert.Equal(ToneChannel.Bump, SoundLibrary.Entries.Single(e => e.Spoken == "Blocked bump").Channel);
+        Assert.Equal(ToneChannel.Landmark, SoundLibrary.Entries.Single(e => e.Spoken == "Landmark chime").Channel);
+        Assert.Equal(ToneChannel.SightZone, SoundLibrary.Entries.Single(e => e.Spoken == "Enemy pulse").Channel);
+    }
+
+    [Fact]
+    public void ARowPlaysWhatTheFieldPlaysNowAndFollowsAChangeMadeWhileTheMenuIsOpen()
+    {
+        // #2067: the row asks the field's source on each preview, so a settings change is heard at the next press.
+        var first = CueSample.FromSamples("sonar-people-c.wav", [0.1f, 0.2f]);
+        var second = CueSample.FromSamples("sampled-sonar-people.wav", [0.3f, 0.4f]);
+        var source = new FakeSource { Answer = first };
+        var library = new SoundLibrary(cues, source: () => source);
+        var people = SoundLibrary.Entries.Single(e => e.Spoken == "Sonar: person");
+
+        library.Play(people);
+        source.Answer = second;
+        library.Play(people);
+
+        Assert.Equal(["sonar-people.wav", "sonar-people.wav"], source.Asked);
+        Assert.Same(first, cues.HeldTones[0].Tone.Sample);
+        Assert.Same(second, cues.HeldTones[1].Tone.Sample);
+    }
+
+    [Fact]
+    public void ARowWithNoFileFromTheFieldPlaysItsToneAndNotTheSetOneFile()
+    {
+        var source = new FakeSource { Answer = null };
+        var folder = Directory.CreateTempSubdirectory("sound-library-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, "sonar-people.wav"), MonoWav(4410));
+            var library = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }), () => source);
+
+            library.Play(SoundLibrary.Entries.Single(e => e.Spoken == "Sonar: person"));
+
+            var held = Assert.Single(cues.HeldTones).Tone;
+            Assert.NotNull(held.Sample);
+            Assert.NotEqual("sonar-people.wav", held.Sample.Name);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheEnemyPulsePlaysOnlyItsFirstFourTenthsOfASecond()
+    {
+        var long4s = CueSample.FromSamples("sight-zone-pulse.wav", new float[CueWave.SampleRate * 4]);
+        var library = new SoundLibrary(cues, source: () => new FakeSource { Answer = long4s });
+
+        library.Play(SoundLibrary.Entries.Single(e => e.Spoken == "Enemy pulse"));
+
+        Assert.Equal(400, cues.HeldTones.Single().Tone.Sample!.Milliseconds);
+    }
+
+    [Fact]
+    public void TheBattleHitRowsPlayTheRecordedFilesUnderSampledSoundsAndNotesWithout()
+    {
+        // #2067, #855: the battle plays sampled-ally-hit.wav and sampled-enemy-hit.wav in set 3 with sampled sounds on.
+        var folder = Directory.CreateTempSubdirectory("sound-library-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, "sampled-ally-hit.wav"), MonoWav(4410));
+            File.WriteAllBytes(Path.Combine(folder, "sampled-enemy-hit.wav"), MonoWav(4410));
+            var sampledOff = ModSettings.Parse(
+                """{ "field": { "sampledSounds": false } }""",
+                SettingCatalogue.From([SampledSoundSetting.SampledSounds]), _ => { });
+            var on = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }), settings: () => ModSettings.Defaults);
+            var off = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }), settings: () => sampledOff);
+
+            on.Play(SoundLibrary.ForCue(Cue.AllyHit));
+            on.Play(SoundLibrary.ForCue(Cue.EnemyHit));
+            off.Play(SoundLibrary.ForCue(Cue.AllyHit));
+
+            Assert.Equal(["sampled-ally-hit.wav", "sampled-enemy-hit.wav", null], cues.Samples);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private sealed class FakeSource : INavSoundSource
+    {
+        public CueSample? Answer { get; set; }
+
+        public List<string> Asked { get; } = [];
+
+        public (CueSample? Sample, string? File) Resolve(string setOneFile)
+        {
+            Asked.Add(setOneFile);
+            return (Answer, Answer?.Name);
+        }
+    }
+
+    [Fact]
     public void WithSoundLibraryOffItsSectionIsOmitted()
     {
         libraryOn = false;

@@ -22,7 +22,9 @@ that. That it arrives in the game on Alt+Tab is `[NEEDS VERIFICATION]`.
 **The pad.** `PadRead` returns 0 when `XInputGetState` returns anything but 0, which it does for a controller that is not
 connected ([Microsoft's page](https://learn.microsoft.com/windows/win32/api/xinput/nf-xinput-xinputgetstate)). It also
 returns 0 while the float at `0x27baabc` is below the constant at `0x17c9824`; what that float is stays
-`[NEEDS VERIFICATION]`. Whether Steam Input passes an unplugged pad on as not connected, or keeps a virtual one at rest,
+`[NEEDS VERIFICATION]`. A connected pad's reads also fail in the game's own gaps of 179 to 207 ms, together with the
+keyboard's ([logged](../raw-sources/pad-read-return-session5-2026-11-17.md)), so the mod takes a pad as gone only after a
+second. Whether Steam Input passes an unplugged pad on as not connected, or keeps a virtual one at rest,
 is `[NEEDS VERIFICATION]`.
 
 ## Steps

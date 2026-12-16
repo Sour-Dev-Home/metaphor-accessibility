@@ -121,8 +121,8 @@ public static class MenuKeys
         new("Change the setting and save it")
         {
             Fixed = "Left and Right, with Shift for 5 steps, or the D-pad",
-            FixedKeys = "Left and Right, with Shift for 5 steps",
-            FixedPad = "D-pad Left and Right",
+            FixedKeys = "Left or Right, with Shift for 5 steps",
+            FixedPad = "D-pad Left or Right",
         },
         new("Next or previous section")
         {

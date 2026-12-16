@@ -30,7 +30,10 @@ public sealed class FirstLaunchSetupTests
     private FirstLaunchSetup? built;
 
     private FirstLaunchSetup Setup => built ??= new FirstLaunchSetup(
-        TitleMenuFocus.Screen, () => settings.Current, new SettingsEditor(store, settings).Set, said, () => on);
+        TitleMenuFocus.Screen, () => settings.Current, new SettingsEditor(store, settings).Set, said, () => on)
+    {
+        MillisecondsNow = () => 0,
+    };
 
     private static ScreenEvent On(Screen screen) => new(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0);
 
@@ -63,6 +66,22 @@ public sealed class FirstLaunchSetupTests
         Assert.False(question.Interrupt);
         Assert.True(Setup.BlocksKeys);
         Assert.True(Setup.BlocksPad);
+    }
+
+    // The game's own input gaps (docs/raw-sources/pad-read-return-session5-2026-11-17.md).
+    [Fact]
+    public void AButtonHeldThroughAGapAfterTheAnswerStaysKept()
+    {
+        Asked();
+        Setup.Pad(0, 0, made: true);
+        Setup.Pad(0, PadA, made: true);
+        Assert.False(Setup.IsRunning);
+
+        Setup.Pad(0, 0, made: false);
+
+        Assert.Equal(0, Setup.Pad(0, PadA, made: true));
+        Setup.Pad(0, 0, made: true);
+        Assert.Equal(PadA, Setup.Pad(0, PadA, made: true));
     }
 
     [Fact]

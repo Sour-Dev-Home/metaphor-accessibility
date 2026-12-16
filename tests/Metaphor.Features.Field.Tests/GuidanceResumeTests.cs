@@ -18,11 +18,13 @@ public sealed class GuidanceResumeTests
     private const string Start = "Guiding to the objective";
     private const string Again = "Guiding to the objective again";
     private const string Off = "Guidance off. Press O for the next step";
+    private static readonly string[] AtExit = ["Guiding to the exit that leads on", "Reached the exit that leads on"];
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly RecordingCues cues = new();
     private readonly Ground field = new();
     private readonly Planner planner = new();
+    private readonly List<string> log = [];
     private readonly HashSet<int> flags = [0x1166];
     private readonly HashSet<FieldFeature> off = [FieldFeature.Compass];
     private readonly List<ObjectiveWaypoint> waypoints =
@@ -30,6 +32,7 @@ public sealed class GuidanceResumeTests
         new("f_0001_002", 1, 0, 3000), new("f_0001_003", 1, 3000, 0), new("f_0001_002", 2, -3000, 0),
     ];
     private readonly TaskCompletionSource<FieldIconPoints?> markers = new();
+    private readonly Dictionary<string, byte[]> archive = [];
     private bool loading;
     private bool running;
     private readonly FieldControls controls;
@@ -38,15 +41,20 @@ public sealed class GuidanceResumeTests
 
     public GuidanceResumeTests()
     {
+        archive[FieldExits.HitPath(1, 2)] = FieldExitsTests.Hits(("collision_002", 0, 0, 3000));
+        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0, ("collision_002", "fcollision_002"));
+        archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            [SquirrelMapCallsTests.Exit("fcollision_002", 8, 0)]));
         var objective = new ObjectiveGuide(
             flag => flags.Contains(flag), () => [new(0x1165, "A0"), new(0x1166, "A1"), new(0x1167, "A2")],
-            map => map is 7 or 8 or 9 ? (1, map - 5) : null,
+            map => map is >= 7 and <= 10 ? (1, map - 5) : null,
             new MapIconPointSource(_ => null, _ => { }, work => loading ? markers.Task : Task.FromResult(work())),
-            FittedMapToWorld.Empty, waypoints);
+            FittedMapToWorld.Empty, waypoints,
+            exits: new(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())), () => true));
         var reads = new TimedRunQuietGate(field, () => running);
         controls = new FieldControls(
             () => FieldBindings.Default, feature => !off.Contains(feature), reads,
-            new FieldPlace(new TextCleaner(TextCleanerRules.None)), announcer, cues, () => now, objective: objective,
+            new FieldPlace(new TextCleaner(TextCleanerRules.None)), announcer, cues, () => now, log.Add, objective: objective,
             routes: planner, routeRun: plan => Task.FromResult(plan()));
         walk = new AutoWalk(
             reads, () => controls.GuideBearing, announcer, () => true, () => new WalkBindings(KeyH, 0, 0), () => now,
@@ -83,6 +91,35 @@ public sealed class GuidanceResumeTests
     }
 
     private void Scene() => controls.Observe(new MessageFileCompiled("EN/message/event/e00_000_001.msg", 1, "src"));
+
+    // A second exit to map 8, 3000 to the side.
+    private void AnotherExit()
+    {
+        archive[FieldExits.HitPath(1, 2)] = FieldExitsTests.Hits(("collision_002", 0, 0, 3000), ("collision_003", 3000, 0, 0));
+        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0, ("collision_002", "f2"), ("collision_003", "f3"));
+        archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            [SquirrelMapCallsTests.Exit("f2", 8, 0), SquirrelMapCallsTests.Exit("f3", 8, 0)]));
+    }
+
+    // Map 7 without a waypoint: the way on is its exit to map 8, 3000 ahead.
+    private void OnlyAnExitHere() => waypoints.RemoveAt(0);
+
+    private void ReachTheExit()
+    {
+        OnlyAnExitHere();
+        Press(KeyO);
+        field.Pose = new FieldPose(0, 0, 2950, 0);
+        Wait();
+        Assert.Equal(AtExit, Said());
+    }
+
+    private void IntoTheRestArea()
+    {
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 9);
+        Wait(Beacon.FindLimitMilliseconds + Beacon.FindRetryMilliseconds);
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText], Said());
+    }
 
     private static FieldUnit Chest(float x = 0, float z = 2000, bool opened = false) =>
         new(FieldKind.Chest, x, 0, z, Id: "chest-1", Opened: opened);
@@ -168,16 +205,286 @@ public sealed class GuidanceResumeTests
     }
 
     [Fact]
-    public void OnAMapWithNoObjectiveItSaysGuidanceIsOff()
+    public void AnAreaWithNoObjectiveIsSaidOnceAndTheNextMapWithOneCarriesOn()
     {
         Press(KeyO);
         Interrupted(meanwhile: () => field.Map = 9);
         Assert.Equal([Start], Said());
         Wait(Beacon.FindLimitMilliseconds + Beacon.FindRetryMilliseconds);
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText], Said());
+        Assert.False(announcer.Said[^1].Interrupt);
+        var sounded = cues.Held.Count;
 
-        Assert.Equal([Start, Off], Said());
+        Wait(60_000);
+        Interrupted();
+        // Another area with none on the way says nothing more.
+        Interrupted(meanwhile: () => field.Map = 10);
+        Wait(20_000);
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText], Said());
+        Assert.Equal(sounded, cues.Held.Count);
+        Assert.True(controls.Guiding);
+
+        Interrupted(meanwhile: () => field.Map = 8);
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, Again], Said());
+        Assert.Equal(new Vector3(3000, 0, 0), planner.To);
+        Assert.NotNull(controls.GuideBearing);
+    }
+
+    [Fact]
+    public void TurnedOffInAnAreaWithNoObjectiveItSaysSoAndStaysOff()
+    {
+        IntoTheRestArea();
+        Press(KeyO);
+        Assert.Equal("Guidance off", Said().Last());
+        Assert.False(controls.Guiding);
+        Interrupted(meanwhile: () => field.Map = 8);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, "Guidance off"], Said());
+    }
+
+    [Fact]
+    public void StartedAgainAfterSuchAnAreaTheNextOneIsSaidToo()
+    {
+        IntoTheRestArea();
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 8);
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 10);
+        Wait(Beacon.FindLimitMilliseconds + Beacon.FindRetryMilliseconds);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, "Guidance off", Start, ObjectiveGuide.NoPointsText], Said());
+    }
+
+    [Fact]
+    public void WhileItWaitsTheSonarKeepsItsVolume()
+    {
+        Press(KeyO);
+        Assert.True(controls.Beeping);
+        Interrupted(meanwhile: () => field.Map = 9);
+        Wait(Beacon.FindLimitMilliseconds + Beacon.FindRetryMilliseconds);
+
+        Assert.True(controls.Guiding);
+        Assert.False(controls.Beeping);
+    }
+
+    [Fact]
+    public void TurnedOffInTheSettingsInAnAreaWithNoObjectiveItEnds()
+    {
+        IntoTheRestArea();
+        off.Add(FieldFeature.GuidanceResume);
+        Wait(Beacon.FreeRoamSettleMilliseconds + Beacon.PollMilliseconds);
+
+        Assert.Equal(Off, Said().Last());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void ASceneThatGivesAnObjectiveInSuchAnAreaCarriesOnThere()
+    {
+        IntoTheRestArea();
+        Scene();
+        Interrupted(meanwhile: () => waypoints.Add(new("f_0001_004", 1, 500, 2000)));
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, Again], Said());
+        Assert.Equal(new Vector3(500, 0, 2000), planner.To);
+    }
+
+    // The objective is on this map with no way to it from this floor: walking to the right floor changes no map, so a
+    // silent wait would never end.
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void AnObjectiveOnAnotherFloorWithNoPathEndsGuidance(int map)
+    {
+        var beacon = new Beacon(field, cues, announcer, () => now, resumeOn: () => true);
+        beacon.Start(
+            new BeaconTarget(new(FieldKind.Person, 0, 0, 2000, "the objective"), null),
+            new BeaconSource(true, () => true, (_, _) => new(null, ObjectiveGuide.AboveText)));
+        foreach (var (roaming, milliseconds) in new[] { (false, 3000), (true, 10_000) })
+        {
+            field.Roaming = roaming;
+            for (var end = now + milliseconds; now < end; now += Beacon.PollMilliseconds)
+            {
+                beacon.Tick();
+            }
+            field.Map = map;
+        }
+
+        Assert.Equal([Start, "Guidance off"], Said());
+        Assert.False(beacon.Active);
+    }
+
+    // Reaching the exit that leads on isn't reaching the objective.
+    [Fact]
+    public void PastTheExitThatLeadsOnItCarriesOnOnTheNextMap()
+    {
+        ReachTheExit();
+        Interrupted(meanwhile: () => (field.Map, field.Pose) = (8, new FieldPose(0, 0, 0, 0)));
+        Wait(10_000);
+
+        Assert.Equal([.. AtExit, Again], Said());
+        Assert.Equal(new Vector3(3000, 0, 0), planner.To);
+        Assert.NotNull(controls.GuideBearing);
+    }
+
+    [Theory]
+    [InlineData(2950)]
+    [InlineData(0)]
+    public void StayingOnTheMapAfterTheExitIsQuiet(float z)
+    {
+        ReachTheExit();
+        var sounded = cues.Held.Count;
+        field.Pose = new FieldPose(0, 0, z, 0);
+        Wait(60_000);
+        Interrupted();
+        Interrupted(60_000);
+        Wait(60_000);
+
+        Assert.Equal(AtExit, Said());
+        Assert.Equal(sounded, cues.Held.Count);
+        Assert.True(controls.Guiding);
+
+        Interrupted(meanwhile: () => field.Map = 8);
+        Assert.Equal([.. AtExit, Again], Said());
+    }
+
+    [Fact]
+    public void ASceneThatGivesAnObjectiveHereAfterTheExitCarriesOn()
+    {
+        ReachTheExit();
+        Scene();
+        Interrupted(meanwhile: () => flags.Add(0x1167));
+
+        Assert.Equal([.. AtExit, Again], Said());
+        Assert.Equal(new Vector3(-3000, 0, 0), planner.To);
+    }
+
+    [Fact]
+    public void TurnedOffAtTheExitItStaysOff()
+    {
+        ReachTheExit();
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 8);
+
+        Assert.Equal([.. AtExit, "Guidance off"], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    // A battle in the exit's reach, before guidance had reached it.
+    [Fact]
+    public void BackAtTheExitItSaysSoAndCarriesOnOnTheNextMap()
+    {
+        OnlyAnExitHere();
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Pose = new FieldPose(0, 0, 2950, 0));
+        Assert.Equal([AtExit[0], ObjectiveGuide.AtExitText], Said());
+
+        Interrupted(meanwhile: () => field.Map = 8);
+        Assert.Equal([AtExit[0], ObjectiveGuide.AtExitText, Again], Said());
+    }
+
+    [Fact]
+    public void WithTheSettingOffTheExitEndsGuidanceAsBefore()
+    {
+        off.Add(FieldFeature.GuidanceResume);
+        ReachTheExit();
+        Assert.False(controls.Guiding);
+        Interrupted(meanwhile: () => field.Map = 8);
+
+        Assert.Equal(AtExit, Said());
+    }
+
+    [Fact]
+    public void APickedExitEndsWhenReached()
+    {
+        field.Units = [new(FieldKind.Door, 0, 0, 2000, Id: "exit-1", Called: NearbyKind.Exit)];
+        Press(KeyK);
+        Press(KeyY);
+        field.Pose = new FieldPose(0, 0, 1950, 0);
+        Wait();
+        Assert.StartsWith("Reached ", Said().Last(), StringComparison.Ordinal);
+        Assert.False(controls.Guiding);
+    }
+
+    // The walk key while guidance waits: no walk into the wait, and back to the exit from away from it.
+    [Fact]
+    public void AutoWalkAtTheExitSaysWhyAndFromAwayGuidesBackToIt()
+    {
+        ReachTheExit();
+        Assert.Equal(new WalkStart(false, ObjectiveGuide.AtExitText), controls.WalkStart());
+        Assert.True(controls.Guiding);
+
+        field.Pose = new FieldPose(0, 0, 0, 0);
+        Assert.Equal(new WalkStart(true, null), controls.WalkStart());
+        Assert.Equal([.. AtExit, AtExit[0]], Said());
+    }
+
+    // Pressed on the next map before guidance has looked there: the old map's exit doesn't count.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2950)]
+    public void AutoWalkJustPastTheExitWaitsForGuidanceToCarryOn(float z)
+    {
+        ReachTheExit();
+        field.Roaming = false;
+        Wait(3000);
+        (field.Map, field.Pose, field.Roaming) = (8, new FieldPose(0, 0, z, 0), true);
+        Wait();
+        Assert.Equal(new WalkStart(true, BeaconChoice.FindingText), controls.WalkStart());
+        Wait(Beacon.FreeRoamSettleMilliseconds + Beacon.PollMilliseconds);
+
+        Assert.Equal([.. AtExit, Again], Said());
+    }
+
+    // Which of two exits leads on is by the nearer one.
+    [Fact]
+    public void AfterOneExitAnotherOnTheSameMapStaysQuiet()
+    {
+        AnotherExit();
+        ReachTheExit();
+        field.Pose = new FieldPose(2000, 0, 0, 0);
+        Interrupted();
+        Wait(30_000);
+        field.Pose = new FieldPose(2950, 0, 0, 0);
+        Interrupted();
+
+        Assert.Equal(AtExit, Said());
+        Assert.True(controls.Guiding);
+    }
+
+    [Fact]
+    public void AutoWalkInAnAreaWithNoObjectiveSaysWhyAndGuidanceStillWaits()
+    {
+        IntoTheRestArea();
+
+        Assert.Equal(new WalkStart(false, ObjectiveGuide.NoPointsText), controls.WalkStart());
+        Assert.True(controls.Guiding);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AReadThatThrowsDuringTheWaitIsLoggedAndSaid(bool atExit)
+    {
+        if (atExit)
+        {
+            ReachTheExit();
+        }
+        else
+        {
+            Press(KeyO);
+            field.Roaming = false;
+            Wait(3000);
+        }
+        field.Throws = true;
+        Wait();
+        field.Throws = false;
+        Interrupted();
+
+        Assert.Equal(Off, Said().Last());
         Assert.False(announcer.Said[^1].Interrupt);
         Assert.False(controls.Guiding);
+        Assert.Contains(log, line => line.Contains("read failed: InvalidOperationException", StringComparison.Ordinal));
     }
 
     // A battle, scene or rest area on a map of its own, and back.
@@ -255,18 +562,201 @@ public sealed class GuidanceResumeTests
         Assert.False(controls.Guiding);
     }
 
-    // The key works as soon as free roam is back, before the guidance carries on.
-    [Fact]
-    public void TurnedOffDuringTheInterruptionItStaysOff()
+    // Free roam is back, but guidance not yet.
+    private void AlmostBack(Action? meanwhile = null)
     {
-        Press(KeyO);
         field.Roaming = false;
         Wait(3000);
+        meanwhile?.Invoke();
         field.Roaming = true;
+        Wait();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void APressWhileItComesBackKeepsItOnAndIsAnsweredAtOnce(int presses)
+    {
+        Press(KeyO);
+        AlmostBack(() => flags.Add(0x1167));
+        for (var i = 0; i < presses; i++)
+        {
+            Press(KeyO);
+            Assert.Equal(Again, Said().Last());
+            Assert.True(announcer.Said[^1].Interrupt);
+        }
+        Wait(1500);
+
+        // One answer for each press, none for the coming back, and one plan.
+        Assert.Equal([Start, .. Enumerable.Repeat(Again, presses)], Said());
+        Assert.Equal(new Vector3(-3000, 0, 0), planner.To);
+        Assert.Equal(2, planner.Plans);
+        Assert.NotNull(controls.GuideBearing);
+
+        Press(KeyO);
+        Assert.Equal("Guidance off", Said().Last());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void APressBeforeTheNewMapIsReadSaysItIsFindingTheWayAndNoAgain()
+    {
+        waypoints.RemoveAt(1);
+        Press(KeyO);
+        AlmostBack(() => field.Map = 8);
+        Press(KeyO);
+        Assert.Equal([Start, BeaconChoice.FindingText], Said());
+        // Still not back long after the first press: this one keeps it on too.
+        Wait(2000);
+        Press(KeyO);
+        Assert.True(controls.Guiding);
+
+        waypoints.Add(new("f_0001_003", 1, 3000, 0));
+        Wait(2000);
+        Assert.Equal([Start, BeaconChoice.FindingText, BeaconChoice.FindingText], Said());
+        Assert.NotNull(controls.GuideBearing);
+        Assert.Equal(2, planner.Plans);
+
+        Press(KeyO);
+        Assert.Equal("Guidance off", Said().Last());
+    }
+
+    [Fact]
+    public void OnceTheAgainLineIsSaidAPressTurnsItOff()
+    {
+        Press(KeyO);
+        Interrupted();
+        Press(KeyO);
+
+        Assert.Equal([Start, Again, "Guidance off"], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void TheObjectiveKeyWhileAPickedThingComesBackGuidesToTheObjective(int presses)
+    {
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        AlmostBack();
+        for (var i = 0; i < presses; i++)
+        {
+            Press(KeyO);
+        }
+        Wait(10_000);
+
+        Assert.Equal(Enumerable.Repeat(Start, presses), Said().TakeLast(presses));
+        Assert.DoesNotContain("Guiding to Chest again", Said());
+        Assert.Equal(new Vector3(0, 0, 3000), planner.To);
+    }
+
+    [Fact]
+    public void TheObjectiveKeyFindsTheWayWhileTheNewMapsMarkersLoad()
+    {
+        waypoints.RemoveAt(1);
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        AlmostBack(() => field.Map = 8);
+        Press(KeyO);
+        Assert.Equal(BeaconChoice.FindingText, Said().Last());
+
+        waypoints.Add(new("f_0001_003", 1, 3000, 0));
+        Wait(3000);
+        Assert.Equal(BeaconChoice.FindingText, Said().Last());
+        Assert.NotNull(controls.GuideBearing);
+        Assert.Equal(new Vector3(3000, 0, 0), planner.To);
+    }
+
+    // The scene gave an objective here, so guidance was coming back; with none it is still the wait.
+    [Theory]
+    [InlineData(true, Again)]
+    [InlineData(false, "Guidance off")]
+    public void APressAfterASceneInAnAreaWithNoObjective(bool given, string said)
+    {
+        IntoTheRestArea();
+        Scene();
+        AlmostBack(() =>
+        {
+            if (given)
+            {
+                waypoints.Add(new("f_0001_004", 1, 500, 2000));
+            }
+        });
+        Press(KeyO);
+        Wait(5000);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, said], Said());
+        Assert.Equal(given, controls.Guiding);
+    }
+
+    // Map 8's own exit lies where the player comes out.
+    [Fact]
+    public void ArrivingAtTheNextMapsExitIsSaidAfterTheLastOne()
+    {
+        waypoints.RemoveAt(1);
+        archive[FieldExits.HitPath(1, 3)] = FieldExitsTests.Hits(("collision_002", 0, 0, 100));
+        archive[FieldExits.TablePath(1, 3)] = FieldExitsTests.Table(0, ("collision_002", "f2"));
+        archive[FieldExits.ScriptPath(1, 3)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            [SquirrelMapCallsTests.Exit("f2", 9, 0)]));
+        ReachTheExit();
+        Interrupted(meanwhile: () => (field.Map, field.Pose) = (8, new FieldPose(0, 0, 0, 0)));
+
+        Assert.Equal([.. AtExit, ObjectiveGuide.AtExitText], Said());
+        Assert.True(controls.Guiding);
+    }
+
+    [Fact]
+    public void TheGuideKeyKeepsAPickedThingComingBack()
+    {
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        AlmostBack();
+        Press(KeyY);
+        Wait(10_000);
+
+        Assert.Single(Said(), "Guiding to Chest again");
+        Assert.True(controls.Guiding);
+    }
+
+    // The scene hasn't begun, so nothing is coming back yet.
+    [Fact]
+    public void APressJustBeforeASceneStillTurnsItOff()
+    {
+        Press(KeyO);
+        Scene();
+        Press(KeyO);
+        Interrupted();
+
+        Assert.Equal([Start, "Guidance off"], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void APressOnTheMapAfterAnAreaWithNoObjectiveKeepsItOn()
+    {
+        IntoTheRestArea();
+        AlmostBack(() => field.Map = 8);
         Press(KeyO);
         Wait(10_000);
 
-        Assert.Equal([Start, "Guidance off"], Said());
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, Again], Said());
+        Assert.True(controls.Guiding);
+    }
+
+    // A battle there ends, and it is the wait again.
+    [Fact]
+    public void APressAfterABattleInAnAreaWithNoObjectiveTurnsItOff()
+    {
+        IntoTheRestArea();
+        AlmostBack();
+        Press(KeyO);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, "Guidance off"], Said());
         Assert.False(controls.Guiding);
     }
 
@@ -586,7 +1076,9 @@ public sealed class GuidanceResumeTests
 
         public IReadOnlyList<FieldUnit> Units { get; set; } = [];
 
-        public bool InFreeRoam() => Roaming;
+        public bool Throws { get; set; }
+
+        public bool InFreeRoam() => Throws ? throw new InvalidOperationException() : Roaming;
 
         public FieldView? Read() => Pose is { } at ? new FieldView(at.X, at.Y, at.Z, at.Heading, Units, MapId: Map) : null;
 

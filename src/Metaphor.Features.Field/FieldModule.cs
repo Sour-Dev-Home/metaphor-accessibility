@@ -98,7 +98,7 @@ public sealed class FieldModule : IFeatureModule
         // The navigation sounds take turns (#823): the sonar waits for the beep and a route ping, and the wall tones
         // duck under them. The controls, made below, say whether the beep guides.
         FieldControls? controls = null;
-        var floor = new NavFloor(clock, () => controls?.Guiding == true);
+        var floor = new NavFloor(clock, () => controls?.Beeping == true);
         // The generated navigation sounds (#841) ship as data/sounds/*.wav in the mod folder in two A/B sets (#928),
         // read at start and again on the reload key; a bad file is left out (said in the dev log) and its feature plays
         // the tone instead. Testing.
@@ -117,6 +117,8 @@ public sealed class FieldModule : IFeatureModule
             // Set 3's recorded sounds (ADR 0033, #636), testing; the generated ones fill every gap.
             Sampled = () => SampledSounds.On(settings.Current),
         };
+        // The settings menu's "Hear the sounds" rows ask this which sound the field plays now (#2067).
+        context.Provide<INavSoundSource>(new NavSoundSource(samples, () => settings.Current));
         // Where the positional sounds come from (#903, #650, #1035) and the turn re-pings (#827, #831), all testing;
         // their settings and angles are read on each sound.
         var placement = new CuePlacement(
@@ -163,7 +165,7 @@ public sealed class FieldModule : IFeatureModule
             sonarMode, () => sonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), listener,
             () => SonarLimits.From(settings.Current),
             // A first-time tip for each kind, the first time it sounds (#1099).
-            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech),
+            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech, samples.Has),
             // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
             view => objective.ExitLeadingOn(view.MapId, view.Pose),
             // An enemy the pulse is sounding gets no hiss on top (#1762, #1769).
@@ -337,6 +339,7 @@ public sealed class FieldModule : IFeatureModule
         MapJumpControl.AddTo(context, gameField);
         // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
         context.Events.ObserveFiles(controls);
+        SaveLeftWatch.AddTo(context, controls);
         if (trail is not null)
         {
             // The probes (#1598, #1619) before the trail, so what they raise is written on the same read.

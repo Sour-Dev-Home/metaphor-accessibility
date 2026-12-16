@@ -31,13 +31,19 @@ public static class KeyHelpListWiring
         // The player's own chords for the help key (#1188), which reach the list raw while it keeps the pad.
         var chords = new Lazy<PadChordAction?>(
             () => PadChords.Of(context.Keys).FirstOrDefault(action => action.Key == MenuKeys.Help));
+        IReadOnlyList<int> Chords() => settings.Current.IsOn(SettingsMenuFeature.KeyRebinding)
+            ? chords.Value?.Set(settings.Current) ?? [] : [];
         var list = new KeyHelpList(
             pages.Page, () => Moment(context, help), say, bindings,
             () => settings.Current.IsOn(MenusFeature.KeyHelpList) && settings.Current.IsOn(MenusFeature.KeyHelp))
         {
+            MillisecondsNow = context.Clock,
+            // An own chord of a help key with no pad binding comes as the key (PadChordAliases). Only then is the last
+            // device asked, as the game's own value for it can lag the press.
+            Device = () => Chords().Count > 0 && chords.Value?.Pad(settings.Current) == 0
+                ? context.LastDevice.Current : InputDevice.Keyboard,
             Cancel = () => context.BoundKeys.Pad(GameActions.Cancel),
-            OwnChords = () => settings.Current.IsOn(SettingsMenuFeature.KeyRebinding)
-                ? chords.Value?.Set(settings.Current) ?? [] : [],
+            OwnChords = Chords,
             Positions = new PositionSpeech(() => settings.Current).Say,
             Opened = device =>
             {

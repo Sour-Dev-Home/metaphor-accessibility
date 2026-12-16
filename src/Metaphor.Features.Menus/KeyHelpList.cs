@@ -9,7 +9,8 @@ namespace Metaphor.Features.Menus;
 /// <summary>What the key list was opened over (#2074); it closes when any of it changes.</summary>
 /// <param name="Where">Where the player is, as the help key tells it.</param>
 /// <param name="Screen">The menu screen's class, or null for none.</param>
-/// <param name="InControl">Whether the player has the controls in the field.</param>
+/// <param name="InControl">Whether the player has the controls in the field: losing them is a change, getting them back
+/// is not, as just after arriving on a map.</param>
 /// <param name="Map">The map, or null when it can't be read, which is no change.</param>
 /// <param name="TimedRun">Whether the game's timed run is on, where the list never opens.</param>
 public sealed record KeyListMoment(KeyPlaces Where, string? Screen, bool InControl, int? Map, bool TimedRun)
@@ -18,7 +19,7 @@ public sealed record KeyListMoment(KeyPlaces Where, string? Screen, bool InContr
     public bool Holds(KeyListMoment now)
     {
         ArgumentNullException.ThrowIfNull(now);
-        return !now.TimedRun && Where == now.Where && Screen == now.Screen && InControl == now.InControl &&
+        return !now.TimedRun && Where == now.Where && Screen == now.Screen && (!InControl || now.InControl) &&
             (Map is null || now.Map is null || Map == now.Map);
     }
 }
@@ -58,7 +59,7 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
     private KeyListMoment? over;
     private InputDevice device;
     private int? driver;
-    private int? settling;
+    private readonly HashSet<int> settled = [];
     private int index;
     private bool open;
     // Set by the window's thread, which never waits on the gate; taken by the next read.
@@ -90,6 +91,13 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
 
     /// <summary>The player's own chords for the help key (#1188), which close the list as its own chord does.</summary>
     public Func<IReadOnlyList<int>> OwnChords { get; init; } = () => [];
+
+    /// <summary>The device the help key itself names on opening: the keyboard, or the controller when a chord came as
+    /// the key.</summary>
+    public Func<InputDevice> Device { get; init; } = () => InputDevice.Keyboard;
+
+    /// <summary>The time in milliseconds, for how long a pad has gone unread.</summary>
+    public required Func<long> MillisecondsNow { get; init; }
 
     /// <summary>Whether the "n of total" is said, asked with whether this is a first focus.</summary>
     public Func<bool, bool> Positions { get; init; } = _ => true;
@@ -137,17 +145,25 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
     /// <summary>The game's window lost the focus: the next read closes the list.</summary>
     public void WindowLeft() => left = true;
 
+    public void KeysUnread()
+    {
+        lock (gate)
+        {
+            held.KeysUnread();
+        }
+    }
+
     public int Pad(int pad, int buttons, bool made)
     {
         lock (gate)
         {
             if (!made)
             {
-                if (open && driver == pad)
+                // Gone, not the game's own short gap between reads (HeldInput.Unread).
+                if (held.Unread(pad, MillisecondsNow()) && open && driver == pad)
                 {
                     CloseItself();
                 }
-                held.Gone(pad);
                 return buttons;
             }
             try
@@ -158,13 +174,9 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
                 {
                     return Chord(buttons, down) && Open(InputDevice.Controller, pad) ? 0 : held.Hand(buttons);
                 }
-                if (settling == pad)
-                {
-                    // The read after the chord opened it: a chord of the player's own comes as its raw buttons from here
-                    // on (PadChordAliases), which are no new press.
-                    settling = null;
-                }
-                else if (down != 0)
+                // A pad's first read after it opened is no press: a chord of the player's own that opened it comes as its
+                // raw buttons only from here on (PadChordAliases).
+                if (!settled.Add(pad) && down != 0)
                 {
                     driver = pad;
                     Press(buttons, down);
@@ -191,7 +203,7 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
                 var help = bindings().HelpKey;
                 if (!open)
                 {
-                    return help != 0 && down.Contains(help) && Open(InputDevice.Keyboard, null) ? [] : held.Hand(keys);
+                    return help != 0 && down.Contains(help) && Open(Device(), null) ? [] : held.Hand(keys);
                 }
                 foreach (var key in down)
                 {
@@ -277,7 +289,7 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
         over = here;
         device = with;
         driver = pad;
-        settling = pad;
+        settled.Clear();
         index = 0;
         open = true;
         Say($"{page.Title} {Line(firstFocus: true)}{(page.After is { } more ? $". {more}" : "")}");
@@ -347,7 +359,6 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
         open = false;
         over = null;
         driver = null;
-        settling = null;
         held.KeepAll();
     }
 

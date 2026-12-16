@@ -42,13 +42,21 @@ public sealed partial class SettingsMenu
         }
     }
 
+    public void KeysUnread()
+    {
+        lock (gate)
+        {
+            held.KeysUnread();
+        }
+    }
+
     public int Pad(int pad, int buttons, bool made)
     {
         if (!made)
         {
             lock (gate)
             {
-                held.Gone(pad);
+                held.Unread(pad, MillisecondsNow());
             }
             return buttons;
         }

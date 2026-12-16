@@ -223,6 +223,10 @@ public sealed class InputFrame
         var handed = typed && keys.Any(TypesACharacter)
             ? keys.Where(key => !TypesACharacter(key)).ToList()
             : keys;
+        if (!made)
+        {
+            block?.KeysUnread();
+        }
         foreach (var control in controls)
         {
             handed = control.Keys(handed);

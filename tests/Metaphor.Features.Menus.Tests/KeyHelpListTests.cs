@@ -50,6 +50,7 @@ public sealed class KeyHelpListTests : IGameInputState
     private readonly KeyHelpList list;
     private KeyListMoment now = new(KeyPlaces.Field, null, InControl: true, Map: 100, TimedRun: false);
     private int cancel = B;
+    private InputDevice device = InputDevice.Keyboard;
     private int[] ownChords = [];
     private bool momentFails;
     private bool pagesFail;
@@ -64,6 +65,8 @@ public sealed class KeyHelpListTests : IGameInputState
             said, () => SettingsMenuBindings.Default,
             () => settings.Current.IsOn(MenusFeature.KeyHelpList) && settings.Current.IsOn(MenusFeature.KeyHelp))
         {
+            MillisecondsNow = () => clock,
+            Device = () => device,
             Cancel = () => cancel,
             OwnChords = () => ownChords,
         };
@@ -391,12 +394,86 @@ public sealed class KeyHelpListTests : IGameInputState
         Pad(PadDown);
 
         Pad(0, made: false);
+        Assert.True(list.IsOpen);
+        clock += HeldInput.GoneAfter;
+        Pad(0, made: false);
 
         Assert.Equal(Closed, Last);
         Assert.False(list.BlocksPad); // the button it held is not waited for
         Assert.Equal(A, Pad(A, pad: 1));
         Pad(0, pad: 1);
         TheGameHasItsControls();
+    }
+
+    // The game's own gaps of about 200 ms, on the pad and the keyboard at once
+    // (docs/raw-sources/pad-read-return-session5-2026-11-17.md).
+    private void Gap()
+    {
+        for (var read = 0; read < 12; read++)
+        {
+            Pad(0, made: false);
+            frame.Keys([], made: false);
+        }
+    }
+
+    [Fact]
+    public void AGapInTheGamesReadsNeitherClosesNorReopensItAndIsNoNewPress()
+    {
+        Pad(LT | RT);
+        Pad(LT | RT | Y);
+        Gap();
+        Assert.Equal(0, Pad(LT | RT | Y));
+        Assert.True(list.IsOpen);
+        Pad(0);
+        Pad(B);
+        Gap();
+        Assert.Equal(0, Pad(B));
+        Assert.Equal(2, said.Said.Count);
+        TheGameHasItsControls();
+    }
+
+    [Fact]
+    public void AKeyHeldThroughAGapIsNoNewPress()
+    {
+        Keys(F1);
+        Gap();
+        Keys(F1);
+        Assert.True(list.IsOpen);
+        Keys();
+        Keys(Escape);
+        Gap();
+        Assert.Empty(Keys(Escape));
+        Assert.Equal(2, said.Said.Count);
+        TheGameHasItsControls();
+    }
+
+    // With no pad binding for the help key, PadChordAliases sends its key, and the raw chord only once the list is open.
+    [Fact]
+    public void AnOwnChordThatComesAsTheKeyOpensItForThePadAndDoesNotCloseIt()
+    {
+        ownChords = [LB | Y];
+        device = InputDevice.Controller;
+        Keys(F1);
+
+        Assert.Equal(0, Pad(LB | Y));
+
+        Assert.True(list.IsOpen);
+        Assert.Equal("Keys in the field. Guide me: LB with Menu, 1 of 2", Last);
+        Pad(0);
+        Pad(LB | Y);
+        Assert.Equal(Closed, Last);
+    }
+
+    [Fact]
+    public void GettingTheControlsBackIsNoChange()
+    {
+        now = now with { InControl = false };
+        OpenByKey();
+        now = now with { InControl = true };
+
+        Keys(Down);
+
+        Assert.True(list.IsOpen);
     }
 
     // Steam Input's second pad reads as not made all the time (#225).

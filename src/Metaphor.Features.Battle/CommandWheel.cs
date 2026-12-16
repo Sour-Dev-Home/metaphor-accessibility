@@ -8,7 +8,7 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24). The wheel has buttons and no
 /// cursor, so the mod says it whole from what is known of it: <c>keys.battle.commandWheelKey</c> (F6) pressed alone says
-/// each command with its keyboard key, and LB (<c>enemyHoldButtons</c>) held with <c>commandWheelButton</c> (D-pad Up)
+/// each command with its keyboard key, and LB (<c>enemyHoldButtons</c>) held with <c>commandWheelButton</c> (D-pad Left)
 /// says each with its pad button. Each acts as a <see cref="ScopedKey"/> does: in a battle it is hidden from the game,
 /// elsewhere it reaches it; the chord hides only its D-pad button, and the shoulder taps hold LB back
 /// (<see cref="HeldShoulders"/>, #811), as the enemy HP chords' do. <c>commandWheelHoldButton</c> (R3) held alone in a
