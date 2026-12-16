@@ -8,14 +8,14 @@ namespace Metaphor.FieldWalk;
 /// there, how long it took, and why not.</summary>
 public sealed record RowWalk(
     int Row, int Flag, string Trigger, int? Map, bool Walked, bool Reached, long Milliseconds, int Presses, int NoMarker,
-    string Reason);
+    string Reason, string Crossed = "");
 
 /// <summary>One dungeon stage's walk in a sweep (#2037): its flag and row, how its end is set off, the maps it starts
 /// on and leads to (none without a walk), the map the player stopped on, and whether they got there, how long it took,
 /// and why not.</summary>
 public sealed record StageWalk(
     int Flag, int Row, string Trigger, int? From, int? To, int? StoppedOn, bool Reached, long Milliseconds, int Presses,
-    string Reason)
+    string Reason, string Crossed = "")
 {
     /// <summary>Whether the stage was walked.</summary>
     public bool Walked => From is not null;
@@ -29,6 +29,10 @@ public sealed record MapCoverage(int Map, string? Field, string Status, bool Gro
 /// ids and the walk's own reasons, no game text.</summary>
 public static partial class Sweep
 {
+    /// <summary>The mod's settings on a sweep's walks: the defaults, and routes over the game's own action spots (#2054),
+    /// still a testing setting. A walk that used one says so in its Assumed crossings column.</summary>
+    public const string Settings = """{"field":{"routeCrossings":true}}""";
+
     /// <summary>How long a row's walk may take.</summary>
     public const long RowBudgetMilliseconds = 180_000;
 
@@ -56,14 +60,14 @@ public static partial class Sweep
                 results.Add(new(row.Row, row.Target, trigger, null, false, false, 0, 0, 0, plan.Problem ?? "no walk"));
                 continue;
             }
-            using var field = VirtualField.Start(walks.Fixture(plan));
+            using var field = VirtualField.Start(walks.Fixture(plan), Settings);
             var session = new WalkSession(field, RowBudgetMilliseconds);
             var walker = player();
             walker.Play(session);
             var summary = WalkSummary.Of(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}"), walker.Name, session);
             results.Add(new(
                 row.Row, row.Target, trigger, plan.Goal.Map, true, summary.Reached, summary.Milliseconds,
-                summary.ObjectivePresses, summary.NoMarker, summary.Reached ? "" : Reason(session, summary)));
+                summary.ObjectivePresses, summary.NoMarker, summary.Reached ? "" : Reason(session, summary), Crossed(field.Game)));
             progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}: {(summary.Reached ? "reached" : results[^1].Reason)}"));
         }
         return results;
@@ -83,14 +87,14 @@ public static partial class Sweep
                 results.Add(new(plan.Flag, plan.Row, plan.Trigger, null, null, null, false, 0, 0, plan.Problem ?? "no walk"));
                 continue;
             }
-            using var field = VirtualField.Start(stages.Fixture(plan));
+            using var field = VirtualField.Start(stages.Fixture(plan), Settings);
             var session = new WalkSession(field, StageBudgetMilliseconds);
             var walker = player();
             walker.Play(session);
             var summary = WalkSummary.Of(string.Create(CultureInfo.InvariantCulture, $"flag 0x{plan.Flag:x}"), walker.Name, session);
             results.Add(new(
                 plan.Flag, plan.Row, plan.Trigger, start.Map, goal.Map, field.Game.Map.Id, summary.Reached, summary.Milliseconds,
-                summary.ObjectivePresses, summary.Reached ? WalkedOn(session) : Reason(session, summary)));
+                summary.ObjectivePresses, summary.Reached ? WalkedOn(session) : Reason(session, summary), Crossed(field.Game)));
             progress?.Invoke(string.Create(CultureInfo.InvariantCulture,
                 $"flag 0x{plan.Flag:x}: {(summary.Reached ? "reached" : $"stopped on map {field.Game.Map.Id}: {results[^1].Reason}")}"));
         }
@@ -150,15 +154,16 @@ public static partial class Sweep
                 ? "The story events come from `tools/Metaphor.StoryFlags --events` (docs/findings/story-events-from-scripts-static.md, step 2)."
                 : "Without `--events`, walks that start past a map's story volumes miss their flags.")
             .AppendLine("Numbers and ids only. Do not edit by hand; run the sweep again.").AppendLine()
+            .AppendLine("Assumed crossings are the game's own action spots a walk used to get over a break in the floor (#2054), by map and spot: the fake game takes the player to the landing on their confirm, as the game's code reads (docs/findings/field-action-spots-join-areas-static.md), which nobody has yet seen it do on these maps.").AppendLine()
             .AppendLine("## Rows").AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {rows.Count} rows reached ({Percent(reached, rows.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
-            .AppendLine("| Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Reason |")
-            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+            .AppendLine("| Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var row in rows)
         {
             var result = !row.Walked ? "no walk" : row.Reached ? "reached" : "failed";
             text.AppendLine(CultureInfo.InvariantCulture,
-                $"| {row.Row} | 0x{row.Flag:x} | {row.Trigger} | {row.Map?.ToString(CultureInfo.InvariantCulture) ?? "-"} | {result} | {(row.Walked ? (row.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {row.Presses} | {row.NoMarker} | {Cell(row.Reason)} |");
+                $"| {row.Row} | 0x{row.Flag:x} | {row.Trigger} | {row.Map?.ToString(CultureInfo.InvariantCulture) ?? "-"} | {result} | {(row.Walked ? (row.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {row.Presses} | {row.NoMarker} | {Cell(row.Crossed)} | {Cell(row.Reason)} |");
         }
         if (stages is not null)
         {
@@ -194,6 +199,14 @@ public static partial class Sweep
             : "";
     }
 
+    /// <summary>The action spots the player used (#2054), by map and spot, in order; empty for none.</summary>
+    public static string Crossed(FakeFieldGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return string.Join(", ", game.Crossed.Select(used => string.Create(
+            CultureInfo.InvariantCulture, $"{used.Map} {used.Spot.Id} ({used.Spot.X:0}, {used.Spot.Z:0})")));
+    }
+
     private static void Stages(StringBuilder text, IReadOnlyList<StageWalk> stages)
     {
         var walked = stages.Count(stage => stage.Walked);
@@ -201,13 +214,13 @@ public static partial class Sweep
         text.AppendLine().AppendLine("## Dungeon flags").AppendLine()
             .AppendLine("One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.").AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {stages.Count} flags reached ({Percent(reached, stages.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
-            .AppendLine("| Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Reason |")
-            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+            .AppendLine("| Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var stage in stages)
         {
             var result = !stage.Walked ? "no walk" : stage.Reached ? "reached" : "failed";
             text.AppendLine(CultureInfo.InvariantCulture,
-                $"| 0x{stage.Flag:x} | {stage.Row} | {stage.Trigger} | {Map(stage.From)} | {Map(stage.To)} | {result} | {Map(stage.StoppedOn)} | {(stage.Walked ? (stage.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {stage.Presses} | {Cell(stage.Reason)} |");
+                $"| 0x{stage.Flag:x} | {stage.Row} | {stage.Trigger} | {Map(stage.From)} | {Map(stage.To)} | {result} | {Map(stage.StoppedOn)} | {(stage.Walked ? (stage.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {stage.Presses} | {Cell(stage.Crossed)} | {Cell(stage.Reason)} |");
         }
 
         static string Map(int? map) => map?.ToString(CultureInfo.InvariantCulture) ?? "-";

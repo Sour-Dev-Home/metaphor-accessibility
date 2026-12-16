@@ -30,6 +30,10 @@ public enum ThingKind
 
     /// <summary>A person the player talks to by confirming near them: read by no list.</summary>
     Person,
+
+    /// <summary>One of the game's own action spots (#2054): confirming in its box, facing the landing, takes the player
+    /// over a break in the floor to where it <see cref="PlacedThing.Lands"/>. Read by no list.</summary>
+    Crossing,
 }
 
 /// <summary>A trigger's box on the ground: <paramref name="HalfX"/> and <paramref name="HalfZ"/> each way from its
@@ -75,15 +79,16 @@ public sealed record Arrival(int Map, float X, float Y, float Z, double Heading 
 /// <param name="Leads">For a door or an exit, where it leads.</param>
 /// <param name="Radius">For a trigger, how near the player must come.</param>
 /// <param name="Box">For a trigger, its box, which then stands in for <paramref name="Radius"/>.</param>
-/// <param name="Requires">For a trigger, the story flag it waits for, or null: until it is set, the trigger does
+/// <param name="Requires">For a trigger or a crossing, the story flag it waits for, or null: until it is set, it does
 /// nothing.</param>
 /// <param name="Done">For a trigger, the story flag that retires it, or null.</param>
 /// <param name="Rise">How far above or below <paramref name="Y"/> the player may stand to set it off or confirm on it,
 /// or null for any height: on a map with floors over one another, a thing on another floor is out of reach.</param>
+/// <param name="Lands">For a crossing, the spot on the same map it lands the player on.</param>
 public sealed record PlacedThing(
     string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100,
     Box? Box = null, int? Requires = null, int? Done = null,
-    float? Rise = null)
+    float? Rise = null, Arrival? Lands = null)
 {
     /// <summary>Whether it acts while the flags read as <paramref name="flags"/> says.</summary>
     public bool Active(Func<int, bool> flags)
