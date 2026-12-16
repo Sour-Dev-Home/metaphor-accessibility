@@ -18,12 +18,13 @@ namespace Metaphor.Features.Menus;
 /// name and rank of a needed one the tree doesn't name (#2011, docs/findings/archetype-tree-unknown-static.md). Off (<see cref="CampMenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
 /// before. The details key on the tree (#933) says the focused archetype's description, while
 /// <see cref="CampMenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
-/// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
+/// ClassName position; then, for an "Unknown" one, what
+/// unlocks it, the follower and rank its panel shows (#2016); then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
 /// the messages the node fetches after its name, and while <see cref="ValuesOn"/> every archetype its study record needs
 /// with its rank, and its MAG cost (said until a fetch shows it studied): the game's own figure, follower discounts
 /// included, which <see cref="GameCost"/> gives, else the table's, said as before discounts
 /// (docs/findings/archetype-study-cost-and-discounts-static.md). Not said, <c>[NEEDS VERIFICATION]</c>:
-/// requirements other than archetypes and MAG (no fetch of them is pinned), and the follower each archetype is tied to.
+/// requirements other than archetypes, MAG and that follower (no fetch of them is pinned).
 /// Safe to call from several
 /// threads.</summary>
 /// <remarks>On build 548ddc95 (2026-11-23 evening session, docs/findings/class-name-and-battle-item-tab-serials.md): the
@@ -79,6 +80,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     private int? node;
     private int? studyState;
     private readonly List<int> prerequisites = [];
+
+    // What unlocks the focused node when it is shown as Unknown, from the tree's panel (#2016).
+    private ArchetypeUnlock? unlock;
 
     // The archetype the list's step says itself (#1728), by its ClassName serial: its next focus isn't said, nor, while
     // the step is on its way (quietOthers), any other.
@@ -205,6 +209,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             {
                 node = resolve.Serial;
                 studyState = null;
+                unlock = null;
                 prerequisites.Clear();
                 var awaited = quiet is not null && quiet == (id is { } some ? names.SerialOf(some) : resolve.Serial);
                 said = (visiting || shown is { TakesInput: true }) && (quiet is null || (!quietOthers && !awaited));
@@ -261,6 +266,27 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
+    /// <inheritdoc/>
+    public bool WantsUnlock
+    {
+        get
+        {
+            lock (gate)
+            {
+                return unlock is null && node is { } current && names.IsSecret(current);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Unlock(ArchetypeUnlock unlock)
+    {
+        lock (gate)
+        {
+            this.unlock = unlock;
+        }
+    }
+
     /// <summary>Whether the tree itself has the focus: a node focused in its visit, and no cursor input since. The tree
     /// has no cursor, so the last screen told is still the one before it (#1973).</summary>
     public bool OnNode
@@ -290,7 +316,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     }
 
     /// <summary>The focused node's details for the details key on the tree (#933): its description when
-    /// <see cref="Describe"/> is on, then its study state; null off the tree, before a node is focused, when nothing is
+    /// <see cref="Describe"/> is on, or what unlocks an "Unknown" one, then its study state; null off the tree, before a node is focused, when nothing is
     /// known for it, or when it is off.</summary>
     public string? Details(ScreenEvent focus)
     {
@@ -303,6 +329,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         int? state;
         int[] needed;
         (int Id, int Mag)? shown;
+        ArchetypeUnlock? condition;
         lock (gate)
         {
             if (node is not { } current)
@@ -313,6 +340,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             state = studyState;
             needed = [.. prerequisites];
             shown = gameCost;
+            condition = unlock;
         }
         var tree = Shown();
         bool IsUnnamed(int id) => tree?.IsUnnamed(id) == true;
@@ -327,7 +355,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         var listed = !studied && classId is { } own && tables is not null
             ? tables.Prerequisites(own).Select(need => IsUnnamed(need.ClassId) ? names.Unknown : Needed(need)).ToArray()
             : [];
-        string?[] parts = [description, state is { } study ? serials.TextOf(study, cleaner) : null,
+        // The panel shows a studied archetype no condition, so what it was last filled with is another one's.
+        var unlocks = !studied && condition is not null ? names.UnlockLine(condition) : null;
+        string?[] parts = [description, unlocks, state is { } study ? serials.TextOf(study, cleaner) : null,
             .. listed.Length > 0 && listed.All(name => name is not null)
                 ? listed
                 : studied ? [] : needed.Select(serial => Needed(tables, classId, serial)),

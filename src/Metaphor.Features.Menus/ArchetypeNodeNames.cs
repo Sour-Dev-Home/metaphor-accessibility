@@ -19,6 +19,9 @@ internal sealed class ArchetypeNodeNames(MessageSerials serials, TextCleaner cle
     private const int SecretSerial = 1907;
     private static readonly string SecretHash = MessageLibrary.LabelHash(SecretLabel);
 
+    // The heading over what unlocks such an archetype.
+    private static readonly string UnlockHash = MessageLibrary.LabelHash("System_Academy_22");
+
     /// <summary>The message a requirement row shows for an archetype the tree doesn't name, "???", in a file
     /// <see cref="MessageSerials"/> doesn't keep (docs/findings/archetype-tree-unknown-static.md).</summary>
     public const int UnnamedNeed = 9276;
@@ -32,6 +35,16 @@ internal sealed class ArchetypeNodeNames(MessageSerials serials, TextCleaner cle
     /// when the file isn't kept.</summary>
     public string Unknown =>
         (serials.FindByLabelHash(SystemFile, SecretHash) is { } serial ? serials.TextOf(serial, cleaner) : null) ?? "Unknown";
+
+    /// <summary>The panel's own heading, then the follower and the rank that unlock the archetype (#2016): "Unlock
+    /// Condition, &lt;follower&gt; rank &lt;n&gt;". A follower the panel names with no word, such as "???", is
+    /// <see cref="Unknown"/>.</summary>
+    public string UnlockLine(ArchetypeUnlock unlock)
+    {
+        var heading = serials.FindByLabelHash(SystemFile, UnlockHash) is { } serial ? serials.TextOf(serial, cleaner) : null;
+        var follower = unlock.Follower.Any(char.IsLetterOrDigit) ? unlock.Follower : Unknown;
+        return string.Create(CultureInfo.InvariantCulture, $"{heading ?? "Unlock Condition"}, {follower} rank {unlock.Rank}");
+    }
 
     /// <summary>Class id <paramref name="id"/>'s ClassName serial, or null when the tree has no such class.</summary>
     public int? SerialOf(int id) => id is >= 1 and <= ArchetypeTreeLayout.MaxNodes

@@ -142,7 +142,8 @@ public enum CampMenusFeature
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
         "On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with the " +
         "rank that character has earned in it or \"not studied\", or \"Unknown\" alone where the screen says so; " +
-        "the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
+        "the details key (F3, or R3 on the pad) says whether it is studied or what it needs, " +
+        "and for an \"Unknown\" one the follower and rank that unlock it. Needs `menus`.")]
     ArchetypeTree,
 
     /// <summary>The Archetype Tree's descriptions on the details key (#933), while tested.</summary>

@@ -173,6 +173,7 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList, IArche
         ArgumentNullException.ThrowIfNull(view);
         TakeShown(view);
         TakeCost(view);
+        TakeUnlock(view);
         if (!on())
         {
             Drop();
@@ -249,6 +250,17 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList, IArche
         if (focused is { } id)
         {
             speech.GameCost(id, view.StudyCost(id));
+        }
+    }
+
+    // The panel's unlock condition for an archetype shown as Unknown (#2016), list on or off: the tree's own step filled
+    // the panel in the call that fetched "Unknown", so the frame after that one reads this focus's, and each frame after
+    // it until it can be read.
+    private void TakeUnlock(IArchetypeTreeView view)
+    {
+        if (speech.WantsUnlock && view.Unlock is { } unlock)
+        {
+            speech.Unlock(unlock);
         }
     }
 

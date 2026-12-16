@@ -198,5 +198,7 @@ public sealed class ArchetypeDetailsWiringTests
         public int? StudyCost(int id) => null;
 
         public IReadOnlyList<int>? Unnamed => null;
+
+        public ArchetypeUnlock? Unlock => null;
     }
 }
