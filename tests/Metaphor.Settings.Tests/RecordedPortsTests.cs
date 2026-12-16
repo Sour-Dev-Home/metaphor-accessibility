@@ -201,7 +201,7 @@ public sealed class RecordedPortsTests
     {
         var recorder = new RollingRecorder(() => 0, window: null);
         var live = RecordedViews.Tree(new TreeView(), new RecordingBoundary(recorder));
-        object[] read = [live.TakesInput, live.InputNote, live.Focused!, live.Character!, live.Nodes, live.MoveTo(4), live.Position(4)!, live.StudyCost(4)!];
+        object[] read = [live.TakesInput, live.InputNote, live.Focused!, live.Character!, live.Nodes, live.MoveTo(4), live.Position(4)!, live.StudyCost(4)!, live.Unnamed!];
         var replay = new ReplayBoundary();
         foreach (var entry in recorder.Snapshot())
         {
@@ -210,7 +210,7 @@ public sealed class RecordedPortsTests
 
         var view = RecordedViews.Tree(null, replay);
 
-        object[] answered = [view.TakesInput, view.InputNote, view.Focused!, view.Character!, view.Nodes, view.MoveTo(4), view.Position(4)!, view.StudyCost(4)!];
+        object[] answered = [view.TakesInput, view.InputNote, view.Focused!, view.Character!, view.Nodes, view.MoveTo(4), view.Position(4)!, view.StudyCost(4)!, view.Unnamed!];
         Assert.Equal(JsonSerializer.Serialize(read, RecordJson.Options), JsonSerializer.Serialize(answered, RecordJson.Options));
         Assert.Empty(replay.TakeMissing());
     }
@@ -232,6 +232,8 @@ public sealed class RecordedPortsTests
         public (float X, float Y)? Position(int id) => (id * 10f, 5f);
 
         public int? StudyCost(int id) => id * 1000;
+
+        public IReadOnlyList<int>? Unnamed => [4];
     }
 
     private sealed class MapView : ITravelMapView

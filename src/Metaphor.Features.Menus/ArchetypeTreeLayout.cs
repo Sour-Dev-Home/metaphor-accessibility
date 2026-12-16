@@ -83,6 +83,30 @@ public static class ArchetypeTreeLayout
         return nodes;
     }
 
+    /// <summary>The class ids the tree doesn't name (docs/findings/archetype-tree-unknown-static.md), from
+    /// <paramref name="count"/> items as <see cref="Read"/> takes them: those it shows as "Unknown", which
+    /// <paramref name="secret"/> tells, and those in state <see cref="Skipped"/>, which a requirement names "???". Null
+    /// when the items can't be used, so nothing is taken as known or Unknown.</summary>
+    public static IReadOnlyList<int>? Unnamed(int count, ReadOnlySpan<byte> items, Func<int, bool> secret)
+    {
+        ArgumentNullException.ThrowIfNull(secret);
+        if (count is <= 0 or > MaxNodes || items.Length < count * NodeSize)
+        {
+            return null;
+        }
+        var unnamed = new List<int>();
+        for (var i = 0; i < count; i++)
+        {
+            var item = items.Slice(i * NodeSize, NodeSize);
+            if (BinaryPrimitives.ReadInt32LittleEndian(item) is >= 1 and <= MaxNodes
+                && (BinaryPrimitives.ReadInt32LittleEndian(item[4..]) == Skipped || secret(i + 1)))
+            {
+                unnamed.Add(i + 1);
+            }
+        }
+        return unnamed;
+    }
+
     /// <summary>The move that puts the cursor on a node's spot: the view's offset plus the node's position, less the
     /// cursor. The hit test also scales the node's box (<c>+0x384e8</c>); whether that moves its centre is
     /// [NEEDS VERIFICATION], so the list checks the node under the cursor after each move.</summary>
@@ -121,6 +145,10 @@ public interface IArchetypeTreeView
     /// <summary>The MAG studying node <paramref name="id"/> costs as the tree's requirement panel shows it, discounts
     /// included, from the game's own cost function (#933); 0 for one studied, null when it can't be called.</summary>
     int? StudyCost(int id);
+
+    /// <summary>The class ids the tree doesn't name for its character, from the game's own test
+    /// (<see cref="ArchetypeTreeLayout.Unnamed"/>, #2011); null when it can't be asked.</summary>
+    IReadOnlyList<int>? Unnamed { get; }
 }
 
 /// <summary>An archetype's name and its place, line and rank in it (the <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> label's

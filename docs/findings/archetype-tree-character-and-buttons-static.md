@@ -30,7 +30,8 @@ be kept from it.
   (the rank note, checked against the screen for six members' current archetypes). That the same byte of the slots
   not worn is the rank shown is `[NEEDS VERIFICATION]` by ear on the tree.
 - **The node states.** `0x50ec40` gives 4 when the character has the archetype (`0xf34d20`, so `0x37dbb0`), else 0 when
-  `0xf33e80` says they meet its conditions, 3 when not, and 2 for one not shown. Confirming on a node where `0xf33e80`
+  `0xf33e80` says they meet its conditions, 3 when not, and 2 for one not shown. None of them says the
+  tree shows it as "Unknown": [`archetype-tree-unknown-static.md`](archetype-tree-unknown-static.md). Confirming on a node where `0xf33e80`
   is false opens the game's "conditions not met" message. The 2026-12-15 log fits: after a switch the cursor stood on
   that character's archetype in state 4, and the nodes said "not studied" were in states 0 and 3.
 - **The buttons.** Beside the cursor's stick, the scene's step `0x50c6f0` asks `0x7ae460` for five actions: 10 (twice,

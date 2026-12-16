@@ -196,5 +196,7 @@ public sealed class ArchetypeDetailsWiringTests
         public (float X, float Y)? Position(int id) => null;
 
         public int? StudyCost(int id) => null;
+
+        public IReadOnlyList<int>? Unnamed => null;
     }
 }

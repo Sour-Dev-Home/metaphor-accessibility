@@ -50,6 +50,8 @@ public static class RecordedViews
 
         public int? StudyCost(int id) =>
             b.Read("ArchetypeTreeView.StudyCost", RecordJson.Args(id), () => Live(live).StudyCost(id));
+
+        public IReadOnlyList<int>? Unnamed => b.Read("ArchetypeTreeView.Unnamed", null, () => Live(live).Unnamed);
     }
 
     private sealed class MapView(ITravelMapView? live, IReadBoundary b) : ITravelMapView
