@@ -140,7 +140,7 @@ points were logged with `F9` in a by-ear session on game build `548ddc955c176867
 `f_0011_007` row 3 on the "Join the queue" spot, and the fort's stairs door, since replaced by the fort's two routes
 logged on the same build on 2026-12-08 (with the campfire on `f_0150_006` row 5: that run's Debug log reads row 5 from arriving on the field until the
 campfire's scene, then row 6; one run only, so `[NEEDS VERIFICATION]` by ear,
-and the spot before `f_0151_001`'s exit, row 7). The `f_0150_004` row 1 point is the last route
+and the spot before `f_0151_001`'s exit, row 7, since replaced by the exit's own volume, #2049). The `f_0150_004` row 1 point is the last route
 position before that road's scene, not yet checked to be on the trigger's side `[NEEDS VERIFICATION]`.
 
 ### Say which menu advances a row

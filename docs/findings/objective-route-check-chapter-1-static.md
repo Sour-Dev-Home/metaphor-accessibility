@@ -49,7 +49,7 @@ The table is the check's output with the shipped `data/objectives/` as of this n
 | 5 | `0x116e` | `f_0150_002` (138) | 4 | waypoint | (-3866,8089) | yes (8/8) |
 | 5 | `0x116e` | `f_0150_006` (374) | none | waypoint | (26,-1092) | yes (1/1) |
 | 6 | `0x116f` | none | none | **none** | no field leads through this row | no arrival |
-| 7 | `0x1170` | `f_0151_001` (139) | none | waypoint | (-26134,-820) | yes (1/1) |
+| 7 | `0x1170` | `f_0151_001` (139) | none | waypoint | (-26134,-820), since #2049 `c007` at (-27387,-9) | yes (1/1) |
 | 7 | `0x1170` | `f_0151_003` (141) | none | story guess | (-21560,2176) | yes (3/3) |
 | 7 | `0x1170` | `f_0151_003` (141) | 6 | marker | (-23245,2496) | yes (3/3) |
 | 7 | `0x1170` +`0x1171` | `f_0151_004` (142) | none | story guess | (-8012,687) | yes (5/5) |
@@ -175,7 +175,7 @@ run of rows with the same answer, on main `640c0d32`:
 | 1-30 | `f_0016_001` (58) | **none** | "No marker here; explore to continue" | **no** (0/11) |
 | 1-4, 8-30 | `f_0151_001` (139) | **none** | "No marker here; explore to continue" | **no** (0/1) |
 | 5-6 | `f_0151_001` (139) | story guess | (-27387,-9) | yes (1/1) |
-| 7 | `f_0151_001` (139) | waypoint | (-26134,-820) | yes (1/1) |
+| 7 | `f_0151_001` (139) | waypoint | (-26134,-820), since #2049 `c007` at (-27387,-9) | yes (1/1) |
 | 1-30 | `f_0151_009` (147) | **none** | "No objective marker in this area" | **no** (0/7) |
 | 1-30 | `f_0151_010`, `f_0151_011`, `f_3020_001` (148, 149, 499) | **none** | "No marker here; explore to continue" | **no** |
 
