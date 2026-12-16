@@ -154,7 +154,7 @@ public static partial class Sweep
                 ? "The story events come from `tools/Metaphor.StoryFlags --events` (docs/findings/story-events-from-scripts-static.md, step 2)."
                 : "Without `--events`, walks that start past a map's story volumes miss their flags.")
             .AppendLine("Numbers and ids only. Do not edit by hand; run the sweep again.").AppendLine()
-            .AppendLine("Assumed crossings are the game's own action spots a walk used to get over a break in the floor (#2054), by map and spot: the fake game takes the player to the landing on their confirm, as the game's code reads (docs/findings/field-action-spots-join-areas-static.md), which nobody has yet seen it do on these maps.").AppendLine()
+            .AppendLine("Assumed crossings are the game's own action spots a walk used to get over a break in the floor (#2054), by map and spot: the fake game takes the player to the landing on their confirm, as the game's code reads (docs/findings/field-action-spots-join-areas-static.md), which nobody has yet seen it do on these maps. One named `hole` is a narrow hole in the navigation floor the walk let the player walk over (#1580, docs/findings/map-169-lift-changes-maps-static.md), which nobody has seen either.").AppendLine()
             .AppendLine("## Rows").AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {rows.Count} rows reached ({Percent(reached, rows.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
             .AppendLine("| Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |")
@@ -199,7 +199,8 @@ public static partial class Sweep
             : "";
     }
 
-    /// <summary>The action spots the player used (#2054), by map and spot, in order; empty for none.</summary>
+    /// <summary>The action spots the player used (#2054) and the holes they walked over (#1580), by map and spot,
+    /// in order; empty for none.</summary>
     public static string Crossed(FakeFieldGame game)
     {
         ArgumentNullException.ThrowIfNull(game);

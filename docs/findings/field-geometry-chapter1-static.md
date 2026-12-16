@@ -106,7 +106,8 @@ fields the [route check](objective-route-check-chapter-1-static.md) lists; the t
   wall and 35 are crossable; of the 184 that are 150 to 260 across with under 20 of rise (a wall's width after
   erosion), 172 have a wall. A crossable gap across something the mesh lacks, such as a prop or a run-time obstacle,
   would be a false positive: the fort's six at x -7424 to -8444, y about -1450, 180 to 200 across, are unchecked
-  `[NEEDS VERIFICATION]`.
+  `[NEEDS VERIFICATION]`. Since #1580 a gap with no wall whose floor breaks once, by at most 60 units as sampled every 5,
+  and with edges within 5 in height, lists that `hole` and stays uncrossable ([map 169](map-169-lift-changes-maps-static.md)).
 - **Not read:** the further tile runs after the first (`f_0150_001` holds about 123,000 `RLTD` magics to its 3,607
   header tiles; `f_0150_002` 1,385 to 1,189), `.COL` files, run-time obstacles. What the extra runs are stays
   `[NEEDS VERIFICATION]`, as in the tile-cache note.

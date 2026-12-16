@@ -159,6 +159,28 @@ public sealed class StageWalksTests
         Assert.Single(session.Transcript, entry => entry.Text.StartsWith("assumed crossing: map 159", StringComparison.Ordinal));
     }
 
+    // #1580: map 169 (f_0153_014) with 0x3c22: the stair's head is 50 units short of the upper floor, where the exit to map
+    // 171 is. The mod leads over it as over any floor, and the walk names the hole it assumed the player walks over.
+    [GameArchiveFact]
+    public void WithRoutesOverCrossingsThePlayerWalksOverTheHoleAtMap169sStairHead()
+    {
+        var stages = new StageWalks(Walks(GameArchive.Find(Environment.GetEnvironmentVariable),
+        [
+            new("f_0153_014", "collision", "e_1", [], [0x2b5f], [0x3c22]),
+            new("f_0153_016", "entry", "init", [], [], [0x3c23]),
+        ]));
+        using var field = VirtualField.Start(stages.Fixture(stages.Plans.Single(plan => plan.Flag == 0x3c22)), Sweep.Settings);
+        var session = new WalkSession(field, 400_000);
+
+        new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.StartsWith("169 hole (", Sweep.Crossed(field.Game), StringComparison.Ordinal);
+        var said = session.Transcript.Where(entry => entry.Kind == EntryKind.Said).Select(entry => entry.Text).ToList();
+        Assert.DoesNotContain(Beacon.CrossingText, said);
+        Assert.Contains(session.Transcript, entry => entry.Text.StartsWith("assumed crossing: map 169's hole in the floor lets the player walk", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TheTableListsEachFlagsWalk()
     {

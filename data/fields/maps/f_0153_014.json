@@ -34,8 +34,8 @@
         {"id": 23, "cells": 70, "min": [447.7, 2.9, -4352.5], "max": [547.7, 5.9, -4032.5]}
       ],
       "gaps": [
-        {"from": 0, "to": 1, "start": [2067.7, 3875.9, 5527.5], "end": [1787.7, 3899.9, 5527.5], "across": 280.0, "rise": 24.0, "surface": false, "wall": false, "crossable": false},
-        {"from": 0, "to": 1, "start": [2067.7, 3875.9, 6127.5], "end": [1787.7, 3899.9, 6127.5], "across": 280.0, "rise": 24.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [2067.7, 3875.9, 5527.5], "end": [1787.7, 3899.9, 5527.5], "across": 280.0, "rise": 24.0, "surface": false, "wall": false, "crossable": false, "hole": {"from": [1952.7, 3897.6, 5527.5], "to": [1897.7, 3897.7, 5527.5]}},
+        {"from": 0, "to": 1, "start": [2067.7, 3875.9, 6127.5], "end": [1787.7, 3899.9, 6127.5], "across": 280.0, "rise": 24.0, "surface": false, "wall": false, "crossable": false, "hole": {"from": [1952.7, 3897.6, 6127.5], "to": [1897.7, 3897.7, 6127.5]}},
         {"from": 0, "to": 4, "start": [347.7, 2.9, -11392.5], "end": [247.7, 74.9, -11592.5], "across": 223.6, "rise": 72.0, "surface": true, "wall": false, "crossable": true},
         {"from": 0, "to": 4, "start": [-672.3, 2.9, -13032.5], "end": [-512.3, 74.9, -12872.5], "across": 226.3, "rise": 72.0, "surface": true, "wall": false, "crossable": true},
         {"from": 0, "to": 4, "start": [647.7, 2.9, -13052.5], "end": [487.7, 74.9, -12892.5], "across": 226.3, "rise": 72.0, "surface": true, "wall": false, "crossable": true},

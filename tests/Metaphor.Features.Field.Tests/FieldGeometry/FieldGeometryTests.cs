@@ -57,7 +57,7 @@ public sealed class FieldGeometryTests
     }
 
     // The block between a version-3 header and the first tile: vertices, indices, then two zero counts.
-    private static byte[] Source(Vector3[] vertices, int[] indices)
+    internal static byte[] Source(Vector3[] vertices, int[] indices)
     {
         var bytes = new List<byte>(BitConverter.GetBytes(vertices.Length));
         foreach (var v in vertices)
@@ -76,12 +76,12 @@ public sealed class FieldGeometryTests
     }
 
     // A quad from x0 to x1 across z -10 to 90, its height going from y0 to y1 along x, as two triangles.
-    private static (Vector3[] Vertices, int[] Indices) Quad(float x0, float y0, float x1, float y1, int first) =>
+    internal static (Vector3[] Vertices, int[] Indices) Quad(float x0, float y0, float x1, float y1, int first) =>
         ([new(x0, y0, -10), new(x1, y1, -10), new(x1, y1, 90), new(x0, y0, 90)],
             [first, first + 1, first + 2, first, first + 2, first + 3]);
 
     // A wall: a vertical quad at x from y -5 to 50, across z -10 to 90.
-    private static (Vector3[] Vertices, int[] Indices) Wall(float x, int first) =>
+    internal static (Vector3[] Vertices, int[] Indices) Wall(float x, int first) =>
         ([new(x, -5, -10), new(x, 50, -10), new(x, 50, 90), new(x, -5, 90)],
             [first, first + 1, first + 2, first, first + 2, first + 3]);
 

@@ -131,11 +131,13 @@ public enum FieldFeature
         "and down or up to it, instead of saying there's no path and pointing straight.")]
     RouteGapBridges,
 
-    /// <summary>Routes over the game's own spots that cross a break in the floor (#2054).</summary>
+    /// <summary>Routes over the game's own spots that cross a break in the floor (#2054), and over a narrow hole in it
+    /// (#1580).</summary>
     [SettingKey("field", "routeCrossings", "Routes across breaks in the floor", Testing = true, Order = 2148,
         Description = "When a break in a dungeon's floor is the only thing between you and the guidance beep's target, " +
         "the route leads to the spot where the game lets you cross. There the mod says \"" + Beacon.CrossingText +
-        "\", the beep plays from the other side, and guidance carries on once you're over.")]
+        "\", the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow " +
+        "gap in level floor, the beep leads straight on over it, with nothing to press.")]
     RouteCrossings,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
