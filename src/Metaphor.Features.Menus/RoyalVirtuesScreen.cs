@@ -9,8 +9,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the Royal Virtues screen as it opens from the field (#1917): "Royal Virtues", then each virtue with
-/// its rank and the points to the next rank, or "max" at the top rank, such as "Royal Virtues. Courage, rank 3, 12 to
-/// next rank. Wisdom, rank 5, max." The screen raises no cursor event, so it is known by the field's scene, read on
+/// its rank, and "max" at the top rank, never the points to the next, such as "Royal Virtues. Courage 5 max. Wisdom
+/// 4." The screen raises no cursor event, so it is known by the field's scene, read on
 /// each input read; the line is said once each time the screen opens, through the menus' remembered row, so the
 /// repeat binding (X) says it again while the screen is up and free roam forgets it. A virtue whose points can't be
 /// read is left out; one whose thresholds can't be read says no rank. Safe to call from several threads.</summary>
@@ -30,6 +30,7 @@ public sealed class RoyalVirtuesScreen : IInputControls
     private readonly IRoyalVirtues virtues;
     private readonly IMessageLookup messages;
     private readonly IAnnouncer announcer;
+    private readonly TextCleaner cleaner;
     private readonly Lock gate = new();
     private bool open;
 
@@ -37,11 +38,15 @@ public sealed class RoyalVirtuesScreen : IInputControls
     /// <param name="messages">The game's compiled messages, for the virtues' names.</param>
     /// <param name="announcer">Where the line is said: through the menus' remembered row, for the repeat binding.
     /// </param>
-    public RoyalVirtuesScreen(IRoyalVirtues virtues, IMessageLookup messages, IAnnouncer announcer)
+    /// <param name="cleaner">Takes the game's tags out of a name.</param>
+    public RoyalVirtuesScreen(
+        IRoyalVirtues virtues, IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner)
     {
         ArgumentNullException.ThrowIfNull(virtues);
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(cleaner);
+        this.cleaner = cleaner;
         this.virtues = virtues;
         this.messages = messages;
         this.announcer = announcer;
@@ -75,10 +80,11 @@ public sealed class RoyalVirtuesScreen : IInputControls
                 line.Append(CultureInfo.InvariantCulture, $", {points} points");
                 continue;
             }
-            line.Append(CultureInfo.InvariantCulture, $", rank {RoyalVirtueRanks.Rank(points, thresholds)}");
-            line.Append(RoyalVirtueRanks.ToNext(points, thresholds) is { } toNext
-                ? string.Create(CultureInfo.InvariantCulture, $", {toNext} to next rank")
-                : ", max");
+            line.Append(CultureInfo.InvariantCulture, $" {RoyalVirtueRanks.Rank(points, thresholds)}");
+            if (RoyalVirtueRanks.ToNext(points, thresholds) is null)
+            {
+                line.Append(" max");
+            }
         }
         return line.Append('.').ToString();
     }
@@ -101,7 +107,7 @@ public sealed class RoyalVirtuesScreen : IInputControls
     }
 
     private string Name(int virtue) =>
-        messages.Find($"PcParam_0{virtue + 1}")?.Text.Trim() is { Length: > 0 } name
+        messages.Find($"PcParam_0{virtue + 1}") is { } message && cleaner.Clean(message.Text) is { Length: > 0 } name
             ? name
             : string.Create(CultureInfo.InvariantCulture, $"virtue {virtue + 1}");
 

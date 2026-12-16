@@ -61,7 +61,7 @@ The mod reads that as "the screen is up" (`RoyalVirtuesMemory`, testing setting 
 ## What the next session must check
 
 With `royalVirtues` on: open the Royal Virtues screen from the field with its key. The line says "Royal Virtues"
-then the five virtues, each "rank N, M to next rank" or "max"; compare each with the screen. X says it again; close
+then the five virtues, each as its number, with "max" at the top rank; compare each with the screen. X says it again; close
 the screen, press X: nothing about the virtues.
 
 ## Steps
