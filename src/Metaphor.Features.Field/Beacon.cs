@@ -32,11 +32,12 @@ public sealed record BeaconTarget(
 /// but one leads part of the way, it follows that and says so (#2021). It stops on arrival at the target itself
 /// (the game's reach test for the target's kind, or within <see cref="ArrivalDistance"/>), on <see cref="Stop"/>, on
 /// a scene starting or free roam coming back on another map (saying so, #1581), and silently on
-/// leaving free roam with the pause off or when the player can't be read. <see cref="Tick"/> is called
+/// leaving free roam with the pause off or when the player can't be read. With <see cref="FieldFeature.GuidanceResume"/>
+/// on it carries on by itself after a scene or on another map (#2073, BeaconAgain.cs). <see cref="Tick"/> is called
 /// on every input read; it reads the field at most once per <see cref="PollMilliseconds"/>, and allocates nothing
 /// between a pulse's start and the next except when a route is asked for. Its keys are gated by
 /// <see cref="FieldFeature.Guidance"/> in <see cref="FieldControls"/> (#661).</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.Guidance, FieldFeature.GuidancePause)]
+[FeatureSetting<FieldFeature>(FieldFeature.Guidance, FieldFeature.GuidancePause, FieldFeature.GuidanceResume)]
 public sealed partial class Beacon
 {
     /// <summary>How often the field is read while guiding.</summary>
@@ -97,6 +98,7 @@ public sealed partial class Beacon
     private readonly BeaconRoute route;
     private readonly FreeRoamGate roam;
     private readonly Func<bool> pauseOn;
+    private readonly Func<bool> resumeOn;
     private int? map;
     private bool paused;
     private BeaconTarget? target;
@@ -125,13 +127,16 @@ public sealed partial class Beacon
     /// free roam pauses the beep (<see cref="FieldFeature.GuidancePause"/>, on when null) rather than ending it. Each beep
     /// is placed by <paramref name="placement"/> (#903, #650), the plain frame when null. <paramref name="nextStep"/> is
     /// the hint added, the first time only, to the line said when guidance ends by itself, such as "Press O for the next
-    /// step" (#1581); none when null or it gives null.</summary>
+    /// step" (#1581); none when null or it gives null. <paramref name="resumeOn"/> says whether guidance carries on by
+    /// itself after an interruption (<see cref="FieldFeature.GuidanceResume"/>, off when null), which needs the pause.
+    /// </summary>
     public Beacon(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Action<string>? log = null,
         IRoutePlanner? routes = null, Func<Func<RoutePlan>, Task<RoutePlan>>? run = null, Func<bool>? pauseOn = null,
-        CuePlacement? placement = null, Func<string?>? nextStep = null)
+        CuePlacement? placement = null, Func<string?>? nextStep = null, Func<bool>? resumeOn = null)
     {
         this.pauseOn = pauseOn ?? (() => true);
+        this.resumeOn = () => resumeOn?.Invoke() == true && this.pauseOn();
         this.placement = placement ?? CuePlacement.Plain;
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
@@ -153,6 +158,9 @@ public sealed partial class Beacon
     /// <summary>What it guides to, or null while idle or still picking (<see cref="Choice"/>): auto-walk's target with
     /// nothing picked (#184).</summary>
     public BeaconTarget? Target => active ? Volatile.Read(ref target) : null;
+
+    /// <summary>Whether it waits for the game to give control back, to carry on by itself (#2073).</summary>
+    internal bool Interrupted => Volatile.Read(ref interrupted);
 
     /// <summary>The target still being picked off the game's thread (#2040), or null.</summary>
     internal BeaconChoice? Choice => Volatile.Read(ref choice);
@@ -213,8 +221,9 @@ public sealed partial class Beacon
         return NearIntervalMilliseconds + (long)Math.Round((FarIntervalMilliseconds - NearIntervalMilliseconds) * t);
     }
 
-    /// <summary>Starts guiding to <paramref name="next"/>, in place of any target before, and says so.</summary>
-    public void Start(BeaconTarget next)
+    /// <summary>Starts guiding to <paramref name="next"/>, in place of any target before, and says so.
+    /// <paramref name="from"/> is where to look for it again after an interruption, the same place when null.</summary>
+    public void Start(BeaconTarget next, BeaconSource? from = null)
     {
         ArgumentNullException.ThrowIfNull(next);
         var startMap = MapOrNull();
@@ -222,6 +231,7 @@ public sealed partial class Beacon
         {
             ResetLocked(startMap);
             target = next;
+            source = from ?? BeaconSource.Place(next);
         }
         LogStart(next.Unit);
         announcer.Announce(new Announcement($"Guiding to {Name(next)}", Interrupt: true));
@@ -231,8 +241,9 @@ public sealed partial class Beacon
     /// thread (#2040). Says "Guiding to" at once when the name doesn't depend on the pick, else
     /// <see cref="BeaconChoice.FindingText"/>, and "Guiding to" or <see cref="ObjectiveGuide.ArrivedText"/> once
     /// picked. The beacon is on from now, so a second press, a scene, another start or leaving free roam drops the
-    /// pick.</summary>
-    public void Start(BeaconChoice next)
+    /// pick; with <see cref="FieldFeature.GuidanceResume"/> on, what interrupts it has <paramref name="from"/> asked
+    /// again.</summary>
+    public void Start(BeaconChoice next, BeaconSource? from = null)
     {
         ArgumentNullException.ThrowIfNull(next);
         var startMap = MapOrNull();
@@ -241,6 +252,7 @@ public sealed partial class Beacon
             var begun = next.Begin();
             ResetLocked(startMap);
             target = null;
+            source = from;
             choice = next;
             picking = begun;
             pickingSince = milliseconds();
@@ -256,6 +268,8 @@ public sealed partial class Beacon
     {
         map = startMap;
         paused = false;
+        interrupted = false;
+        (againOwed, againAt, againName, resumedAt) = (false, null, null, null);
         DropChoiceLocked();
         route.Reset();
         polled = false;
@@ -310,13 +324,21 @@ public sealed partial class Beacon
     /// EventStartHold.SceneOf"/>): the story has moved on, so the target may be stale (#1581, by ear 2026-12-04, game
     /// build 548ddc95: the fort scene's <c>e03_004_001.msg</c> compiled 5 s after the beep paused, and the beep resumed
     /// toward the old target after it). Ends guiding at once, and says <see cref="OffText"/> once free roam has held
-    /// <see cref="FreeRoamSettleMilliseconds"/> after it. Does nothing when idle; safe from any thread.</summary>
+    /// <see cref="FreeRoamSettleMilliseconds"/> after it. Does nothing when idle; safe from any thread.
+    /// With <see cref="FieldFeature.GuidanceResume"/> on it only interrupts the guidance, whose target is then looked for
+    /// again (#2073).</summary>
     public void SceneStarted(string scene)
     {
         lock (gate)
         {
             if (!active)
             {
+                return;
+            }
+            if (resumeOn())
+            {
+                InterruptLocked($"scene {scene}");
+                atCrossing = false;
                 return;
             }
             EndLocked();
@@ -361,6 +383,8 @@ public sealed partial class Beacon
         target = null;
         DropChoiceLocked();
         active = false;
+        interrupted = false;
+        source = null;
         sounding = false;
         cues.Silence(ToneChannel.Guidance);
     }

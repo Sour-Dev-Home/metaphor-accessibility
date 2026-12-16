@@ -114,6 +114,8 @@ public sealed class FieldModule : IFeatureModule
             // Set 3's recorded sounds (ADR 0033, #636), testing; the generated ones fill every gap.
             Sampled = () => SampledSounds.On(settings.Current),
         };
+        // The settings menu's "Hear the sounds" rows ask this which sound the field plays now (#2067).
+        context.Provide<INavSoundSource>(new NavSoundSource(samples, () => settings.Current));
         // Where the positional sounds come from (#903, #650, #1035) and the turn re-pings (#827, #831), all testing;
         // their settings and angles are read on each sound.
         var placement = new CuePlacement(
@@ -160,7 +162,7 @@ public sealed class FieldModule : IFeatureModule
             sonarMode, () => sonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), listener,
             () => SonarLimits.From(settings.Current),
             // A first-time tip for each kind, the first time it sounds (#1099).
-            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech),
+            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech, samples.Has),
             // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
             view => objective.ExitLeadingOn(view.MapId, view.Pose),
             // An enemy the pulse is sounding gets no hiss on top (#1762, #1769).
@@ -378,7 +380,8 @@ public sealed class FieldModule : IFeatureModule
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys, clock,
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
-            start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan);
+            start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan,
+            interruptions: () => guide.Interruptions);
         context.AddControls(autoWalk);
         // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
         enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;

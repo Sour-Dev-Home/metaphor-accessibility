@@ -53,13 +53,13 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Jump the cursor to the next or previous archetype, in tree order | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
-| Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
+| Step to the previous enemy | `J` | `LB` held, then D-pad `Up` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
 | Say what the enemy looks like | `I` | `LB` held, then `Y` | In a battle |
 | Say party member 1, 2, 3 or 4, by party slot | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
-| Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
+| Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
 | Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter`, or the details key `F3` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at a described moment |
 | Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
@@ -182,7 +182,11 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
   lower behind, faster as you get closer. Walk so the beep is high and in the middle. "Reached", then the name, when
-  you get there. Press again to stop: "Guidance off". A menu or a dialogue stops it too. The beep points at the next
+  you get there. Press again to stop: "Guidance off". It goes quiet in a battle, a menu or a dialogue, and comes back
+  once you can walk again. A scene or another map ends it, with "Guidance off"; with `guidanceResume` on (testing) it
+  carries on by itself after those too: "Guiding to the objective again", with a new route from where you stand. A thing
+  you picked carries on only on the same map and while it's still there. Auto-walk never starts again by itself (#2073).
+  The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). When the route breaks off before the thing, it says "No full
   path found, guiding part of the way" and leads as near as your side goes (#2021). When the thing lies past the ground
@@ -213,13 +217,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - The enemy HP keys `K`, `J` and `L` are on (`battleEnemyKeys`), and so are the pad's `LB` chords
   (`battleEnemyPad`, [settings](settings.md)). `LB` tapped alone opens Tactics when you let go. They know only the
   enemies hit so far in this battle, numbered by the order they were first hit.
-- `K` and `J`, or `LB` with D-pad `Down` for the next, step to the next or previous enemy and say its HP bar in
+- `K` and `J`, or `LB` with D-pad `Down` for the next and `Up` for the one before, step to the next or previous enemy and say its HP bar in
   eighths, as the game shows it, never the number: "Second enemy, about 3 eighths left", "full", "nearly full" or
   "defeated". An enemy the target cursor has named is said by that name, such as "Feral Hundo, about 4 eighths left",
   unless another enemy in the battle has the same name. With no enemy hit yet: "No enemy hit yet". The status key
   says the enemies the same way.
 - With `battleCommandWheel` on (the default): `F6` says the command wheel's commands with the keyboard key for each,
-  "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
+  "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Left`, or `R3` held for 400 ms, says them with the
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.

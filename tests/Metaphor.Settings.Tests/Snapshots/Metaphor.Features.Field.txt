@@ -24,6 +24,7 @@ field.fieldResultItems | Field Result items | off | testing
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
+field.guidanceResume | Guidance carries on | off | testing
 field.headShadow | Head-shadow far ear | on | done
 field.heightPan | Height pan | off | testing
 field.hidePassersBy | Leave out passers-by | on | done

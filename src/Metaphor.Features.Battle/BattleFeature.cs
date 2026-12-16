@@ -135,20 +135,20 @@ public enum BattleFeature
         "`battleHits`.")]
     BattleEnemyKeys,
 
-    /// <summary>The pad's enemy HP chords (#767): LB held with D-pad Down, Left or Right, as
-    /// <see cref="BattleEnemyKeys"/>'s K, J and L (#1007); D-pad Up went to the command wheel (#252). LB opens Tactics as it goes down,
+    /// <summary>The pad's enemy HP chords (#767): LB held with D-pad Down, Up or Right, as
+    /// <see cref="BattleEnemyKeys"/>'s K, J and L (#2075; Up is previous as in the field, and Left is the command wheel's). LB opens Tactics as it goes down,
     /// so it reaches the game only when let go with no chord (#811). Passed by ear on 2026-11-24 (build 2fdf9f63).
     /// </summary>
     [SettingKey("speech", "battleEnemyPad", "Enemy pad chords", Order = 1037, Description =
-        "In a battle, `LB` held with D-pad `Down`, `Left` or `Right` does what `K`, `J` and `L` do. `LB` tapped " +
+        "In a battle, `LB` held with D-pad `Down`, `Up` or `Right` does what `K`, `J` and `L` do. `LB` tapped " +
         "alone opens " +
         "Tactics when you let go. Needs `battleHits`.")]
     BattleEnemyPad,
 
     /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24): its commands and the
-    /// button or key for each, on <c>C</c>, LB held with D-pad Up, or R3 held (#1094).</summary>
+    /// button or key for each, on <c>C</c>, LB held with D-pad Left, or R3 held (#1094, #2075).</summary>
     [SettingKey("speech", "battleCommandWheel", "Command wheel", Order = 1083, Description =
-        "In a battle, `F6`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the " +
+        "In a battle, `F6`, or `LB` held with D-pad `Left`, or `R3` held, says the command wheel's commands with the " +
         "key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick " +
         "`R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs " +
         "`battleHits`.")]

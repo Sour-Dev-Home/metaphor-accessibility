@@ -58,6 +58,8 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private readonly Func<long> clock;
     private readonly Func<WalkStart> start;
     private readonly Func<bool> guiding;
+    private readonly Func<int> interruptions;
+    private int startedAfter;
     private readonly Action<Vector3>? avoid;
     private Vector2? anchor;
     private long anchorAt;
@@ -78,12 +80,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// it sends the keys <paramref name="moveKeys"/> gives, or says it needs a controller while that gives null (keyboard
     /// walk off, the default); <paramref name="clock"/> is the mod's clock in milliseconds (#1872). Each start asks <paramref name="start"/> for guidance (<see cref="FieldControls.WalkStart"/>: it starts the
     /// beep toward what the player picked), and it walks while <paramref name="guiding"/> holds, standing still while the
-    /// beep has no bearing yet; without them, it walks only while the beep already has a bearing.</summary>
+    /// beep has no bearing yet; without them, it walks only while the beep already has a bearing. It stops for good when
+    /// <paramref name="interruptions"/> changes (<see cref="Beacon.Interruptions"/>, #2073): guidance carries on by
+    /// itself, the walk doesn't.</summary>
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
         Func<long> clock, Func<MoveKeys?>? moveKeys = null, Func<WalkStart>? start = null,
-        Func<bool>? guiding = null, Action<Vector3>? avoid = null)
+        Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null)
     {
+        this.interruptions = interruptions ?? (() => 0);
         ArgumentNullException.ThrowIfNull(clock);
         this.avoid = avoid;
         this.moveKeys = moveKeys ?? (() => null);
@@ -256,7 +261,8 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     // bearing yet, standing still. Called under the gate.
     private double? Steer()
     {
-        if (!on() || !roam.Open() || field.MapId() != map || !guiding())
+        if (!on() || !roam.Open() || field.MapId() != map || !guiding() ||
+            interruptions() != startedAfter)
         {
             walking = false;
             return null;
@@ -343,7 +349,8 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
                 return NeedsControllerText;
             }
         }
-        // Outside the gate: starting the beep speaks.
+        // Outside the gate: starting the beep speaks. Counted first, so an interruption meanwhile stops the walk.
+        var before = interruptions();
         var guided = start();
         if (!guided.Guiding)
         {
@@ -352,6 +359,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         lock (gate)
         {
             walking = true;
+            startedAfter = before;
             (anchor, replanned) = (null, false);
             map = field.MapId();
             heldButtons = buttons;
