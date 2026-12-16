@@ -6,8 +6,16 @@ namespace Metaphor.Features.Field;
 /// beacon toward the current objective's nearest marker or waypoint, or says why there is none.
 /// <see cref="FieldControls"/> takes the reads and speaks the lines.</summary>
 internal sealed class ObjectiveControl(
-    ObjectiveGuide objective, IFieldReads field, Func<long> milliseconds, Action<string>? log, Beacon beacon)
+    ObjectiveGuide objective, IFieldReads field, Func<long> milliseconds, Action<string>? log, Beacon beacon,
+    Func<bool> isOn)
 {
+    // Asked again after an interruption (#2073), so a story that has moved on gives its new target.
+    private readonly BeaconSource source = new(true, isOn, (map, pose) =>
+    {
+        log?.Invoke(objective.Describe("again", map, pose));
+        return objective.Find(map, pose);
+    });
+
     /// <summary>Starts reading the current map's markers ahead of a press. A read that throws does nothing.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it does nothing.")]
     public void Poll()
@@ -61,12 +69,12 @@ internal sealed class ObjectiveControl(
         }
         if (answer.Target is { } target)
         {
-            beacon.Start(target);
+            beacon.Start(target, source);
             return null;
         }
         if (answer.Choice is { } choice)
         {
-            beacon.Start(choice);
+            beacon.Start(choice, source);
             return null;
         }
         return answer.Text;

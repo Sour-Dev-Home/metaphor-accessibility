@@ -20,6 +20,7 @@ internal sealed class BeaconRoute(
     private Vector3? saidEdge;
     private RouteStep here;
     private Vector3? saidCrossing;
+    private Vector3 landing;
 
     /// <summary>The route's corners still to walk (<see cref="RouteFollower.Ahead"/>).</summary>
     public IReadOnlyList<Vector3> Ahead => follower.Ahead;
@@ -41,6 +42,29 @@ internal sealed class BeaconRoute(
     /// <summary>Whether the route goes over an action crossing still ahead (#2054): the target is on the other side of a
     /// break in the floor, so being near it isn't arriving.</summary>
     public bool CrossingAhead => follower.CrossingAhead;
+
+    /// <summary>Whether the player, as last followed, stands in an action crossing's spot.</summary>
+    public bool AtCrossingSpot => here.Crossing is not null;
+
+    /// <summary>Whether <paramref name="pose"/> is over the crossing whose spot the player last stood in: nearer its
+    /// landing than the spot.</summary>
+    public bool Over(FieldPose pose)
+    {
+        var at = new Vector3(pose.X, pose.Y, pose.Z);
+        return here.Crossing is { } spot && Vector3.Distance(at, landing) < Vector3.Distance(at, spot);
+    }
+
+    /// <summary>Plans anew from <paramref name="pose"/> to the same <paramref name="target"/> after an interruption
+    /// (#2073), in place of a plan still being made; the route before is followed until then, and what was said of it
+    /// isn't said again. Does nothing without a planner.</summary>
+    public void Again(BeaconTarget target, FieldPose pose)
+    {
+        if (routes is not null)
+        {
+            Ask(routes, field.MapId(), new Vector3(pose.X, pose.Y, pose.Z), target);
+            log?.Invoke("beacon route asked: again");
+        }
+    }
 
     /// <summary>Whether the player at <paramref name="pose"/> stands in an action crossing's spot and faces its landing
     /// closely enough (<see cref="FacingLimit"/>) that only using it is left: nothing to walk to.</summary>
@@ -122,6 +146,11 @@ internal sealed class BeaconRoute(
             }
         }
         here = step;
+        if (step is { Crossing: { } spot, Aim: { } aim })
+        {
+            // The aim there is the way from the spot to its landing, taken from the player (RouteFollower.Step).
+            landing = spot + aim - player;
+        }
         return step.Aim;
     }
 

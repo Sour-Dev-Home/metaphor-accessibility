@@ -33,6 +33,15 @@ public enum FieldFeature
         "held. Needs `guidance`.")]
     GuidancePause,
 
+    /// <summary>Guidance carrying on by itself after a battle, menu, line or scene, or on another map (#2073,
+    /// <see cref="BeaconSource"/>).</summary>
+    [SettingKey("field", "guidanceResume", "Guidance carries on", Testing = true, Order = 2041, Description = "After " +
+        "a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: \"Guiding " +
+        "to the objective again\", with a new route from where you stand. A thing you picked carries on only on the same " +
+        "map and while it's still there; otherwise \"Guidance off\". Off, a scene or another map ends guidance. Needs " +
+        "`guidancePause`.")]
+    GuidanceResume,
+
     /// <summary>The callout when a door or chest comes into reach (#644).</summary>
     [SettingKey("field", "reach", "Reach callouts", Order = 2050, Description = "The callout when a door, chest " +
         "or thing to pick up comes into reach: \"Door, in reach\", \"Item, in reach\".")]

@@ -31,6 +31,20 @@ public sealed partial class Beacon
             lock (gate)
             {
                 var now = milliseconds();
+                if (interrupted)
+                {
+                    if (!polled || now - polledAt >= PollMilliseconds)
+                    {
+                        (polled, polledAt) = (true, now);
+                        ResumeLocked(now);
+                        // Guiding again: the poll below reads the field from here.
+                        polled = interrupted;
+                    }
+                    if (interrupted || !active)
+                    {
+                        return;
+                    }
+                }
                 if (choice is not null)
                 {
                     if (polled && now - polledAt < PollMilliseconds)
@@ -67,12 +81,15 @@ public sealed partial class Beacon
                     }
                     else if (!roam.Open())
                     {
-                        if (!paused)
+                        // Free roam still settling after a press is only a pause: nothing was interrupted.
+                        var taken = !field.InFreeRoam();
+                        if (taken && resumeOn())
                         {
-                            paused = true;
-                            sounding = false;
-                            cues.Silence(ToneChannel.Guidance);
-                            log?.Invoke("beacon pause: not free roam" + Locks());
+                            InterruptLocked("not free roam");
+                        }
+                        else if (!paused)
+                        {
+                            PauseLocked("not free roam", taken);
                         }
                         return;
                     }
@@ -82,7 +99,7 @@ public sealed partial class Beacon
                         log?.Invoke("beacon resume: free roam held" + Locks());
                         nextPulseAt = now;
                         // Back on another map the target is gone: it ends and says so (#1581).
-                        if (field.MapId() != map)
+                        if (!resumeOn() && field.MapId() != map)
                         {
                             EndLocked();
                             off = offLine.Line();
@@ -90,15 +107,24 @@ public sealed partial class Beacon
                             return;
                         }
                     }
+                    // A map that changed, or a pose that went, with free roam still read as open: an interruption too.
+                    if (resumeOn() && field.MapId() is { } here && here != (map ??= here))
+                    {
+                        InterruptLocked("map changed");
+                        return;
+                    }
                     if (field.ReadPose() is not { } pose)
                     {
+                        if (resumeOn())
+                        {
+                            InterruptLocked("no pose");
+                            return;
+                        }
                         EndLocked();
                         return;
                     }
                     var (far, _, inReach) = Nearby.Measure(pose, guided.Unit, guided.DoorReachValue);
-                    // Over a break still to cross, only the game's own reach counts (#2054).
-                    if ((inReach || !route.CrossingAhead) && Arrived(far, inReach) &&
-                        WaypointRoute.SameFloor(pose, guided.Height))
+                    if (ArrivedLocked(pose, guided))
                     {
                         if (guided.Then?.Invoke(pose) is { } following)
                         {
@@ -177,10 +203,18 @@ public sealed partial class Beacon
     // One poll of a target still being picked (#2040), under the gate: true once it is the target. What is said is said
     // under the gate, so a press on another thread can't turn guidance off between the pick landing and its line,
     // and queued: the player may have asked for something else since. Out of
-    // free roam or on another map the pick is dropped rather than held, since its line would come long after the press.
+    // free roam or on another map the pick is dropped rather than held, since its line would come long after the press;
+    // with guidance carrying on (#2073) a new one is made once free roam has held.
     private bool TakeChoice(long now)
     {
-        if (!field.InFreeRoam())
+        _ = roam.Open();
+        var open = field.InFreeRoam();
+        if (resumeOn() && (!open || field.MapId() != map))
+        {
+            InterruptLocked(open ? "map changed while picking" : "not free roam while picking");
+            return false;
+        }
+        if (!open)
         {
             EndLocked();
             offLine.Owe();
@@ -215,7 +249,14 @@ public sealed partial class Beacon
                 announcer.Announce(new Announcement(ObjectiveGuide.ArrivedText, Interrupt: false));
                 return false;
             }
-            announcer.Announce(new Announcement($"Guiding to {Name(picked)}", Interrupt: false));
+            if (againOwed)
+            {
+                SayAgain(Name(picked), moved: false, now);
+            }
+            else
+            {
+                announcer.Announce(new Announcement($"Guiding to {Name(picked)}", Interrupt: false));
+            }
         }
         // The target first: a reader without the gate (GuideControl.Walk) then always finds one of the two.
         Volatile.Write(ref target, picked);

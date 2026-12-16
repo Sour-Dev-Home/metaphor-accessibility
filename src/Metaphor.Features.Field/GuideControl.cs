@@ -5,8 +5,11 @@ namespace Metaphor.Features.Field;
 /// <summary>The guide key's beacon (#183, #724): it starts the <see cref="Beacon"/> toward the thing last stepped to on
 /// the nearby list, or the nearest not already reached once that step is forgotten, and stops it when it's on.
 /// <see cref="FieldControls"/> takes the reads, speaks the lines and moves the beacon on each read.</summary>
-internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListControl list)
+internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListControl list, Func<bool> isOn)
 {
+    private void Start(BeaconTarget target) =>
+        beacon.Start(target, new BeaconSource(false, isOn, (_, _) => list.Again(target)));
+
     /// <summary>Stops the beacon when it's on; otherwise starts it toward the thing last stepped to, while the step is
     /// remembered, or else the nearest thing not already reached (<see cref="Beacon.Arrived(NearbyThing)"/>). Returns
     /// the line to say instead when it starts nothing: a thing already reached is "Already next to" (#183, by ear
@@ -33,7 +36,7 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
         }
         if (target is not null)
         {
-            beacon.Start(target);
+            Start(target);
         }
         return said;
     }
@@ -55,7 +58,7 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
                 {
                     return new(false, said);
                 }
-                beacon.Start(target);
+                Start(target);
                 return new(true, null);
             }
             if (beacon.Choice is { } choice)
@@ -67,6 +70,12 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
             if (beacon.Target is { } guided)
             {
                 return new(true, $"Walking to {Beacon.Name(guided)}");
+            }
+            if (beacon.Active)
+            {
+                // Interrupted while picking (#2073): it is picked again once free roam has held. The objective's press
+                // below would turn it off.
+                return new(true, BeaconChoice.FindingText);
             }
             objective?.Invoke();
             return beacon.Active ? new(true, null) : new(false, AutoWalk.NoTargetText);

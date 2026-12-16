@@ -22,7 +22,8 @@ public sealed class ObjectiveChoiceTests
     private readonly List<Action> waiting = [];
     private readonly List<FieldDoor> doors = [];
     private readonly Dictionary<string, IReadOnlyList<Vector3>> volumes = [];
-    private readonly FieldControls controls;
+    private readonly ObjectiveGuide objective;
+    private FieldControls controls;
     private long now = 1000;
 
     public ObjectiveChoiceTests()
@@ -36,7 +37,7 @@ public sealed class ObjectiveChoiceTests
         // The one nearer in a straight line is behind a wall, so a route picks the far one.
         volumes["near"] = [new(500, 0, 0)];
         volumes["far"] = [new(0, 0, 3000)];
-        var objective = new ObjectiveGuide(
+        objective = new ObjectiveGuide(
             flag => flag is 0x1165 or 0x1166, () => [new(0x1165, "A0"), new(0x1166, "A1"), new(0x1167, "A2")],
             map => map is Map or 8 ? (1, 2) : null,
             new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline), FittedMapToWorld.Empty, [],
@@ -44,6 +45,11 @@ public sealed class ObjectiveChoiceTests
         controls = new FieldControls(FieldBindings.Default, field, new FieldPlace(new TextCleaner(TextCleanerRules.None)), announcer, cues, () => now,
             objective: objective);
     }
+
+    // With guidance carrying on by itself (#2073).
+    private void CarryingOn() => controls = new FieldControls(
+        () => FieldBindings.Default, feature => feature is not FieldFeature.Compass, field,
+        new FieldPlace(new TextCleaner(TextCleanerRules.None)), announcer, cues, () => now, objective: objective);
 
     private Task<BeaconTarget> Later(Func<BeaconTarget> work)
     {
@@ -211,6 +217,54 @@ public sealed class ObjectiveChoiceTests
         Wait();
 
         Assert.Equal([BeaconChoice.FindingText], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    // A menu opened right after the key, while the way is still being planned (#2073).
+    [Theory]
+    [InlineData(false, Objective + " again")]
+    [InlineData(true, Exit + " again")]
+    public void WithGuidanceCarryingOnAMenuWhilePickingPicksAgain(bool door, string again)
+    {
+        CarryingOn();
+        if (door)
+        {
+            ADoorToAnotherMap(1000);
+        }
+        Press();
+        var first = door ? BeaconChoice.FindingText : Objective;
+        field.Roaming = false;
+        Wait();
+        Wait(3000);
+        Plan();
+        Assert.Equal(0, planner.Plans);
+        // Auto-walk asked for meanwhile waits for it, rather than turning it off.
+        Assert.True(controls.WalkStart().Guiding);
+        Assert.Equal([first], Said());
+
+        field.Roaming = true;
+        Wait(Beacon.FreeRoamSettleMilliseconds);
+        Plan();
+        Wait();
+
+        Assert.Equal([first, again], Said());
+        Assert.False(announcer.Said[^1].Interrupt);
+        Assert.Single(cues.Held);
+        Assert.NotNull(controls.GuideBearing);
+    }
+
+    [Fact]
+    public void WithGuidanceCarryingOnAPickDroppedByTheKeyStaysDropped()
+    {
+        CarryingOn();
+        Press();
+        field.Roaming = false;
+        Wait();
+        field.Roaming = true;
+        Press();
+        Wait(5000);
+
+        Assert.Equal([Objective, Beacon.OffText], Said());
         Assert.False(controls.Guiding);
     }
 
