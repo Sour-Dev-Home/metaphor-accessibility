@@ -26,6 +26,7 @@ public sealed partial class Beacon
         string? reached = null;
         string? off = null;
         string? noRoute = null;
+        var queue = false;
         try
         {
             lock (gate)
@@ -45,6 +46,7 @@ public sealed partial class Beacon
                         return;
                     }
                 }
+                queue = resumedAt is { } since && now - since < QueueMilliseconds;
                 if (choice is not null)
                 {
                     if (polled && now - polledAt < PollMilliseconds)
@@ -82,14 +84,13 @@ public sealed partial class Beacon
                     else if (!roam.Open())
                     {
                         // Free roam still settling after a press is only a pause: nothing was interrupted.
-                        var taken = !field.InFreeRoam();
-                        if (taken && resumeOn())
+                        if (resumeOn() && !field.InFreeRoam())
                         {
                             InterruptLocked("not free roam");
                         }
                         else if (!paused)
                         {
-                            PauseLocked("not free roam", taken);
+                            PauseLocked("not free roam");
                         }
                         return;
                     }
@@ -187,7 +188,7 @@ public sealed partial class Beacon
         {
             if (reached is not null)
             {
-                announcer.Announce(new Announcement(reached, Interrupt: true));
+                announcer.Announce(new Announcement(reached, Interrupt: !queue));
             }
             else if (off is not null)
             {

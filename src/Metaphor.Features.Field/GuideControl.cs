@@ -61,6 +61,11 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
                 Start(target);
                 return new(true, null);
             }
+            if (beacon.Interrupted)
+            {
+                // It looks for the target again once free roam has held (#2073), which may be another, or none.
+                return new(true, BeaconChoice.FindingText);
+            }
             if (beacon.Choice is { } choice)
             {
                 // The objective key's pick is still being made (#2040): it walks there once it is. Read before the
@@ -70,12 +75,6 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
             if (beacon.Target is { } guided)
             {
                 return new(true, $"Walking to {Beacon.Name(guided)}");
-            }
-            if (beacon.Active)
-            {
-                // Interrupted while picking (#2073): it is picked again once free roam has held. The objective's press
-                // below would turn it off.
-                return new(true, BeaconChoice.FindingText);
             }
             objective?.Invoke();
             return beacon.Active ? new(true, null) : new(false, AutoWalk.NoTargetText);

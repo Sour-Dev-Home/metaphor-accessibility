@@ -70,7 +70,8 @@ internal sealed class NearbyListControl
     }
 
     /// <summary>The thing <paramref name="picked"/> was, where it is now, or an answer with neither target nor text when it
-    /// is gone, taken, opened or defeated (#2073). It is the unit of its kind with its object id, or for one without an
+    /// is taken, opened or defeated, or one not read while it isn't there, as the game may still be bringing it back
+    /// (#2073). It is the unit of its kind with its object id, or for one without an
     /// id (enemies, pickups) one within <see cref="Beacon.ArrivalDistance"/> of where it was. One further from the player
     /// than the units are read counts as still there.</summary>
     public ObjectiveAnswer Again(BeaconTarget picked)
@@ -88,7 +89,7 @@ internal sealed class NearbyListControl
             .MinBy(unit => From(unit.X, unit.Z));
         if (now is null)
         {
-            return new(From(view.X, view.Z) > Nearby.MaxRadius ? picked : null, null);
+            return From(view.X, view.Z) > Nearby.MaxRadius ? new(picked, null) : ObjectiveAnswer.NotRead;
         }
         return new(now.Taken || (now.Opened && !was.Opened) || now.Hp == 0 ? null
             : picked with { Unit = now with { Name = now.Name ?? was.Name }, DoorReachValue = view.DoorReachValue }, null);

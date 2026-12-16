@@ -269,7 +269,7 @@ public sealed partial class Beacon
         map = startMap;
         paused = false;
         interrupted = false;
-        (againOwed, againAt, againName) = (false, null, null);
+        (againOwed, againAt, againName, resumedAt) = (false, null, null, null);
         DropChoiceLocked();
         route.Reset();
         polled = false;

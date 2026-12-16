@@ -172,6 +172,8 @@ public sealed class GuidanceResumeTests
     {
         Press(KeyO);
         Interrupted(meanwhile: () => field.Map = 9);
+        Assert.Equal([Start], Said());
+        Wait(Beacon.FindLimitMilliseconds + Beacon.FindRetryMilliseconds);
 
         Assert.Equal([Start, Off], Said());
         Assert.False(announcer.Said[^1].Interrupt);
@@ -212,6 +214,7 @@ public sealed class GuidanceResumeTests
         Press(KeyK);
         Press(KeyY);
         Interrupted(meanwhile: () => field.Units = opened ? [Chest(opened: true)] : []);
+        Wait(opened ? 0 : Beacon.FindLimitMilliseconds + Beacon.FindRetryMilliseconds);
 
         Assert.Equal(Off, Said().Last());
         Assert.False(controls.Guiding);
@@ -393,6 +396,102 @@ public sealed class GuidanceResumeTests
         Assert.False(walk.Walking);
     }
 
+    // Free roam comes back for a moment between two lines, and the player starts the walk in it.
+    [Fact]
+    public void AutoWalkStartedBetweenTwoInterruptionsStopsAtTheSecond()
+    {
+        Press(KeyO);
+        field.Roaming = false;
+        Wait(3000);
+        field.Roaming = true;
+        Wait();
+        walk.Pad(0, 0, made: true);
+        walk.Keys([KeyH]);
+        walk.Keys([]);
+        Assert.Equal(BeaconChoice.FindingText, Said().Last());
+        Assert.True(walk.Walking);
+        Interrupted(3000);
+
+        Assert.NotNull(controls.GuideBearing);
+        Assert.Equal(PadSticks.Rest, walk.Sticks(0, 0, PadSticks.Rest));
+    }
+
+    [Fact]
+    public void BackAtAPickedThingItIsReachedWithoutCuttingALine()
+    {
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        Interrupted(meanwhile: () => field.Pose = new FieldPose(0, 0, 1900, 0));
+
+        Assert.Equal("Reached Chest", Said().Last());
+        Assert.DoesNotContain("Guiding to Chest again", Said());
+        Assert.False(announcer.Said[^1].Interrupt);
+    }
+
+    [Fact]
+    public void BackAtTheObjectiveItSaysSo()
+    {
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Pose = new FieldPose(0, 0, 2950, 0));
+
+        Assert.Equal([Start, ObjectiveGuide.ArrivedText], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void AThingBackAMomentLaterStillCarriesOn()
+    {
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        Interrupted(meanwhile: () => field.Units = []);
+        field.Units = [Chest()];
+        Wait(Beacon.FindRetryMilliseconds);
+
+        Assert.Equal("Guiding to Chest again", Said().Last());
+    }
+
+    // Things without an object id: the nearest of the kind where it was, unless taken or defeated.
+    [Theory]
+    [InlineData(FieldKind.Pickup, true, 1, "Guidance off. Press O for the next step")]
+    [InlineData(FieldKind.Enemy, false, 0, "Guidance off. Press O for the next step")]
+    [InlineData(FieldKind.Enemy, false, 5, "Guiding to Enemy again")]
+    public void AThingWithoutAnIdIsKnownByItsPlace(FieldKind kind, bool taken, int hp, string said)
+    {
+        var thing = new FieldUnit(kind, 0, 0, 1500, Hp: 5);
+        field.Units = [thing];
+        Press(KeyK);
+        Press(KeyY);
+        Interrupted(meanwhile: () => field.Units =
+            [thing with { Z = 1500 + (float)(2 * Beacon.ArrivalDistance) }, thing with { X = 50, Taken = taken, Hp = hp }]);
+
+        Assert.Equal(said, Said().Last());
+    }
+
+    [Fact]
+    public void APoseLostInFreeRoamIsAnInterruption()
+    {
+        Press(KeyO);
+        field.Pose = null;
+        Wait();
+        Assert.True(controls.Guiding);
+        field.Pose = new FieldPose(0, 0, 0, 0);
+        Wait(Beacon.FreeRoamSettleMilliseconds + Beacon.FindRetryMilliseconds);
+
+        Assert.Equal([Start, Again], Said());
+    }
+
+    [Fact]
+    public void TurnedOffWhileInterruptedTheSettingEndsIt()
+    {
+        Press(KeyO);
+        Interrupted(meanwhile: () => off.Add(FieldFeature.GuidanceResume));
+
+        Assert.Equal([Start, Off], Said());
+        Assert.False(controls.Guiding);
+    }
+
     // With the setting off, as before: a scene ends guidance.
     [Fact]
     public void WithTheSettingOffASceneEndsGuidanceAsBefore()
@@ -422,6 +521,27 @@ public sealed class GuidanceResumeTests
         Assert.Equal([Start, Beacon.CrossingText], Said());
         Assert.Equal(1, planner.Plans);
         Assert.NotNull(controls.GuideBearing);
+    }
+
+    // Over the break by a scene, or after longer than a jump, the story may have moved on.
+    [Theory]
+    [InlineData(true, 2000)]
+    [InlineData(false, 20_000)]
+    public void OverACrossingByASceneOrAfterLongItIsLookedForAgain(bool scene, long milliseconds)
+    {
+        planner.Route = new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(0, 0, 1800), new(0, 0, 3000)], "")
+        { Crossings = [new(0, 150)] };
+        Press(KeyO);
+        field.Pose = new FieldPose(0, 0, 1000, 0);
+        Wait();
+        if (scene)
+        {
+            Scene();
+        }
+        Interrupted(milliseconds, () => field.Pose = new FieldPose(0, 0, 1800, 0));
+
+        Assert.Equal([Start, Beacon.CrossingText, Again], Said());
+        Assert.Equal(2, planner.Plans);
     }
 
     [Fact]

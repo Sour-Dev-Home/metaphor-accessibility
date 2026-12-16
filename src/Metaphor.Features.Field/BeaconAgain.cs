@@ -23,9 +23,8 @@ public sealed record BeaconSource(bool OnAnyMap, Func<bool> IsOn, Func<int?, Fie
 public sealed partial class Beacon
 {
     /// <summary>How soon after carrying on to the same thing on the same map the next time is silent but for the beep:
-    /// several short interruptions in a row, such as lines of one conversation, say it once. In the session logs to
-    /// 2026-12-15 (game build 548ddc95) such a pair was 4 seconds of lines and 4 of free roam, and a battle took longer
-    /// than this.</summary>
+    /// several short interruptions in a row, such as lines of one conversation, say it once. Ours, to tune by ear
+    /// [NEEDS VERIFICATION by ear].</summary>
     public const long AgainQuietMilliseconds = 20_000;
 
     /// <summary>How long the target may stay unread, as while a new map's markers load, before guidance ends.</summary>
@@ -39,7 +38,13 @@ public sealed partial class Beacon
     /// </summary>
     public const long CrossingMilliseconds = 10_000;
 
+    /// <summary>How long after carrying on the beacon's other lines wait their turn too: they follow a scene's last line
+    /// or the area's name, not the player's own walk.</summary>
+    public const long QueueMilliseconds = 5000;
+
     private BeaconSource? source;
+    private bool away;
+    private long? resumedAt;
     private bool interrupted;
     private long interruptedAt;
     private bool atCrossing;
@@ -50,8 +55,8 @@ public sealed partial class Beacon
     private string? againName;
     private int interruptions;
 
-    /// <summary>How often the game has taken control since the mod started: auto-walk stops when it changes, so it never
-    /// moves the player again by itself.</summary>
+    /// <summary>How often the game has taken control from guidance that carries on by itself: auto-walk stops when it
+    /// changes, so it never moves the player again by itself.</summary>
     public int Interruptions => Volatile.Read(ref interruptions);
 
     /// <summary>What is said when guidance to <paramref name="name"/> carries on by itself.</summary>
@@ -63,19 +68,17 @@ public sealed partial class Beacon
     {
         atCrossing = !interrupted && target is not null && route.AtCrossingSpot;
         interrupted = true;
+        away = false;
+        Interlocked.Increment(ref interruptions);
         interruptedAt = milliseconds();
         findingSince = null;
         DropChoiceLocked();
-        PauseLocked(why, taken: true);
+        PauseLocked(why);
     }
 
-    // Quiet, with the target kept. Taken says whether the game took control, not free roam only settling.
-    private void PauseLocked(string why, bool taken)
+    // Quiet, with the target kept.
+    private void PauseLocked(string why)
     {
-        if (taken)
-        {
-            Interlocked.Increment(ref interruptions);
-        }
         paused = true;
         sounding = false;
         cues.Silence(ToneChannel.Guidance);
@@ -88,8 +91,16 @@ public sealed partial class Beacon
         if (!roam.Open())
         {
             findingSince = null;
+            var taken = !field.InFreeRoam();
+            if (taken && !away)
+            {
+                // Taken again after a moment of free roam, in which the player may have started auto-walk.
+                Interlocked.Increment(ref interruptions);
+            }
+            away = taken;
             return;
         }
+        away = false;
         if (now - interruptedAt < FreeRoamSettleMilliseconds || (findingSince is not null && now < findAt))
         {
             return;
@@ -99,23 +110,24 @@ public sealed partial class Beacon
             findingSince = now;
             log?.Invoke("beacon resume: free roam held" + Locks());
         }
-        if (source is not { } from || !from.IsOn())
+        if (source is not { } from || !from.IsOn() || !resumeOn())
         {
             EndAndSay("turned off in the settings");
             return;
         }
         var (read, here, pose, answer) = FindAgain(from);
-        if (!read)
+        var moved = map is not null && here != map;
+        // On a new map what says where the objective is may still load, so finding nothing there isn't final yet.
+        if (!read || (moved && answer is { Target: null, Choice: null } && answer.Text != ObjectiveGuide.ArrivedText))
         {
             if (now - findingSince >= FindLimitMilliseconds)
             {
-                EndAndSay("target unread");
+                EndAndSay(read ? "no target on this map" : "target unread");
                 return;
             }
             findAt = now + FindRetryMilliseconds;
             return;
         }
-        var moved = map is not null && here != map;
         if (answer is null && moved)
         {
             EndAndSay("map changed");
@@ -130,6 +142,7 @@ public sealed partial class Beacon
         paused = false;
         interrupted = false;
         nextPulseAt = now;
+        resumedAt = now;
         if (answer is null)
         {
             log?.Invoke("beacon again: over the crossing");
@@ -144,6 +157,10 @@ public sealed partial class Beacon
             pickingSince = now;
             log?.Invoke("beacon again: routes asked");
             againOwed = found.Name is null;
+            if (moved)
+            {
+                againName = null;
+            }
             if (found.Name is { } name)
             {
                 SayAgain(name, moved, now);
