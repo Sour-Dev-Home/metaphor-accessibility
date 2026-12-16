@@ -65,7 +65,7 @@ The mine's `post_fadein_init` calls it with `(144, 5, "D02", "e01")`, and for `D
 
 `ChoiceFocus` names a talk choice's row by its line (`ChoiceIdRows.TalkChoice`, the cursor hook's generic row read) when
 the screen shows fewer rows than the message has. A line that can't fit, or an unknown message, leaves the position
-alone. `RestMenu` (testing: `restMenu`) says the menu's name and marks line 5. With the Choice delay setting off, the
+alone; with no count read, the line still names the row and no total is said. `RestMenu` (testing: `restMenu`) says the menu's name and marks line 5. With the Choice delay setting off, the
 count is said before the rows are known, so it still counts hidden ones.
 
 ## To check in the game

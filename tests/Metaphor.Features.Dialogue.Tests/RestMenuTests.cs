@@ -142,6 +142,43 @@ public sealed class RestMenuTests
         Assert.Equal(["Rest menu", "Choice", "1", "2"], Said());
     }
 
+    // The count and the line are separate reads: without the count a row never goes by its place.
+    [Theory]
+    [InlineData(5, "Go on, leaves the rest area, 4")]
+    [InlineData(6, "4")]
+    [InlineData(null, "4")]
+    public void WithOnlyTheCountUnreadARowIsNamedByItsLineOrSaysItsNumber(int? line, string said)
+    {
+        Compile();
+        Opens();
+
+        Cursor(3, null, line);
+
+        Assert.Equal(said, Said().Last());
+    }
+
+    // With the choice count off every option is read out, but which ones a masked choice hides isn't known there.
+    [Fact]
+    public void WithTheChoiceCountOffAMaskedChoiceStillSaysItsCountNotItsHiddenRows()
+    {
+        var dialogue = new DialogueAnnouncer(
+            announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), new FakeClock(),
+            choiceCountOn: () => false);
+
+        dialogue.Offer("A\nB\nC", shown: 2);
+        dialogue.Offer("A\nB\nC", shown: 3);
+
+        Assert.Equal(["Choice, 2 options", "Choose: A; B; C"], Said());
+    }
+
+    [Fact]
+    public void WithTheDialogueOffTheMenuIsNotNamed()
+    {
+        new RestMenu(announcer, () => false).Observe(new ChoiceRequested(0, Prompt, Rows));
+
+        Assert.Empty(announcer.Said);
+    }
+
     // Any masked choice names its rows so; only the rest area's is headed and hinted.
     [Fact]
     public void AnotherMaskedChoiceNamesItsRowsButSaysNothingOfTheRestArea()

@@ -424,6 +424,7 @@ read as one list, without its group names.
   - `speech.messageLog`
 - Dialogue and story › Lines and choices, advanced
   - `speech.narration`
+  - `speech.restMenu`
   - `speech.movieSubtitles`
   - `speech.speakerOncePerScene`
   - `speech.sceneDescriptions`

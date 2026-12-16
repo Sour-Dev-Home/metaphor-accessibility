@@ -25,21 +25,24 @@ public sealed class RestMenu : IChoiceRequestObserver
     private const int LeavingLine = 5;
 
     private readonly IAnnouncer announcer;
+    private readonly Func<bool> dialogueOn;
 
     /// <param name="announcer">Where the menu's name is said.</param>
-    public RestMenu(IAnnouncer announcer)
+    /// <param name="dialogueOn">Whether the dialogue, whose prompt and rows it goes with, is on; on when omitted.</param>
+    public RestMenu(IAnnouncer announcer, Func<bool>? dialogueOn = null)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         this.announcer = announcer;
+        this.dialogueOn = dialogueOn ?? (() => true);
     }
 
     /// <summary>Says the menu's name after the prompt, without cutting it off. Register after
     /// <see cref="DialogueChoices"/>, whose prompt interrupts.</summary>
     public void Observe(ChoiceRequested choice)
     {
-        if (Is(choice))
+        if (Is(choice) && dialogueOn())
         {
-            announcer.Announce(new Announcement(Name, Interrupt: false));
+            announcer.Announce(new Announcement(Name, Interrupt: false) { Kind = SpeechKind.Dialogue });
         }
     }
 

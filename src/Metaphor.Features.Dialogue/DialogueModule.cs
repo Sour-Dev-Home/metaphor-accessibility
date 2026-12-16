@@ -116,7 +116,8 @@ public sealed class DialogueModule : IFeatureModule
         // A choice's prompt, spoken as it opens, isn't spoken again when the window shows it (#541).
         events.ObserveChoices(lines);
         events.ObserveChoices(choices);
-        events.ObserveChoices(new RestMenu(context.Output(DialogueFeature.RestMenu).Now));
+        events.ObserveChoices(new RestMenu(
+            context.Output(DialogueFeature.RestMenu).Reader, () => settings.Current.IsOn(DialogueFeature.Dialogue)));
         // A choice's count waits for its first option, when the options are on screen (#814).
         var choiceFocus = new ChoiceFocus(
             library, dialogueOutput.Now, cleaner, dialogue.Release)

@@ -91,10 +91,10 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
         int total;
         lock (gate)
         {
-            // The screen's own count, when read: a masked choice shows fewer rows than its message has lines.
-            total = talk && input.Count is { } count and > 0 ? count : options.Count;
-            // With neither a message nor a count read, the talk choice's row still says its number.
-            var unknown = talk && total == 0 && input.Count is null;
+            // A talk choice's count is the screen's own, as a masked one shows fewer rows than its message has lines; 0
+            // when it isn't read, and then the row says its number alone, not a total that may count hidden rows.
+            total = !talk ? options.Count : input.Count is { } count and > 0 ? count : 0;
+            var unknown = talk && total == 0;
             if (open is null || input.Index < 0 || (input.Index >= total && !unknown)
                 || (choiceCursor is { } cursor && cursor != input.Manager) || lastIndex == input.Index)
             {
@@ -121,11 +121,11 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
     // Which of the message's lines the focused row is, called with the gate held: the row itself when every line is
     // shown, else the number the screen keeps for it (ChoiceIdRows.TalkChoice), or null when that can't be so. Rows keep
     // the lines' order, so the rows above and below must fit the lines above and below. With no lines to check it
-    // against, the number is taken as it is, for the hint only.
+    // against, the number is taken as it is, for the hint only; with no count, it is only kept inside the lines.
     private int? LineOf(CursorInput input, int total) =>
         total > 0 && total == options.Count ? input.Index
         : input.RowId is { } line && line >= input.Index
-            && (options.Count == 0 || line - input.Index <= options.Count - total) ? line
+            && (options.Count == 0 || line - input.Index <= options.Count - Math.Max(total, input.Index + 1)) ? line
         : null;
 
     private void Close()
