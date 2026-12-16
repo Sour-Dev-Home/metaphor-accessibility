@@ -9,8 +9,8 @@ namespace Metaphor.Settings.Tests;
 
 /// <summary>The blocked bump's rumble (#915), composed as the mod composes it: the motors the hook layer hands over
 /// (<see cref="GameReads.PadMotors"/>) run when move input is held against a wall in free roam while the testing
-/// setting is on, and never while it is off. Fails if that wiring is removed. It waits out the bump's real 0.4 s, as
-/// the field module times it with the system clock.</summary>
+/// setting is on, and never while it is off. Fails if that wiring is removed. The mod's clock is a manual one
+/// stepped past the bump's threshold, so no real sleep decides the outcome (#2018: a real one failed once).</summary>
 [Trait("Category", "Unit")]
 public sealed class BumpRumbleWiringTests
 {
@@ -26,13 +26,14 @@ public sealed class BumpRumbleWiringTests
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile);
         var motors = new SignallingMotors();
+        long now = 1_000_000;
         var composed = ModComposition.Compose(
-            modules, FakeReads.Make(field: new StuckField()) with { PadMotors = motors },
+            modules, FakeReads.Make(field: new StuckField()) with { PadMotors = motors, Clock = () => now },
             new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
             modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
 
         PressW(composed);
-        Thread.Sleep((int)BlockedBump.ThresholdMilliseconds + 100);
+        now += BlockedBump.ThresholdMilliseconds + 100;
         PressW(composed);
 
         Assert.Equal(rumbles, motors.Started.Wait(TimeSpan.FromSeconds(rumbles ? 5 : 0.5)));
