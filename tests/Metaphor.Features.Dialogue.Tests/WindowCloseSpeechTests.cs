@@ -125,7 +125,7 @@ public sealed class WindowCloseSpeechTests
     {
         dialogue.Show("Ada", "One.");
         controls.WindowRead(Message);
-        reader.Toggle(); // Says "Dialogue reader off", which isn't the window's.
+        reader.Toggle(); // Says "Automatic speech off", which isn't the window's.
         dialogue.Show("Ada", "Two.");
         controls.WindowRead(Message);
 

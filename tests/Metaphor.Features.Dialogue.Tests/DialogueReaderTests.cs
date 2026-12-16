@@ -28,7 +28,7 @@ public sealed class DialogueReaderTests
 
         reader.Announce(new Announcement("Ada: One.", Interrupt: true));
 
-        Assert.Equal([new Announcement("Dialogue reader off", Interrupt: true) { Kind = SpeechKind.Key }], announcer.Said);
+        Assert.Equal([new Announcement("Automatic speech off", Interrupt: true) { Kind = SpeechKind.Key }], announcer.Said);
     }
 
     [Fact]
@@ -42,9 +42,20 @@ public sealed class DialogueReaderTests
         Assert.True(reader.On);
         Assert.Equal(
             [
-                new Announcement("Dialogue reader off", Interrupt: true) { Kind = SpeechKind.Key },
-                new Announcement("Dialogue reader on", Interrupt: true) { Kind = SpeechKind.Key },
+                new Announcement("Automatic speech off", Interrupt: true) { Kind = SpeechKind.Key },
+                new Announcement("Automatic speech on", Interrupt: true) { Kind = SpeechKind.Key },
             ],
             announcer.Said);
+    }
+
+    [Fact]
+    public void TheSwitchSaysWhatItIsGivenForEachState()
+    {
+        var reader = new DialogueReader(announcer, on => on ? "On." : "Off, press T.");
+
+        reader.Toggle();
+        reader.Toggle();
+
+        Assert.Equal(["Off, press T.", "On."], announcer.Said.Select(said => said.Text));
     }
 }

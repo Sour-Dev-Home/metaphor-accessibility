@@ -55,8 +55,8 @@ public sealed class KeyRebindingTests
         {
             WithCtrl = true,
         }),
-        new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", new("dialogue", "readerKey", 0x51))),
-        new(KeyPlaces.Dialogue, MenusFeature.Menus, new("Turn the reader on or off", new("dialogue", "readerKey", 0x51))),
+        new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn automatic speech on or off", new("dialogue", "readerKey", 0x51))),
+        new(KeyPlaces.Dialogue, MenusFeature.Menus, new("Turn automatic speech on or off", new("dialogue", "readerKey", 0x51))),
         new(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, new(
             "Say what the setting does", new("menus", "detailsKey", 0x46), new("menus", "detailsButtons", R3))),
     ];
@@ -121,7 +121,7 @@ public sealed class KeyRebindingTests
                 "Say the keys, F1, anywhere",
                 "Read the details, F, in menus and the settings menu",
                 "Read the details on the pad, R3, in menus and the settings menu",
-                "Turn the reader on or off, Q, in menus and dialogue",
+                "Turn automatic speech on or off, Q, in menus and dialogue",
                 "Reset all keys, press Enter or A",
             ],
             lines);
@@ -324,7 +324,7 @@ public sealed class KeyRebindingTests
         Focus(6);
         Press(Enter);
         Press(0x52);
-        Assert.Equal("Turn the reader on or off, R, saved.", Last);
+        Assert.Equal("Turn automatic speech on or off, R, saved.", Last);
 
         for (var i = 0; i < 6; i++)
         {

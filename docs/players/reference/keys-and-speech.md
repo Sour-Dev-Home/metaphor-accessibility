@@ -26,10 +26,10 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 |---|---|---|---|
 | Repeat the last dialogue line in full | `R` | `X` | A dialogue window is open |
 | Stop the speech | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
-| Say who is speaking, even with the reader off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
-| Say the line on screen, without its speaker, even with the reader off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
+| Say who is speaking, even with automatic speech off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
+| Say the line on screen, without its speaker, even with automatic speech off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
 | Describe what is on screen, a scene's description (with scene descriptions on) | `F3` | `R3` | A dialogue window is open |
-| Turn the mod's speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
+| Turn automatic speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
 | Say the nearest thing ahead, left, right and behind | `U` | `RB` held, then `R3` | Walking in the field |
@@ -150,10 +150,14 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 
 ### Dialogue
 
-- Each line is read when its window opens. Reader off silences dialogue lines only, not the keys, the load message or
-  the settings message.
-- `R` or `X` with no line yet says "No dialogue to repeat". `T` or `LB` and `RB` says "Dialogue reader on" or
-  "Dialogue reader off".
+- Each line is read when its window opens. Automatic speech off silences what the mod says by itself: dialogue
+  lines, menus, battle and the field's lines. What you ask for still speaks: the keys, the settings menu, the load
+  message and the settings message.
+- Turning it off says how to turn it on again, in the buttons of the device you used last, such as "Automatic speech
+  off: press LB and RB to turn it on." While it is off, each time the menus open it says "Automatic speech is off: press
+  LB and RB to turn it on." once. It is on again at every launch.
+- `R` or `X` with no line yet says "No dialogue to repeat". `T` or `LB` and `RB` says "Automatic speech on" or
+  "Automatic speech off".
 - With `dialogueKeys` on (the default): `P` stops whatever the mod is saying. `O` says the speaker's name, or "No speaker",
   and `U` the line without its speaker; with no line on screen, both say "No line on screen". Whether the game uses
   `P`, `O` or `U` in dialogue is `[NEEDS VERIFICATION]`; you can move them in the settings file.

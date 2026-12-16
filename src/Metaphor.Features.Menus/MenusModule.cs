@@ -198,6 +198,10 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new MenuKeysOnOpen(
             () => help.GeneralKeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
             () => screens.MenusOpen, TitleMenuFocus.Screen, tips));
+        // Automatic speech off says so once as the menus open (#2077), outside the switch.
+        screens.Observe(new ReaderOffReminder(
+            () => !reader.IsOn, () => ReaderSwitchWords.Reminder(settings.Current, context.LastDevice.Known),
+            context.Output(MenusFeature.Menus).Now, () => screens.MenusOpen, TitleMenuFocus.Screen));
         // The save and load slots (#622): their lists come unnamed, so the slot screens name them before the screens,
         // from the prompts the serial hook hands MessageEvents (2026-11-22 review, finding 5).
         // The new-skill view after a battle (#219) comes unnamed too: it is named after its tab names, and its focus
