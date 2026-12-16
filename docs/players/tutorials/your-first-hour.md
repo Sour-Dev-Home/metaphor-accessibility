@@ -1,6 +1,6 @@
 # Your first hour with the mod
 
-> **Draft for testers.** There is no stable release yet. Lines marked `[NEEDS VERIFICATION]` have not been heard in the
+> **Draft for testers.** This is written for the stable release `v0.1.0`. Lines marked `[NEEDS VERIFICATION]` have not been heard in the
 > game with a screen reader. Written for NVDA.
 
 This walks you from the download to your first battle: what to install, what you should hear at the first launch, the
@@ -35,6 +35,9 @@ If the download came as a zip, the page also says how to check it
    [Troubleshoot the mod](../how-to/troubleshoot.md).
 3. The first time, the title screen adds a welcome: the mod's name and version, then "is running. In the field, N says
    what's near you, L says where you are, Y guides you." It is said once. `[NEEDS VERIFICATION]` By ear with NVDA.
+4. Then the mod asks whether lists and menus should say full or brief. Press `Enter` or `A` for full, with positions
+   such as "3 of 37". Press `Escape` or `B` for brief, with just the name. Any other key skips it, and the
+   settings menu can run it again. `[NEEDS VERIFICATION]` By ear with NVDA.
 
 The mod speaks through your screen reader. The game's own voiced lines are the actors; what the mod reads of them is a
 setting, covered in step 4.
@@ -56,7 +59,7 @@ These are the ones to learn first. Keyboard keys are given first, then the contr
   settings menu. `Escape` or `B` closes it.
 - Speech on and off. In a dialogue window or a menu, `T`, or `LB` and `RB` held together, turns the mod's speech off
   and on again.
-- Mark a moment. If something was wrong or the mod said nothing, press `F8`, or hold `View` and `Menu` together for one
+- Mark a moment. If something was wrong or the mod said nothing, press `F8`, or hold `LT` and `RT`, then press `Menu`, for one
   second. It writes a note to the report log. [Report a problem](../how-to/install-the-mod.md#report-a-problem) says
   what to attach.
 
@@ -84,9 +87,8 @@ In Start, look at these:
 - Battle hit speech. What each hit in a battle says. The default is a summary, such as "Second enemy, 45".
 - Replay tips. Says the tips again.
 
-Every setting, its default, and the file it lives in is in [Settings](../reference/settings.md). Keys cannot be changed
-from the menu yet; change them in the file, which that page explains. The first-launch setup that asks for full or
-brief speech is still being tested, so a normal install does not ask it.
+Every setting, its default, and the file it lives in is in [Settings](../reference/settings.md). You can change keys
+in the menu, in Controls and keys, and in the file, which that page explains.
 
 ## Step 5: Your first fight
 
