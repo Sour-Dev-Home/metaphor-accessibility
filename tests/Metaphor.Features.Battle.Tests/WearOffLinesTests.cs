@@ -196,6 +196,60 @@ public sealed class WearOffLinesTests
         Assert.Equal(["Attack returned to normal!"], Said);
     }
 
+    // #2000, the 2026-12-15 session: a defence boost on an enemy ended 2090 ms after a plain damage hit on it and its
+    // banner came 50 ms before the read; the 3000 ms hit quiet dropped the loss and the banner was said nameless.
+    [Fact]
+    public void ALossSecondsAfterAPlainDamageHitIsAWearOff()
+    {
+        Read();
+        lines.Observe(new BattleHit(0x1000, -17, 124, 4096, BattleSide.Ally, 1, 141, 2));
+        Read(2090);
+        lines.Banner(ResetAttack, "Attack returned to normal!");
+        Member(Stages());
+        Read(WearOffLines.ReadEveryMilliseconds);
+        Read(WearOffLines.SettleMilliseconds);
+
+        Assert.Equal(["Wore off: Strohl attack up"], Said);
+    }
+
+    [Fact]
+    public void AnEnemysBoostEndingSecondsAfterAPlainHitIsSaidWithWho()
+    {
+        hits.Observe(new BattleHit(Slime, -10, 50, 1, BattleSide.Enemy, HpMax: 60));
+        party.Boosts[Slime] = Stages(defence: 1);
+        Read();
+        lines.Observe(new BattleHit(Slime, -32, 40, 1, BattleSide.Enemy, HpMax: 60));
+        Read(2090);
+        lines.Banner("jyokyo_helpText_RESET_DEF", "Defence returned to normal!");
+        party.Boosts[Slime] = Stages();
+        Read();
+        Read(WearOffLines.SettleMilliseconds);
+
+        var enemy = hits.AllEnemies()[0].Label;
+        Assert.Equal([$"Wore off: {enemy}, defence up"], Said);
+    }
+
+    // The row of a hit that takes conditions off, or gives them, is applied after its popup, so its losses are its own
+    // even when it also does damage.
+    [Theory]
+    [InlineData(0x8000, 0)]
+    [InlineData(0, 0x1)]
+    public void ALossJustAfterADamagingHitThatRemovesOrGivesConditionsIsNotAWearOff(int removed, int inflicted)
+    {
+        Read();
+        lines.Observe(new BattleHit(0x1000, -5, 295, 1, BattleSide.Ally, 1, 400, 2)
+        {
+            Removed = removed,
+            Inflicted = inflicted,
+        });
+        Member(Stages());
+        Read();
+        lines.Banner(ResetAttack, "Attack returned to normal!");
+        Read(WearOffLines.SettleMilliseconds);
+
+        Assert.Equal(["Attack returned to normal!"], Said);
+    }
+
     [Fact]
     public void TheBattleEndingSaysABurstStillSettling()
     {
@@ -234,6 +288,10 @@ public sealed class WearOffLinesTests
         public List<PartyMember> Members { get; } = [];
 
         public Dictionary<long, int> Bits { get; } = [];
+
+        public Dictionary<long, UnitBuffs> Boosts { get; } = [];
+
+        public UnitBuffs? Buffs(long record) => Boosts.GetValueOrDefault(record);
 
         IReadOnlyList<PartyMember> IBattleParty.Members() => Members;
 
