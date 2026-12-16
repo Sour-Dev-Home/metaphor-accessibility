@@ -64,17 +64,20 @@ public sealed class PartVoiceLengthSource
 {
     private readonly Func<Stream> open;
     private readonly Action<string> log;
+    // Where the read runs; the thread pool when null.
+    private readonly TaskScheduler? background;
     private readonly Lock gate = new();
     private readonly Dictionary<VoiceLanguage, Task<IReadOnlyDictionary<string, int>?>> reads = [];
 
     /// <summary>Reads from the archive <paramref name="open"/> opens, read-only, telling <paramref name="log"/> what came
     /// of it: a line naming no folder.</summary>
-    public PartVoiceLengthSource(Func<Stream> open, Action<string> log)
+    public PartVoiceLengthSource(Func<Stream> open, Action<string> log, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         ArgumentNullException.ThrowIfNull(log);
         this.open = open;
         this.log = log;
+        this.background = background;
     }
 
     /// <summary>What <paramref name="message"/> (as the game stores it, VOICE tags and all) says of its voice: no clip,
@@ -119,7 +122,7 @@ public sealed class PartVoiceLengthSource
         {
             if (!reads.TryGetValue(language, out read!))
             {
-                read = Task.Run(() => Load(path));
+                read = BackgroundLoad.Run(background, () => Load(path));
                 reads[language] = read;
             }
         }

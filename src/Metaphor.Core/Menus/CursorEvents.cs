@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace Metaphor.Core.Menus;
 
@@ -103,6 +104,11 @@ public sealed class CursorEvents
         this.millisecondsNow = millisecondsNow;
     }
 
+    /// <summary>Asked for each answer of whether a screen was called recently, by a name for the question and the live
+    /// answer. The calls behind it come every frame and repeats are told to no one, so a recording holds the answers, and
+    /// a replay gives them back (#1991).</summary>
+    public Func<string, Func<bool>, bool> Asked { get; init; } = (_, live) => live();
+
     /// <summary>Adds an observer of cursor inputs, after those already added.</summary>
     public void Observe(ICursorObserver observer)
     {
@@ -149,6 +155,11 @@ public sealed class CursorEvents
     public bool CalledRecently(string screenClass)
     {
         ArgumentNullException.ThrowIfNull(screenClass);
+        return Asked(screenClass, () => ClassCalled(screenClass));
+    }
+
+    private bool ClassCalled(string screenClass)
+    {
         var now = millisecondsNow();
         lock (gate)
         {
@@ -159,7 +170,10 @@ public sealed class CursorEvents
     /// <summary>Whether <paramref name="manager"/> was called less than <see cref="QuietMilliseconds"/> ago, repeats
     /// included, as <see cref="CalledRecently"/>: for a screen named after the hook, whose class this doesn't see
     /// (#219).</summary>
-    public bool ManagerCalledRecently(long manager)
+    public bool ManagerCalledRecently(long manager) =>
+        Asked(string.Create(CultureInfo.InvariantCulture, $"manager {manager}"), () => ManagerCalled(manager));
+
+    private bool ManagerCalled(long manager)
     {
         var now = millisecondsNow();
         lock (gate)
@@ -168,17 +182,22 @@ public sealed class CursorEvents
         }
     }
 
-    /// <summary>Whether a cursor of any class <paramref name="screenClass"/> matches was called less than
+    /// <summary>Whether a cursor of any class starting with <paramref name="prefix"/> was called less than
     /// <see cref="QuietMilliseconds"/> ago, as <see cref="CalledRecently"/>.</summary>
-    public bool AnyCalledRecently(Func<string, bool> screenClass)
+    public bool AnyCalledRecently(string prefix)
     {
-        ArgumentNullException.ThrowIfNull(screenClass);
+        ArgumentNullException.ThrowIfNull(prefix);
+        return Asked(prefix + "*", () => AnyCalled(prefix));
+    }
+
+    private bool AnyCalled(string prefix)
+    {
         var now = millisecondsNow();
         lock (gate)
         {
             foreach (var (name, calledAt) in lastByClass)
             {
-                if (now - calledAt < QuietMilliseconds && screenClass(name))
+                if (now - calledAt < QuietMilliseconds && name.StartsWith(prefix, StringComparison.Ordinal))
                 {
                     return true;
                 }

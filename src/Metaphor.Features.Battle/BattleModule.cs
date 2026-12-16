@@ -61,7 +61,8 @@ public sealed class BattleModule : IFeatureModule
         var units = context.Find<IBattleUnits>();
         // The enemy tables from the player's own archive (#164, #166), read off the game's thread on the first input
         // read with affinities or enemy looks on; each enemy's affinities found in play, tracked this game session.
-        var enemyTables = new EnemyTableSource(context.OpenArchive, line => log?.Requested("EnemyTables", line));
+        var enemyTables = new EnemyTableSource(
+            context.OpenArchive, line => log?.Requested("EnemyTables", line), context.Background);
         var tableLoad = new EnemyTableLoad(enemyTables);
         context.AddControls(settings.Input(BattleFeature.BattleAffinities, tableLoad));
         context.AddControls(settings.Input(BattleFeature.BattleEnemyLooks, tableLoad));
@@ -139,7 +140,7 @@ public sealed class BattleModule : IFeatureModule
         // The skill tables come from the player's own archive, read-only, off the game's thread, on the first input
         // read with the costs or the move names on, so a game the hooks didn't load into never reads it.
         var costSource = new SkillCostSource(
-            context.OpenArchive, line => log?.Requested("SkillCosts", line));
+            context.OpenArchive, line => log?.Requested("SkillCosts", line), context.Background);
         var costLoad = new SkillCostLoad(costSource);
         context.AddControls(settings.Input(BattleFeature.BattleMoveNames, costLoad));
         // The move banner's skill by name (#954), testing, queued behind the hit lines.

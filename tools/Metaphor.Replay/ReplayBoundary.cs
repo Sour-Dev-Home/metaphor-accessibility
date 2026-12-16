@@ -35,6 +35,65 @@ public sealed class ReplayBoundary : IReadBoundary
 
     private readonly List<string> missing = [];
 
+    // The reads of the entry being handled not yet reached, in the recording's order, split where the live run spoke.
+    private readonly Queue<IReadOnlyList<RecordEntry>> ahead = new();
+
+    /// <summary>A read an older recording has none of, by name: the mod's own answer over the replay is given, and the
+    /// read is still counted as one the recording lacks.</summary>
+    public string? WorkedOut { get; init; }
+
+    /// <summary>Takes the reads the next entry's handling made, in stretches split at each line the live run said: a
+    /// value read after a line isn't there before it (#1991: the backend read "not speaking", the mod spoke, and it read
+    /// "speaking"; a replay given the last value first held the line back and dropped it). The first stretch is taken now,
+    /// each next one at <see cref="Spoke"/>. A read with no value until a later stretch gets its first one there, the
+    /// others staying where they are.</summary>
+    public void Arrange(IEnumerable<IReadOnlyList<RecordEntry>> stretches)
+    {
+        ArgumentNullException.ThrowIfNull(stretches);
+        lock (gate)
+        {
+            foreach (var stretch in stretches)
+            {
+                ahead.Enqueue(stretch);
+            }
+            Next();
+        }
+    }
+
+    /// <summary>The replayed mod said a line: the reads the live run made after its own are taken.</summary>
+    public void Spoke()
+    {
+        lock (gate)
+        {
+            Next();
+        }
+    }
+
+    /// <summary>The entry is handled: every read it has left is taken, said lines or not.</summary>
+    public void Handled()
+    {
+        lock (gate)
+        {
+            while (Next())
+            {
+            }
+        }
+    }
+
+    // Under the gate: the next stretch's reads, or false when none is left.
+    private bool Next()
+    {
+        if (!ahead.TryDequeue(out var stretch))
+        {
+            return false;
+        }
+        foreach (var entry in stretch)
+        {
+            Set(entry);
+        }
+        return true;
+    }
+
     /// <summary>The reads that had no value since the last call, in the order they were asked, repeats included.
     /// </summary>
     public IReadOnlyList<string> TakeMissing()
@@ -70,17 +129,49 @@ public sealed class ReplayBoundary : IReadBoundary
     {
         var key = args is null ? name : name + args;
         string? json;
+        var worked = false;
         lock (gate)
         {
+            // A read the live run first made later in this entry is taken from there.
+            if (!values.ContainsKey(key) && !unrecordable.Contains(key)
+                && ahead.SelectMany(stretch => stretch).Where(entry => entry.Key == key).Take(1).ToList() is [var first])
+            {
+                Set(first);
+            }
             // A value is JSON text, "null" included; no text at all is no value.
             if (!values.TryGetValue(key, out json) || json is null)
             {
                 var read = unrecordable.Contains(key) ? key + " (recorded as unrecordable)" : key;
-                missing.Add(read);
-                throw new UnrecordedReadException("unrecorded read: " + read) { Read = read };
+                if (name == WorkedOut)
+                {
+                    missing.Add(read + " (older recording: worked out, can be wrong)");
+                    worked = true;
+                }
+                else
+                {
+                    missing.Add(read);
+                    throw new UnrecordedReadException("unrecorded read: " + read) { Read = read };
+                }
             }
         }
-        return RecordJson.Read<T>(json)!;
+        if (worked)
+        {
+            return live();
+        }
+        try
+        {
+            return RecordJson.Read<T>(json!)!;
+        }
+        catch (System.Text.Json.JsonException damaged)
+        {
+            // Such as bytes the scrubber cut a piece from (#1991).
+            var read = key + " (can't be read back)";
+            lock (gate)
+            {
+                missing.Add(read);
+            }
+            throw new UnrecordedReadException("unrecorded read: " + read, damaged) { Read = read };
+        }
     }
 
     /// <inheritdoc/>

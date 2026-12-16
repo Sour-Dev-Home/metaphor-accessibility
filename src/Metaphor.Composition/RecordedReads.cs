@@ -6,6 +6,7 @@ using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Recording;
 using Metaphor.Features.Field;
+using Metaphor.Features.Menus;
 
 namespace Metaphor.Composition;
 
@@ -42,6 +43,8 @@ public static class RecordedReads
             BattleScene = new Scene(reads.BattleScene, b),
             Field = names => new Field(reads.Field(names), b),
             MissionRows = new MissionRows(() => b.Read("MissionRows.Read", null, reads.MissionRows.Read)),
+            SaveSlots = new SaveHeaders(reads.SaveSlots, b),
+            CursorCalled = (asked, live) => b.Read(CursorCalledRead, RecordJson.Args(asked), live),
             GameDevice = () => b.Read("GameDevice", null, reads.GameDevice),
             ActionBindings = () => b.Read("ActionBindings", null, reads.ActionBindings),
             MessageNumber = slot => b.Read("MessageNumber", RecordJson.Args(slot), () => reads.MessageNumber(slot)),
@@ -59,6 +62,9 @@ public static class RecordedReads
             Speech = reads.Speech is { } speech ? new Progress(speech, b) : null,
         };
     }
+
+    /// <summary>The read of <see cref="GameReads.CursorCalled"/>; recordings made before #1991 have none.</summary>
+    public const string CursorCalledRead = "Cursors.Called";
 
     /// <summary>The header entry naming the optional reads the hook layer had, so a replay has the same ones: a
     /// feature may read only when one is there.</summary>
@@ -236,6 +242,13 @@ public static class RecordedReads
         public BgmState? Bgm() => b.Read("Probes.Bgm", null, inner.Bgm);
 
         public FollowerMap? Followers() => b.Read("Probes.Followers", null, inner.Followers);
+    }
+
+    // Read from the save files, which later saves overwrite: a replay must not ask the disk again (#1991).
+    private sealed class SaveHeaders(ISaveSlotHeaders inner, IReadBoundary b) : ISaveSlotHeaders
+    {
+        public SaveSlotHeader? Read(int slot) =>
+            b.Read("SaveSlots.Read", RecordJson.Args(slot), () => inner.Read(slot));
     }
 
     private sealed class Scene(IBattleScene inner, IReadBoundary b) : IBattleScene

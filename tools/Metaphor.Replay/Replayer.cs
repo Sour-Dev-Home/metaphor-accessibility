@@ -11,51 +11,9 @@ using Metaphor.Core.Recording;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Field;
 using Metaphor.Features.Menus;
+using Metaphor.FieldWalk;
 
 namespace Metaphor.Replay;
-
-/// <summary>How a replay runs.</summary>
-public sealed record ReplayOptions
-{
-    /// <summary>The folder the modules read their data files from: a deployed mod's, or none.</summary>
-    public string ModFolder { get; init; } = Path.Combine(Path.GetTempPath(), "metaphor-replay-no-mod-folder");
-
-    /// <summary>Opens the game's archive, when the replay has one; without it, a feature that opens it gets a
-    /// <see cref="FileNotFoundException"/>, as it would without the file.</summary>
-    public Func<Stream>? OpenArchive { get; init; }
-
-    /// <summary>Waits the given milliseconds between entries, for features that time themselves by the clock; none by
-    /// default, so the replay runs as fast as it can.</summary>
-    public Action<long> Wait { get; init; } = _ => { };
-
-    /// <summary>The feature modules to compose: every one the mod has, unless a test adds its own.</summary>
-    public Func<IReadOnlyList<Core.Features.IFeatureModule>> Modules { get; init; } = FeatureModules.Create;
-}
-
-/// <summary>What a replay did: what the mod said, what the recording says it said, and where it stopped.</summary>
-/// <param name="Said">Each line the replayed mod said, as a recording keeps it.</param>
-/// <param name="Recorded">Each line the recording says was said.</param>
-/// <param name="StoppedOn">The entry the replay could not go past, or null when it ran to the end. A read the
-/// recording lacks doesn't stop it; it is in <paramref name="Unmatched"/> (#1983).</param>
-/// <param name="StoppedAt">The index of the entry it stopped at, or the entry count.</param>
-/// <param name="SaidAfter">For each line in <paramref name="Said"/>, the index of the entry it was said on, for the
-/// screen-against-speech diff of a replay (#1916); null when not known.</param>
-/// <param name="Unmatched">Each read the recording has no value for, with where it was first asked and how many
-/// times (#1983); a replay with any is not proven.</param>
-public sealed record ReplayResult(
-    IReadOnlyList<string> Said, IReadOnlyList<string> Recorded, string? StoppedOn, int StoppedAt,
-    IReadOnlyList<int>? SaidAfter = null, IReadOnlyList<UnmatchedRead>? Unmatched = null)
-{
-    /// <summary>How many times a read had no value in the recording, repeats included.</summary>
-    public int UnmatchedCount => Unmatched?.Sum(read => read.Count) ?? 0;
-}
-
-/// <summary>A read the replayed mod made that the recording has no value for (#1983): the replay can't know what the
-/// game gave the mod there, so what the mod did next is unproven. It threw to the feature and the replay went on.</summary>
-/// <param name="Read">The read and its arguments, as the recording names them.</param>
-/// <param name="FirstAt">The index of the entry whose handling asked first.</param>
-/// <param name="Count">How many times it was asked.</param>
-public sealed record UnmatchedRead(string Read, int FirstAt, int Count);
 
 /// <summary>Feeds a recording (#1872, ADR 0035) into the composed mod: every feature module, over reads answered from
 /// the recording, its events raised and its input handed in order. A read the recording has no value for throws to the
@@ -64,22 +22,43 @@ public static class Replayer
 {
     private static readonly HashSet<string> Inputs = new(StringComparer.Ordinal) { "Pad", "Sticks", "Keys", "WindowMessage" };
 
+    // The game's inputs come within seconds of the mod's start (3 s in the recordings of 2026-12-15), so a first one
+    // later than this means the window dropped earlier ones.
+    private const long MidRunMilliseconds = 30_000;
+
+    // A timer's callback runs on a thread of its own, so the reads it makes can be written after an input the game's
+    // thread raised meanwhile: those this soon after the firing are its own too (#1991).
+    private const long TimerReadMilliseconds = 1;
+
     /// <summary>Replays <paramref name="entries"/>.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A replay reports what stopped it rather than throwing.")]
     public static ReplayResult Run(IReadOnlyList<RecordEntry> entries, ReplayOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         options ??= new ReplayOptions();
-        var boundary = new ReplayBoundary();
-        var speech = new RecordingAnnouncer();
-        var stoppable = new StoppableAnnouncer(speech, () => { });
+        entries = ReplayNames.Plain(entries);
+        var boundary = new ReplayBoundary
+        {
+            // Asked on every input read, so a recording with none was made before they were written (#1991).
+            WorkedOut = entries.Any(entry => entry.Name == RecordedReads.CursorCalledRead) ? null : RecordedReads.CursorCalledRead,
+        };
+        var speech = new Speech(boundary);
+        var pressTime = new RecordedTime();
+        var stoppable = new StoppableAnnouncer(speech, () => { }, clock: pressTime);
         var saidAfter = new List<int>();
         var unmatched = new Dictionary<string, UnmatchedRead>(StringComparer.Ordinal);
         // Every line the recording says was said, so a stopped replay is compared with the lines it reached. The line the
-        // start-up says as the mod loads isn't the composed mod's, so no replay says it (ModEntryPoint).
-        List<string> recorded = [.. entries.Where(entry => entry.Kind == RecordKind.Spoken)
-            .Select(entry => RecordJson.Read<string>(entry.Value ?? "\"\"") ?? "")
-            .Where(line => line != LoadMessage.Loaded)];
+        // start-up says as the mod loads, with the opt-ins it names, isn't the composed mod's, so no replay says it
+        // (ModEntryPoint).
+        var live = entries.Select((entry, at) => (entry, at)).Where(item => item.entry.Kind == RecordKind.Spoken)
+            .Select(item => (Line: RecordJson.Read<string>(item.entry.Value ?? "\"\"") ?? "", item.at,
+                Interrupts: item.entry.Name == RecordedAnnouncer.Interrupting))
+            .Where(item => !item.Line.StartsWith(LoadMessage.Loaded, StringComparison.Ordinal)).ToList();
+        List<string> recorded = [.. live.Select(item => ReplayNames.StandIn(item.Line))];
+        List<int> recordedAt = [.. live.Select(item => item.at)];
+        // The kept state's entries are as old as the run; the window starts at the first event or input.
+        var midRun = entries.FirstOrDefault(entry => entry.Kind is RecordKind.Event or RecordKind.Input).Milliseconds
+            - (entries.Count > 0 ? entries[0].Milliseconds : 0) > MidRunMilliseconds;
         var testing = entries.Any(entry => entry is { Kind: RecordKind.Header, Name: "testing", Value: "true" });
         var modules = options.Modules();
         var present = entries.LastOrDefault(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.PresentHeader })
@@ -97,25 +76,24 @@ public static class Replayer
         long? clockOffset = clockAt.Value is { } started ? RecordJson.Read<long>(started) - clockAt.Milliseconds : null;
         // The mod's timers fire at the recording's timer entries, not by the replay's clock (#1872).
         var timers = new ReplayTimers(() => last);
+        // The mod's archive reads run between entries, never beside them, so a table is there at the same entry each time.
+        var background = new FrameScheduler();
         long Clock() => clockOffset is { } offset
             ? offset + last
             : boundary.Read<long>($"{RecordedReads.ClockHeader} header (not recorded)", null, () => 0);
+        using var faults = new ReplayFaults();
         for (var i = 0; i < entries.Count; i++)
         {
+            faults.At = i;
             var entry = entries[i];
             options.Wait(Math.Max(0, entry.Milliseconds - last));
             last = entry.Milliseconds;
+            pressTime.MoveTo(last);
             // The reads an entry's handling made were recorded after it, up to the next entry that is raised, so they
             // are taken before it is raised; what it said or played in between doesn't end them.
             if (Raised(entry))
             {
-                for (var next = i + 1; next < entries.Count && !Raised(entries[next]); next++)
-                {
-                    if (IsRead(entries[next]))
-                    {
-                        boundary.Set(entries[next]);
-                    }
-                }
+                boundary.Arrange(ReadsOf(entries, i));
             }
             try
             {
@@ -134,6 +112,8 @@ public static class Replayer
                         break;
                     case RecordKind.Spoken:
                         break;
+                    // Reads before the first raised entry are the state the recording kept; the rest were taken with
+                    // their entry, and taking them again changes nothing.
                     case RecordKind.Read:
                         boundary.Set(entry);
                         break;
@@ -142,17 +122,20 @@ public static class Replayer
                         break;
                     default:
                         mod ??= Mod.Compose(
-                            modules, Unreachable(options, present, Clock, timers), boundary, stoppable, settings, options,
-                            () => last, clockReads, timers);
+                            modules, Unreachable(options, present, Clock, timers, background), boundary, stoppable,
+                            settings, options, () => last, clockReads, timers);
                         mod.Dispatch(entry);
                         break;
                 }
+                boundary.Handled();
+                background.RunPending();
             }
             catch (Exception failed)
             {
-                // A feature that threw on a read the recording lacks (or threw on it as something else) is counted
-                // below and the replay goes on; any other throw is the end of what a replay can do.
-                if (Count(i) == 0)
+                // A feature that threw on a read the recording lacks, or on that throw as its cause, is counted below and
+                // the replay goes on; any other throw is the end of what a replay can do, a missing read before it or not.
+                boundary.Handled();
+                if (Count(i) == 0 || !IsFromAMissingRead(failed))
                 {
                     return Stop(
                         (failed as UnrecordedReadException)?.Read ?? $"{entry.Kind} {entry.Name} threw {failed.GetType().Name}", i);
@@ -163,13 +146,18 @@ public static class Replayer
             Count(i);
             Mark(i);
         }
-        return new ReplayResult(Said(), recorded, null, entries.Count, saidAfter, Unmatched());
+        return mod is null ? Stop("a recording with nothing to replay: no event or input in it", entries.Count)
+            : Result(null, entries.Count);
 
         ReplayResult Stop(string on, int at)
         {
             Mark(at);
-            return new(Said(), recorded, on, at, saidAfter, Unmatched());
+            return Result(on, at);
         }
+
+        ReplayResult Result(string? stoppedOn, int at) => new(
+            Said(), recorded, stoppedOn, at, saidAfter, Unmatched(), recordedAt, midRun,
+            [.. speech.Said.Select(line => line.Interrupt)], [.. live.Select(item => item.Interrupts)], faults.Found);
 
         // The reads the entry's handling asked that the recording has no value for.
         int Count(int at)
@@ -195,7 +183,55 @@ public static class Replayer
             }
         }
 
-        List<string> Said() => [.. speech.Said.Select(RecordedAnnouncer.Text)];
+        List<string> Said() => [.. speech.Said.Select(RecordedAnnouncer.Text).Select(ReplayNames.StandIn)];
+    }
+
+    internal static bool IsFromAMissingRead(Exception failed) => failed is UnrecordedReadException
+        || (failed is AggregateException many
+            ? many.InnerExceptions.All(IsFromAMissingRead)
+            : failed.InnerException is { } inner && IsFromAMissingRead(inner));
+
+    // The reads the handling of the entry at `at` made, split where the live run spoke.
+    private static List<IReadOnlyList<RecordEntry>> ReadsOf(IReadOnlyList<RecordEntry> entries, int at)
+    {
+        List<RecordEntry> stretch = [];
+        List<IReadOnlyList<RecordEntry>> stretches = [stretch];
+        var timer = entries[at].Name.StartsWith(RecordedTimers.Prefix, StringComparison.Ordinal);
+        var overlap = entries[at].Milliseconds + TimerReadMilliseconds;
+        for (var next = at + 1; next < entries.Count; next++)
+        {
+            if (Raised(entries[next]))
+            {
+                if (timer && entries[next].Milliseconds <= overlap)
+                {
+                    continue;
+                }
+                break;
+            }
+            if (entries[next].Kind == RecordKind.Spoken)
+            {
+                stretches.Add(stretch = []);
+            }
+            else if (IsRead(entries[next]))
+            {
+                stretch.Add(entries[next]);
+            }
+        }
+        return stretches;
+    }
+
+    // What the replayed mod says, kept, the boundary told of each line.
+    private sealed class Speech(ReplayBoundary boundary) : IAnnouncer
+    {
+        private readonly List<Announcement> said = [];
+
+        public List<Announcement> Said => said;
+
+        public void Announce(Announcement announcement)
+        {
+            said.Add(announcement);
+            boundary.Spoke();
+        }
     }
 
     // An unrecordable entry is a read unless it names an input or an event; an unrecordable cue is an output, and
@@ -245,6 +281,13 @@ public static class Replayer
             var composed = ModComposition.Compose(
                 modules, reads, stoppable, new SilentCuePlayer(), settings, report: null, log: null, options.ModFolder);
             var context = composed.Context;
+            // The hook layer reads these two tables from the archive as the mod loads (ModEntryPoint), outside the
+            // composition; without the archive they stay empty, as in the game.
+            if (options.OpenArchive is { } archive)
+            {
+                composed.Tutorials.LoadInBackground(archive, _ => { }).GetAwaiter().GetResult();
+                context.Find<FieldTablesSource>()?.LoadInBackground(archive, _ => { }).GetAwaiter().GetResult();
+            }
             // The hook layer attaches the game window's sender at start (GameWindowProcHook). What it posts is the
             // typed name, never recorded, so a post stops the replay rather than make up whether it went out.
             context.Find<NameEntryCharacters>()?.Attach(_ => throw new UnrecordedReadException("not recorded")
@@ -341,12 +384,14 @@ public static class Replayer
     // Game reads a replay never calls, every optional one present as the game's are: the boundary answers each read
     // from the recording. The dev probes' reads stay absent, as they are without their opt-in file.
     private static GameReads Unreachable(
-        ReplayOptions options, IReadOnlyCollection<string> present, Func<long> clock, TimeProvider timers)
+        ReplayOptions options, IReadOnlyCollection<string> present, Func<long> clock, TimeProvider timers,
+        TaskScheduler background)
     {
         return new()
         {
             Clock = clock,
             Timers = timers,
+            Background = background,
             // The speech backend's state as the recorded run read it (#1872); an older recording has none, and the
             // replay's own speech can't tell.
             Speech = If<ISpeechProgress>(nameof(GameReads.Speech)),
@@ -356,6 +401,9 @@ public static class Replayer
             TurnIcons = If<IBattleTurnIcons>(nameof(GameReads.TurnIcons)),
             Purse = If<IBattlePurse>(nameof(GameReads.Purse)),
             FollowerRanks = If<IFollowerRanks>(nameof(GameReads.FollowerRanks)),
+            RoyalVirtues = If<IRoyalVirtues>(nameof(GameReads.RoyalVirtues)),
+            // Never this machine's save files: they have moved on since the recording (#1991).
+            SaveSlots = Unreached<ISaveSlotHeaders>(),
             MessageLogRows = If<IMessageLogRows>(nameof(GameReads.MessageLogRows)),
             PartyExp = If<IPartyExp>(nameof(GameReads.PartyExp)),
             Calendar = If<IGameCalendar>(nameof(GameReads.Calendar)),

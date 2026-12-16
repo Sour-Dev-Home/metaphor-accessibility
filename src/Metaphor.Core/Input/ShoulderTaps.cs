@@ -78,7 +78,7 @@ public sealed class ShoulderTaps
         ArgumentNullException.ThrowIfNull(screens);
         ArgumentNullException.ThrowIfNull(cursors);
         return () => screens.MenusOpen ||
-            cursors.AnyCalledRecently(screenClass => screenClass.StartsWith(BattleMenuPrefix, StringComparison.Ordinal));
+            cursors.AnyCalledRecently(BattleMenuPrefix);
     }
 
     private readonly Func<int>[] holds;

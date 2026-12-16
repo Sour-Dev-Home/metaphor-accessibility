@@ -229,7 +229,8 @@ public sealed class MenusModule : IFeatureModule
         var saveSlotRows = new SaveSlotRows();
         context.Provide(saveSlotRows);
         var saveSlots = new SaveSlotFocus(
-            library, context.Output(MenusFeature.SaveSlots).Through(reader), cleaner, SaveSlotFiles.FromEnvironment(),
+            library, context.Output(MenusFeature.SaveSlots).Through(reader), cleaner,
+            context.Find<ISaveSlotHeaders>() ?? SaveSlotFiles.FromEnvironment(),
             () => settings.Current.IsOn(MenusFeature.SaveSlots) && settings.Current.IsOn(MenusFeature.SaveSlotDetails),
             log is null ? null : log.MenuNote, saveSlotRows.Place);
         screens.Observe(saveSlots);

@@ -10,17 +10,20 @@ public sealed class EquipmentTableSource : IEquipmentItems
 {
     private readonly Func<Stream> open;
     private readonly Action<string> log;
+    // Where the read runs; the thread pool when null.
+    private readonly TaskScheduler? background;
     private volatile EquipmentTables? tables;
     private int started;
 
     /// <summary>Reads from the archive <paramref name="open"/> opens, read-only, once <see cref="Start"/> is called,
     /// telling <paramref name="log"/> what came of it: a line naming no folder.</summary>
-    public EquipmentTableSource(Func<Stream> open, Action<string> log)
+    public EquipmentTableSource(Func<Stream> open, Action<string> log, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         ArgumentNullException.ThrowIfNull(log);
         this.open = open;
         this.log = log;
+        this.background = background;
     }
 
     /// <summary>The tables, or null while they load or when they couldn't be read.</summary>
@@ -33,7 +36,8 @@ public sealed class EquipmentTableSource : IEquipmentItems
     public EquipmentItem? ByName(string labelHash) => tables?.ByName(labelHash);
 
     /// <summary>Starts the read on the thread pool, the first time only; returns it, or a finished task after.</summary>
-    public Task Start() => Interlocked.Exchange(ref started, 1) == 0 ? Task.Run(Load) : Task.CompletedTask;
+    public Task Start() =>
+        Interlocked.Exchange(ref started, 1) == 0 ? BackgroundLoad.Run(background, Load) : Task.CompletedTask;
 
     [SuppressMessage("Design", "CA1031", Justification = "A failed read leaves the tables empty; it must not reach the game.")]
     private void Load()
