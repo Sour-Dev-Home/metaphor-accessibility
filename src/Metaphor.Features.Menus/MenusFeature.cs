@@ -296,6 +296,13 @@ public enum MenusFeature
         "first time the game starts with the mod: the mod's version and the help key, in the names of the device you last used.")]
     Welcome,
 
+    /// <summary>What's new after an update (#2078), while tested: said once at the first title screen of a version
+    /// whose text is in <c>whats-new.txt</c>; not checked by ear yet.</summary>
+    [SettingKey("speech", "whatsNew", "What's new", Testing = true, Order = 1222, Description = "After an update, " +
+        "one or two sentences at the title screen on what you would notice, said once, naming your own buttons. A fresh " +
+        "install hears the welcome instead. \"Hear what's new\" in the settings says it again.")]
+    WhatsNew,
+
     /// <summary>The notice when speech moves between a screen reader and the Windows voice (#1331).</summary>
     [SettingKey("speech", "speechMoves", "Speech moves", Order = 1221, Description = "\"Speech moved to the Windows " +
         "voice\" when your screen reader stops answering, and \"Speech is back on NVDA\" when it answers again, each " +

@@ -221,6 +221,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `loadMessage` | "Metaphor accessibility loaded" as the game starts. Off leaves it out; a line saying the mod is off, or that part of it couldn't start, is always said. | `true` |
 | `welcome` | The welcome on the title screen the first time the game starts with the mod: the mod's version and the help key, in the names of the device you last used. | `true` |
 | `speechMoves` | "Speech moved to the Windows voice" when your screen reader stops answering, and "Speech is back on NVDA" when it answers again, each said once on the new voice. | `true` |
+| `whatsNew` | After an update, one or two sentences at the title screen on what you would notice, said once, naming your own buttons. A fresh install hears the welcome instead. "Hear what's new" in the settings says it again. Still being tested. | testing, off |
 | `firstLaunchSetup` | After the welcome, the first time the game starts with the mod: says that speech works, asks for full or brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu runs it again from its Setup section. While it asks, the game gets no keys or buttons. | `true` |
 | `settingsMenu` | The mod's own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter or A turns a setting over, F or R3 says what it does, and Escape or B closes. While it is open the game gets no keys or buttons. | `true` |
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. | `true` |
@@ -239,7 +240,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `repeatRow` | The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration included, but not while Key Configuration waits for a key to bind. The game still gets the key, so where it acts on the same button, it acts too. Needs `dialogue`. | `true` |
 | `movieCuePauses` | In an animated cutscene with descriptions, the movie pauses at each described moment while its description is read, then goes on when you press Confirm (Enter, or A on the pad); the details key (F3, or R3 on the pad) works too, and it goes on by itself after a minute. Needs `sceneDescriptions`. Still being tested. | testing, off |
 | `restMenu` | A dungeon's rest area menu saying "Rest menu" when it opens, and "leaves the rest area" on the row that goes back to the dungeon. Off, its rows are said as any choice's. Needs `dialogue`. Still being tested. | testing, off |
-| `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, firstFocus or never. An older file's true and false mean always and never. | `"always"` |
+| `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, `firstFocus` or never. An older file's true and false mean always and never. | `"always"` |
 | `battlePartyDetail` | What the party member keys (`battlePartyKeys`) say: everything (HP, MP, row and ailments), HP only, MP only, or ailments only. Their filter keys change it in a battle and keep it here. | `"all"` |
 | `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs `battleHits`. With `battleActionLines` on, each line plays the placed sound whatever this says. | `"summary"` |
 | `speakerNames` | When a dialogue line says its speaker: on change (the default), on a conversation's first line and when the speaker changes; unvoiced lines only, on an unvoiced line's first and when the speaker changes, and never on a voiced line; always, on every line (a voiced line read by name only still names on change); never, the line alone. The repeat key and the speaker key still say who. | `"onChange"` |
@@ -276,7 +277,7 @@ the game.
 | `routeGapBridges` | When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the walking map leaves out, and you're in an area further away, the route leads on through the areas between and down or up to it, instead of saying there's no path and pointing straight. Still being tested. | testing, off |
 | `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow gap in level floor, the beep leads straight on over it, with nothing to press. Still being tested. | testing, off |
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
-| `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, fieldResultItems. | `true` |
+| `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, `fieldResultItems`. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
 | `squadBattleCue` | A low call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved away. The distance is in `limits`; its sound has its own key in `sounds`. Still being tested. | testing, off |
@@ -754,11 +755,13 @@ read as one list, without its group names.
   - `speech.screenKeys`
   - `speech.tutorials`
   - `speech.welcome`
+  - `speech.whatsNew`
   - `speech.loadMessage`
   - `speech.speechMoves`
   - `checkForUpdates`
   - `speech.updateNotice`
   - Replay tips (an action)
+  - `whatsNew`
   - `speech.settingsMenuAdvanced`
   - `speech.firstLaunchSetup`
   - Run the first-launch setup again (while `speech.firstLaunchSetup` is on)
