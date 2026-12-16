@@ -16,7 +16,7 @@ public sealed class ArchetypeDetailsWiringTests
 {
     private const int System = 1142;
     private const int Skill = 6749;
-    private const int Archetype = 1085;
+    internal const int Archetype = 1085;
     private const int F3 = 0x72;
 
     private readonly RecordingAnnouncer announcer = new();
@@ -37,7 +37,7 @@ public sealed class ArchetypeDetailsWiringTests
     }
 
     // A file with the pinned range's count, or the serials keep none of it, with the labels at their places.
-    private static void Compiled(
+    internal static void Compiled(
         ComposedMod composed, string file, int count, params (int At, string Label, string Text)[] known)
     {
         var entries = Enumerable.Range(0, count).Select(at =>
@@ -140,7 +140,7 @@ public sealed class ArchetypeDetailsWiringTests
         Assert.Equal("Conjurer, rank 12", announcer.Said[^1].Text);
     }
 
-    private sealed class SecondUnitHasTheArchetype : IUnitArchetypes
+    internal sealed class SecondUnitHasTheArchetype : IUnitArchetypes
     {
         public int LastUnit => 2;
 
@@ -179,7 +179,7 @@ public sealed class ArchetypeDetailsWiringTests
         Assert.Equal([0, lb], Handed(lb, 0));
     }
 
-    private sealed class TreeView : IArchetypeTreeView
+    internal sealed class TreeView : IArchetypeTreeView
     {
         public bool TakesInput => true;
 

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Metaphor.Composition;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
@@ -321,29 +322,28 @@ public static class Replayer
                 timers.Fire(entry.Name[RecordedTimers.Prefix.Length..]);
                 return;
             }
-            var value = entry.Value ?? "null";
             switch (entry.Name)
             {
                 case RecordedEvents.Compiled:
-                    composed.Events.Compiled(RecordJson.Read<MessageFileCompiled>(value)!);
+                    composed.Events.Compiled(Payload<MessageFileCompiled>(entry)!);
                     break;
                 case RecordedEvents.Requested:
-                    composed.Events.Requested(RecordJson.Read<LineRequested>(value)!);
+                    composed.Events.Requested(Payload<LineRequested>(entry)!);
                     break;
                 case RecordedEvents.Shown:
-                    composed.Events.Shown(RecordJson.Read<LineShown>(value)!);
+                    composed.Events.Shown(Payload<LineShown>(entry)!);
                     break;
                 case RecordedEvents.ChoiceOpened:
-                    composed.Events.ChoiceOpened(RecordJson.Read<ChoiceRequested>(value)!);
+                    composed.Events.ChoiceOpened(Payload<ChoiceRequested>(entry)!);
                     break;
                 case RecordedEvents.SelectOpened:
-                    composed.Events.SelectOpened(RecordJson.Read<SelectRequested>(value)!);
+                    composed.Events.SelectOpened(Payload<SelectRequested>(entry)!);
                     break;
                 case RecordedEvents.Resolved:
-                    composed.Events.Resolved(RecordJson.Read<SerialResolved>(value));
+                    composed.Events.Resolved(Payload<SerialResolved>(entry));
                     break;
                 case RecordedEvents.Cursor:
-                    composed.Cursors.Handled(RecordJson.Read<CursorInput>(value)!);
+                    composed.Cursors.Handled(Payload<CursorInput>(entry)!);
                     break;
                 case "Pad":
                     var (pad, buttons, made) = RecordJson.Read<(int, int, bool)>(Tuple(entry.Args));
@@ -365,10 +365,14 @@ public static class Replayer
             }
         }
 
+        // An event's payload. One that can't be read back, as an older recording's level-up points (#2008), is counted as
+        // a read the recording lacks and the event isn't raised: what it told the mod is never made up.
+        private T? Payload<T>(RecordEntry entry) => boundary.ReadBack<T>(entry.Value ?? "null", entry.Name + " event");
+
         // A JSON array of arguments as the fields of a value tuple.
         private static string Tuple(string? args)
         {
-            using var document = System.Text.Json.JsonDocument.Parse(args ?? "[]");
+            using var document = JsonDocument.Parse(args ?? "[]");
             var items = document.RootElement.EnumerateArray().Select((item, i) => $"\"Item{i + 1}\":{item.GetRawText()}");
             return "{" + string.Join(',', items) + "}";
         }

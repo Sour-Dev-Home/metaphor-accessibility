@@ -242,6 +242,98 @@ public sealed class ReplayFidelityTests
         Assert.Equal(["UnitArchetypes.Read[1] (can't be read back)"], boundary.TakeMissing());
     }
 
+    // Recordings made before #2008 hold a level-up's points without their values: the replay stopped at the first one, so
+    // it never reached the Archetype Tree opened later.
+    [Fact]
+    public void AnEventThatCannotBeReadBackIsNamedAndGonePast()
+    {
+        var recording = Record([], composed => composed.Events.Shown(new LineShown(0, "0123"))).ToList();
+        recording.Add(new(1, RecordKind.Event, RecordedEvents.Cursor, null, """
+            {"Manager":5,"ClassRva":6,"Command":1,"Result":1,"Top":0,"Row":0,"Flags":71,
+             "LevelUp":{"ValuesShown":true,"PointsField":0,"Member":1,"Distributing":false,"PointsLeft":null}}
+            """));
+        recording.Add(recording[^1] with { Milliseconds = 2 });
+
+        var result = Replayer.Run(recording);
+
+        Assert.Null(result.StoppedOn);
+        Assert.Equal(recording.Count, result.StoppedAt);
+        Assert.Contains(new UnmatchedRead("Cursor event (can't be read back: $.LevelUp)", recording.Count - 2, 2), result.Unmatched!);
+        Assert.Empty(result.Faults!);
+        Assert.False(DeterminismReport.Of(result).Passed);
+    }
+
+    // The Archetype Tree after a level-up, as in the F8 recordings of 2026-12-15 (#2008).
+    [Fact]
+    public void ATreeOpenedAfterALevelUpSaysItsLinesInTheReplay()
+    {
+        var result = Replayer.Run(TreeAfterALevelUp());
+
+        Assert.Contains("Conjurer, rank 12", result.Said);
+        AssertPasses(result);
+    }
+
+    // A recording made before #1995 lacks one or both of the reads every frame of the tree now makes: the character's
+    // always, whether it takes input until the list's first step.
+    [Theory]
+    [InlineData("ArchetypeTreeView.TakesInput")]
+    [InlineData("ArchetypeTreeView.Character")]
+    public void ATreeWhoseReadsWereNotRecordedNamesThem(string read)
+    {
+        var result = Replayer.Run([.. TreeAfterALevelUp().Where(entry => entry.Name != read)]);
+
+        Assert.Null(result.StoppedOn);
+        Assert.DoesNotContain("Conjurer, rank 12", result.Said);
+        Assert.Contains(
+            ReplayPrinting.Lines(result, DeterminismReport.Of(result), LogScrubber.None(), said: false),
+            line => line.StartsWith($"unmatched read: {read} x1,", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AReadPastTheFirstOnesPrintedIsStillNamed()
+    {
+        UnmatchedRead[] unmatched =
+            [.. Enumerable.Range(0, 12).Select(at => new UnmatchedRead($"Field.ReadOptIn[{at}]", at, 1)), new("UnitArchetypes.Read[1] (can't be read back)", 12, 1),
+                new("ArchetypeTreeView.Character", 13, 5)];
+        var result = new ReplayResult([], [], null, 14, Unmatched: unmatched);
+
+        var printed = ReplayPrinting.Lines(result, DeterminismReport.Of(result), LogScrubber.None(), said: false);
+
+        Assert.Equal("unmatched reads, the rest by name: Field.ReadOptIn, UnitArchetypes.Read (can't be read back), ArchetypeTreeView.Character", printed[^1]);
+    }
+
+    // Whatever the reading back throws is named, since the faults leave it out.
+    [Fact]
+    public void AnyExceptionFromReadingAValueBackIsNamedAsUnmatched()
+    {
+        var boundary = new ReplayBoundary();
+
+        Assert.Throws<UnrecordedReadException>(() => boundary.ReadBack<Unbindable>("{}", "Made.Read"));
+
+        Assert.Equal(["Made.Read (can't be read back)"], boundary.TakeMissing());
+    }
+
+    // A constructor parameter no member matches: the serializer throws InvalidOperationException.
+    private sealed class Unbindable(int given)
+    {
+        public int Other => given;
+    }
+
+    private static IReadOnlyList<RecordEntry> TreeAfterALevelUp() => Record(
+        [],
+        composed =>
+        {
+            ArchetypeDetailsWiringTests.Compiled(composed, MessageSerials.ClassNames, 60,
+                (ArchetypeDetailsWiringTests.Archetype - 1082, "ClassName_02_01", "Conjurer"));
+            var points = new byte[LevelUpPoints.Length];
+            (points[0], points[0x50], points[0x78]) = (1, LevelUpPoints.Stats, LevelUpPoints.Stats);
+            composed.Cursors.Handled(new CursorInput(
+                5, 6, 1, 1, 0, 0, 0x47, LevelUpPoints.ScreenClass, 5, LevelUp: LevelUpPoints.Of(points)!));
+            composed.Ports.ArchetypeTreeList!.Frame(new ArchetypeDetailsWiringTests.TreeView());
+            composed.Events.Resolved(new SerialResolved(ArchetypeDetailsWiringTests.Archetype, ArchetypeTreeFocus.NodeFlags));
+        },
+        reads => reads with { UnitArchetypes = new ArchetypeDetailsWiringTests.SecondUnitHasTheArchetype() }, testing: true);
+
     // A fault of its own after a missing read was taken for the read's, and the replay went on as if nothing threw.
     [Fact]
     public void AnExceptionThatIsNotTheMissingReadsStopsTheReplay()

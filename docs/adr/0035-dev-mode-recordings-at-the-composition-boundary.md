@@ -80,7 +80,9 @@ before it. A timer fires on a thread of its own, so its reads can be written aft
 meanwhile; the ones within 1 ms of the firing are taken as the timer's too (#1991). A read with no recorded value throws
 and is kept, since a feature may catch the throw. The replay counts it by name, goes on, and never invents a value
 (#1983); it stops only on an entry it can't raise at all (a view or event that couldn't be written, a missing `reads`
-header).
+header). An event written without some of its state can't be read back, such as a level-up's points in recordings made
+before #2008: it is counted and named the same way, and not raised. A port call or
+input whose arguments can't be read back still stops the replay.
 
 A replay also needs what the live run read outside the recording (#1991): the mod's data files (this build's own, or
 `--mod-folder`'s, copied to a folder of the replay's own) and the game's archive (beside `METAPHOR_GAME_EXE`, or
@@ -98,7 +100,7 @@ them has, with its entry; a line that interrupted in one and queued in the other
 file errors aside, is reported: the mod's events guard each observer, so nothing else shows it. Exit 0 means the same
 lines, no unmatched read, no exception, no stop and nothing missing; anything else exits 1, `diff --replay` included. A
 replay with any unmatched read prints `determinism: not proven` even when every line matched, and one `unmatched read:`
-line per different read (the first 10). It runs on the saved file in the tool, not inside the game: a check in the game
+line per different read (the first 10, then the rest by name). It runs on the saved file in the tool, not inside the game: a check in the game
 would run a second copy of every feature in the game's process.
 
 A recording from the mod's start (a first event within 30 s) should pass on its own build; a difference is a recorder
