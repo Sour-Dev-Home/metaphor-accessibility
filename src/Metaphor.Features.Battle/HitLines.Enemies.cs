@@ -1,3 +1,4 @@
+using System.Globalization;
 using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle;
@@ -91,14 +92,32 @@ public sealed partial class HitLines
     /// <summary>Which battle the known enemies belong to: a number that changes each time a battle's enemies are
     /// forgotten, so a key that remembers an enemy (#767) can tell a record address reused by the next battle.
     /// </summary>
-    public long Battle
+    /// <remarks>Read without the gate: the enemy tables' reads ask it under their own lock while the labels hold the
+    /// gate and ask them (#2001), so it must never wait for it.</remarks>
+    public long Battle => Volatile.Read(ref battle);
+
+    // #2001: an enemy whose name can be read is never said by its place alone. The name is the cursor's, else its table
+    // row's (2026-12-15: "Third enemy" for a second Mage Soldier the cursor never visited). When another living enemy
+    // shares the name it comes with the place, as the target line says it ("Mage Soldier, 3 of 3").
+    private string EnemyLabel(long enemy)
     {
-        get
+        if (NameRead(enemy) is not { } name)
         {
-            lock (gate)
-            {
-                return battle;
-            }
+            return PlaceLabel(enemy);
         }
+        var shared = enemies.Any(other => other != enemy && NameRead(other) == name &&
+            (!enemyHp.TryGetValue(other, out var left) || left.Hp > 0));
+        return shared && OrderOf(enemy) is >= 0 and var order
+            ? string.Create(CultureInfo.InvariantCulture, $"{name}, {order + 1} of {enemies.Count}")
+            : name;
     }
+
+    // Called under the gate.
+    private string? NameRead(long enemy) =>
+        enemyNames.Learned(enemy) ?? (RowName?.Invoke(enemy, enemyHp.TryGetValue(enemy, out var hp) ? hp.HpMax : null));
+
+    /// <summary>The name of the enemy table row of the enemy whose record is the first argument, given its maximum HP
+    /// when a hit has shown it, or null when it isn't read (#2001). Called under this lock, so it must never call back
+    /// here. None when null.</summary>
+    public Func<long, int?, string?>? RowName { get; set; }
 }

@@ -23,6 +23,17 @@ public sealed class EnemyNames(Func<long> battle)
         }
     }
 
+    /// <summary>The name learned for <paramref name="target"/> this battle even when another enemy shares it (#2001), or
+    /// null when none was.</summary>
+    public string? Learned(long target)
+    {
+        lock (gate)
+        {
+            Current();
+            return names.GetValueOrDefault(target);
+        }
+    }
+
     /// <summary>The name learned for <paramref name="target"/> this battle, or null when none was, or another enemy of
     /// the battle shares it.</summary>
     public string? NameOf(long target)
