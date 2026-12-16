@@ -142,7 +142,7 @@ internal static class CampScreensWiring
         events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.QuestStart)));
         // A follower's rank-up splash, by the ability names and descriptions it fetches as it opens (#199).
-        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, context.Clock,
+        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, context.Clock, context.Time,
             () => settings.Current.IsOn(CampMenusFeature.FollowerRankUp)));
         // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(

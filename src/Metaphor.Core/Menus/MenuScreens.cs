@@ -67,7 +67,7 @@ public sealed record ScreenEvent(
         {
             said.Add(Position());
         }
-        return string.Join(", ", said);
+        return SpeechJoin.Parts(said);
     }
 
     /// <summary>The longest list taken as a count (#289). The longest seen in session 6 had 145 items

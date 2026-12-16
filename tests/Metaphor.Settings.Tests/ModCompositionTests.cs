@@ -586,14 +586,14 @@ public sealed class ModCompositionTests
     internal static ComposedMod Compose(
         IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null,
         IGameNameMemory? names = null, IFollowerRanks? ranks = null, IMessageLogRows? logRows = null,
-        IBattleParty? party = null, IUnitArchetypes? archetypes = null)
+        IBattleParty? party = null, IUnitArchetypes? archetypes = null, TimeProvider? timers = null)
     {
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile ?? "{}");
         return ModComposition.Compose(
             modules,
-            FakeReads.Make(names: names, party: party) with { BattleUnits = units, FollowerRanks = ranks, MessageLogRows = logRows, UnitArchetypes = archetypes },
+            FakeReads.Make(names: names, party: party) with { BattleUnits = units, FollowerRanks = ranks, MessageLogRows = logRows, UnitArchetypes = archetypes, Timers = timers ?? TimeProvider.System },
             new StoppableAnnouncer(announcer, () => { }),
             cues ?? new SilentCuePlayer(),
             settings, report: null, log: null,

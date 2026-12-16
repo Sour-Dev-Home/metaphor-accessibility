@@ -15,6 +15,10 @@ public sealed class ScreenEventPositionTests
         Assert.Equal("Tonic, 3 of 8", Focus().Positioned("Tonic"));
 
     [Fact]
+    public void AnItemThatEndsASentenceTakesItsPositionAfterASpaceNotAComma() =>
+        Assert.Equal("Yes. 3 of 8", Focus().Positioned("Yes."));
+
+    [Fact]
     public void WithPositionsOffTheItemIsSaidAlone() =>
         Assert.Equal("Tonic", Focus(say: false).Positioned("Tonic"));
 

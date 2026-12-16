@@ -42,8 +42,5 @@ internal static class ListFocus
     /// <summary><paramref name="item"/> after <paramref name="heading"/>, as an entered screen says them, or the item
     /// alone when there is no heading.</summary>
     public static string Headed(string? heading, string item) =>
-        string.IsNullOrEmpty(heading) ? item : $"{heading}{Joiner(heading)}{item}";
-
-    // A heading that ends a sentence, such as a dialog's question (#569), is followed by a space, not a comma.
-    private static string Joiner(string heading) => heading[^1] is '.' or '?' or '!' ? " " : ", ";
+        string.IsNullOrEmpty(heading) ? item : $"{heading}{SpeechJoin.After(heading)}{item}";
 }

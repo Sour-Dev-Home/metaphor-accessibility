@@ -19,12 +19,13 @@ public sealed class FollowerRankUpWiringTests
     private const int SeekerText = 9229;
 
     private readonly RecordingAnnouncer announcer = new();
+    private readonly ManualTime time = new();
 
     // The menu-keys tip is heard already: saying it writes the settings file, which these tests have none of.
     private (ComposedMod Composed, InputFrame Frame) Compose(string speech)
     {
         var composed = ModCompositionTests.Compose(
-            announcer, settingsFile: "{ \"tipsHeard\": [\"menu-keys\"], \"speech\": { " + speech + " } }");
+            announcer, timers: time, settingsFile: "{ \"tipsHeard\": [\"menu-keys\"], \"speech\": { " + speech + " } }");
         Compiled(composed, MessageSerials.CharacterNames, 122, MoreName, "CharaName_FO12_Mor", "Mira");
         Compiled(composed, MessageSerials.AbilityNames, 180, SeekerName - 8887, "Abilityname_15_01_01",
             "<FOLLOWER_ICON>Seer Path");
@@ -55,6 +56,7 @@ public sealed class FollowerRankUpWiringTests
         var (composed, frame) = Compose("\"repeatRow\": true");
 
         Splash(composed);
+        time.Advance(FollowerRankUpNotice.SettleMilliseconds);
 
         const string Line = "New bond. Mira, rank 1. New ability. Seer Path. Study a new path.";
         Assert.Equal(Line, announcer.Said[^1].Text);
@@ -74,6 +76,7 @@ public sealed class FollowerRankUpWiringTests
         var before = announcer.Said.Count;
 
         Splash(composed);
+        time.Advance(FollowerRankUpNotice.SettleMilliseconds);
 
         Assert.Equal(before, announcer.Said.Count);
     }
