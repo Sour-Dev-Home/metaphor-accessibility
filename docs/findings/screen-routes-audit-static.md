@@ -81,8 +81,10 @@ the Calendar was entered 8 times, each from `RootMenuChoice`; the Archetype Tree
 | Title (`TitleChoice`) | Game start; return to title | yes: flag (reads open) | read |
 | Yes/no, warning, difficulty, level up, new skill, battle lists and Order | Any | no: `OutsideMenus` | read (2026-12-05) |
 
-Out of scope: screens the mod doesn't read at all, such as the safe-room menu (`SafeRoomMenuUI_Open`), the quest
+Out of scope: screens the mod doesn't read at all, such as the quest
 accept popup (`QuestUI_Open_Accept`), the follower rank-up (`FollowerUI_Start`) and the travel map (`SortieMapUI_*`).
+The safe-room menu (`SafeRoomMenuUI_Open`) is an ordinary talk choice, which the mod reads
+([rest area menu note](rest-area-menu-is-a-masked-talk-choice-static.md)).
 
 ## Steps
 

@@ -9,7 +9,9 @@ namespace Metaphor.Features.Dialogue;
 /// handles after a choice opens is taken as the choice's (decided in #95 that choices use the shared cursor; which
 /// cursor the game uses is <c>[NEEDS VERIFICATION]</c>, docs/raw-sources/spike-session-2-2026-11-16.md). Each option it
 /// settles on is said as "option, n of total": the first after "Choice, N options" (#82) finishes, each later one cutting off
-/// the last. Options are the choice message's lines, as #82 reads them. The choice ends at the next dialogue line.
+/// the last. Options are the choice message's lines, as #82 reads them. The game can hide some of them (#2041), so on the
+/// talk-choice screen the row's own line number says which option it is, and a row whose option can't be told, or whose
+/// message isn't known, says its position alone. The choice ends at the next dialogue line.
 /// Safe to call from several threads.</summary>
 [FeatureSetting<DialogueFeature>(DialogueFeature.Dialogue)]
 public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, ICursorObserver
@@ -17,8 +19,9 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
     private readonly IMessageLookup messages;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
-    private readonly Action? firstOption;
+    private readonly Action<int?>? firstOption;
     private readonly Lock gate = new();
+    private ChoiceRequested? open;
     private IReadOnlyList<string> options = [];
     private long? choiceCursor;
     private int? lastIndex;
@@ -27,8 +30,9 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
     /// <param name="announcer">Where each option is said.</param>
     /// <param name="cleaner">Turns the game's text into what is said.</param>
     /// <param name="firstOption">Told just before a choice's first option is said, when the options are on screen, so
-    /// the count held for them is said first (<see cref="DialogueAnnouncer.Release()"/>, #814).</param>
-    public ChoiceFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, Action? firstOption = null)
+    /// the count held for them is said first (<see cref="DialogueAnnouncer.Release(int?)"/>, #814), with how many options
+    /// the screen shows, null when unknown.</param>
+    public ChoiceFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, Action<int?>? firstOption = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -49,6 +53,7 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
         var found = ChoiceOptions.From(text is null ? null : Fill(text), cleaner);
         lock (gate)
         {
+            open = choice;
             options = found;
             choiceCursor = null;
             lastIndex = null;
@@ -59,12 +64,7 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
     public void Observe(LineRequested line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        lock (gate)
-        {
-            options = [];
-            choiceCursor = null;
-            lastIndex = null;
-        }
+        Close();
     }
 
     /// <summary>Speaks the option where the choice's cursor settled, when that changed. A move is skipped: the game can
@@ -81,21 +81,21 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
         {
             // A scripted yes/no (the save prompt) shows the yes/no dialog, whose focus the menus speak (#569): leave
             // it to them, and close the choice so no later cursor is taken for it.
-            lock (gate)
-            {
-                options = [];
-                choiceCursor = null;
-                lastIndex = null;
-            }
+            Close();
             return;
         }
+        var talk = CursorScreens.IdOf(input.ScreenClass) == CursorScreenId.TalkChoice;
         bool first;
-        string option;
+        string? option;
+        string? hint;
         int total;
         lock (gate)
         {
-            total = options.Count;
-            if (input.Index < 0 || input.Index >= total
+            // The screen's own count, when read: a masked choice shows fewer rows than its message has lines.
+            total = talk && input.Count is { } count and > 0 ? count : options.Count;
+            // With neither a message nor a count read, the talk choice's row still says its number.
+            var unknown = talk && total == 0 && input.Count is null;
+            if (open is null || input.Index < 0 || (input.Index >= total && !unknown)
                 || (choiceCursor is { } cursor && cursor != input.Manager) || lastIndex == input.Index)
             {
                 return;
@@ -103,15 +103,45 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
             first = choiceCursor is null;
             choiceCursor = input.Manager;
             lastIndex = input.Index;
-            option = options[input.Index];
+            var line = LineOf(input, total);
+            option = line is { } at && at < options.Count ? options[at] : null;
+            hint = line is { } known ? RowHint(open, known) : null;
         }
         if (first)
         {
-            firstOption?.Invoke();
+            firstOption?.Invoke(total > 0 ? total : null);
         }
+        var position = total == 0 ? $"{input.Index + 1}"
+            : option is null || SayPositions(first) ? $"{input.Index + 1} of {total}"
+            : null;
         announcer.Announce(new Announcement(
-            SayPositions(first) ? SpeechJoin.Parts([option, $"{input.Index + 1} of {total}"]) : option, Interrupt: !first));
+            SpeechJoin.Parts(new[] { option, hint, position }.OfType<string>()), Interrupt: !first));
     }
+
+    // Which of the message's lines the focused row is, called with the gate held: the row itself when every line is
+    // shown, else the number the screen keeps for it (ChoiceIdRows.TalkChoice), or null when that can't be so. Rows keep
+    // the lines' order, so the rows above and below must fit the lines above and below. With no lines to check it
+    // against, the number is taken as it is, for the hint only.
+    private int? LineOf(CursorInput input, int total) =>
+        total > 0 && total == options.Count ? input.Index
+        : input.RowId is { } line && line >= input.Index
+            && (options.Count == 0 || line - input.Index <= options.Count - total) ? line
+        : null;
+
+    private void Close()
+    {
+        lock (gate)
+        {
+            open = null;
+            options = [];
+            choiceCursor = null;
+            lastIndex = null;
+        }
+    }
+
+    /// <summary>What a row says after its option, from the choice and the row's line in its message; none when unset
+    /// (#2041, <see cref="RestMenu.Hint"/>).</summary>
+    public Func<ChoiceRequested, int, string?> RowHint { get; init; } = (_, _) => null;
 
     /// <summary>Whether an option says its "n of total" after it (#664), asked with whether it is the choice's first
     /// option; on by default.</summary>
