@@ -15,13 +15,19 @@ public sealed record FieldIndexEntry(int Map, string? Field, string Status, IRea
 /// doors (<see cref="ThingKind.Door"/>, by name), its collision volumes (<see cref="ThingKind.Trigger"/>, by name, in
 /// their box; those with a destination lead there) and, when the file has placed objects, its NPCs
 /// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is its full extent, scale applied: the first value
-/// across, the second the ground depth, the third its height, which the walk ignores
-/// (docs/findings/field-hit-volume-scale.md). Its <c>turn</c> is taken as degrees about the vertical; the turn's sign is
+/// across, the second the ground depth, the third its height (docs/findings/field-hit-volume-scale.md), within which, or
+/// <see cref="OneFloor"/> when that is more, the player must stand: map 169 has a way on 5,200 units over another path.
+/// Whether the game measures the height from the volume's middle is [NEEDS VERIFICATION]. Its <c>turn</c> is taken as degrees about the vertical; the turn's sign is
 /// [NEEDS VERIFICATION] against the game.</summary>
 public sealed class FieldFilesWorld : IWorldModel
 {
     /// <summary>The format of the per-field files this reads.</summary>
     public const int Format = 2;
+
+    /// <summary>How far above or below a door, a person or a volume the player may be and still be on its floor. Ours,
+    /// between how far things stand off their ground and how far floors lie over one another on the dungeon maps; the
+    /// game's own reach is [NEEDS VERIFICATION].</summary>
+    public const float OneFloor = 300;
 
     private readonly Dictionary<int, WorldMap> maps = [];
     private readonly Dictionary<int, IReadOnlyList<Arrival>> arrivals = [];
@@ -122,7 +128,7 @@ public sealed class FieldFilesWorld : IWorldModel
 
     private static PlacedThing? Door(JsonElement door) =>
         Text(door, "name") is { } name && At(door, "at") is { } at
-            ? new PlacedThing(name, ThingKind.Door, at.X, at.Y, at.Z, Leads: Leads(door))
+            ? new PlacedThing(name, ThingKind.Door, at.X, at.Y, at.Z, Leads: Leads(door), Rise: OneFloor)
             : null;
 
     private static PlacedThing? Volume(JsonElement volume)
@@ -134,7 +140,8 @@ public sealed class FieldFilesWorld : IWorldModel
         var turn = volume.TryGetProperty("turn", out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
         return new PlacedThing(
             name, ThingKind.Trigger, at.X, at.Y, at.Z, Leads: Leads(volume), Box: new Box(size.X / 2, size.Y / 2, turn),
-            Requires: Flag(volume, "requires"), Done: Flag(volume, "done"));
+            Requires: Flag(volume, "requires"), Done: Flag(volume, "done"),
+            Rise: Math.Max(size.Z, OneFloor));
     }
 
     // A story flag written "0x118b", or null.
@@ -146,7 +153,7 @@ public sealed class FieldFilesWorld : IWorldModel
 
     private static PlacedThing? Person(JsonElement placed) =>
         Text(placed, "kind") == "npc" && Text(placed, "name") is { } name && At(placed, "at") is { } at
-            ? new PlacedThing(name, ThingKind.Person, at.X, at.Y, at.Z)
+            ? new PlacedThing(name, ThingKind.Person, at.X, at.Y, at.Z, Rise: OneFloor)
             : null;
 
     // Where a door or volume leads: its destination map and spot, or null.

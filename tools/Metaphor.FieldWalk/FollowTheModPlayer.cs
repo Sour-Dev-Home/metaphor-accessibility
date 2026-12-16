@@ -17,9 +17,10 @@ public interface IWalkPlayer
 /// <summary>The player who can't see the map (#1871): it knows nothing of the ground or the target and acts only on what
 /// the mod says and plays, as a blind player would. It presses the objective key, walks toward each guidance beep (left
 /// or right by its pan, ahead or behind by its pitch), so it turns where the beep turns at a route point; on a bump it
-/// sidesteps across the beep's way, one side then the other; on "Reached" it steps on and confirms. When the beep has
+/// sidesteps across the beep's way, one side then the other; on "Reached" it steps on and confirms, and with nothing
+/// there it tries the nearest door, then walks on a little (<see cref="MaxWalkOns"/>). When the beep has
 /// been silent for <see cref="LostMilliseconds"/>, or the mod says guidance ended, it presses the key again. It gives
-/// up when the mod says twice there is no guidance, or after <see cref="MaxObjectivePresses"/> presses; the walk's
+/// up when the mod says twice there is no guidance, or after <see cref="MaxObjectivePresses"/> presses (unless given more); the walk's
 /// budget stops it otherwise.</summary>
 public sealed class FollowTheModPlayer : IWalkPlayer
 {
@@ -49,11 +50,24 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     private static readonly string[] NoGuidance =
         [ObjectiveGuide.NoPointsText, ObjectiveGuide.NoMarkerText, ObjectiveGuide.NoObjectiveText, ObjectiveGuide.NotReadyText];
 
-    private readonly int objectiveKey;
+    /// <summary>How many times in a walk it walks on the way it was going when the mod says it is at the objective, nothing
+    /// happens and no door is near: a marker can stand short of the volume it is for.</summary>
+    public const int MaxWalkOns = 4;
 
-    /// <summary>A player that presses <paramref name="objectiveKey"/> for guidance, the default O unless given.</summary>
-    public FollowTheModPlayer(int? objectiveKey = null) =>
+    /// <summary>How the transcript's line for such a walk on ends: nothing the mod said led the player there.</summary>
+    public const string WalksOn = "and no door nearby: walks on";
+
+    private readonly int objectiveKey;
+    private readonly int maxPresses;
+
+    /// <summary>A player that presses <paramref name="objectiveKey"/> for guidance, the default O unless given, and gives
+    /// up after <paramref name="maxPresses"/>: more than the default on a walk over several maps, where each map needs its
+    /// own.</summary>
+    public FollowTheModPlayer(int? objectiveKey = null, int maxPresses = MaxObjectivePresses)
+    {
         this.objectiveKey = objectiveKey ?? FieldBindings.Default.ObjectiveKey;
+        this.maxPresses = maxPresses;
+    }
 
     public string Name => "follow-the-mod";
 
@@ -64,7 +78,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     public void Follow(IWalkSeat seat)
     {
         ArgumentNullException.ThrowIfNull(seat);
-        var state = new State(seat, objectiveKey);
+        var state = new State(seat, objectiveKey, maxPresses);
         state.Ask("presses O for the objective");
         while (!seat.Finished)
         {
@@ -88,9 +102,11 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     }
 
     // One walk's memory: the way the last beep pointed, when it was heard, and the sidestep under way.
-    private sealed class State(IWalkSeat seat, int objectiveKey)
+    private sealed class State(IWalkSeat seat, int objectiveKey, int maxPresses)
     {
         private double? bearing;
+        private double? onward;
+        private int walkedOn;
         private int presses;
         private int noGuidance;
         private int bumps;
@@ -103,10 +119,10 @@ public sealed class FollowTheModPlayer : IWalkPlayer
         // Presses the objective key, unless it has pressed it too often.
         public void Ask(string why)
         {
-            if (++presses > MaxObjectivePresses)
+            if (++presses > maxPresses)
             {
                 seat.GiveUp(string.Create(CultureInfo.InvariantCulture,
-                    $"pressed O {MaxObjectivePresses} times without arriving"));
+                    $"pressed O {maxPresses} times without arriving"));
                 return;
             }
             seat.Act(why);
@@ -233,17 +249,24 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                 LastHeard = seat.Elapsed;
                 return;
             }
-            Ask($"heard \"{line}\" and no door nearby, presses O");
+            if (onward is { } way && walkedOn < MaxWalkOns)
+            {
+                walkedOn++;
+                seat.Act($"heard \"{line}\" {WalksOn}");
+                seat.Hold(StepOnMilliseconds, WalkKeys.For(way));
+            }
+            Ask("presses O again");
         }
 
         // "Reached": confirms, steps on toward where the beep was, confirms again, then asks for the next step.
         private void StepOn(string line)
         {
             seat.Act($"heard \"{line}\": confirms and steps on");
-            var onward = bearing is { } way ? WalkKeys.For(way) : [WalkKeys.W];
+            var ahead = bearing ?? 0;
+            onward = ahead;
             bearing = null;
             seat.Press(WalkKeys.Confirm);
-            seat.Hold(StepOnMilliseconds, onward);
+            seat.Hold(StepOnMilliseconds, WalkKeys.For(ahead));
             seat.Press(WalkKeys.Confirm);
             if (!seat.Finished)
             {

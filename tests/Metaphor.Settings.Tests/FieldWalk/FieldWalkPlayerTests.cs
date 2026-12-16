@@ -84,6 +84,46 @@ public sealed class FieldWalkPlayerTests
         Assert.Contains(session.Transcript, entry => entry.Text.StartsWith("Guiding to Door", StringComparison.Ordinal));
     }
 
+    // #2037: map 168's marker stands about 190 units short of the middle of its volume (c023), no door near.
+    [Fact]
+    public void AtTheObjectiveWithNothingThereAndNoDoorThePlayerWalksOn()
+    {
+        var square = TestMaps.Square with
+        {
+            World = new InMemoryWorldModel(new WorldMap(
+                3, "Market Square", 9002, 1, [new Ground(-500, -500, 500, 1200, 0)],
+                [new PlacedThing("scene-0", ThingKind.Trigger, 0, 0, 650, Radius: 100)])),
+            Flags = new InMemoryFlagGraph(
+                [TestMaps.EnterTheInn],
+                new FlagEvent(3, "scene-0", TriggerKind.WalkIn, [new FlagChange(TestMaps.SpeakToTheInnkeeper, true)])),
+            Goal = new WalkGoal(TestMaps.SpeakToTheInnkeeper, 3, 0, 650),
+        };
+        using var field = VirtualField.Start(square);
+        var session = new WalkSession(field, 60_000);
+
+        new FollowTheModPlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Equal("walked on 1 times from where the mod said it was there", Sweep.WalkedOn(session));
+    }
+
+    [Fact]
+    public void ThePlayerWalksOnOnlySoOftenAndAsksAsOftenAsItMay()
+    {
+        var square = TestMaps.Square with
+        {
+            World = new InMemoryWorldModel(new WorldMap(3, "Market Square", 9002, 1, [new Ground(-500, -500, 500, 1200, 0)], [])),
+            Flags = new InMemoryFlagGraph([TestMaps.EnterTheInn]),
+        };
+        using var field = VirtualField.Start(square);
+        var session = new WalkSession(field, 300_000);
+
+        new FollowTheModPlayer(maxPresses: 20).Play(session);
+
+        Assert.Equal("pressed O 20 times without arriving", session.GaveUp);
+        Assert.Equal(FollowTheModPlayer.MaxWalkOns, session.Transcript.Count(entry => entry.Text.EndsWith(FollowTheModPlayer.WalksOn, StringComparison.Ordinal)));
+    }
+
     // #1871 row 9: at an edge goal (the inn's door, its marker inside) the mod says it is as near as the cells go. The
     // player confirms there and on the next door the mod says is in reach; a door in reach before that it walks past.
     [Fact]

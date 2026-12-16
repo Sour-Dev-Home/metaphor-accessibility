@@ -75,9 +75,11 @@ public static class StoryData
                 trigger.TryGetProperty("step", out var step) && step.ValueKind == JsonValueKind.String ? Flag(step) : null))];
     }
 
-    /// <summary>The walk-in and door events of <paramref name="path"/>, #1870's <c>story-events.json</c>
+    /// <summary>The walk-in, door and field entry events of <paramref name="path"/>, #1870's <c>story-events.json</c>
     /// (<c>tools/Metaphor.StoryFlags --events</c>, generated from the game's scripts, so never committed): as
-    /// <c>collision</c> and <c>door</c> records under the volume's function or the door's name, with no step.</summary>
+    /// <c>collision</c>, <c>door</c> and <c>entry</c> records under the volume's function, the door's name or the entry
+    /// script's function, with no step. An entry script's fade-in functions (<c>fini_*.cnut:post_fadein_init</c>) are
+    /// listed there as calls.</summary>
     public static IReadOnlyList<StoryTriggerRecord> Events(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
@@ -86,12 +88,26 @@ public static class StoryData
             {
                 ("walk-in", "volume") => "collision",
                 ("interact", "door") => "door",
+                ("entry" or "call", _) when EntryFunction(story) is not null => "entry",
                 _ => null,
             }))
-            .Where(pair => pair.Kind is not null && Text(pair.Story, "field") is not null && Text(pair.Story, "key") is not null)
+            .Where(pair => pair.Kind is not null && Text(pair.Story, "field") is not null &&
+                (pair.Kind == "entry" || Text(pair.Story, "key") is not null))
             .Select(pair => new StoryTriggerRecord(
-                Text(pair.Story, "field")!, pair.Kind!, Text(pair.Story, "key"),
+                Text(pair.Story, "field")!, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
                 Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets")))];
+    }
+
+    // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…"), when
+    // it is one that runs on arrival, or null.
+    private static string? EntryFunction(JsonElement story)
+    {
+        if (Text(story, "id") is not { } id || !id.Contains("/init/fini_", StringComparison.Ordinal) || id.Split(':') is not [_, var function, ..])
+        {
+            return null;
+        }
+        function = function.Split('#')[0];
+        return function.EndsWith("init", StringComparison.Ordinal) ? function : null;
     }
 
     private static int Flag(JsonElement value) =>
@@ -171,6 +187,19 @@ public sealed class StoryFlagGraph : IFlagGraph
         Start = start;
     }
 
+    /// <summary>A graph for a walk that starts with the flags <paramref name="start"/> (a dungeon stage's,
+    /// <see cref="StageWalks"/>), its events <paramref name="rows"/>' setters and <paramref name="triggers"/>.</summary>
+    public StoryFlagGraph(
+        IReadOnlyList<StoryRow> rows, IReadOnlyList<StoryTriggerRecord> triggers, IReadOnlyCollection<int> start,
+        Func<int, string?> fieldOf, Func<int, string, string?> functionOf)
+    {
+        this.rows = rows;
+        this.triggers = triggers;
+        this.fieldOf = fieldOf;
+        this.functionOf = functionOf;
+        Start = start;
+    }
+
     public IReadOnlyCollection<int> Start { get; }
 
     public IReadOnlyList<FlagChange> Effects(int map, string thing, TriggerKind trigger, Func<int, bool> flags)
@@ -200,7 +229,7 @@ public sealed class StoryFlagGraph : IFlagGraph
 
     // An entry script's init functions (init, post_fadein_init) run on arrival; another function an entry script names
     // is a volume's, which its collision record already covers.
-    private static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
+    internal static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
     {
         "collision" => TriggerKind.WalkIn,
         "door" => TriggerKind.Interact,

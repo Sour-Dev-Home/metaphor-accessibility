@@ -4,13 +4,15 @@ namespace Metaphor.FieldWalk;
 
 /// <summary>The dev tool's walks over real maps (#1871), from the repository's <c>data</c> folder and the game's archive
 /// beside <c>METAPHOR_GAME_EXE</c>: <c>row &lt;n&gt;</c> walks one chapter 1 row and prints its summary;
-/// <c>sweep</c> walks every row and routes every map, and writes the coverage table. Exit code 0 when the row was reached
+/// <c>flag &lt;0x3c1b&gt;</c> walks one dungeon flag's stage (<see cref="StageWalks"/>);
+/// <c>sweep</c> walks every row and dungeon flag and routes every map, and writes the coverage table. Exit code 0 when the row was reached
 /// or the sweep ran, 1 when the row wasn't, 2 for a bad command line or no game archive.</summary>
 public static class SweepCommand
 {
     /// <summary>The commands' usage.</summary>
     public const string Usage =
         "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>]\n" +
+        "       Metaphor.FieldWalk flag <0x3c0c to 0x3c25> --events <story-events.json> [--player follow|route] [--transcript]\n" +
         "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>]\n" +
         "       Metaphor.FieldWalk similarity <sessions folder>";
 
@@ -49,6 +51,7 @@ public static class SweepCommand
             return 0;
         }
         Func<IWalkPlayer> player = () => new FollowTheModPlayer();
+        Func<IWalkPlayer> stagePlayer = () => new FollowTheModPlayer(maxPresses: Sweep.StagePresses);
         var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
         string? events = null;
         for (var i = 1; i < args.Length; i++)
@@ -58,6 +61,7 @@ public static class SweepCommand
                 case "--player" when i + 1 < args.Length && args[i + 1] is "follow" or "route":
                     var route = args[++i] == "route";
                     player = route ? () => new ScriptedRoutePlayer() : () => new FollowTheModPlayer();
+                    stagePlayer = route ? player : stagePlayer;
                     playerName = route ? "route" : "follow-the-mod";
                     break;
                 case "--transcript":
@@ -81,6 +85,10 @@ public static class SweepCommand
                     int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n):
                     row = n;
                     break;
+                case ['0', 'x', .. var hex] when args[0] == "flag" && i == 1 &&
+                    int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var f):
+                    row = f;
+                    break;
                 default:
                     error.WriteLine(Usage);
                     return 2;
@@ -91,9 +99,16 @@ public static class SweepCommand
         {
             return row is { } wanted ? Row(walks, wanted, player(), transcript, output, error) : Fail(error);
         }
+        if (args[0] == "flag")
+        {
+            return row is { } flag && events is not null
+                ? Flag(new StageWalks(walks), flag, stagePlayer(), transcript, output, error)
+                : Fail(error);
+        }
         var rows = Sweep.Rows(walks, player, error.WriteLine);
+        var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
-        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null);
+        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages);
         if (outFile is not null)
         {
             File.WriteAllText(outFile, table);
@@ -122,6 +137,30 @@ public static class SweepCommand
             $"start ({start.X:0}, {start.Y:0}, {start.Z:0}), ground {Height(map.GroundAt(start.X, start.Z, start.Y, 200))}"));
         using var field = VirtualField.Start(walks.Fixture(plan));
         var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+        return Play(session, $"row {wanted}", player, transcript, output);
+    }
+
+    private static int Flag(StageWalks stages, int wanted, IWalkPlayer player, bool transcript, TextWriter output, TextWriter error)
+    {
+        if (stages.Plans.FirstOrDefault(plan => plan.Flag == wanted) is not { } plan)
+        {
+            error.WriteLine($"no chapter 1 dungeon flag 0x{wanted:x}");
+            return 2;
+        }
+        if (plan is not { Goal: { } goal, Start: { } start })
+        {
+            output.WriteLine($"flag 0x{wanted:x}: no walk: {plan.Problem}");
+            return 1;
+        }
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"flag 0x{wanted:x}: {plan.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}); " +
+            $"start on map {start.Map} ({start.X:0}, {start.Y:0}, {start.Z:0})"));
+        using var field = VirtualField.Start(stages.Fixture(plan));
+        return Play(new WalkSession(field, Sweep.StageBudgetMilliseconds), $"flag 0x{wanted:x}", player, transcript, output);
+    }
+
+    private static int Play(WalkSession session, string name, IWalkPlayer player, bool transcript, TextWriter output)
+    {
         player.Play(session);
         if (transcript)
         {
@@ -130,7 +169,7 @@ public static class SweepCommand
                 output.WriteLine(entry.ToString());
             }
         }
-        output.Write(WalkSummary.Of($"row {wanted}", player.Name, session).ToText());
+        output.Write(WalkSummary.Of(name, player.Name, session).ToText());
         return session.Reached ? 0 : 1;
     }
 

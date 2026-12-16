@@ -78,9 +78,12 @@ public sealed record Arrival(int Map, float X, float Y, float Z, double Heading 
 /// <param name="Requires">For a trigger, the story flag it waits for, or null: until it is set, the trigger does
 /// nothing.</param>
 /// <param name="Done">For a trigger, the story flag that retires it, or null.</param>
+/// <param name="Rise">How far above or below <paramref name="Y"/> the player may stand to set it off or confirm on it,
+/// or null for any height: on a map with floors over one another, a thing on another floor is out of reach.</param>
 public sealed record PlacedThing(
     string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100,
-    Box? Box = null, int? Requires = null, int? Done = null)
+    Box? Box = null, int? Requires = null, int? Done = null,
+    float? Rise = null)
 {
     /// <summary>Whether it acts while the flags read as <paramref name="flags"/> says.</summary>
     public bool Active(Func<int, bool> flags)
@@ -88,6 +91,9 @@ public sealed record PlacedThing(
         ArgumentNullException.ThrowIfNull(flags);
         return (Requires is not { } needed || flags(needed)) && (Done is not { } done || !flags(done));
     }
+
+    /// <summary>Whether a player at height <paramref name="y"/> is on its floor (<see cref="Rise"/>).</summary>
+    public bool OnFloor(float y) => Rise is not { } rise || MathF.Abs(y - Y) <= rise;
 
     /// <summary>Whether a point (<paramref name="x"/>, <paramref name="z"/>) is in it: in its box, or within its
     /// radius; a box reaches <paramref name="body"/> further, for a player's body rather than a point.</summary>

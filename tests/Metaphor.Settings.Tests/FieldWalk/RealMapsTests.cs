@@ -53,7 +53,13 @@ public sealed class RealMapsTests
         // Turned a quarter: 200 across along z, 50 along x.
         Assert.True(volume.Holds(100, 90));
         Assert.False(volume.Holds(190, 0));
-        Assert.Equal("npc_guard", Assert.Single(map.Things, thing => thing.Kind == ThingKind.Person).Id);
+        // Another floor's: the volume is 100 high, so one floor's height counts.
+        Assert.True(volume.OnFloor(FieldFilesWorld.OneFloor));
+        Assert.False(volume.OnFloor(FieldFilesWorld.OneFloor + 1));
+        Assert.False(door.OnFloor(FieldFilesWorld.OneFloor + 1));
+        var guard = Assert.Single(map.Things, thing => thing.Kind == ThingKind.Person);
+        Assert.Equal("npc_guard", guard.Id);
+        Assert.False(guard.OnFloor(FieldFilesWorld.OneFloor + 1));
         Assert.Equal(new Arrival(7, 0, 0, -50), Assert.Single(world.Arrivals(7)));
     }
 
@@ -227,6 +233,50 @@ public sealed class RealMapsTests
         Assert.True(game.Has(Talked));
         Assert.False(game.Has(Opened));
         Assert.True(FakeFieldGame.TalkReach >= 260 && FakeFieldGame.DoorReach < 260);
+    }
+
+    // As on map 169 (f_0153_014), whose w_2 to map 171 lies 5,200 units over another path: the player below walks on.
+    [Fact]
+    public void AThingOnAnotherFloorIsNotSetOff()
+    {
+        const int Opened = 0x1172;
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Nave", 9001, 1, [new Ground(-500, 0, 500, 1000, 0)],
+                [
+                    new PlacedThing("above", ThingKind.Trigger, 0, 1000, 300, Leads: new Arrival(2, 0, 0, 0), Rise: 300),
+                    new PlacedThing("door-0", ThingKind.Door, 0, 1000, 100, Rise: 300),
+                ]),
+            new WorldMap(2, "Roof", 9001, 2, [new Ground(-100, -100, 100, 100, 0)], []));
+        var graph = new InMemoryFlagGraph([], new FlagEvent(1, "door-0", TriggerKind.Interact, [new FlagChange(Opened, true)]));
+        var game = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, 100));
+
+        game.Frame([0x0D], 20);
+        Walk(game, 1500);
+
+        Assert.Equal(1, game.Map.Id);
+        Assert.False(game.Has(Opened));
+    }
+
+    [Fact]
+    public void AMapChangeTakesThePlayerOutOfFreeRoamForAWhile()
+    {
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Hall", 9001, 1, [new Ground(-100, 0, 100, 1000, 0)],
+                [new PlacedThing("exit-0", ThingKind.Trigger, 0, 0, 300, Leads: new Arrival(2, 0, 0, 0), Radius: 50)]),
+            new WorldMap(2, "Yard", 9001, 2, [new Ground(-500, -500, 500, 5000, 0)], []));
+        var game = new FakeFieldGame(world, InMemoryFlagGraph.Empty, new Arrival(1, 0, 0, 100));
+        Assert.True(game.Reads.InFreeRoam());
+        while (game.Map.Id == 1)
+        {
+            Walk(game, 20);
+        }
+
+        Walk(game, FakeFieldGame.MapChangeMilliseconds - 20);
+        Assert.False(game.Reads.InFreeRoam());
+        Assert.Equal(0, game.Z);
+        Walk(game, 100);
+        Assert.True(game.Reads.InFreeRoam());
+        Assert.True(game.Z > 0);
     }
 
     // Holds W (ahead, +z on a test map) for the milliseconds given.
@@ -426,7 +476,7 @@ public sealed class RealMapsTests
     }
 
     [Fact]
-    public void StoryEventsReadAsVolumeAndDoorRecords()
+    public void StoryEventsReadAsVolumeDoorAndEntryRecords()
     {
         using var folder = new TempFolder();
         var file = Path.Combine(folder.Path, "story-events.json");
@@ -435,6 +485,9 @@ public sealed class RealMapsTests
               {"trigger": "walk-in", "field": "f_0153_004", "object": "volume", "key": "e_2", "needs": [], "needsOff": ["0x2b08"], "sets": ["0x2b08", "0x3c17"]},
               {"trigger": "interact", "field": "f_0153_004", "object": "door", "key": "door_0001", "needs": ["0x1000"], "needsOff": [], "sets": ["0x3c19"]},
               {"trigger": "talk", "field": "f_0002_001", "object": "npc", "key": "npc_BARRACK", "needs": [], "needsOff": [], "sets": ["0x118a"]},
+              {"trigger": "entry", "id": "COMMON/field/source/script/init/fini_0153_001.cnut:init", "field": "f_0153_001", "key": null, "needs": [], "needsOff": [], "sets": ["0x3c16"]},
+              {"trigger": "call", "id": "COMMON/field/source/script/init/fini_0153_021.cnut:post_fadein_init#2:+0x2b42", "field": "f_0153_021", "key": null, "needs": [], "needsOff": ["0x2b42"], "sets": ["0x3c25"]},
+              {"trigger": "call", "id": "COMMON/field/source/script/init/fini_0153_021.cnut:helper", "field": "f_0153_021", "key": null, "needs": [], "needsOff": [], "sets": ["0x3c26"]},
               {"trigger": "calendar", "field": null, "key": null, "needs": [], "needsOff": [], "sets": ["0x1177"]}
             ]}
             """);
@@ -445,6 +498,8 @@ public sealed class RealMapsTests
             [
                 ("f_0153_004", "collision", "e_2", "0x2b08", "0x2b08,0x3c17"),
                 ("f_0153_004", "door", "door_0001", "", "0x3c19"),
+                ("f_0153_001", "entry", "init", "", "0x3c16"),
+                ("f_0153_021", "entry", "post_fadein_init", "0x2b42", "0x3c25"),
             ],
             events.Select(record => (record.Field, record.Kind, record.Function!, string.Join(",", record.NeedsOff.Select(Hex)),
                 string.Join(",", record.Sets.Select(Hex)))));
@@ -456,7 +511,7 @@ public sealed class RealMapsTests
 
     private static string Hex(int flag) => $"0x{flag:x4}";
 
-    private static string DataFolder()
+    internal static string DataFolder()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
         {
