@@ -622,6 +622,22 @@ public sealed class GuidanceResumeTests
         Assert.Equal("Guidance off", Said().Last());
     }
 
+    // A player who hears only "Finding the way" presses again: the answer still comes when it would have, as on the mine's
+    // rest area in the virtual walk (#1871), where a press every three seconds was never answered.
+    [Fact]
+    public void PressingAgainWhileItFindsTheWayDoesNotPutTheAnswerOff()
+    {
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 9);
+        for (var waited = 0L; waited < 2 * Beacon.FindLimitMilliseconds && Said().Last() != ObjectiveGuide.NoPointsText; waited += 3000)
+        {
+            Press(KeyO);
+            Wait(3000);
+        }
+
+        Assert.Equal([Start, BeaconChoice.FindingText, BeaconChoice.FindingText, ObjectiveGuide.NoPointsText], Said());
+    }
+
     [Fact]
     public void OnceTheAgainLineIsSaidAPressTurnsItOff()
     {

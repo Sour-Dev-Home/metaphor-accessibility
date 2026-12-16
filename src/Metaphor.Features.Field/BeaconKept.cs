@@ -69,13 +69,14 @@ public sealed partial class Beacon
             target = null;
             DropChoiceLocked();
             route.Reset();
-            (exit, atCrossing, interrupted, fresh) = (null, false, true, true);
+            (exit, atCrossing, interrupted, fresh, findingSince) = (null, false, true, true, null);
             PauseLocked("the objective instead");
         }
         if (interrupted)
         {
             noneSaid = false;
-            findingSince = now;
+            // A press while it is already looking doesn't put the answer off (#1871).
+            findingSince ??= now;
             ComeBackLocked(now);
         }
         else if (target is { } found)
