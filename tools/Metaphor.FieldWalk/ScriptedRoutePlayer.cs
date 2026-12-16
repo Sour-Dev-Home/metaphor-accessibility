@@ -46,6 +46,7 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             {
                 return;
             }
+            session.Hold(FakeFieldGame.MapChangeMilliseconds);
         }
         if (GroundRoute.Find(game.Map, game.X, game.Y, game.Z, goal.X, goal.Z, goal.Y, OtherWays(game, goal.X, goal.Z)) is not { } route)
         {

@@ -61,6 +61,11 @@ public sealed class FakeFieldGame
     /// game's volumes test the body, not the centre, are [NEEDS VERIFICATION].</summary>
     public const float BodyRadius = 50;
 
+    /// <summary>How long the player is out of free roam when a way on lands them somewhere, which ends the mod's guidance
+    /// as the game's map change does (the session logs of #1871's 2026-12-16 comment, on map 151). How long the game
+    /// takes is [NEEDS VERIFICATION].</summary>
+    public const int MapChangeMilliseconds = 1500;
+
     /// <summary>The thing id a map's entry effects are read under (<see cref="TriggerKind.Entry"/>).</summary>
     public const string EntryThing = "entry";
 
@@ -72,6 +77,7 @@ public sealed class FakeFieldGame
     private readonly HashSet<(int Map, string Thing)> inside = [];
     private readonly Func<Stream>? archive;
     private bool confirmHeld;
+    private int changing;
 
     /// <summary>A fake game over <paramref name="world"/>; its archive is the made-up tables, or
     /// <paramref name="archive"/> when given: the game's own, for a walk over real maps.</summary>
@@ -131,13 +137,15 @@ public sealed class FakeFieldGame
     public void Frame(IReadOnlyList<int> keys, int milliseconds)
     {
         ArgumentNullException.ThrowIfNull(keys);
+        var free = Roaming && changing <= 0;
+        changing -= milliseconds;
         var confirm = keys.Contains(Confirm);
-        if (confirm && !confirmHeld && Roaming)
+        if (confirm && !confirmHeld && free)
         {
             ConfirmOnDoor();
         }
         confirmHeld = confirm;
-        if (Roaming && Direction(keys) is { } bearing)
+        if (free && changing <= 0 && Direction(keys) is { } bearing)
         {
             Walk(bearing, WalkSpeed * milliseconds / 1000f);
         }
@@ -178,6 +186,7 @@ public sealed class FakeFieldGame
         // A spot from the game's data stands near its floor, not on it: the player lands on the ground below or above.
         (X, Y, Z, Heading) = (at.X, Map.GroundAt(at.X, at.Z, at.Y, ArrivalSnap) ?? at.Y, at.Z, at.Heading);
         inside.Clear();
+        changing = Arrived == 0 ? 0 : MapChangeMilliseconds;
         Arrived++;
         Apply(graph.Effects(Map.Id, EntryThing, TriggerKind.Entry, flags.Contains));
         Entered();
@@ -222,7 +231,7 @@ public sealed class FakeFieldGame
         foreach (var thing in Map.Things.Where(thing => thing.Kind is ThingKind.Trigger or ThingKind.Exit))
         {
             var key = (Map.Id, thing.Id);
-            var near = thing.Holds(X, Z, BodyRadius);
+            var near = thing.Holds(X, Z, BodyRadius) && thing.OnFloor(Y);
             if (near && inside.Add(key) && thing.Active(flags.Contains))
             {
                 Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));
@@ -241,7 +250,7 @@ public sealed class FakeFieldGame
     {
         // A door with no way on still runs its script (#1871: f_0153_004's door_0001 sets dungeon row 13's 0x3c19, per
         // data/objectives/story-triggers.json).
-        if (Map.Things.Where(thing => thing.Kind is ThingKind.Person or ThingKind.Door)
+        if (Map.Things.Where(thing => (thing.Kind is ThingKind.Person or ThingKind.Door) && thing.OnFloor(Y))
                 .Select(thing => (Thing: thing, Distance: Ground(thing.X, thing.Z)))
                 .Where(near => near.Distance <= (near.Thing.Kind == ThingKind.Person ? TalkReach : DoorReach))
                 .OrderBy(near => near.Distance)
@@ -313,7 +322,7 @@ public sealed class FakeFieldGame
     // examine on the current map, as the hook layer's reads give them.
     private sealed class GameField(FakeFieldGame game) : IFieldReads
     {
-        public bool InFreeRoam() => game.Roaming;
+        public bool InFreeRoam() => game.Roaming && game.changing <= 0;
 
         public int? MapId() => game.Map.Id;
 

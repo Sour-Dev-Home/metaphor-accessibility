@@ -117,6 +117,9 @@ public sealed class RealWalks
     /// <summary>Chapter 1's rows.</summary>
     public IReadOnlyList<StoryRow> Rows => rows;
 
+    /// <summary>The story events given, for <see cref="Passed"/> and <see cref="StageWalks"/>.</summary>
+    public IReadOnlyList<StoryTriggerRecord> Events => events;
+
     /// <summary>The plan for <paramref name="row"/>: its first setter a walk can set off whose thing the world model
     /// places, and that map's first arrival on ground.</summary>
     public RowPlan Plan(StoryRow row)
@@ -182,10 +185,14 @@ public sealed class RealWalks
         {
             throw new ArgumentException($"row {plan.Row.Row} has no walk: {plan.Problem}", nameof(plan));
         }
-        var graph = new StoryFlagGraph(
-            rows, triggers, plan.Row, plan.Setter, world.FieldOf, world.FunctionOf, Passed(plan));
-        return new FieldFixture(world, graph, start, Goal: goal, Archive: archive, ModData: dataFolder);
+        return Fixture(
+            new StoryFlagGraph(rows, triggers, plan.Row, plan.Setter, world.FieldOf, world.FunctionOf, Passed(plan)), start, goal);
     }
+
+    /// <summary>The fixture for a walk from <paramref name="start"/> to <paramref name="goal"/> with the story of
+    /// <paramref name="graph"/>.</summary>
+    internal FieldFixture Fixture(IFlagGraph graph, Arrival start, WalkGoal goal) =>
+        new(world, graph, start, Goal: goal, Archive: archive, ModData: dataFolder);
 
     /// <summary>The story events on <paramref name="plan"/>'s start map that its walk starts past: when it starts at
     /// another arrival than the map's first, the volumes and doors no route over the ground reaches from the start (#1871

@@ -10,6 +10,17 @@ public sealed record RowWalk(
     int Row, int Flag, string Trigger, int? Map, bool Walked, bool Reached, long Milliseconds, int Presses, int NoMarker,
     string Reason);
 
+/// <summary>One dungeon stage's walk in a sweep (#2037): its flag and row, how its end is set off, the maps it starts
+/// on and leads to (none without a walk), the map the player stopped on, and whether they got there, how long it took,
+/// and why not.</summary>
+public sealed record StageWalk(
+    int Flag, int Row, string Trigger, int? From, int? To, int? StoppedOn, bool Reached, long Milliseconds, int Presses,
+    string Reason)
+{
+    /// <summary>Whether the stage was walked.</summary>
+    public bool Walked => From is not null;
+}
+
 /// <summary>One map's route coverage in a sweep (#1871): whether it loads with ground, and how many of its ways on
 /// (doors, exits) a route over the ground reaches from its first arrival.</summary>
 public sealed record MapCoverage(int Map, string? Field, string Status, bool Ground, int Ways, int Reached, string Reason);
@@ -20,6 +31,12 @@ public static partial class Sweep
 {
     /// <summary>How long a row's walk may take.</summary>
     public const long RowBudgetMilliseconds = 180_000;
+
+    /// <summary>How long a dungeon stage's walk may take: over as many as six maps.</summary>
+    public const long StageBudgetMilliseconds = 600_000;
+
+    /// <summary>How many times the follow-the-mod player may ask on a dungeon stage's walk.</summary>
+    public const int StagePresses = 40;
 
     /// <summary>How many cells a map's route to one way may search.</summary>
     public const int MapRouteCells = 150_000;
@@ -48,6 +65,34 @@ public static partial class Sweep
                 row.Row, row.Target, trigger, plan.Goal.Map, true, summary.Reached, summary.Milliseconds,
                 summary.ObjectivePresses, summary.NoMarker, summary.Reached ? "" : Reason(session, summary)));
             progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}: {(summary.Reached ? "reached" : results[^1].Reason)}"));
+        }
+        return results;
+    }
+
+    /// <summary>Walks every dungeon stage of <paramref name="stages"/> with the player <paramref name="player"/> makes.
+    /// </summary>
+    public static IReadOnlyList<StageWalk> Stages(StageWalks stages, Func<IWalkPlayer> player, Action<string>? progress = null)
+    {
+        ArgumentNullException.ThrowIfNull(stages);
+        ArgumentNullException.ThrowIfNull(player);
+        var results = new List<StageWalk>();
+        foreach (var plan in stages.Plans)
+        {
+            if (plan is not { Goal: { } goal, Start: { } start })
+            {
+                results.Add(new(plan.Flag, plan.Row, plan.Trigger, null, null, null, false, 0, 0, plan.Problem ?? "no walk"));
+                continue;
+            }
+            using var field = VirtualField.Start(stages.Fixture(plan));
+            var session = new WalkSession(field, StageBudgetMilliseconds);
+            var walker = player();
+            walker.Play(session);
+            var summary = WalkSummary.Of(string.Create(CultureInfo.InvariantCulture, $"flag 0x{plan.Flag:x}"), walker.Name, session);
+            results.Add(new(
+                plan.Flag, plan.Row, plan.Trigger, start.Map, goal.Map, field.Game.Map.Id, summary.Reached, summary.Milliseconds,
+                summary.ObjectivePresses, summary.Reached ? WalkedOn(session) : Reason(session, summary)));
+            progress?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"flag 0x{plan.Flag:x}: {(summary.Reached ? "reached" : $"stopped on map {field.Game.Map.Id}: {results[^1].Reason}")}"));
         }
         return results;
     }
@@ -89,9 +134,10 @@ public static partial class Sweep
 
     /// <summary>The coverage table, as Markdown: the rows' walks with their success rate, then the maps' coverage, each
     /// failure with its reason. <paramref name="storyEvents"/> says the walks had #1870's story events
-    /// (<c>--events</c>).</summary>
+    /// (<c>--events</c>); <paramref name="stages"/> are the dungeon flags' walks, when walked.</summary>
     public static string Table(
-        IReadOnlyList<RowWalk> rows, IReadOnlyList<MapCoverage> maps, string build, string player, bool storyEvents = false)
+        IReadOnlyList<RowWalk> rows, IReadOnlyList<MapCoverage> maps, string build, string player, bool storyEvents = false,
+        IReadOnlyList<StageWalk>? stages = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(maps);
@@ -114,6 +160,10 @@ public static partial class Sweep
             text.AppendLine(CultureInfo.InvariantCulture,
                 $"| {row.Row} | 0x{row.Flag:x} | {row.Trigger} | {row.Map?.ToString(CultureInfo.InvariantCulture) ?? "-"} | {result} | {(row.Walked ? (row.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {row.Presses} | {row.NoMarker} | {Cell(row.Reason)} |");
         }
+        if (stages is not null)
+        {
+            Stages(text, stages);
+        }
         var loaded = maps.Count(map => map.Ground);
         var ways = maps.Sum(map => map.Ways);
         var waysReached = maps.Sum(map => map.Reached);
@@ -132,6 +182,36 @@ public static partial class Sweep
                 $"| {map.Map} | {map.Field ?? "-"} | {map.Status} | {(map.Ground ? "yes" : "no")} | {map.Ways} | {map.Reached} | {Cell(map.Reason)} |");
         }
         return text.ToString();
+    }
+
+    /// <summary>What a walk that got there owes to the player and not to the mod: how often it walked on from where the
+    /// mod said it already was at the objective (<see cref="FollowTheModPlayer.WalksOn"/>); empty for none.</summary>
+    public static string WalkedOn(WalkSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Transcript.Count(entry => entry.Text.EndsWith(FollowTheModPlayer.WalksOn, StringComparison.Ordinal)) is > 0 and var times
+            ? string.Create(CultureInfo.InvariantCulture, $"walked on {times} times from where the mod said it was there")
+            : "";
+    }
+
+    private static void Stages(StringBuilder text, IReadOnlyList<StageWalk> stages)
+    {
+        var walked = stages.Count(stage => stage.Walked);
+        var reached = stages.Count(stage => stage.Reached);
+        text.AppendLine().AppendLine("## Dungeon flags").AppendLine()
+            .AppendLine("One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.")
+            .AppendLine("A door inside a map doesn't block the player yet, so one that ends a stage can be reached from behind.").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {stages.Count} flags reached ({Percent(reached, stages.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
+            .AppendLine("| Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Reason |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var stage in stages)
+        {
+            var result = !stage.Walked ? "no walk" : stage.Reached ? "reached" : "failed";
+            text.AppendLine(CultureInfo.InvariantCulture,
+                $"| 0x{stage.Flag:x} | {stage.Row} | {stage.Trigger} | {Map(stage.From)} | {Map(stage.To)} | {result} | {Map(stage.StoppedOn)} | {(stage.Walked ? (stage.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {stage.Presses} | {Cell(stage.Reason)} |");
+        }
+
+        static string Map(int? map) => map?.ToString(CultureInfo.InvariantCulture) ?? "-";
     }
 
     // Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said in

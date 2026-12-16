@@ -71,6 +71,7 @@ public sealed class FieldWalkTests
         using var walk = VirtualField.Start(TestMaps.Corridor);
 
         walk.Hold(7000, W);
+        walk.Wait(FakeFieldGame.MapChangeMilliseconds);
         var from = walk.Said.Count;
         walk.Press(Keys.PlaceKey);
 
@@ -96,6 +97,7 @@ public sealed class FieldWalkTests
 
         walk.Hold(1000, W);
         walk.Press(Confirm);
+        walk.Wait(FakeFieldGame.MapChangeMilliseconds);
         var from = walk.Said.Count;
         walk.Press(Keys.PlaceKey);
 

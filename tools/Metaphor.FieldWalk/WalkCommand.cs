@@ -45,7 +45,7 @@ public static class WalkCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        if (args is ["sweep", ..] or ["row", ..] or ["similarity", ..])
+        if (args is ["sweep", ..] or ["row", ..] or ["flag", ..] or ["similarity", ..])
         {
             return SweepCommand.Run(args, output, error, Environment.GetEnvironmentVariable);
         }
