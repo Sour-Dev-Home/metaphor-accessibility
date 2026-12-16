@@ -108,7 +108,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// without one the key reaches the game. "Where am I" ends with <paramref name="date"/>'s line while
     /// <see cref="FieldFeature.HudDate"/> is on (#192). While <paramref name="fieldIdle"/> reads true (the game's own
     /// free roam, before the gates) a held key of a feature that is on is kept from the game even with the gate shut, so
-    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens.</summary>
+    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens.
+    /// <paramref name="doors"/>' check runs on each keyboard read, along the beacon's route (#2056).</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,
@@ -117,7 +118,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
         Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
-        HudDate? date = null, Func<bool>? fieldIdle = null, Func<Func<RoutePlan>, Task<RoutePlan>>? routeRun = null)
+        HudDate? date = null, Func<bool>? fieldIdle = null, Func<Func<RoutePlan>, Task<RoutePlan>>? routeRun = null,
+        DoorAhead? doors = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -139,7 +141,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
             stuns is null ? null : () => stuns.Check(), tilt is null ? null : () => tilt.Check(),
             sonar is null ? null : () => sonar.Tick(), walls is null ? null : () => walls.Tick(),
             routePings is null ? null : () => routePings.Tick(), strikes is null ? null : () => strikes.Check(),
-            landmarks is null ? null : () => landmarks.Tick(),
+            landmarks is null ? null : () => landmarks.Tick(), doors is null ? null : () => doors.Check(beacon!),
         }.OfType<Action>()];
         beacon = new Beacon(
             field, cues, announcer, milliseconds, log, routes, routeRun, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
