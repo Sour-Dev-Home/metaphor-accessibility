@@ -154,7 +154,7 @@ public sealed class SoundLibrary
             Channel: ToneChannel.SightZone,
             SampleFile: "sight-zone.wav",
             FallbackSteps: [new ToneStep(330, 400)],
-            Volume: 75,
+            Volume: FieldToneVolumes.EnemyPulseNearest,
             ClipMilliseconds: 400),
         new(
             "Wall ahead",
@@ -194,7 +194,7 @@ public sealed class SoundLibrary
             Channel: ToneChannel.Landmark,
             SampleFile: "landmark.wav",
             FallbackSteps: [new ToneStep(523, 300)],
-            Volume: 60),
+            Volume: FieldToneVolumes.LandmarkChime),
         new(
             "Blocked bump",
             "you are pushing against something you can't pass",
