@@ -119,6 +119,8 @@ internal static class SettingsMenuWiring
             () => context.Keys, () => settings.Current, context.BoundKeys, context.KeyName,
             context.Output(MenusFeature.SettingsMenu, SettingsMenuFeature.KeyRebinding).Through(context.Reader)));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
+        // The test of every spoken description reads the menu's rows from it (#2068).
+        context.Provide(settingsMenu);
         context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
         // The field paused while the menu is open in free roam (#955, Arcana's idea), while tested; the hook layer
         // runs it on each field frame. Without the field's free-roam read it never pauses.

@@ -67,7 +67,7 @@ public enum BattleFeature
         "In a battle, holding `1`, `2`, `3` and `4` says party members 1 to 4 by party slot, or LB held with " +
         "`X`, `A`, `B` and `Menu` on the pad; a tap of `1` to `3` is still the game's Retry, Status or Auto-Battle " +
         "(`sharedKeys.holdTime`), and `4` speaks at once. `'` and `;`, or LB with View for the next, pick what they say " +
-        "(`battlePartyDetail`): everything, HP only, MP only, or ailments only, kept in the settings file. A " +
+        "(`battlePartyDetail`): everything, HP only, MP only, or ailments only, kept between sessions. A " +
         "knocked-out member is said as knocked out, an empty slot as empty. Needs `battleHits`.")]
     BattlePartyKeys,
 

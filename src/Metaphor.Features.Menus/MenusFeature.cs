@@ -321,7 +321,8 @@ public enum MenusFeature
     [SettingKey("speech", "settingsMenu", "Settings menu", Order = 1230, Description = "The mod's " +
         "own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, " +
         "Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter " +
-        "or A turns a setting over, F or R3 says what it does, and Escape or B closes. " +
+        "or A turns a setting over, F or R3 says what it does, Delete or X puts a setting back to its default, and " +
+        "Escape or B closes. " +
         "While it is open the game gets no keys or buttons.")]
     SettingsMenu,
 
