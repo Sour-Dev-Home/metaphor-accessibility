@@ -39,10 +39,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
     private readonly IAnnouncer speech;
     private readonly Func<bool> on;
     private readonly bool firstLaunch;
-    private readonly Dictionary<int, int> padsBefore = [];
-    private readonly HashSet<int> keysBefore = [];
-    private readonly HashSet<int> keysKept = [];
-    private int padKept;
+    private readonly HeldInput held = new();
     private bool titleSeen;
     private bool pending;
     private bool asking;
@@ -95,7 +92,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         {
             lock (gate)
             {
-                return on() && (asking || padKept != 0);
+                return on() && (asking || held.KeepsPad);
             }
         }
     }
@@ -106,7 +103,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         {
             lock (gate)
             {
-                return on() && (asking || keysKept.Count > 0);
+                return on() && (asking || held.KeepsKeys);
             }
         }
     }
@@ -145,23 +142,36 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         }
     }
 
+    /// <summary>The time in milliseconds, for how long a pad has gone unread.</summary>
+    public required Func<long> MillisecondsNow { get; init; }
+
     /// <summary>The settings menu's row that runs the setup again (#876).</summary>
     public PlayerSetting Row() => new RunAgainRow(this);
+
+    public void KeysUnread()
+    {
+        lock (gate)
+        {
+            held.KeysUnread();
+        }
+    }
 
     public int Pad(int pad, int buttons, bool made)
     {
         if (!made)
         {
+            lock (gate)
+            {
+                held.Unread(pad, MillisecondsNow());
+            }
             return buttons;
         }
         lock (gate)
         {
-            var down = buttons & ~padsBefore.GetValueOrDefault(pad);
-            padsBefore[pad] = buttons;
-            padKept &= buttons;
+            var down = held.Pad(pad, buttons);
             if (!Ask())
             {
-                return buttons & ~padKept;
+                return held.Hand(buttons);
             }
             if (fresh)
             {
@@ -183,7 +193,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
             }
             if (!asking)
             {
-                padKept = buttons;
+                held.KeepPad(buttons);
             }
             return 0;
         }
@@ -194,13 +204,10 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         ArgumentNullException.ThrowIfNull(keys);
         lock (gate)
         {
-            var down = keys.Where(key => !keysBefore.Contains(key)).ToList();
-            keysBefore.Clear();
-            keysBefore.UnionWith(keys);
-            keysKept.IntersectWith(keys);
+            var down = held.Keys(keys);
             if (!Ask())
             {
-                return keysKept.Count == 0 ? keys : [.. keys.Where(key => !keysKept.Contains(key))];
+                return held.Hand(keys);
             }
             if (fresh)
             {
@@ -221,7 +228,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
             }
             if (!asking)
             {
-                keysKept.UnionWith(keys);
+                held.KeepKeys(keys);
             }
             return [];
         }
@@ -319,13 +326,30 @@ internal interface IActionRow
     void Run();
 }
 
-/// <summary>Keeps reads from the game while any of its blocks does (#876): the settings menu and the setup.</summary>
-public sealed class EitherInputBlock(IInputBlock first, IInputBlock second) : IInputBlock
+/// <summary>Keeps reads from the game while any of its blocks does (#876): the settings menu, the setup and the key list
+/// (#2074).</summary>
+public sealed class EitherInputBlock(params IInputBlock[] blocks) : IInputBlock
 {
     /// <summary>The blocks it asks, in order.</summary>
-    public IReadOnlyList<IInputBlock> Blocks { get; } = [first, second];
+    public IReadOnlyList<IInputBlock> Blocks { get; } = [.. blocks];
 
-    public bool BlocksPad => first.BlocksPad || second.BlocksPad;
+    public bool BlocksPad => Blocks.Any(block => block.BlocksPad);
 
-    public bool BlocksKeys => first.BlocksKeys || second.BlocksKeys;
+    public bool BlocksKeys => Blocks.Any(block => block.BlocksKeys);
+
+    public void WindowLeft()
+    {
+        foreach (var block in Blocks)
+        {
+            block.WindowLeft();
+        }
+    }
+
+    public void KeysUnread()
+    {
+        foreach (var block in Blocks)
+        {
+            block.KeysUnread();
+        }
+    }
 }

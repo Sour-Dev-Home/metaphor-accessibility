@@ -36,7 +36,10 @@ internal static class SettingsMenuWiring
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
-            () => settings.Current.IsOn(MenusFeature.FirstLaunchSetup));
+            () => settings.Current.IsOn(MenusFeature.FirstLaunchSetup))
+        {
+            MillisecondsNow = context.Clock,
+        };
         context.Screens.Observe(setup);
         IReadOnlyList<PlayerSetting> setupRows = [setup.Row()];
         SoundBank? loadedBank = null;
@@ -110,6 +113,8 @@ internal static class SettingsMenuWiring
                 ? KeyPlaces.SettingsMenu
                 : (menuOpen() ? KeyPlaces.Menu : KeyPlaces.None) | (battle.InBattle() ? KeyPlaces.Battle : KeyPlaces.None));
         context.AddControls(settings.Input(MenusFeature.FirstLaunchSetup, setup));
+        // The help as a list (#2074), while tested, before the help key, whose one line answers when the list can't open.
+        var list = KeyHelpListWiring.Register(context, help, settingsMenu, menuKeys);
         // The help leaves each read to the menu while a key row waits (#1166), so F1 can be bound.
         context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
         // The screen keys (#1029) ask the help where the player is, and work in the settings menu as it does.
@@ -121,7 +126,7 @@ internal static class SettingsMenuWiring
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         // The test of every spoken description reads the menu's rows from it (#2068).
         context.Provide(settingsMenu);
-        context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
+        context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup, list));
         // The field paused while the menu is open in free roam (#955, Arcana's idea), while tested; the hook layer
         // runs it on each field frame. Without the field's free-roam read it never pauses.
         var freeRoam = context.Find<FreeRoamNow>();

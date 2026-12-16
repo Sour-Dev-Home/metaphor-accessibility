@@ -52,6 +52,15 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     /// <summary>A key the player can't move, said as written.</summary>
     public string? Fixed { get; init; }
 
+    /// <summary>A <see cref="Fixed"/> key as the keyboard's player alone presses it (#2074): "Up and Down".</summary>
+    public string? FixedKeys { get; init; }
+
+    /// <summary>A <see cref="Fixed"/> key as the pad's player alone presses it: "D-pad Up and Down".</summary>
+    public string? FixedPad { get; init; }
+
+    /// <summary>An action only someone changing the mod needs: the key list leaves it out (#2074).</summary>
+    public bool ForDevelopers { get; init; }
+
     /// <summary>The key works with Ctrl held.</summary>
     public bool WithCtrl { get; init; }
 
@@ -96,14 +105,15 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
 
     /// <summary>The binding for one device alone, as the device's player presses it: "F1" on the keyboard, "LT and RT
     /// with Y" on the pad; null when nothing is bound there or the device is unknown (<c>null</c>), so a line names no
-    /// button it can't tell. A fixed key is said on the keyboard only (#2065, #2066).</summary>
+    /// button it can't tell. A fixed key is said on the pad
+    /// only by its <see cref="FixedPad"/> (#2065, #2066, #2074).</summary>
     public string? KeysOn(ModSettings settings, InputDevice? device)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return device switch
         {
-            InputDevice.Keyboard => Fixed ?? KeyboardName(settings),
-            InputDevice.Controller => Fixed is null ? PadName(settings) : null,
+            InputDevice.Keyboard => FixedKeys ?? Fixed ?? KeyboardName(settings),
+            InputDevice.Controller => FixedPad ?? (Fixed is null ? PadName(settings) : null),
             _ => null,
         };
     }

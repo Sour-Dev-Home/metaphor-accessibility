@@ -117,11 +117,21 @@ public static class MenuKeys
     /// <summary>The settings menu's own keys, fixed (#754).</summary>
     public static IReadOnlyList<ModKey> SettingsMenuKeys { get; } =
     [
-        new("Move") { Fixed = "Up and Down, or the D-pad" },
-        new("Change the setting and save it") { Fixed = "Left and Right, with Shift for 5 steps, or the D-pad" },
-        new("Next or previous section") { Fixed = "Page Down and Page Up, or RB and LB" },
+        new("Move") { Fixed = "Up and Down, or the D-pad", FixedKeys = "Up and Down", FixedPad = "D-pad Up and Down" },
+        new("Change the setting and save it")
+        {
+            Fixed = "Left and Right, with Shift for 5 steps, or the D-pad",
+            FixedKeys = "Left or Right, with Shift for 5 steps",
+            FixedPad = "D-pad Left or Right",
+        },
+        new("Next or previous section")
+        {
+            Fixed = "Page Down and Page Up, or RB and LB",
+            FixedKeys = "Shift with Page Down and Page Up",
+            FixedPad = "RB and LB",
+        },
         new("Say what the setting does", DetailsKey, DetailsButtons),
-        new("Close the settings menu") { Fixed = "Escape, or B on the pad" },
+        new("Close the settings menu") { Fixed = "Escape, or B on the pad", FixedKeys = "Escape", FixedPad = "B" },
     ];
 
     /// <summary>The help key (#868), as the help says it and as a tutorial pop-up's hint names it (#806).</summary>

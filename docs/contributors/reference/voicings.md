@@ -158,6 +158,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Any | Position, "n of total" | Entering and each move on an unknown screen | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/UnknownScreenFocus.cs:46 |
 | Menus | Tested screens, while off | Position, "n of total" | As above, feature off | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TestedScreensFallback.cs:39 |
 | Menus | Any | The mod's keys that work here | Help key (F1 or chord) | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyHelp.cs:148 |
+| Menus | Any | The key list: place, then one action, its keys and its position; "Key list closed." | Help key with `keyHelpList` on, each step, and as it closes | Key | interrupt | yes (no when it closes by itself) | no | Metaphor.Features.Menus/KeyHelpList.cs:395 |
+| Menus | Any | How to step through the key list and close it | First time it opens on each device | Help | queue | no | no | Metaphor.Features.Menus/KeyHelpListWiring.cs:51 |
 | Menus | Any | The game's keys for the screen, then the mod's | Screen keys key (F11) | Key | interrupt | yes | no | Metaphor.Features.Menus/ScreenKeys.cs:76 |
 | Menus | Any menu | The screen keys line | Each menu screen's first entry per opening | Help | queue | no | no | Metaphor.Features.Menus/ScreenKeysOnOpen.cs:61 |
 | Menus | Mod settings menu | Name, section, row; value; "Settings closed."; "Nothing changed."; "...saved."; key prompts | F2 and each move or change | Key | interrupt | yes (reading queues) | no | Metaphor.Features.Menus/SettingsMenu.cs:391 (callers :154-:361) |

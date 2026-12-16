@@ -67,6 +67,14 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say the mod's keys that work here | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
 | Say the game's keys for this screen, with your bindings, then the mod's | `F11` | `LT` and `RT` held, then `B`, except in the mod's settings menu, where `B` closes it | Anywhere in the game |
 
+With `keyHelpList` on (testing), the help key opens a list instead of saying one line: the actions that work where you
+are, the most useful first, with the keys of the device you last used and their place in the list, such as "Next thing
+nearby: K, 2 of 20". `Up` and `Down`, or the D-pad, move one action at a time and go round at the ends. `Escape`, your
+own cancel button, or the help key or chord again closes it. While it is open the game gets no key or button, but it
+isn't paused, so in the field enemies still move. It closes by itself, and says "Key list closed.", when a battle or
+scene starts, the map or the screen changes, you leave the game's window or the controller you drive it with stays unplugged for a second. In the timed
+run it doesn't open, and the help key says its one line. "Hear the key list" in the settings menu still reads every key.
+
 The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
 travel map, the name entry and any other menu. The game's keys for the field, a battle and dialogue come from the
 game's own prompt lists, the rest from Key Configuration. They aren't read from the bar on screen, so the field's list

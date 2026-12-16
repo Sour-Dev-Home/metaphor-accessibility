@@ -48,6 +48,7 @@ speech.itemMenuStats | Item menu gear stats | on | done
 speech.itemTargetVitals | Item target HP and MP | off | testing
 speech.keyConfigBindings | Key Configuration bindings | on | done
 speech.keyHelp | Key help | on | done
+speech.keyHelpList | Key help as a list | off | testing
 speech.keyRebinding | Change keys in F2 | on | done
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | on | done
