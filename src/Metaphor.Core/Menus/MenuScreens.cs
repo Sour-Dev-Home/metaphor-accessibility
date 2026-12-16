@@ -138,6 +138,7 @@ public sealed class MenuScreens : ICursorObserver
     private KeyConfigCell? currentKeyCell;
     private LevelUpPoints? currentLevelUp;
     private bool menusOpen;
+    private bool interlude;
 
     private readonly Func<bool, bool> sayPositions;
 
@@ -192,7 +193,13 @@ public sealed class MenuScreens : ICursorObserver
                     || (input.Month is not null && input.Month != currentMonth)
                     || (cell is not null && currentKeyCell is { } before
                         && (cell.Device != before.Device || cell.SubTab != before.SubTab));
-                if (focusMoved)
+                if (interlude)
+                {
+                    // A visit the screen's own manager doesn't tell (#2026) came between: back on the screen, at the
+                    // same focus or another, it is entered afresh, once.
+                    changes = [Change(ScreenChange.Entered, screenClass, input, values, levelUp: levelUp, shown: shown)];
+                }
+                else if (focusMoved)
                 {
                     // The cell as read now: a moved focus whose cell is unread carries none, not the last one's.
                     changes = [Change(ScreenChange.FocusMoved, screenClass, input, values, levelUp: levelUp, shown: shown)];
@@ -226,6 +233,7 @@ public sealed class MenuScreens : ICursorObserver
                 currentLevelUp = input.LevelUp;
                 currentShown = input.Shown;
             }
+            interlude = false;
             currentClass = screenClass;
             currentManager = input.Manager;
             currentIndex = input.Index;
@@ -243,6 +251,17 @@ public sealed class MenuScreens : ICursorObserver
         foreach (var change in changes)
         {
             TellEach(each, change);
+        }
+    }
+
+    /// <summary>Notes that something the current screen's manager doesn't tell, such as a tree's nodes, was visited
+    /// since the screen last told its focus (#2026): its next cursor input, at whatever focus, enters it afresh. Nothing
+    /// when no screen is current; a screen change or the menus closing forgets it.</summary>
+    public void Interlude()
+    {
+        lock (gate)
+        {
+            interlude = currentClass is not null;
         }
     }
 
@@ -274,6 +293,7 @@ public sealed class MenuScreens : ICursorObserver
             {
                 left = Current(ScreenChange.Left, screenClass);
                 currentClass = null;
+                interlude = false;
             }
         }
         if (left is not null)

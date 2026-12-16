@@ -33,7 +33,8 @@ public sealed class ArchetypeTreeFocusTests
     private static readonly ScreenEvent PickFocus = new(ScreenChange.FocusMoved, ArchetypeTreeFocus.CharacterPick, PickClass, 0, 7);
 
     private readonly RecordingAnnouncer announcer = new();
-    private readonly CursorEvents cursors = new();
+    private long now;
+    private readonly CursorEvents cursors;
     private readonly MessageEvents messages = new();
     private readonly ArchetypeTreeFocus focus;
     private bool on = true;
@@ -43,6 +44,7 @@ public sealed class ArchetypeTreeFocusTests
 
     public ArchetypeTreeFocusTests()
     {
+        cursors = new CursorEvents(() => now);
         var serials = new MessageSerials([
             new SerialRange(MessageSerials.CharacterNames, 0, 3),
             new SerialRange(MessageSerials.ArchetypeNames, FirstLine, 3),
@@ -73,6 +75,7 @@ public sealed class ArchetypeTreeFocusTests
             ValuesOn = () => values,
             Units = new FakeUnits(),
             Shown = () => shown,
+            Visited = screens.Interlude,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -114,6 +117,52 @@ public sealed class ArchetypeTreeFocusTests
         Cursor(PickClass, 2);
 
         Assert.Equal(["Archetype Tree, Will, 1 of 7", "Hulkenberg, 3 of 7"], Said());
+    }
+
+    // #2026: the tree's nodes come from fetches, not a cursor, so the pick's cursor reporting again said nothing.
+    [Fact]
+    public void BackOnThePickAfterTheTreeSaysItsRowAgain()
+    {
+        OpenPick();
+        Node(Hacker);
+        now += 1000;
+        Cursor(PickClass, 0);
+
+        Assert.Equal(["Archetype Tree, Will, 1 of 7", "Hacker, rank 17", "Archetype Tree, Will, 1 of 7"], Said());
+    }
+
+    [Fact]
+    public void ThePickRedrawnWithoutTheTreeBetweenSaysNothingAgain()
+    {
+        OpenPick();
+        now += 1000;
+        Cursor(PickClass, 0);
+
+        Assert.Equal(["Archetype Tree, Will, 1 of 7"], Said());
+    }
+
+    [Fact]
+    public void ANodeFetchedOverAnotherScreenLeavesThatScreenAlone()
+    {
+        OpenPick();
+        Cursor(DetailsClass, 0, count: 6);
+        Node(Hacker);
+        now += 1000;
+        var before = Said().Count();
+        Cursor(DetailsClass, 0, count: 6);
+
+        Assert.Equal(before, Said().Count());
+    }
+
+    [Fact]
+    public void BackOnThePickAtAnotherRowSaysOneLine()
+    {
+        OpenPick();
+        Node(Hacker);
+        now += 1000;
+        Cursor(PickClass, 2);
+
+        Assert.Equal(["Archetype Tree, Will, 1 of 7", "Hacker, rank 17", "Archetype Tree, Hulkenberg, 3 of 7"], Said());
     }
 
     // #1995: "Pugilist, Brawler, rank 2" said the line and the place in it, not the rank the character has.

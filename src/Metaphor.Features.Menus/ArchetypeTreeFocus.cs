@@ -74,6 +74,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     private readonly List<int> members = [];
     private bool runOpen;
     private bool inTree;
+    private bool onPick;
 
     // The node focused since the last cursor input, and what it fetched after its name: "Studied", or the requirement
     // line and the archetypes it needs (#933).
@@ -122,6 +123,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     /// doesn't.</summary>
     public Func<bool>? Describe { get; init; }
 
+    /// <summary>Told when a node is focused on the tree's visit (#2026): the pick's cursor reporting again after it is
+    /// back on the pick, not a redraw, so it is said again. Unset, nothing.</summary>
+    public Action? Visited { get; init; }
+
     /// <summary>Speaks the pick's row, and notes whether the tree's visit goes on.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -130,6 +135,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         {
             lock (gate)
             {
+                onPick = change.ScreenClass == CharacterPick.ScreenClass;
                 // The details the tree opens may reach here named as any details view is (#1973): no end of the visit.
                 inTree = TreeScreens.Contains(change.ScreenClass)
                     || (inTree && change.ScreenClass == SkillGetScreens.ScreenClass);
@@ -138,6 +144,13 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 {
                     quiet = null;
                 }
+            }
+        }
+        if (change.Change == ScreenChange.Left)
+        {
+            lock (gate)
+            {
+                onPick = false;
             }
         }
         if (change.Screen != CharacterPick || change.Change == ScreenChange.Left || change.Index < 0)
@@ -191,9 +204,11 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         var shown = Shown();
         var up = shown is { IsShown: true };
         bool visiting;
+        bool fromPick;
         lock (gate)
         {
             visiting = inTree;
+            fromPick = onPick;
         }
         if (!visiting && !up)
         {
@@ -217,6 +232,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 {
                     quiet = null;
                 }
+            }
+            if (fromPick)
+            {
+                Visited?.Invoke();
             }
             if (said)
             {
