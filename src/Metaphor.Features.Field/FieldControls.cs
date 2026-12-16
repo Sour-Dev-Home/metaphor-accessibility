@@ -119,7 +119,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
         Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
         HudDate? date = null, Func<bool>? fieldIdle = null, Func<Func<RoutePlan>, Task<RoutePlan>>? routeRun = null,
-        DoorAhead? doors = null)
+        DoorAhead? doors = null, Func<InputDevice?>? device = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -128,6 +128,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(milliseconds);
         liveBindings = bindings;
+        // Without a device source the hint names the keyboard key, as before; a source that knows no device names none.
+        var inUse = device ?? (() => InputDevice.Keyboard);
         clock = milliseconds;
         this.isOn = isOn;
         this.announcer = announcer;
@@ -146,10 +148,10 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         beacon = new Beacon(
             field, cues, announcer, milliseconds, log, routes, routeRun, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
             placement: placement,
-            // The hint said the first time guidance ends by itself (#1581): the objective key, when there is one.
-            nextStep: () => ObjectiveOn() && BindingNames.SpokenKey(liveBindings().ObjectiveKey) is { } key
-                ? $"Press {key} for the next step"
-                : null);
+            // The hint said the first time guidance ends by itself (#1581): the objective key or chord of the device last
+            // used (#2066), or nothing when there is none or the device isn't known.
+            nextStep: () => ObjectiveOn() && liveBindings().ObjectiveName(inUse())
+                is { } key ? $"Press {key} for the next step" : null);
         list = new NearbyListControl(
             field, names ?? NamesTable.Empty, isOn, milliseconds, nearbyRadius ?? (() => Nearby.Radius), log,
             routePings);

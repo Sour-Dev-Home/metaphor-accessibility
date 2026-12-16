@@ -1103,6 +1103,17 @@ public sealed class FieldControlsTests
 
     private const int Menu = 0x0008;
 
+    // #2066: the "next step" hint names the key to a keyboard player and the chord to a pad player.
+    [Fact]
+    public void TheNextStepHintNamesTheObjectiveKeyOrChordOfTheDeviceInUse()
+    {
+        Assert.Equal("O", FieldBindings.Default.ObjectiveName(InputDevice.Keyboard));
+        Assert.Equal("LB with Menu", FieldBindings.Default.ObjectiveName(InputDevice.Controller));
+        Assert.Null(FieldBindings.Default.ObjectiveName(device: null));
+        Assert.Equal("P", (FieldBindings.Default with { ObjectiveKey = 0x50 }).ObjectiveName(InputDevice.Keyboard));
+        Assert.Null((FieldBindings.Default with { ObjectiveButton = 0 }).ObjectiveName(InputDevice.Controller));
+    }
+
     [Fact]
     public void OWhileGuidingStopsTheBeaconAndSaysGuidanceOff()
     {
