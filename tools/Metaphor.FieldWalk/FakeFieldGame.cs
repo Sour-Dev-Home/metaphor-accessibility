@@ -89,6 +89,9 @@ public sealed class FakeFieldGame
     private readonly List<(int Map, PlacedThing Spot)> crossed = [];
     private readonly Func<Stream>? archive;
     private bool confirmHeld;
+
+    // Whether the player walked into the hole they are over by its From edge: one they back out of isn't crossed.
+    private bool enteredAtFrom;
     private int changing;
 
     /// <summary>A fake game over <paramref name="world"/>; its archive is the made-up tables, or
@@ -112,8 +115,9 @@ public sealed class FakeFieldGame
     /// <summary>How many times the player has arrived on a map, the start included.</summary>
     public int Arrived { get; private set; }
 
-    /// <summary>Each action spot the player used, in order (#2054): where the walk takes the game's own action to carry
-    /// them over a break in the floor, which no walk has seen it do.</summary>
+    /// <summary>Each action spot the player used (#2054) and each hole in the floor they walked over (#1580,
+    /// <see cref="ThingKind.Hole"/>), in order: where the walk takes the game to let them over a break in the floor, which
+    /// no walk has seen it do.</summary>
     public IReadOnlyList<(int Map, PlacedThing Spot)> Crossed => crossed;
 
     /// <summary>The maps.</summary>
@@ -251,7 +255,19 @@ public sealed class FakeFieldGame
             {
                 return;
             }
+            var (before, after) = (Map.HoleAt(X, Z, Y, Climb), Map.HoleAt(x, z, Y, Climb));
+            if (before is null && after is { } ahead)
+            {
+                enteredAtFrom = Ground(ahead.From.X, ahead.From.Z) <= Ground(ahead.To.X, ahead.To.Z);
+            }
             (X, Y, Z) = (x, y, z);
+            if (before is { } hole && after is null &&
+                Ground(hole.From.X, hole.From.Z) > Ground(hole.To.X, hole.To.Z) == enteredAtFrom)
+            {
+                var (near, far) = enteredAtFrom ? (hole.From, hole.To) : (hole.To, hole.From);
+                crossed.Add((Map.Id, new PlacedThing("hole", ThingKind.Hole, near.X, near.Y, near.Z,
+                    Lands: new Arrival(Map.Id, far.X, far.Y, far.Z))));
+            }
             if (Entered() is { } door)
             {
                 Arrive(door);

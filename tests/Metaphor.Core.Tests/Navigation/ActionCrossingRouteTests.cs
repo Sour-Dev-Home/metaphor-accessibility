@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Metaphor.Core.Navigation;
@@ -90,6 +91,86 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal(SecondSpot, plan.Corners[Assert.Single(plan.Crossings).Corner]);
     }
 
+    private const string Hole =
+        """{"start":[310,0,170],"end":[970,0,170],"crossable":false,"hole":{"from":[600,0,170],"to":[650,0,170]}}""";
+
+    // Map 169's stair head (#1580): walked over, so the plan has no crossing to tell of, on a field with no spots at all.
+    [Fact]
+    public void AHoleInTheFloorIsWalkedOverWithNoCrossing()
+    {
+        var goal = new Vector3(1100, 0, 170);
+
+        var plan = Planner("", gaps: Hole).Plan(1, InFirst, goal);
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Empty(plan.Crossings);
+        Assert.Contains(new Vector3(970, 0, 170), plan.Corners);
+        Assert.Contains(" over=(970,170)", plan.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("crossings", plan.Detail, StringComparison.Ordinal);
+    }
+
+    // Over the hole itself the player is further from the cells than a route otherwise starts.
+    [Theory]
+    [InlineData(600)]
+    [InlineData(680)]
+    public void APlayerOverTheHoleStillGetsARoute(float x)
+    {
+        Assert.Equal(RouteOutcome.Found, Planner("", gaps: Hole).Plan(1, new(x, 0, 170), new(1100, 0, 170)).Outcome);
+        Assert.Equal(RouteOutcome.OffMesh, Planner("", gaps: Hole).Plan(1, new(x, 200, 170), new(1100, 0, 170)).Outcome);
+    }
+
+    // Stuck on the hole (#1755's way round): avoiding a spot in the near area still leads over it.
+    [Fact]
+    public void GoingAroundASpotStillLeadsOverTheHole()
+    {
+        var plan = Planner("", gaps: Hole).Plan(1, InFirst, new(1100, 0, 170), new Vector3(150, 0, 170));
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Empty(plan.Crossings);
+    }
+
+    [Fact]
+    public void APlainRouteIsUnchangedByAHole()
+    {
+        var before = new NavRoutePlanner(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh())).Plan(1, InFirst, InFirstToo);
+        var after = Planner("", gaps: Hole).Plan(1, InFirst, InFirstToo);
+
+        Assert.Equal((before.Outcome, before.Detail), (after.Outcome, after.Detail));
+        Assert.Equal(before.Corners, after.Corners);
+    }
+
+    // Only a planner given the crossings uses a hole: the links every route reads never count one as a crossable gap.
+    [Fact]
+    public void AHoleIsNoCrossableGap()
+    {
+        var links = Links("", Hole);
+
+        Assert.Empty(links.Gaps);
+        Assert.Single(links.Holes);
+        Assert.Equal(RouteOutcome.NoPath, new NavRoutePlanner(
+            map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh()), (_, _) => links).Plan(1, InFirst, new(1100, 0, 170)).Outcome);
+    }
+
+    // A field given for its gaps alone, with neither a spot nor a hole, is planned as before.
+    [Fact]
+    public void AFieldWithNeitherSpotsNorHolesIsPlannedAsBefore()
+    {
+        const string Gap = """{"start":[310,0,170],"end":[970,0,170],"crossable":true}""";
+
+        Assert.Equal(RouteOutcome.NoPath, Planner("", gaps: Gap).Plan(1, InFirst, new(1100, 0, 170)).Outcome);
+    }
+
+    [Fact]
+    public void OnlyMap169sFieldShipsHoles()
+    {
+        var shipped = typeof(FieldLinks).Assembly.GetManifestResourceNames()
+            .Select(name => name.Split('.')[^2].Split('_')).Where(parts => parts is ["f", _, _])
+            .Select(parts => (A: int.Parse(parts[1], CultureInfo.InvariantCulture), B: int.Parse(parts[2], CultureInfo.InvariantCulture)))
+            .Where(field => FieldLinks.ForCrossings(field.A, field.B)!.Holes.Count > 0);
+
+        Assert.Equal([(153, 14)], shipped);
+    }
+
     // Standing in a spot, or just landed, the player is off the cells: further than a route otherwise starts from.
     [Theory]
     [InlineData(480, 2)]
@@ -121,6 +202,7 @@ public sealed class ActionCrossingRouteTests
     [InlineData(153, 10, 2)]
     [InlineData(153, 12, 26)]
     [InlineData(153, 13, 8)]
+    [InlineData(153, 14, 0)]
     public void TheDungeonFloorsWithBreaksShipTheirCrossingsAlone(int a, int b, int count)
     {
         Assert.Null(FieldLinks.For(a, b));

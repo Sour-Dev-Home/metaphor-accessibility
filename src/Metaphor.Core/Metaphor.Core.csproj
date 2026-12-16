@@ -39,11 +39,12 @@
     </ItemGroup>
   </Target>
 
-  <!-- Fields shipped for their action crossings alone (#2054, FieldLinks.ForCrossings): chapter 1's dungeon floors with
-       a break the game's own jumps cross. f_0151_006 has some too and is a released field. Only a route nothing else
-       finds reads these, so their gaps and doors change nothing else. -->
+  <!-- Fields shipped for their action crossings or holes alone (#2054, FieldLinks.ForCrossings): chapter 1's dungeon floors with
+       a break the game's own jumps cross, and f_0153_014 for the hole at its stair head (#1580). f_0151_006
+       has some crossings too and is a released field. Only a route nothing else finds reads these, so their gaps and
+       doors change nothing else. -->
   <ItemGroup>
-    <CrossingField Include="f_0151_005;f_0153_003;f_0153_004;f_0153_010;f_0153_012;f_0153_013" />
+    <CrossingField Include="f_0151_005;f_0153_003;f_0153_004;f_0153_010;f_0153_012;f_0153_013;f_0153_014" />
     <EmbeddedResource Include="@(CrossingField->'../../data/fields/maps/%(Identity).json')"
                       LogicalName="Metaphor.Core.crossings.%(Filename).json" />
   </ItemGroup>

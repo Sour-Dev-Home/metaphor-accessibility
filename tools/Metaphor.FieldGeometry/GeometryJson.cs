@@ -40,6 +40,10 @@ public static class GeometryJson
         return text.ToString();
     }
 
+    // Only on a gap that has one, so every other line is as it was.
+    private static string Hole(FloorHole? hole) =>
+        hole is { } h ? $", \"hole\": {{\"from\": {Vec(h.From)}, \"to\": {Vec(h.To)}}}" : "";
+
     private static void WriteField(StringBuilder text, FieldGeometryData f)
     {
         text.Append("    {\n");
@@ -54,7 +58,7 @@ public static class GeometryJson
             .Append(Int(f.SmallCells)).Append("},\n");
         List(text, "areas", f.Areas, a => $"{{\"id\": {Int(a.Id)}, \"cells\": {Int(a.Cells)}, \"min\": {Vec(a.Min)}, \"max\": {Vec(a.Max)}}}");
         List(text, "gaps", f.Gaps, g => $"{{\"from\": {Int(g.From)}, \"to\": {Int(g.To)}, \"start\": {Vec(g.Start)}, " +
-            $"\"end\": {Vec(g.End)}, \"across\": {Num(g.Across)}, \"rise\": {Num(g.Rise)}, \"surface\": {Bool(g.Surface)}, \"wall\": {Bool(g.Wall)}, \"crossable\": {Bool(g.Crossable)}}}");
+            $"\"end\": {Vec(g.End)}, \"across\": {Num(g.Across)}, \"rise\": {Num(g.Rise)}, \"surface\": {Bool(g.Surface)}, \"wall\": {Bool(g.Wall)}, \"crossable\": {Bool(g.Crossable)}{Hole(g.Hole)}}}");
         // Only on a field that has some, so every other field's file is as it was.
         if (f.Crossings is { Count: > 0 } crossings)
         {

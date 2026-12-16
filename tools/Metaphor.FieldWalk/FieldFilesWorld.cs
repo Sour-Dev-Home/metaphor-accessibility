@@ -119,9 +119,10 @@ public sealed class FieldFilesWorld : IWorldModel
                     functions[(name, volumeName)] = function;
                 }
             }
+            var holes = Array(field, "gaps").Select(Hole).OfType<FloorHole>().ToList();
             foreach (var id in Array(field, "maps").Select(map => map.GetInt32()))
             {
-                maps[id] = new WorldMap(id, name, numbers.A, numbers.B, [], things, Surface: surface);
+                maps[id] = new WorldMap(id, name, numbers.A, numbers.B, [], things, Surface: surface) { Holes = holes };
                 arrivals[id] = [.. Array(field, "arrivals").Select(arrival => At(arrival, "at") is { } at
                     ? new Arrival(id, at.X, at.Y, at.Z) : null).OfType<Arrival>()];
             }
@@ -155,6 +156,13 @@ public sealed class FieldFilesWorld : IWorldModel
                 Box: new Box(size.X / 2, size.Y / 2, crossing.GetProperty("turn").GetDouble()),
                 Requires: Flag(crossing, "flag"), Rise: size.Z / 2,
                 Lands: new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z))
+            : null;
+
+    // The hole in a gap's floor (#1580), or null.
+    private static FloorHole? Hole(JsonElement gap) =>
+        gap.TryGetProperty("hole", out var hole) && hole.ValueKind == JsonValueKind.Object &&
+        At(hole, "from") is { } from && At(hole, "to") is { } to
+            ? new FloorHole(from, to)
             : null;
 
     // A story flag written "0x118b", or null.
