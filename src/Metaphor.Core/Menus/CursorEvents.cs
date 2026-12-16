@@ -11,7 +11,8 @@ namespace Metaphor.Core.Menus;
 /// unreadable (docs/raw-sources/screen-class-session-2026-11-17.md). <paramref name="Count"/> is the list's item count the
 /// manager keeps, read with this input since a manager can be reused by another screen, or null when unreadable
 /// (docs/raw-sources/list-count-session6-2026-11-17.md). <paramref name="Mode"/> is the owner's own mode field, for a
-/// choice that serves more than one list (<see cref="ScreenModes"/>), or null when it has none or it is unreadable.
+/// choice that serves more than one list (<see cref="ScreenModes"/>), or null when it has none or it is unreadable; on a
+/// shared cursor with no screen class, whether the game holds it (<see cref="ScreenModes.CursorHeld"/>, #1997).
 /// <paramref name="Grid"/> is the grid cursor's own fields (<see cref="GridCursor"/>, #563) when the manager is one and
 /// they read as a grid, else null. <paramref name="OnButton"/> is whether the focus is on the screen's button, from a
 /// field of its owner, for a screen whose flags don't say it (Key Configuration, <see cref="SettingsPages"/>, #589),

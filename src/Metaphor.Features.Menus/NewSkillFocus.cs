@@ -11,7 +11,10 @@ namespace Metaphor.Features.Menus;
 /// reads the skill's description. A view with one tab fetches no tab names, so it opens with <see cref="OneTabName"/>
 /// instead (#1973); what <see cref="Facts"/> knows of the archetype follows an opening, queued. Names are the ones the
 /// game fetched: the tabs' (<c>MainMenu_Skill_06</c> to <c>_08</c>, in the order fetched), each row's skill name, the
-/// member's and the archetype's. Each line cuts off the last. Safe to call from several threads.</summary>
+/// member's and the archetype's. Each line cuts off the last. The Akademeia's study page opens with its cursor held
+/// (<see cref="ScreenModes.CursorHeld"/>, #1997), so it names every skill as it opens, with no position, and the details
+/// key reads every skill's description; once the page's skills button frees the cursor, the focused skill is said and
+/// the list reads as any other. A view that opened with its cursor free says nothing as it is held or freed. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam 18330018) the view fetched each row's description (flags 7) just before its name
 /// (flags 9), the reverse of the camp list, and each tab has its own cursor manager; going back to a tab fetched nothing
 /// (docs/raw-sources/new-skill-view-message-log-2026-12-01.md). The camp's details views (from Equipment or Status) come
@@ -67,6 +70,11 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     private long? lastManager;
     private string?[] toSay = [];
     private (int Archetype, string? Member)? opened;
+    private int? lastIndex;
+    private int? lastMode;
+    // Whether the view opened with its cursor held, as only the study page does; the others hold it while their own
+    // page over the skills shows, which changes nothing here.
+    private bool openedHeld;
 
     public NewSkillFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -187,24 +195,39 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         {
             return;
         }
-        string?[] said;
+        string said;
         (int Archetype, string? Member)? view;
         lock (gate)
         {
-            said = [.. toSay, SkillAt(change.Index)];
+            var shows = change.Change == ScreenChange.Entered || toSay.Length > 0;
+            var moved = change.Index != lastIndex;
+            var switched = change.Mode != lastMode;
+            lastIndex = change.Index;
+            lastMode = change.Mode;
+            var held = change.Mode == ScreenModes.CursorHeld;
+            if (switched && !shows && !moved && (held || !openedHeld))
+            {
+                // Held where it was, as a page opened over the skills, or freed again in a view that isn't the study page.
+                return;
+            }
+            var all = held && openedHeld && shows ? Skills(change) : [];
+            said = all.Count > 0
+                ? string.Join(", ", toSay.OfType<string>().Concat(all.Select(skill => skill.Name)))
+                : change.Positioned([.. toSay, SkillAt(change.Index)]);
             toSay = [];
             view = opened;
             opened = null;
         }
-        announcer.Announce(new Announcement(change.Positioned(said), Interrupt: true));
+        announcer.Announce(new Announcement(said, Interrupt: true));
         if (view is { } shown && Facts?.Invoke(shown.Archetype, shown.Member) is { Length: > 0 } facts)
         {
             announcer.Announce(new Announcement(facts, Interrupt: false));
         }
     }
 
-    /// <summary>The focused skill's description for the details key: the one fetched just before its name. Null on
-    /// another screen, for a skill with none, or while <see cref="On"/> is off.</summary>
+    /// <summary>The focused skill's description for the details key: the one fetched just before its name; every skill's,
+    /// each after its name, while the study page's cursor is held (#1997). Null on another screen, for a skill with none, or while
+    /// <see cref="On"/> is off.</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
@@ -215,6 +238,11 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         int description;
         lock (gate)
         {
+            if (openedHeld && focus.Mode == ScreenModes.CursorHeld && Skills(focus) is { Count: > 0 } all)
+            {
+                return string.Join(" ", all.Select(skill =>
+                    skill.Description is { Length: > 0 } known ? $"{skill.Name}: {known}" : $"{skill.Name}."));
+            }
             if (Row(focus.Index) is not { } name || !descriptions.TryGetValue(name, out description))
             {
                 return null;
@@ -260,6 +288,7 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         if (managers.Count == 0)
         {
             viewMember = member;
+            openedHeld = input.Mode == ScreenModes.CursorHeld;
             // The protagonist's view fetches no member name, as the Archetype Tree's pick doesn't for its row 0.
             var character = member is { } fetched ? Text(fetched) : archetype is null ? null : ProtagonistName?.Invoke();
             toSay = [tabNames.Count == 0 ? OneTabName : null, Text(archetype), character];
@@ -282,6 +311,20 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
 
     private int? Row(int index) => lastManager is { } manager && rows.TryGetValue(manager, out var list)
         ? list.SerialAt(index) : null;
+
+    // Every skill of the shown tab whose name is known, in the list's order, with its description when it has one.
+    private List<(string Name, string? Description)> Skills(ScreenEvent shown)
+    {
+        var skills = new List<(string Name, string? Description)>();
+        for (var index = 0; index < (shown.Total ?? 0); index++)
+        {
+            if (Row(index) is { } serial && Text(serial) is { Length: > 0 } name)
+            {
+                skills.Add((name, descriptions.TryGetValue(serial, out var description) ? Text(description) : null));
+            }
+        }
+        return skills;
+    }
 
     private string? SkillAt(int index) => Row(index) is { } serial ? serials.TextOf(serial, cleaner) : null;
 

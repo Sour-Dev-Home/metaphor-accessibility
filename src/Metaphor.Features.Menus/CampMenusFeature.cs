@@ -250,7 +250,9 @@ public enum CampMenusFeature
     [SettingKey("speech", "archetypeDetails", "Archetype details", Testing = true, Order = 1137, Description =
         "An archetype's details where it has one tab, as from the Archetype Tree early in the game: \"Archetype " +
         "details\", the archetype, the character and each skill. Each archetype's details also say its rank for the " +
-        "character and its affinities as they open, such as \"Rank 2, weak to Fire\". Needs `newSkillView`.")]
+        "character and its affinities as they open, such as \"Rank 2, weak to Fire\". The Akademeia's study page " +
+        "names every skill as it opens, and the details key (F3, or R3 on the pad) reads all their descriptions. " +
+        "Needs `newSkillView`.")]
     ArchetypeDetails,
 
     /// <summary>The Akademeia's screen that changes a character's archetype (#1973), while tested.</summary>

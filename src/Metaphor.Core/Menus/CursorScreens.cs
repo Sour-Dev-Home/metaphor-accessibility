@@ -124,6 +124,10 @@ public enum CursorReads
 
     /// <summary>The Memorandum list's shown tabs (<see cref="MemorandumTabs"/>, #1726).</summary>
     MemorandumTabs = 1 << 10,
+
+    /// <summary>Whether the game holds the cursor (<see cref="ScreenModes.CursorHeld"/>, #1997), from the manager's own
+    /// field: on a shared cursor with no screen class, as the Archetype details views' is.</summary>
+    CursorHeld = 1 << 11,
 }
 
 /// <summary>A focused row's <c>int</c> in the screen's owner: the rows' count at <paramref name="CountOffset"/>, then
@@ -302,7 +306,9 @@ public static class CursorScreens
         var gridReads = grid ? CursorReads.GridCell : CursorReads.None;
         if (screenClass is null || !ByClass.TryGetValue(screenClass, out var rule))
         {
-            return new(CursorScreenId.Other, gridReads, null, null, null, []);
+            var held = screenClass is null && classRva == SkillGetScreens.SharedCursorClass
+                ? CursorReads.CursorHeld : CursorReads.None;
+            return new(CursorScreenId.Other, gridReads | held, null, null, null, []);
         }
         var reads = grid ? rule.GridReads ?? rule.Reads : rule.Reads;
         return new(

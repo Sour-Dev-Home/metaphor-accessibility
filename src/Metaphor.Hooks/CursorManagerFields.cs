@@ -28,6 +28,13 @@ internal readonly struct CursorManagerFields
     private const int GridPageOffset = 0xF4;
     private const int GridPageStrideOffset = 0x54;
 
+    // The manager's switches, a fw::StaticArray<char, n>: how many, then the bytes from +0x10 of the array. The game
+    // writes switch 2 to hold the cursor (0xe99eb0; docs/findings/study-page-holds-its-skill-cursor.md, game build
+    // 548ddc95…, #1997).
+    private const int SwitchCountOffset = 0xB8;
+    private const int SwitchesOffset = 0xC0;
+    private const int HeldSwitch = 2;
+
     public int Command { get; init; }
 
     public int Top { get; init; }
@@ -64,6 +71,15 @@ internal readonly struct CursorManagerFields
             Count = ModuleMemoryReader.ReadInt32(manager + CountOffset),
         };
     }
+
+    /// <summary>Whether the game holds the cursor (<see cref="ScreenModes"/>), or null when the switches are unreadable or
+    /// the byte isn't 0 or 1. Two bounded reads through ModuleMemoryReader, which fails instead of faulting.</summary>
+    public static int? ReadHeld(nint manager) =>
+        ModuleMemoryReader.ReadInt32(manager + SwitchCountOffset) is > HeldSwitch
+            && ModuleMemoryReader.ReadInt32(manager + SwitchesOffset) is { } switches
+            && ((switches >> (8 * HeldSwitch)) & 0xFF) is ScreenModes.CursorFree or ScreenModes.CursorHeld
+            ? (switches >> (8 * HeldSwitch)) & 0xFF
+            : null;
 
     /// <summary>The grid cursor's cell, or null when a field is unreadable or they don't read as a grid. Six bounded
     /// reads through ModuleMemoryReader, which fails instead of faulting.</summary>

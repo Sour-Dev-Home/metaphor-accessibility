@@ -375,4 +375,16 @@ public sealed class CursorScreensTests
             Assert.Equal(first, CursorScreens.Of(screenClass, rva).OwnerStates[0].Offset);
         }
     }
+
+    // #1997: the Archetype details' cursor comes with no screen class, and the study page's is held.
+    [Fact]
+    public void OnlyTheSharedCursorWithNoScreenClassIsAskedWhetherItIsHeld()
+    {
+        Assert.True(CursorScreens.Of(null, SkillGetScreens.SharedCursorClass).Has(CursorReads.CursorHeld));
+        Assert.False(CursorScreens.Of(null, GridCursor.ClassRva).Has(CursorReads.CursorHeld));
+        Assert.False(CursorScreens.Of(null, null).Has(CursorReads.CursorHeld));
+        Assert.False(CursorScreens.Of("", SkillGetScreens.SharedCursorClass).Has(CursorReads.CursorHeld));
+        Assert.All(CursorScreens.Rules.SelectMany(rule => rule.Classes), screenClass =>
+            Assert.False(CursorScreens.Of(screenClass, SkillGetScreens.SharedCursorClass).Has(CursorReads.CursorHeld)));
+    }
 }
