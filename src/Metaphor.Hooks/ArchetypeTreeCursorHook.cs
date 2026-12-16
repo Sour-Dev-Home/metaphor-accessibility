@@ -37,6 +37,9 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
 
     private readonly IArchetypeTreeList? list;
 
+    // Looked up once: the lookup is slow, and the unlock condition is asked for each frame until it can be read (#2016).
+    private readonly nint moduleBase = ModuleMemoryReader.MainModuleBase();
+
     // (part in rcx, out in rdx, id in r8d): pointer-sized, as rule 9 asks. It returns out.
     private delegate* unmanaged<nint, nint, nint, nint> nodePosition;
 
@@ -178,7 +181,7 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
         public ArchetypeUnlock? Unlock =>
             ArchetypeTreeLayout.UnlockRank(ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.UnlockRankSprite)) is { } rank
             && ModuleMemoryReader.ReadPointer(layout + ArchetypeTreeLayout.UnlockFollower + PaneDrawn.ElementOffset) is { } element
-            && PaneText.Read(element, ModuleMemoryReader.MainModuleBase(), Bytes) is { } follower
+            && PaneText.Read(element, hook.moduleBase, Bytes) is { } follower
                 ? new ArchetypeUnlock(follower, rank)
                 : null;
 
