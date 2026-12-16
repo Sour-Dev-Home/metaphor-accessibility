@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Made-up .NAV bytes, for the virtual walk's ground (#2037). -->
+    <Compile Include="..\Metaphor.Core.Tests\Navigation\NavBytes.cs" Link="NavBytes.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\tools\Metaphor.SettingsReference\Metaphor.SettingsReference.csproj" />
     <!-- The recording's replayer and determinism check (#1872). -->
     <ProjectReference Include="..\..\tools\Metaphor.Replay\Metaphor.Replay.csproj" />

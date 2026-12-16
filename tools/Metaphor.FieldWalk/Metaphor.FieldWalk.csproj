@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Composition\Metaphor.Composition.csproj" />
+    <!-- The .NAV file's triangle mesh, for the floor the cells leave out (#2037). -->
+    <ProjectReference Include="..\Metaphor.FieldGeometry\Metaphor.FieldGeometry.csproj" />
   </ItemGroup>
 
 </Project>
