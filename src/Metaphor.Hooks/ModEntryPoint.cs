@@ -233,9 +233,9 @@ public sealed class ModEntryPoint : IMod
                     line => log.Result(line, failed: true));
             }
             // Dev mode and opt-in only (InspectorSwitch). After the hooks, so its reads never race their installation;
-            // read-only, so the build check isn't needed.
+            // read-only, so the build check isn't needed; its task list is located only on a known build (#2058).
             liveInspector = LiveInspector.StartIfOptedIn(
-                folder, devMode, log.For(LogArea.Inspector), log.ErrorsFor(LogArea.Inspector));
+                folder, devMode, services.TaskList.Address, log.For(LogArea.Inspector), log.ErrorsFor(LogArea.Inspector));
             // The capture probes' poll, dev mode only, read-only and started after the hooks so its reads never race
             // their installation; only on a known build, whose globals the loader located.
             captureProbes = status.HooksLoaded > 0 ? CaptureProbes.Start(services) : null;

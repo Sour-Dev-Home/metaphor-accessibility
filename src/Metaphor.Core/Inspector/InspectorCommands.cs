@@ -192,7 +192,7 @@ public sealed class InspectorCommands(
             return whyNot;
         }
         lastTasks = tasks;
-        return Ok([$"{Id(tasks.Count)} tasks:", .. Named("", tasks)]);
+        return Ok(Named("", tasks).Prepend($"{Id(tasks.Count)} tasks:"));
     }
 
     /// <summary>The tasks that started (<c>+</c>) and ended (<c>-</c>) since the last list, which this one replaces. Told
@@ -208,8 +208,10 @@ public sealed class InspectorCommands(
             return whyNot;
         }
         lastTasks = tasks;
-        return Ok([.. Named("+", tasks.ExceptBy(before.Select(task => task.Uid), task => task.Uid)),
-            .. Named("-", before.ExceptBy(tasks.Select(task => task.Uid), task => task.Uid))]);
+        var started = tasks.ExceptBy(before.Select(task => task.Uid), task => task.Uid);
+        var ended = before.ExceptBy(tasks.Select(task => task.Uid), task => task.Uid);
+        // Concat, not spreads: a spread list compiles to a raw-memory call the architecture rules refuse.
+        return Ok(Named("+", started).Concat(Named("-", ended)));
     }
 
     private IReadOnlyList<GameTask>? ReadTasks(out string whyNot)
