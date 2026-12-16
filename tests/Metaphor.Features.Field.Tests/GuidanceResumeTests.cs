@@ -639,6 +639,50 @@ public sealed class GuidanceResumeTests
     }
 
     [Fact]
+    public void TheObjectiveAskedForWhileAPickedThingIsSoughtHasItsOwnTimeToBeFound()
+    {
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        Interrupted(meanwhile: () => field.Pose = null);
+        Wait(Beacon.FindLimitMilliseconds - 1000);
+        Press(KeyO);
+        Wait(2000);
+
+        Assert.Equal(BeaconChoice.FindingText, Said().Last());
+        Assert.True(controls.Guiding);
+    }
+
+    [Fact]
+    public void APressOnAnotherMapHasItsOwnTimeToFindTheWay()
+    {
+        waypoints.RemoveAt(1);
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 9);
+        Wait(Beacon.FindLimitMilliseconds - 1000);
+        field.Map = 8;
+        Press(KeyO);
+        Wait(2000);
+
+        Assert.Equal([Start, BeaconChoice.FindingText], Said());
+    }
+
+    // Where it waits with nothing to guide to, a press that sees the time run out would turn it off.
+    [Fact]
+    public void PressingAgainWhereItWaitsAsksAnewAndDoesNotTurnItOff()
+    {
+        IntoTheRestArea();
+        Interrupted(meanwhile: () => { Scene(); field.Pose = null; });
+        Wait(Beacon.FindLimitMilliseconds - 300);
+        Press(KeyO);
+        Wait(300);
+        Press(KeyO);
+
+        Assert.Equal(BeaconChoice.FindingText, Said().Last());
+        Assert.True(controls.Guiding);
+    }
+
+    [Fact]
     public void OnceTheAgainLineIsSaidAPressTurnsItOff()
     {
         Press(KeyO);

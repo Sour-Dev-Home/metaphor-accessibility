@@ -75,8 +75,13 @@ public sealed partial class Beacon
         if (interrupted)
         {
             noneSaid = false;
-            // A press while it is already looking doesn't put the answer off (#1871).
-            findingSince ??= now;
+            // A press while it is already looking on this map doesn't put the answer off (#1871). Another map has its own
+            // time, and a press where it waits asks anew.
+            var here = field.MapId();
+            if (findingSince is null || findingOn != here || (held && here == map))
+            {
+                (findingSince, findingOn) = (now, here);
+            }
             ComeBackLocked(now);
         }
         else if (target is { } found)
