@@ -193,7 +193,7 @@ public static class DoorReads
     {
         if (readPointer(owner + ListHolder) is not { } holder || holder == 0 ||
             readPointer(holder + ListBegin) is not { } begin || readPointer(holder + ListEnd) is not { } end ||
-            end < begin || (end - begin) % EntryLength != 0 || (end - begin) / EntryLength > MaxEntries ||
+            begin < 0 || end < begin || (end - begin) % EntryLength != 0 || (end - begin) / EntryLength > MaxEntries ||
             (begin == 0 && end != 0))
         {
             return null;

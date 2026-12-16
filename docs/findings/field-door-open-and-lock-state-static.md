@@ -16,7 +16,7 @@
 For #2056. The game holds two separate answers for a door. **Whether it still has to be opened** is the motion its model
 plays: 0 at rest, anything else opening or opened. **Whether it was found locked** is a two-bit number kept with the save
 for each door: 1 locked, 2 unlocked, 0 neither. Both can be read without a hook or a call. Nothing here has been seen in
-memory yet: the reads ship behind the testing setting `field.shutDoors`.
+memory yet: the mod reads the state with each door, and says it only behind the testing setting `field.shutDoors`.
 
 ## Evidence
 

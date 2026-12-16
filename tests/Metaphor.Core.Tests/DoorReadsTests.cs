@@ -180,6 +180,16 @@ public sealed class DoorReadsTests
         Assert.Null(Read().Lock);
     }
 
+    // A bad holder whose end - begin wraps round to a small negative number is unread, not an empty list.
+    [Fact]
+    public void AListWhoseLengthWrapsRoundIsUnread()
+    {
+        pointers[DoorHolder + DoorReads.ListBegin] = long.MinValue;
+        pointers[DoorHolder + DoorReads.ListEnd] = long.MaxValue - DoorReads.EntryLength + 1;
+
+        Assert.Null(Read().Lock);
+    }
+
     [Fact]
     public void ALayoutRowWithoutTheDoorTagGivesNoLockState()
     {
