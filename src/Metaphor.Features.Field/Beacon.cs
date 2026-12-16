@@ -171,6 +171,19 @@ public sealed partial class Beacon
         }
     }
 
+    /// <summary>The corners still to walk on the route followed, the next one first; none while idle, paused or without a
+    /// route. What <see cref="DoorAhead"/> looks along (#2056).</summary>
+    internal IReadOnlyList<Vector3> RouteAhead
+    {
+        get
+        {
+            lock (gate)
+            {
+                return target is not null && polled && !paused ? route.Ahead : [];
+            }
+        }
+    }
+
     /// <summary>Whether a thing already counts as reached: the game's reach test for its kind, or within
     /// <see cref="ArrivalDistance"/>.</summary>
     public static bool Arrived(NearbyThing thing)

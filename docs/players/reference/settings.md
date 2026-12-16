@@ -316,6 +316,7 @@ the game.
 | `peopleNames` | A person in the nearby list is called by the name the game gives them, such as their trade, instead of "Person". Someone the game gives no name is still "Person", and names you add to the names table still come first. | `true` |
 | `doorNames` | A door in the nearby list is called by the place the game says it leads to, as "Door to" a shop, street or room, instead of "Door". A door the game gives no name is still "Door", and names you add to the names table still come first. | `true` |
 | `doorDestinations` | With names for doors on, a door the game gives no name is named by where our chapter 1 map data says it leads, such as "Door to the barracks". A door the data doesn't know is still "Door". | `true` |
+| `shutDoors` | While the guidance leads you, says "Shut door ahead" when the next door on the way is shut, with "marked locked" when the game shows it as locked. The way still leads to the door, where you open it. Nothing is said about a door the mod can't read. Still being tested. | testing, off |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies stand still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
@@ -625,6 +626,7 @@ read as one list, without its group names.
   - `field.autoWalk`
   - `field.keyboardWalk`
 - Exploring › Guidance, advanced
+  - `field.shutDoors`
   - `field.objectiveExits`
   - `field.objectiveStoryTriggers`
   - `field.routeGapBridges`

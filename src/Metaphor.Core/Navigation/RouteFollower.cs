@@ -67,6 +67,12 @@ public sealed class RouteFollower
     /// <summary>Whether an action crossing lies ahead on the route: the target is on its other side (#2054).</summary>
     public bool CrossingAhead => HasRoute && crossings.Any(crossing => crossing.Corner >= index);
 
+    /// <summary>The corners still to walk, the one aimed at first, up to the spot of the next action crossing (#2054),
+    /// since nobody walks over a break; none without a route.</summary>
+    public IReadOnlyList<Vector3> Ahead =>
+        [.. corners.Take(1 + crossings.Where(crossing => crossing.Corner >= index)
+            .Select(crossing => crossing.Corner).DefaultIfEmpty(corners.Count - 1).Min()).Skip(index)];
+
     /// <summary>Forgets the route and any plan asked for, so the next <see cref="Step"/> asks for one.</summary>
     public void Reset()
     {
