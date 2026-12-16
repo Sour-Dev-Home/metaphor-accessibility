@@ -80,6 +80,12 @@ and 2 come as separate `up_` and `down_` spots. On map 168 the four `down_` spot
 
 `f_0153_005` has 12 spots and no row, so nothing says they work. Map 169 (`f_0153_014`) has no file.
 
+**Routes over them** (`ActionCrossings`, the virtual walk of #1871 with `field.routeCrossings` on): map 143's objective
+route goes over `in_1` and `in_5`, map 144's over `in_1` and `in_6`, and map 159's over `in_1` to `0x3c17`'s volume and
+back over `in_2` to `0x3c18`'s door. Map 159's marker for `0x3c17` stands on a single walkable cell, 367 units from the
+floor `in_1` lands on, so the route ends on that floor. The walk takes the player to the landing on their confirm, as
+the code above reads; it is no evidence that the game does.
+
 **Not established:** the volume's shape. The test at `0x13eb690` compares the distance along each axis with one number
 an axis, which would be half an extent; whether the record's 100 times its scale is that number or twice it isn't
 read. `crossings` writes it as a `.hit` volume's, a full extent, the smaller reading. Also not established: whether the
