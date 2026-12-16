@@ -29,7 +29,8 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// <remarks>
 /// <para>No safe read of a unit's name is known yet: a party member is named by <c>memberName</c> when it knows its unit
 /// number, else "First ally" and so on by slot; an enemy is "Enemy", or the name the target cursor gave it this battle
-/// (<see cref="NameEnemyAt"/>) when no other enemy of the battle shares it ("Feral Hundo, 52"). Without the enemy list an enemy's ordinal
+/// (<see cref="NameEnemyAt"/>) or its table row's (<see cref="RowName"/>, #2001), with its place when another living enemy
+/// shares it ("Feral Hundo, 52"; "Mage Soldier, 3 of 3, 53"). Without the enemy list an enemy's ordinal
 /// is the order it was first hit, and is the one it has when the hit lands.</para>
 /// <para>The game gives no "battle over" signal the mod reads, so a battle ends at a long quiet gap
 /// (<see cref="BattleGapMilliseconds"/>), which forgets its enemies; the length is a guess to check by ear. Leaving the battle scene ends one sooner
@@ -382,10 +383,6 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             return hit.Side == BattleSide.Enemy && enemies.Contains(hit.Target) ? PlaceLabel(hit.Target) : Label(hit);
         }
     }
-
-    // Called under the gate. The cursor's name when it gave one (2026-12-04c: "Feral Hundo, 1 of 1" at the start, then
-    // "Enemy, 39 of 80" from the HP key).
-    private string EnemyLabel(long enemy) => enemyNames.NameOf(enemy) ?? PlaceLabel(enemy);
 
     // Called under the gate.
     private string PlaceLabel(long enemy) =>

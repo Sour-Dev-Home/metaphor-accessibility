@@ -325,6 +325,8 @@ public sealed class BattleModule : IFeatureModule
             serials.FindByLabelHash(MessageSerials.EnemyNames, hash) is { } serial
                 ? serials.TextOf(serial, context.Cleaner)
                 : null;
+        // #2001: the hit lines name an enemy the cursor never visited by its row, never by its place alone.
+        hitLines.RowName = (record, max) => RowName(new ListedEnemy(string.Empty, record, null, max));
         var enemyHp = new BattleEnemyHp(
             battleBindings, hitLines, context.BattleScene, battleSpeech,
             log is null ? null : text => log.Requested("BattleDetails", text))

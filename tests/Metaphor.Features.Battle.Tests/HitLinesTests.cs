@@ -28,6 +28,47 @@ public sealed class HitLinesTests
     private static BattleHit Ally(int slot, int unit, int change, int left) =>
         new(0x1000 + slot, change, left, Number, BattleSide.Ally, slot, Unit: unit);
 
+    // #2001, the 2026-12-15 session: a Cyc hit a Mage Soldier the cursor had named (defeated), then a second one the
+    // cursor never visited, said "Third enemy" though its table row names it.
+    private HitLines Listed(Func<long, int?, string?> rowName)
+    {
+        var listed = new HitLines(announcer, time, _ => null) { ListOn = () => true, RowName = rowName };
+        listed.Enemies(1, [0xa0, 0xb0, 0xc0]);
+        return listed;
+    }
+
+    [Fact]
+    public void AnEnemyTheCursorNeverNamedIsSaidByItsRowNameNotItsPlace()
+    {
+        var listed = Listed((record, _) => record == 0xa0 ? "Boss" : "Soldier");
+        listed.NameEnemyAt(1, "Soldier");
+
+        listed.Observe(Enemy(0xb0, -102, 0));
+        listed.Observe(Enemy(0xc0, -53, 167));
+
+        Assert.Equal(["Soldier, 2 of 3, 102, defeated", "Soldier, 53"], Said());
+    }
+
+    [Fact]
+    public void TwoLivingEnemiesSharingANameAreSaidWithTheirPlace()
+    {
+        var listed = Listed((record, _) => record == 0xa0 ? "Boss" : "Soldier");
+
+        listed.Observe(Enemy(0xc0, -53, 167));
+
+        Assert.Equal(["Soldier, 3 of 3, 53"], Said());
+    }
+
+    [Fact]
+    public void AnEnemyWhoseNameCannotBeReadStillGetsItsOrdinal()
+    {
+        var listed = Listed((_, _) => null);
+
+        listed.Observe(Enemy(0xc0, -53, 167));
+
+        Assert.Equal(["Third enemy, 53"], Said());
+    }
+
     [Fact]
     public void ALoneEnemysDamageIsSaidWithItsTarget()
     {
