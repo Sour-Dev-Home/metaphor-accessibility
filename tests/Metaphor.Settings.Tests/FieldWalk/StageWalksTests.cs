@@ -184,6 +184,28 @@ public sealed class StageWalksTests
         Assert.Single(session.Transcript, entry => entry.Text.StartsWith("assumed crossing: map 159", StringComparison.Ordinal));
     }
 
+    // #2102: map 167 (f_0153_012) with 0x3c1d, from where map 165's door leads: the marker stands past the upper floor's edge,
+    // beside the door to map 168, right over the arrival. The way up goes over four of the game's jumps.
+    [GameArchiveFact]
+    public void WithRoutesOverCrossingsThePlayerGetsUpMap167()
+    {
+        var walks = Walks(GameArchive.Find(Environment.GetEnvironmentVariable));
+        var stages = new StageWalks(walks);
+        var plan = stages.Plans.Single(plan => plan.Flag == 0x3c1d) with { Start = walks.World.Arrivals(167)[0] };
+        using var field = VirtualField.Start(stages.Fixture(plan), Sweep.Settings);
+        var session = new WalkSession(field, 600_000);
+
+        new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Equal(
+            "167 down_12 (14605, -11404), 167 down_003 (11597, -7641), 167 down_001 (14530, -5017), 167 up_011 (14818, -3603)",
+            Sweep.Crossed(field.Game));
+        var said = session.Transcript.Where(entry => entry.Kind == EntryKind.Said).Select(entry => entry.Text).ToList();
+        Assert.Equal(3, said.Count(line => line == Beacon.JumpDownText));
+        Assert.Single(said, Beacon.JumpUpText);
+    }
+
     // #1580: map 169 (f_0153_014) with 0x3c22: the stair's head is 50 units short of the upper floor, where the exit to map
     // 171 is. The mod leads over it as over any floor, and the walk names the hole it assumed the player walks over.
     [GameArchiveFact]

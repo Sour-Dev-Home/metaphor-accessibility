@@ -128,6 +128,34 @@ public sealed class AreaLabels
         return best;
     }
 
+    /// <summary>Of each area with ground on <paramref name="floor"/>, its cell there nearest <paramref name="target"/> across
+    /// the ground, nearest first; one pass over <paramref name="graph"/>'s cells, as <see cref="Nearest"/>.</summary>
+    public IReadOnlyList<NavCell> NearestOn(WalkGraph graph, FloorSpan floor, System.Numerics.Vector3 target)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        var best = new Dictionary<int, (NavCell Cell, float Distance)>();
+        for (var t = 0; t < widths.Length; t++)
+        {
+            for (var y = 0; y < heights[t]; y++)
+            {
+                for (var x = 0; x < widths[t]; x++)
+                {
+                    var cell = new NavCell(t, x, y);
+                    if (labels[Index(cell)] is not (>= 0 and var area) || graph.Centre(cell) is var centre && !floor.Holds(centre.Y))
+                    {
+                        continue;
+                    }
+                    var distance = ((centre.X - target.X) * (centre.X - target.X)) + ((centre.Z - target.Z) * (centre.Z - target.Z));
+                    if (!best.TryGetValue(area, out var known) || distance < known.Distance)
+                    {
+                        best[area] = (cell, distance);
+                    }
+                }
+            }
+        }
+        return [.. best.Values.OrderBy(found => found.Distance).Select(found => found.Cell)];
+    }
+
     private int Index(NavCell cell) => firstCell[cell.Tile] + cell.X + (cell.Y * widths[cell.Tile]);
 
     private static int Find(int[] parent, int i)

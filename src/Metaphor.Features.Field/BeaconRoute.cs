@@ -46,6 +46,9 @@ internal sealed class BeaconRoute(
     /// <summary>Whether the player, as last followed, stands in an action crossing's spot.</summary>
     public bool AtCrossingSpot => here.Crossing is not null;
 
+    /// <summary>What using the spot the player stands in does (<see cref="AtCrossingSpot"/>).</summary>
+    public CrossingKind SpotKind => here.Kind;
+
     /// <summary>Whether <paramref name="pose"/> is over the crossing whose spot the player last stood in: nearer its
     /// landing than the spot.</summary>
     public bool Over(FieldPose pose)
@@ -173,7 +176,7 @@ internal sealed class BeaconRoute(
     {
         pendingFrom = player;
         var to = new Vector3(target.Unit.X, target.Unit.Y, target.Unit.Z);
-        pending = run(() => planner.Plan(mapId, player, to, avoid, target.OnGround));
+        pending = run(() => planner.Plan(mapId, player, to, avoid, target.OnGround, target.Floor));
     }
 
     // Hands a finished plan to the follower; what to say when it is the first since the start to find no route.

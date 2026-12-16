@@ -57,6 +57,12 @@ public interface IRoutePlanner
     /// <see cref="RouteOutcome.NoPath"/>. A planner that can't tell plans as before.</summary>
     RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown) =>
         Plan(mapId, start, target, avoid);
+
+    /// <summary>As <see cref="Plan(int?, Vector3, Vector3, Vector3?, bool)"/>; <paramref name="floor"/> is the target's floor
+    /// when only that is known, not its ground's height (#2102): a target past the cells' edge is then led to on that
+    /// floor when the crossings reach it. A planner that can't tell plans as before.</summary>
+    RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor) =>
+        Plan(mapId, start, target, avoid, floorKnown);
 }
 
 /// <summary>Routes over the map's <c>.NAV</c> cells (#690): the player's and the target's nearest walkable cells,
@@ -135,7 +141,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
         Plan(mapId, start, target, avoid, floorKnown: false);
 
     /// <inheritdoc/>
-    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown)
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown) =>
+        Plan(mapId, start, target, avoid, floorKnown, floor: null);
+
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor)
     {
         if (mapId is not { } id)
         {
@@ -183,6 +193,12 @@ public sealed class NavRoutePlanner : IRoutePlanner
             return RoutePlan.Failed(RouteOutcome.OffMesh, Text($"{player} cell={Cell(graph, first)} goal=none"));
         }
         var searched = 0;
+        // That cell may be on another floor than the target's (#2102: map 167's lower door, under the way on to 168).
+        if (edged && open.Count > 0 && floor is { } wanted &&
+            OnFloor(graph, read.Result, start, first, goals[0], target, wanted, open, spots!, vertical, avoid is not null, player) is { } onFloor)
+        {
+            return onFloor;
+        }
         var (from, goal, path) = Search(graph, first, goals, ref searched);
         // A start on an island the mesh left (#1580: the f_0150_001 cliff) tries the nearby cells of other areas. Not as
         // far when avoiding a spot: the cells left out round it would be jumped over, through the spot itself.
@@ -321,6 +337,39 @@ public sealed class NavRoutePlanner : IRoutePlanner
         return null;
     }
 
+    // The plan to the edge nearest target on its own floor, when edge isn't on it and the crossings lead there; null to plan
+    // as without the floor. Around a spot (#1755), which can cut a walkable way, not over more crossings than on the whole
+    // mesh: then there is no path, rather than one back to the wrong floor's edge, and the next plan is without the spot.
+    private static RoutePlan? OnFloor(
+        WalkGraph graph, WalkGraph whole, Vector3 start, NavCell first, NavCell edge, Vector3 target, FloorSpan floor,
+        List<ActionCrossing> open, FieldLinks spots, float vertical, bool avoiding, string player)
+    {
+        var areas = AreaLabels.For(graph);
+        // The player's own area first: another's cell may be a little nearer, over jumps that aren't needed.
+        var goals = NavGaps.OnFloor(graph, edge, target, floor).Take(MaxGoalTries)
+            .OrderByDescending(cell => areas.Of(cell) == areas.Of(first)).ToList();
+        IReadOnlyList<NavLink> gaps = [.. spots.Gaps, .. spots.Holes];
+        var searched = 0;
+        var reach = avoiding ? StartRadiusCells : NavGaps.BridgeCells;
+        var starts = NavGaps.OtherStarts(graph, start, vertical, first, reach).Prepend(first).ToList();
+        var found = OverCrossings(graph, starts, goals, open, gaps, vertical, ref searched);
+        if (avoiding)
+        {
+            if (OverCrossings(whole, starts, goals, open, gaps, vertical, ref searched) is not { } uncut)
+            {
+                return null;
+            }
+            if (found is not { } around || Spots(around.Legs) > Spots(uncut.Legs))
+            {
+                return RoutePlan.Failed(RouteOutcome.NoPath, Text($"{player} cell={Cell(graph, first)} searched={searched} path=none floor"));
+            }
+        }
+        return found is not { } over ? null : Over(graph, over, first, target, edged: true, Text(
+            $"{player} cell={Cell(graph, over.Start)} goal={Cell(graph, over.Goal)} goalY={graph.Centre(over.Goal).Y:0.#} tried={goals.IndexOf(over.Goal) + 1} searched={searched} floor"));
+    }
+
+    private static int Spots(IReadOnlyList<ActionCrossings.Leg> legs) => legs.Count(leg => leg.By is not null);
+
     // The plan over OverCrossings' legs, ending at target.
     private static RoutePlan Over(
         WalkGraph graph, (NavCell Start, NavCell Goal, IReadOnlyList<ActionCrossings.Leg> Legs) over, NavCell first,
@@ -354,7 +403,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             if (by is { } spot)
             {
                 points.Add(spot.At);
-                crossings.Add(new(points.Count - 1, spot.Reach));
+                crossings.Add(new(points.Count - 1, spot.Reach, spot.Kind));
                 points.Add(spot.Land);
             }
             else if (i > 0 || !fromPlayer)

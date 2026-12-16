@@ -489,6 +489,6 @@ public sealed partial class Beacon
     }
 
     private static bool SamePlace(BeaconTarget a, BeaconTarget b) =>
-        a.Unit.X == b.Unit.X && a.Unit.Z == b.Unit.Z && a.Height == b.Height && a.OnGround == b.OnGround &&
+        a.Unit.X == b.Unit.X && a.Unit.Z == b.Unit.Z && a.Height == b.Height && a.OnGround == b.OnGround && a.Floor == b.Floor &&
         (a.Height is not null || Math.Abs(a.Unit.Y - b.Unit.Y) <= WaypointRoute.ReachHeight);
 }

@@ -31,10 +31,6 @@ public sealed class FieldLinks
     /// <see cref="ForCrossings"/>'s callers.</summary>
     public const string CrossingsPrefix = "Metaphor.Core.crossings.";
 
-    // The crossings' kinds that a route uses: jump up, jump down and dash jump. 6 and 7 aren't decoded.
-    private const int FirstJump = 1;
-    private const int LastJump = 3;
-
     private static readonly Lazy<IReadOnlyDictionary<string, FieldLinks>> Shipped = new(() => Embedded(ResourcePrefix));
 
     private static readonly Lazy<IReadOnlyDictionary<string, FieldLinks>> ShippedForCrossings = new(() => Embedded(CrossingsPrefix));
@@ -198,7 +194,7 @@ public sealed class FieldLinks
         return doors;
     }
 
-    // Crossings of a jump's kind with a spot, a landing and a size; one whose flag isn't null or "0x" and hex is left
+    // Crossings of a jump's kind (6 and 7 aren't decoded) with a spot, a landing and a size; one whose flag isn't null or "0x" and hex is left
     // out, since it waits for something unknown.
     private static List<ActionCrossing> CrossingsOf(JsonElement field)
     {
@@ -211,10 +207,10 @@ public sealed class FieldLinks
         {
             if (row.ValueKind == JsonValueKind.Object &&
                 row.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.Number && k.TryGetInt32(out var kind) &&
-                kind is >= FirstJump and <= LastJump && Flag(row) is (true, var flag) &&
+                (CrossingKind)kind is CrossingKind.JumpUp or CrossingKind.JumpDown or CrossingKind.DashJump && Flag(row) is (true, var flag) &&
                 Point(row, "at") is { } at && Point(row, "land") is { } land && Point(row, "size") is { } size)
             {
-                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, flag));
+                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, flag, (CrossingKind)kind));
             }
         }
         return crossings;

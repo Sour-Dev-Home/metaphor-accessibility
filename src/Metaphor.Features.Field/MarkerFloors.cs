@@ -9,7 +9,8 @@ namespace Metaphor.Features.Field;
 /// <param name="Z">World <c>z</c>.</param>
 /// <param name="NoPath">What to say instead of leading there, or null to lead.</param>
 /// <param name="OnGround">Whether <paramref name="Y"/> is walkable ground's there, so no other floor is the way to it.</param>
-internal readonly record struct MarkerPlace(float X, float? Y, float Z, string? NoPath = null, bool OnGround = false);
+/// <param name="Floor">The marker's floor, when there is no walkable ground at it to give a height (#2102).</param>
+internal readonly record struct MarkerPlace(float X, float? Y, float Z, string? NoPath = null, bool OnGround = false, FloorSpan? Floor = null);
 
 /// <summary>Which floor a marker is on (#2048). An icon point has no height of its own, but the number of the file it is
 /// in (<see cref="MapIconPoint.Variant"/>) is the slot of its floor in the map's <c>MiniMap_SetData.bin</c> row, read
@@ -52,8 +53,13 @@ internal sealed class MarkerFloors(IMapToWorld toWorld, Func<int, int, WalkGraph
         }
         // Always a height, so that walking under the marker later isn't arriving. The floor's own is where it starts: its
         // ground may be too far above that for arriving to count, until a press with the navmesh loaded.
-        return new(at.X, onIt ? pose.Y : own.Height, at.Z);
+        return new(at.X, onIt ? pose.Y : own.Height, at.Z, Floor: Span(floors, own));
     }
+
+    // The heights of floor own: from its own up to the next floor's, and all below too for the lowest (MiniMapFrames.FloorAt).
+    private static FloorSpan Span(IReadOnlyList<MiniMapFloor> floors, MiniMapFloor own) => new(
+        floors.Any(floor => floor.Height < own.Height) ? own.Height : float.NegativeInfinity,
+        floors.Where(floor => floor.Height > own.Height).Select(floor => floor.Height).DefaultIfEmpty(float.PositiveInfinity).Min());
 
     // The nearest walkable ground of floor own to the marker, as far as a route looks for a cell at its target. The graph
     // gives one cell a column, the nearest to the height asked for, so it is asked within the floor's own heights: from

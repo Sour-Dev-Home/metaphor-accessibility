@@ -147,7 +147,7 @@ public enum FieldFeature
     [SettingKey("field", "routeCrossings", "Routes across breaks in the floor", Testing = true, Order = 2148,
         Description = "When a break in a dungeon's floor is the only thing between you and the guidance beep's target, " +
         "the route leads to the spot where the game lets you cross. There the mod says \"" + Beacon.CrossingText +
-        "\", the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow " +
+        "\", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow " +
         "gap in level floor, the beep leads straight on over it, with nothing to press.")]
     RouteCrossings,
 

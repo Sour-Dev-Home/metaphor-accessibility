@@ -160,7 +160,7 @@ public sealed partial class Beacon
                         new Vector3(guided.Unit.X, guided.Unit.Y, guided.Unit.Z);
                     // As near as the cells go (#1871): said once, and the beep goes on, for an exit past the edge.
                     reached = route.AtEdge(pose) ? NearestText + Name(guided)
-                        : route.AtCrossing(pose) ? CrossingText : null;
+                        : route.AtCrossing(pose) ? TextFor(route.SpotKind) : null;
                     waiting = route.WaitsAtCrossing(pose);
                     bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
                     elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);

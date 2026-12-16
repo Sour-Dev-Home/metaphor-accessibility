@@ -202,11 +202,11 @@ public sealed class ObjectiveGuide
         // is the floor routes aim for), and the row's markers here while no gate on them is shut.
         var open = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
                 (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
-        var places = new List<(float X, float? Y, float Z, bool OnGround)>();
+        var places = new List<(float X, float? Y, float Z, bool OnGround, FloorSpan? Floor)>();
         var next = progress.Next(open, pose);
         if (next is not null)
         {
-            places.Add((next.X, next.Y, next.Z, false));
+            places.Add((next.X, next.Y, next.Z, false, null));
         }
         var loaded = points.For(a, b);
         if (loaded is null && points.Loading(a, b) && places.Count == 0)
@@ -224,7 +224,7 @@ public sealed class ObjectiveGuide
                 var place = markerFloors.Place(id, file, marker, world, pose);
                 if (place.NoPath is null)
                 {
-                    places.Add((place.X, place.Y, place.Z, place.OnGround));
+                    places.Add((place.X, place.Y, place.Z, place.OnGround, place.Floor));
                 }
                 noPath ??= place.NoPath;
             }
@@ -254,7 +254,7 @@ public sealed class ObjectiveGuide
             return new(null, markers.Count > 0 ? toWorld.Loading ? LoadingText : NotReadyText
                 : loaded is { Points.Count: 0 } ? NoPointsText : NoMarkerText);
         }
-        var (x, y, z, onGround) = places.MinBy(place => Ground(pose, place.X, place.Z));
+        var (x, y, z, onGround, floor) = places.MinBy(place => Ground(pose, place.X, place.Z));
         if (WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
         {
             return new(null, ArrivedText);
@@ -263,7 +263,7 @@ public sealed class ObjectiveGuide
         // to the point after, asked again from where the player stands.
         Func<FieldPose, BeaconTarget?>? then = next is not null && (x, y, z) == (next.X, next.Y, next.Z) &&
             !ReferenceEquals(next, open[^1]) ? at => Find(map, at, route: false).Target : null;
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround), null);
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround, floor), null);
     }
 
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door
