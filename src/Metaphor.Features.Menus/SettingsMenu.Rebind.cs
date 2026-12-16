@@ -117,11 +117,31 @@ public sealed partial class SettingsMenu
             Settle(chords, chords.Clear(settings()));
             return true;
         }
-        if (active[index] is not KeyBindingRow row)
+        if (active[index] is KeyBindingRow row)
         {
-            return false;
+            Bind(row, row.Binding.Default, reset: true);
+            return true;
         }
-        Bind(row, row.Binding.Default, reset: true);
+        return ResetSetting(active[index]);
+    }
+
+    // Delete or X on any other row with a value (#2068): the mod's default back, saved, and said with "default"; a row
+    // already there says so and writes nothing. The one row, so nothing else the player set is touched.
+    private bool ResetSetting(PlayerSetting row)
+    {
+        if (row.ToDefault(settings()) is not { } change)
+        {
+            // A row with no value of its own (an action, the sound library, Preset): nothing changes, and it says so.
+            Say($"{row.Spoken} has no setting to reset.");
+            return true;
+        }
+        var value = row.Value(ModSettings.Defaults);
+        if (row.Value(settings()) == value)
+        {
+            Say($"{row.Spoken}, {value}, already the default.");
+            return true;
+        }
+        Commit(row, change with { Said = $"{value}, default, saved." });
         return true;
     }
 

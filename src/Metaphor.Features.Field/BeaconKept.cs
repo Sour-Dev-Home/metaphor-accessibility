@@ -69,13 +69,19 @@ public sealed partial class Beacon
             target = null;
             DropChoiceLocked();
             route.Reset();
-            (exit, atCrossing, interrupted, fresh) = (null, false, true, true);
+            (exit, atCrossing, interrupted, fresh, findingSince) = (null, false, true, true, null);
             PauseLocked("the objective instead");
         }
         if (interrupted)
         {
             noneSaid = false;
-            findingSince = now;
+            // A press while it is already looking on this map doesn't put the answer off (#1871). Another map has its own
+            // time, and a press where it waits asks anew.
+            var here = field.MapId();
+            if (findingSince is null || findingOn != here || (held && here == map))
+            {
+                (findingSince, findingOn) = (now, here);
+            }
             ComeBackLocked(now);
         }
         else if (target is { } found)

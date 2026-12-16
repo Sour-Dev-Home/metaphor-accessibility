@@ -821,9 +821,9 @@ public sealed class FeatureModulesTests
         Registered(withReport, purse, units: units).Context;
 
     /// <summary>The context after every module registered, and the controls each module added to it.</summary>
-    private sealed record Registration(FeatureContext Context, Dictionary<Type, List<IInputControls>> Added);
+    internal sealed record Registration(FeatureContext Context, Dictionary<Type, List<IInputControls>> Added);
 
-    private static Registration Registered(
+    internal static Registration Registered(
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,

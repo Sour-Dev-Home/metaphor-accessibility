@@ -29,7 +29,7 @@ public sealed class Landmarks
 
     /// <summary>The chime's volume, within the sound cue volume: just above the sonar at its edge
     /// (<see cref="Sonar.FarVolume"/>, 18) and far below it near (<see cref="Sonar.NearVolume"/>, 85).</summary>
-    public const int Volume = 25;
+    public const int Volume = FieldToneVolumes.LandmarkChime;
 
     /// <summary>The fallback tone with no sound file: C5.</summary>
     public const double Hertz = 523;

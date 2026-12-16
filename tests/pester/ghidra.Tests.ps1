@@ -522,6 +522,32 @@ Describe 'the pool of project copies' {
         Get-Content -LiteralPath (Join-Path (Get-Copy 1) 'metaphor.rep/data.txt') | Should -Be 'built'
     }
 
+    # Two runs started together: one is mid-write on out/ghidra/.gitignore (open for writing, readers allowed) when the
+    # other starts (#2071). The file already says what it should, so the second run must not write it.
+    It 'gets past .gitignore while another run has it open for writing' {
+        $ignore = Join-Path $clone 'out/ghidra/.gitignore'
+        Set-Content -LiteralPath $ignore -Value '*' -Encoding ascii
+        $writer = [IO.FileStream]::new($ignore, 'Open', 'Write', 'Read')
+        try { $result = Invoke-Query 'disasm', '0x1000' }
+        finally { $writer.Dispose() }
+
+        $result.ExitCode | Should -Be 0 -Because $result.Output
+        (Get-Content -LiteralPath $ignore) | Should -Be '*'
+    }
+
+    It 'writes .gitignore on a first run, and still fails when the folder cannot be written' {
+        Remove-Item -LiteralPath (Join-Path $clone 'out/ghidra/.gitignore') -ErrorAction SilentlyContinue
+        (Invoke-Query 'disasm', '0x1000').ExitCode | Should -Be 0
+        (Get-Content -LiteralPath (Join-Path $clone 'out/ghidra/.gitignore')) | Should -Be '*'
+
+        # A directory where the file belongs can't be written, and no other run has written it.
+        Remove-Item -LiteralPath (Join-Path $clone 'out/ghidra/.gitignore')
+        New-Item -ItemType Directory (Join-Path $clone 'out/ghidra/.gitignore') | Out-Null
+        $result = Invoke-Query 'disasm', '0x1000'
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'gitignore'
+    }
+
     # The names step changes the project without a rebuild, so ready.txt records the signatures it named: new ones
     # make the copies stale, the same ones leave them current.
     It 'marks the project changed only when a build names new signatures' {

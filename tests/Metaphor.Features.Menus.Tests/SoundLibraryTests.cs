@@ -334,4 +334,11 @@ public sealed class SoundLibraryTests
 
         public void Silence(ToneChannel channel) => Silenced.Add(channel);
     }
+
+    // #2067: a preview plays at the volume the field plays the sound at, from the same constant.
+    [Theory]
+    [InlineData("Landmark chime", FieldToneVolumes.LandmarkChime)]
+    [InlineData("Enemy pulse", FieldToneVolumes.EnemyPulseNearest)]
+    public void APreviewPlaysAtTheFieldsOwnVolume(string name, int volume) =>
+        Assert.Equal(volume, SoundLibrary.Entries.Single(entry => entry.Spoken == name).Volume);
 }
