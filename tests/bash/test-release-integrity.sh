@@ -88,6 +88,8 @@ check "gate takes only version tags" has "$gate" '\^refs/tags/v\[0-9\]\+\\\.\[0-
 check "gate reads ModVersion from the tagged commit's ModConfig.json (ADR 0018)" \
   has "$gate" "mod_version=\"\\\$\\(git show \"\\\$commit:src/Metaphor\\.Hooks/ModConfig\\.json\" \\| jq -r '\\.ModVersion'\\)\""
 check "gate fails a tag that isn't v + ModVersion" has "$gate" '"\$GITHUB_REF_NAME" != "v\$mod_version"'
+check "gate fails a tag whose what's-new text isn't approved, for it, or within 40 words (#2078)" \
+  has "$gate" 'bash scripts/release/check-whats-new\.sh "\$mod_version"'
 check "build waits for the gate" has "$rbuild" '^    needs: \[?gate\]?$'
 # Every checkout takes the run's own commit: a ref computed in the run is code a job's output chose, which CodeQL's
 # cache-poisoning query flags. The gate pins the tag to the run's commit instead, and release checks it again.

@@ -27,6 +27,9 @@ internal static class SettingsMenuWiring
         // A tip is heard once spoken in full where the backend can tell (#1109), polled on each input read.
         context.AddControls(new TipTicks(tips));
         var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now);
+        var whatsNewRow = new WhatsNewRow(
+            WhatsNewFile.Embedded(), () => settings.Current, () => context.LastDevice.Known,
+            context.Output(MenusFeature.SettingsMenu).Now);
         // Read when the row runs, so the keys the menu hides (#1174) are said all the same.
         var keyRows = SettingsMenu.KeyRows(context.Keys);
         var keyListRow = new KeyListRow(keyRows, () => settings.Current, context.Output(MenusFeature.SettingsMenu).Now);
@@ -55,7 +58,7 @@ internal static class SettingsMenuWiring
                 var rows = PlayerSettings.Rows(
                     settings.Catalogue, [], feature => feature is MenusFeature.SettingsMenu);
                 // The Preset row reads the rows, so it is made from them (#1174).
-                return [.. rows, tipRow, keyListRow, new PresetRow(rows)];
+                return [.. rows, tipRow, whatsNewRow, keyListRow, new PresetRow(rows)];
             },
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),

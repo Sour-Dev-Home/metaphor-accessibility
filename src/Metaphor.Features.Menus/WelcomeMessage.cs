@@ -23,6 +23,7 @@ public sealed class WelcomeMessage : IScreenObserver
     private readonly string modVersion;
     private readonly TipStore tips;
     private readonly Func<InputDevice?> device;
+    private readonly WhatsNewMessage? whatsNew;
     private int said;
 
     /// <summary>The tip's id in the list of tips heard.</summary>
@@ -39,9 +40,11 @@ public sealed class WelcomeMessage : IScreenObserver
     /// launch.</param>
     /// <param name="tips">The first-time tips' store, which remembers the welcome was heard.</param>
     /// <param name="device">The device last used, or null before any.</param>
+    /// <param name="whatsNew">What's new after an update (#2078), said at a launch where the welcome isn't; the welcome
+    /// marks it heard, since a fresh install has nothing new to hear.</param>
     public WelcomeMessage(
         string modVersion, Screen titleScreen, IAnnouncer announcer, Func<ModSettings> settings, Action markWelcomed,
-        TipStore tips, Func<InputDevice?> device)
+        TipStore tips, Func<InputDevice?> device, WhatsNewMessage? whatsNew = null)
     {
         ArgumentNullException.ThrowIfNull(tips);
         ArgumentNullException.ThrowIfNull(device);
@@ -53,6 +56,7 @@ public sealed class WelcomeMessage : IScreenObserver
         this.modVersion = modVersion;
         this.tips = tips;
         this.device = device;
+        this.whatsNew = whatsNew;
         this.titleScreen = titleScreen;
         this.announcer = announcer;
         this.settings = settings;
@@ -96,8 +100,22 @@ public sealed class WelcomeMessage : IScreenObserver
             tips.Forget(TipId); // The player set "welcomed" back to false to hear it again.
         }
         // Due: never welcomed, or queued before and not heard in full. A flag from before this tip, with no mark, is not.
-        if (!now.IsOn(MenusFeature.Welcome) || (now.Welcomed && now.HasHeardTip(TipId)) || (now.Welcomed && !now.HasHeardTip(StartedId)))
+        if (!now.IsOn(MenusFeature.Welcome))
         {
+            // The welcome is off: a player who was welcomed once still hears what's new.
+            if (now.Welcomed && now.IsOn(MenusFeature.WhatsNew) && whatsNew?.Tell(now) == true)
+            {
+                Volatile.Write(ref said, 1);
+            }
+            return;
+        }
+        if ((now.Welcomed && now.HasHeardTip(TipId)) || (now.Welcomed && !now.HasHeardTip(StartedId)))
+        {
+            // Not due: a player from an earlier version, or one who heard it. An update says what's new instead (#2078).
+            if (now.IsOn(MenusFeature.WhatsNew) && whatsNew?.Tell(now) == true)
+            {
+                Volatile.Write(ref said, 1);
+            }
             return;
         }
         if (!tips.Say(TipId, Text(modVersion, now, device()), announcer, inFull: true))
@@ -108,6 +126,7 @@ public sealed class WelcomeMessage : IScreenObserver
         try
         {
             tips.Remember(StartedId);
+            whatsNew?.Skip(); // A fresh install has nothing new to hear; nobody hears both at a launch.
             if (!now.Welcomed)
             {
                 markWelcomed();
