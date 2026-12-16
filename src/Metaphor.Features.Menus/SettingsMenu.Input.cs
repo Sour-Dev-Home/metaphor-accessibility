@@ -50,9 +50,7 @@ public sealed partial class SettingsMenu
         }
         lock (gate)
         {
-            var down = buttons & ~padsBefore.GetValueOrDefault(pad);
-            padsBefore[pad] = buttons;
-            padKept &= buttons;
+            var down = held.Pad(pad, buttons);
             if (!open)
             {
                 var now = bindings();
@@ -62,7 +60,7 @@ public sealed partial class SettingsMenu
                     Open();
                     return 0;
                 }
-                return buttons & ~padKept;
+                return held.Hand(buttons);
             }
             CaptureTimeout();
             if (capturing is { Row: PadChordRow chordRow })
@@ -97,7 +95,7 @@ public sealed partial class SettingsMenu
             if ((down & PadB) != 0)
             {
                 Close();
-                padKept = buttons;
+                held.KeepPad(buttons);
             }
             else if ((down & PadUp) != 0)
             {
@@ -121,7 +119,7 @@ public sealed partial class SettingsMenu
                 if (!open)
                 {
                     // A row that closed the menu on A (#1199): the held A stays kept until let go, as after B.
-                    padKept = buttons;
+                    held.KeepPad(buttons);
                 }
             }
             else if ((down & PadLb) != 0)
@@ -157,10 +155,7 @@ public sealed partial class SettingsMenu
         ArgumentNullException.ThrowIfNull(keys);
         lock (gate)
         {
-            var down = keys.Where(key => !keysBefore.Contains(key)).ToList();
-            keysBefore.Clear();
-            keysBefore.UnionWith(keys);
-            keysKept.IntersectWith(keys);
+            var down = held.Keys(keys);
             var openKey = bindings().SettingsKey;
             if (!open)
             {
@@ -169,7 +164,7 @@ public sealed partial class SettingsMenu
                     Open();
                     return [];
                 }
-                return keysKept.Count == 0 ? keys : [.. keys.Where(key => !keysKept.Contains(key))];
+                return held.Hand(keys);
             }
             var shift = keys.Contains(LeftShift) || keys.Contains(RightShift);
             var steps = shift ? ShiftSteps : 1;
@@ -208,7 +203,7 @@ public sealed partial class SettingsMenu
                 if (key == Escape || (openKey != 0 && key == openKey))
                 {
                     Close();
-                    keysKept.UnionWith(keys);
+                    held.KeepKeys(keys);
                     break;
                 }
                 switch (key)
@@ -229,7 +224,7 @@ public sealed partial class SettingsMenu
                         Activate();
                         if (!open)
                         {
-                            keysKept.UnionWith(keys);
+                            held.KeepKeys(keys);
                         }
                         break;
                     // Page Up and Page Down step through the sub-groups (#1098); with Shift, the sections.

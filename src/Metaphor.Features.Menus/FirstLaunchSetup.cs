@@ -39,10 +39,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
     private readonly IAnnouncer speech;
     private readonly Func<bool> on;
     private readonly bool firstLaunch;
-    private readonly Dictionary<int, int> padsBefore = [];
-    private readonly HashSet<int> keysBefore = [];
-    private readonly HashSet<int> keysKept = [];
-    private int padKept;
+    private readonly HeldInput held = new();
     private bool titleSeen;
     private bool pending;
     private bool asking;
@@ -95,7 +92,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         {
             lock (gate)
             {
-                return on() && (asking || padKept != 0);
+                return on() && (asking || held.KeepsPad);
             }
         }
     }
@@ -106,7 +103,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         {
             lock (gate)
             {
-                return on() && (asking || keysKept.Count > 0);
+                return on() && (asking || held.KeepsKeys);
             }
         }
     }
@@ -156,12 +153,10 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         }
         lock (gate)
         {
-            var down = buttons & ~padsBefore.GetValueOrDefault(pad);
-            padsBefore[pad] = buttons;
-            padKept &= buttons;
+            var down = held.Pad(pad, buttons);
             if (!Ask())
             {
-                return buttons & ~padKept;
+                return held.Hand(buttons);
             }
             if (fresh)
             {
@@ -183,7 +178,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
             }
             if (!asking)
             {
-                padKept = buttons;
+                held.KeepPad(buttons);
             }
             return 0;
         }
@@ -194,13 +189,10 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         ArgumentNullException.ThrowIfNull(keys);
         lock (gate)
         {
-            var down = keys.Where(key => !keysBefore.Contains(key)).ToList();
-            keysBefore.Clear();
-            keysBefore.UnionWith(keys);
-            keysKept.IntersectWith(keys);
+            var down = held.Keys(keys);
             if (!Ask())
             {
-                return keysKept.Count == 0 ? keys : [.. keys.Where(key => !keysKept.Contains(key))];
+                return held.Hand(keys);
             }
             if (fresh)
             {
@@ -221,7 +213,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
             }
             if (!asking)
             {
-                keysKept.UnionWith(keys);
+                held.KeepKeys(keys);
             }
             return [];
         }
