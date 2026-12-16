@@ -26,7 +26,8 @@ internal sealed class ReplayFaults : IDisposable
     private void Thrown(object? sender, FirstChanceExceptionEventArgs thrown)
     {
         if (Environment.CurrentManagedThreadId != thread || ReferenceEquals(last, thrown.Exception)
-            || thrown.Exception is IOException || Replayer.IsFromAMissingRead(thrown.Exception))
+            || thrown.Exception is IOException || ReplayBoundary.IsReadingBack
+            || Replayer.IsFromAMissingRead(thrown.Exception))
         {
             return;
         }
