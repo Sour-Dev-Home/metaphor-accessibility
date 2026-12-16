@@ -102,6 +102,20 @@ public sealed class MarkerFloorsTests
         Assert.Equal(ObjectiveGuide.ArrivedText, Guide().Find(Map, On(Above)).Text);
     }
 
+    // #2102: with no ground at it, as map 167's, a marker still gives the heights of its floor, from any floor.
+    [Theory]
+    [InlineData(2, Below, 2400, 3000)]
+    [InlineData(2, Above, 2400, 3000)]
+    [InlineData(0, Above, float.NegativeInfinity, 1100)]
+    [InlineData(3, Below, 3000, float.PositiveInfinity)]
+    public void AMarkerWithNoGroundAtItGivesItsFloor(int variant, float player, float from, float to)
+    {
+        Marker(variant);
+        graph = new WalkGraph(NavMeshFile.Parse(NavBytes.File([NavBytes.Layer.Open(50, 0, floor: Below).Entry()]))!);
+
+        Assert.Equal(new FloorSpan(from, to), Guide().Find(Map, On(player, x: 900)).Target?.Floor);
+    }
+
     [Fact]
     public void WithNoNavmeshWalkingUnderAMarkerIsNotArriving()
     {

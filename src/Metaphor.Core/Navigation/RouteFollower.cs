@@ -7,7 +7,8 @@ namespace Metaphor.Core.Navigation;
 /// <param name="Replan">Why a new route is wanted, or null when none is.</param>
 /// <param name="Crossing">While the player stands in an action crossing's spot (#2054), where that spot is; the aim is
 /// then straight on the way from it to its landing, the way to face. Null anywhere else.</param>
-public readonly record struct RouteStep(Vector3? Aim, string? Replan, Vector3? Crossing = null);
+/// <param name="Kind">What using that spot does; unset without <paramref name="Crossing"/>.</param>
+public readonly record struct RouteStep(Vector3? Aim, string? Replan, Vector3? Crossing = null, CrossingKind Kind = default);
 
 /// <summary>Follows a planned route (#690): aims at the next corner, moves on within <see cref="AdvanceRadius"/>, and
 /// asks for a new route when the player is more than <see cref="OffPathDistance"/> from the leg being walked or makes no
@@ -138,7 +139,7 @@ public sealed class RouteFollower
             {
                 bestAt = now;
                 // The game tests the way from the spot, not from the player, who may stand past it or beside it.
-                return new(player + land - aim, null, aim);
+                return new(player + land - aim, null, aim, spot.Kind);
             }
             if (!requested && now - bestAt < StuckMilliseconds && Between(at, Flat(aim), Flat(land)))
             {

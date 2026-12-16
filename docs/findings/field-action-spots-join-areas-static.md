@@ -88,6 +88,19 @@ back over `in_2` to `0x3c18`'s door. Map 159's marker for `0x3c17` stands on a s
 floor `in_1` lands on, so the route ends on that floor. The walk takes the player to the landing on their confirm, as
 the code above reads; it is no evidence that the game does.
 
+**Maps 167 and 168: jumps up and down (#2102).** They are the only chapter 1 dungeon floors with kinds 1 and 2; outside the
+dungeons `f_0003_002` (map 9) has one jump down, whose ends are on one area. On map 167 no spot waits for a flag, each area
+pair joined one way is joined the other way too, and each kind 1 row lands 324 to 361 units higher, each kind 2 row 303 to
+361 lower. On 168 the spots up wait for nothing, while those down wait for the flags above.
+
+The spots were in the route data since #2054; what kept map 167's walk from them was its target. The marker for dungeon flag
+`0x3c1d` (row 17's, icon point (1629, 751)) stands past the cells' edge, at (-2038, -722). It is in the file numbered 1, and
+slot 1 of map 167's row in `MiniMap_SetData.bin` starts at y 2400, slot 0 at y 0; the number is the floor
+([evidence](map-icon-point-variant-is-the-minimap-floor-static.md)). The route took the nearest edge of the
+player's own area, (-395, 1, -716), right under the upper floor's, (-395, 3250, -716), where `door_0006` leads to map 168.
+Given the marker's floor, the route from the arrival (436, 0, -710) goes down `down_12`, `down_003` and `down_001`, then up
+`up_011`, and on to that upper edge. It is the fewest spots by our data; the game may have a shorter way that isn't in it.
+
 **Not established:** the volume's shape. The test at `0x13eb690` compares the distance along each axis with one number
 an axis, which would be half an extent; whether the record's 100 times its scale is that number or twice it isn't
 read. `crossings` writes it as a `.hit` volume's, a full extent, the smaller reading. Also not established: whether the
@@ -105,6 +118,9 @@ Windows 11 x64, 2026-12-16. `METAPHOR_GAME_EXE` points at the game's exe.
 3. With `pwsh scripts/dev/ghidra.ps1`: `vtable app::fld::fldActionHit`; `decompile` of `0x6a2fe0`, `0x6a3860`,
    `0x6a3730`, `0x6a31f0`, `0x3b0ab0` and `0x13eb690`; `callers 0x6a31f0`, then `decompile` and `callers` of `0x63e880`.
 4. `vtable app::fld::fldCharaAct_JumpUp`, `global` on it, and `disasm 0x645d60`: which act ids the classes are beside.
+5. Map 167: `MiniMapFrames.Parse(...).Floors(167)` and `ToWorld` on the points of `f_0153_012`'s icon file `_001`, in a
+   throwaway console program. The spots' heights are in `data/fields/maps/f_0153_012.json`. The route:
+   `dotnet run --project tools/Metaphor.FieldWalk -c Release -- flag 0x3c1d --events out/sf/story-events.json --field routeCrossings --transcript`.
 
 The idea of looking for the islands' links in the game's own action pairs is from Unseen Desire, the Persona 5 Royal
 access mod (github.com/AquaRose7/unseen-desire, GPL-3.0, commit `a849efc9baa7fd12f665f66d782ebe139b64c199`,

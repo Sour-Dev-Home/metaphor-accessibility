@@ -45,7 +45,7 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-19 of 26 flags reached (73%); 19 of the 20 with a field walk (95%).
+20 of 26 flags reached (77%); 20 of the 20 with a field walk (100%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 105.0 | 6 |  |  |
 | 0x3c1b | 16 | interact | 164 | 164 | reached | 164 | 47.9 | 2 |  |  |
 | 0x3c1c | 16 | interact | 164 | 164 | reached | 164 | 18.3 | 2 |  |  |
-| 0x3c1d | 16 | entry | 164 | 168 | failed | 165 | 466.5 | 40 |  | pressed O 40 times without arriving |
+| 0x3c1d | 16 | entry | 164 | 168 | reached | 168 | 516.4 | 4 | 167 down_12 (14605, -11404), 167 down_003 (11597, -7641), 167 down_001 (14530, -5017), 167 up_011 (14818, -3603) |  |
 | 0x3c1e | 16 | walk-in | 168 | 168 | reached | 168 | 83.0 | 2 |  |  |
 | 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 121.2 | 3 |  |  |
 | 0x3c20 | 16 | walk-in | 168 | 168 | reached | 168 | 93.1 | 3 |  | walked on 1 times from where the mod said it was there |

@@ -153,7 +153,7 @@ public sealed class RouteFollowerTests
         Assert.Equal(new RouteStep(Spot, null), follower.Step(new(0, 0, 840), 100));
         for (var now = 200L; now < 20 * RouteFollower.StuckMilliseconds; now += 500)
         {
-            Assert.Equal(new RouteStep(new(0, 0, 1560), null, Spot), follower.Step(new(0, 0, 960), now));
+            Assert.Equal(new RouteStep(new(0, 0, 1560), null, Spot, CrossingKind.DashJump), follower.Step(new(0, 0, 960), now));
         }
         Assert.True(follower.CrossingAhead);
     }

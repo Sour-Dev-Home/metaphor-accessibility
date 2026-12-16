@@ -20,9 +20,10 @@ namespace Metaphor.Features.Field;
 /// guidance.</param>
 /// <param name="OnGround">Whether the target's height is walkable ground's, so that ground above or below it is no way
 /// there (#2048): a route to it stays on its floor.</param>
+/// <param name="Floor">The target's floor, when that is known and its ground's height isn't (#2102).</param>
 public sealed record BeaconTarget(
     FieldUnit Unit, int? DoorReachValue, float? Height = null, Func<FieldPose, BeaconTarget?>? Then = null,
-    bool OnGround = false);
+    bool OnGround = false, FloorSpan? Floor = null);
 
 /// <summary>A repeating tone toward a target picked from the nearby list (#183): panned by its bearing from the camera's
 /// heading (what is ahead on screen; the player's facing when the camera isn't read), higher ahead than behind (stereo
@@ -85,6 +86,21 @@ public sealed partial class Beacon
     /// then plays from the landing, and the game's press that talks to a person uses the spot once the player faces
     /// that way (docs/findings/field-action-spots-join-areas-static.md) [NEEDS VERIFICATION by ear].</summary>
     public const string CrossingText = "Crossing here. Face the beep and interact to go across";
+
+    /// <summary><see cref="CrossingText"/> at a spot whose action is a jump up (#2102, <see cref="CrossingKind.JumpUp"/>).
+    /// </summary>
+    public const string JumpUpText = "Jump up here. Face the beep and interact";
+
+    /// <summary><see cref="CrossingText"/> at a spot whose action is a jump down.</summary>
+    public const string JumpDownText = "Jump down here. Face the beep and interact";
+
+    /// <summary>What is said at a crossing's spot, by what using it does.</summary>
+    public static string TextFor(CrossingKind kind) => kind switch
+    {
+        CrossingKind.JumpUp => JumpUpText,
+        CrossingKind.JumpDown => JumpDownText,
+        _ => CrossingText,
+    };
 
     /// <summary>What is said when guidance ends by itself after a scene or on another map (#1581).</summary>
     public const string OffText = "Guidance off";

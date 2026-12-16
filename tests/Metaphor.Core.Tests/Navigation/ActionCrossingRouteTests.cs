@@ -190,6 +190,7 @@ public sealed class ActionCrossingRouteTests
             Row(FirstSpot, FirstLanding, kind: 1), Row(FirstSpot, FirstLanding, kind: 6), Row(FirstSpot, FirstLanding, kind: 7),
             Row(FirstSpot, FirstLanding, flag: "\"soon\""), Row(FirstSpot, FirstLanding, flag: "\"0x2b54\"")));
 
+        Assert.Equal([CrossingKind.JumpUp, CrossingKind.DashJump], links.Crossings.Select(crossing => crossing.Kind));
         Assert.Equal((2, (int?)null, (int?)Flag), (links.Crossings.Count, links.Crossings[0].Flag, links.Crossings[^1].Flag));
     }
 

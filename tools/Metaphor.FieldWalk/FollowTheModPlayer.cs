@@ -182,7 +182,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     TryDoor(line);
                     return true;
                 }
-                if (line == Beacon.CrossingText)
+                if (line is Beacon.CrossingText or Beacon.JumpUpText or Beacon.JumpDownText)
                 {
                     // The next beep plays from the other side (Listen).
                     crossingTries = MaxCrossingTries;

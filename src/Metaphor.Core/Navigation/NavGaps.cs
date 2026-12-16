@@ -95,6 +95,20 @@ internal static class NavGaps
             : null;
     }
 
+    /// <summary>The cells to head for instead of <paramref name="edge"/> when that isn't on the target's
+    /// <paramref name="floor"/> (#2102: map 167's marker, past the upper floor's edge, took the lower floor's under it):
+    /// each area's cell there nearest <paramref name="target"/>, nearest first, at most
+    /// <see cref="ActionCrossings.IslandCells"/> further from it across the ground than the edge and not on an island
+    /// (<see cref="MaxStartIsland"/> cells or fewer). None when the edge is on the floor.</summary>
+    public static IEnumerable<NavCell> OnFloor(WalkGraph graph, NavCell edge, Vector3 target, FloorSpan floor)
+    {
+        var at = graph.Centre(edge);
+        var within = Ground(at, target) + (ActionCrossings.IslandCells * graph.File.CellSize);
+        return floor.Holds(at.Y) ? [] : AreaLabels.For(graph).NearestOn(graph, floor, target)
+            .TakeWhile(cell => Ground(graph.Centre(cell), target) <= within)
+            .Where(cell => Area(graph, cell, MaxStartIsland) is null);
+    }
+
     // The first cell walking back from the target toward the player that isn't on a small closed area without first.
     private static NavCell? EdgeGoalOnLine(WalkGraph graph, Vector3 target, Vector3 player, NavCell first)
     {

@@ -713,6 +713,23 @@ public sealed class BeaconTests
         Assert.Equal(["Guiding to Testa", Beacon.CrossingText, "Reached Testa"], Said());
     }
 
+    // #2102: the game's data tells a jump up from a jump down.
+    [Theory]
+    [InlineData(CrossingKind.JumpUp, Beacon.JumpUpText)]
+    [InlineData(CrossingKind.JumpDown, Beacon.JumpDownText)]
+    [InlineData(CrossingKind.DashJump, Beacon.CrossingText)]
+    public void AtACrossingItSaysWhichWayItGoes(CrossingKind kind, string line)
+    {
+        var routed = Routed(new FixedPlanner(
+            new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(0, 0, 1300), new(0, 0, 3000)], "") { Crossings = [new(0, 150, kind)] }));
+
+        routed.Start(Person(0, 3000));
+        routed.Tick();
+        Stand(routed, 0, 1000, 0);
+
+        Assert.Equal(line, Said().Last());
+    }
+
     // Back at a spot after leaving it, the line is said again; on its edge it isn't.
     [Fact]
     public void ComingBackToACrossingSaysItAgain()
@@ -780,9 +797,30 @@ public sealed class BeaconTests
         Assert.Equal(onGround, planner.FloorKnown);
     }
 
+    // #2102: the planner is given the target's floor when its ground's height isn't known.
+    [Fact]
+    public void ATargetsFloorIsGivenToThePlanner()
+    {
+        var planner = new FloorPlanner();
+        var routed = Routed(planner);
+
+        routed.Start(new BeaconTarget(new FieldUnit(FieldKind.Person, 0, 500, 1000, "Testa"), null, 500, Floor: new(500, 900)));
+        routed.Tick();
+
+        Assert.Equal((false, new FloorSpan(500, 900)), (planner.FloorKnown, planner.Floor));
+    }
+
     private sealed class FloorPlanner : IRoutePlanner
     {
         public bool? FloorKnown { get; private set; }
+
+        public FloorSpan? Floor { get; private set; }
+
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor)
+        {
+            Floor = floor;
+            return Plan(mapId, start, target, avoid, floorKnown);
+        }
 
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => new(RouteOutcome.Found, [target], "");
 

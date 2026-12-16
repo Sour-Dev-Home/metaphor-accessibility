@@ -3,15 +3,30 @@ using System.Numerics;
 
 namespace Metaphor.Core.Navigation;
 
+/// <summary>What using a crossing does, by its row's number in the game's action table: the executable starts the act beside
+/// its class <c>fldCharaAct_JumpUp</c>, the one beside <c>fldCharaAct_JumpDown</c>, or the dash jump (game build 548ddc95,
+/// docs/findings/field-action-spots-join-areas-static.md).</summary>
+public enum CrossingKind
+{
+    /// <summary>A jump up to a higher floor.</summary>
+    JumpUp = 1,
+
+    /// <summary>A jump down to a lower floor.</summary>
+    JumpDown = 2,
+
+    /// <summary>A dash jump over a break.</summary>
+    DashJump = 3,
+}
+
 /// <summary>One of the game's own ways over a break in a field's floor (#2054): using the action spot at
 /// <see cref="At"/> lands the player at <see cref="Land"/>. It goes one way. <see cref="Reach"/> is how far across the
 /// ground from the centre the spot's volume reaches; <see cref="Flag"/> is the story flag it waits for, null for none.
 /// From <c>data/fields/maps/</c>, game build 548ddc95 (docs/findings/field-action-spots-join-areas-static.md).</summary>
-public readonly record struct ActionCrossing(Vector3 At, Vector3 Land, float Reach, int? Flag = null);
+public readonly record struct ActionCrossing(Vector3 At, Vector3 Land, float Reach, int? Flag, CrossingKind Kind);
 
 /// <summary>A crossing on a planned route: <see cref="Corner"/> is the index in <see cref="RoutePlan.Corners"/> of its
-/// spot, and the next corner is its landing. <see cref="Reach"/> as <see cref="ActionCrossing.Reach"/>.</summary>
-public readonly record struct RouteCrossing(int Corner, float Reach);
+/// spot, and the next corner is its landing. <see cref="Reach"/> and <see cref="Kind"/> as <see cref="ActionCrossing"/>'s.</summary>
+public readonly record struct RouteCrossing(int Corner, float Reach, CrossingKind Kind = CrossingKind.DashJump);
 
 /// <summary>Routes between a map's walkable areas over its action crossings, and its decoded gaps between them (#2054):
 /// map 143's floor breaks twice on the way to the objective, with a dash jump over each break. Tried only when nothing
