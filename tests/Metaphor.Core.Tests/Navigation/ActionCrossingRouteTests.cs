@@ -136,8 +136,29 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal((2, 0x2b54, 0x2b55), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
     }
 
-    private static NavRoutePlanner Planner(string rows, Func<int?, bool>? usable = null, string gaps = "") =>
-        new(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh()), crossings: (_, _) => Links(rows, gaps), usable: usable);
+    // Map 159's marker is on one cell of its own: the way leads to the floor beside it, and says that is its end.
+    [Fact]
+    public void ATargetOnAnIslandIsLedToFromTheFloorBesideIt()
+    {
+        var island = NavBytes.Layer.Open(7, 0, 16, 20);
+        for (var y = 0; y < 16; y++)
+        {
+            for (var x = 0; x < 16; x++)
+            {
+                island = (x, y) == (15, 8) ? island : island.Blocked(x, y);
+            }
+        }
+        var target = new Vector3(2550, 0, 170);
+
+        var plan = Planner(Both, mesh: Mesh(island)).Plan(1, InFirst, target);
+
+        Assert.Equal((RouteOutcome.Found, 2), (plan.Outcome, plan.Crossings.Count));
+        Assert.Equal(2230, plan.Edge!.Value.X);
+        Assert.Equal(target, plan.Corners[^1]);
+    }
+
+    private static NavRoutePlanner Planner(string rows, Func<int?, bool>? usable = null, string gaps = "", WalkGraph? mesh = null) =>
+        new(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(mesh ?? Mesh()), crossings: (_, _) => Links(rows, gaps), usable: usable);
 
     private static FieldLinks Links(string rows, string gaps = "") => FieldLinks.Parse(new MemoryStream(Encoding.UTF8.GetBytes(
         $$"""{"fields":[{"field":"x","gaps":[{{gaps}}],"crossings":[{{rows}}]}]}""")))["x"];
@@ -145,6 +166,6 @@ public sealed class ActionCrossingRouteTests
     private static string Row(Vector3 at, Vector3 land, int kind = 3, string flag = "null") =>
         $$"""{"at":[{{at.X}},{{at.Y}},{{at.Z}}],"size":[300,300,300],"land":[{{land.X}},{{land.Y}},{{land.Z}}],"kind":{{kind}},"flag":{{flag}}}""";
 
-    private static WalkGraph Mesh() => new(NavMeshFile.Parse(NavBytes.File(
-        [.. Enumerable.Range(0, 3).Select(area => NavBytes.Layer.Open(3 * area, 0, 16, 20).Entry())], cellSize: 20, tileCells: 16, climb: 50))!);
+    private static WalkGraph Mesh(params NavBytes.Layer[] more) => new(NavMeshFile.Parse(NavBytes.File(
+        [.. more.Select(layer => layer.Entry()), .. Enumerable.Range(0, 3).Select(area => NavBytes.Layer.Open(3 * area, 0, 16, 20).Entry())], cellSize: 20, tileCells: 16, climb: 50))!);
 }

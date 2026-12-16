@@ -252,9 +252,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
             }
         }
         if (path is null && open.Count > 0 &&
-            OverCrossings(graph, others.Prepend(first), goals, open, spots!.Gaps, vertical, ref searched) is { } over)
+            OverCrossings(
+                graph, others.Prepend(first), [.. goals, .. ActionCrossings.BesideIsland(graph, goals[0], target, vertical)],
+                open, spots!.Gaps, vertical, ref searched) is { } over)
         {
-            return Over(graph, over, first, target, edged, Text(
+            return Over(graph, over, first, target, edged || !goals.Contains(over.Goal), Text(
                 $"{player} cell={Cell(graph, over.Start)} goal={Cell(graph, over.Goal)} goalY={graph.Centre(over.Goal).Y:0.#} tried={goals.IndexOf(over.Goal) + 1} searched={searched}"));
         }
         if (path is null)

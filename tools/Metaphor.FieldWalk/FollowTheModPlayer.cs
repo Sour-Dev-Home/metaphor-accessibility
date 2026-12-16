@@ -174,6 +174,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     // The next beep plays from the other side (Listen).
                     crossingTries = MaxCrossingTries;
                     bearing = null;
+                    LastHeard = seat.Elapsed;
                     seat.Act($"heard \"{line}\": turns to the next beep and confirms");
                     return true;
                 }

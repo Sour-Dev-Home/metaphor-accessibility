@@ -197,7 +197,7 @@ internal static class NavGaps
     }
 
     // Every cell linked to start, or null past limit.
-    private static HashSet<NavCell>? Area(WalkGraph graph, NavCell start, int limit)
+    internal static HashSet<NavCell>? Area(WalkGraph graph, NavCell start, int limit)
     {
         var seen = new HashSet<NavCell> { start };
         var queue = new Queue<NavCell>();

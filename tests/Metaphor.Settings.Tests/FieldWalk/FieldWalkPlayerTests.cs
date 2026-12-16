@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Metaphor.Core.Settings;
 using Metaphor.Features.Field;
 
 namespace Metaphor.Settings.Tests.FieldWalk;
@@ -204,6 +205,79 @@ public sealed class FieldWalkPlayerTests
         new FollowTheModPlayer().Follow(seat);
 
         Assert.Equal([3, 4], seat.ConfirmedAt);
+    }
+
+    // #2054: the mod said "Crossing here" because a break lies ahead: the fake game takes the player over only on their
+    // confirm in the spot, facing the landing, and the transcript and the sweep's column say it did.
+    private static FakeFieldGame AtTheBreak(params int[] flags) => new(
+        new InMemoryWorldModel(new WorldMap(
+            9, "Broken Hall", 9002, 1, [new Ground(-300, 0, 300, 1000, 0), new Ground(-300, 1400, 300, 2000, 0)],
+            [new PlacedThing("in_1", ThingKind.Crossing, 0, 0, 900, Box: new Box(100, 100), Requires: 0x2b54, Rise: 100,
+                Lands: new Arrival(9, 0, 0, 1500))])),
+        new InMemoryFlagGraph(flags), new Arrival(9, 0, 0, 500));
+
+    [Fact]
+    public void AnActionSpotTakesThePlayerOverOnTheirConfirmAlone()
+    {
+        var game = AtTheBreak(0x2b54);
+
+        game.Frame([WalkKeys.Confirm], 20);
+        Assert.Equal(500, game.Z);
+        for (var i = 0; i < 200; i++)
+        {
+            game.Frame([WalkKeys.W], 20);
+        }
+        Assert.InRange(game.Z, 950, 1000);
+        Assert.Empty(game.Crossed);
+
+        game.Frame([WalkKeys.Confirm], 20);
+
+        Assert.Equal(1500, game.Z);
+        Assert.False(game.Reads.InFreeRoam());
+        Assert.Equal("9 in_1 (0, 900)", Sweep.Crossed(game));
+    }
+
+    [Theory]
+    [InlineData(WalkKeys.W, true)]
+    [InlineData(WalkKeys.A, true)]
+    [InlineData(WalkKeys.S, false)]
+    public void AnActionSpotNeedsThePlayerToFaceItsLanding(int turn, bool crosses)
+    {
+        var game = AtTheBreak(0x2b54);
+        for (var i = 0; i < 70; i++)
+        {
+            game.Frame([WalkKeys.W], 20);
+        }
+        game.Frame([turn], 20);
+        game.Frame([WalkKeys.Confirm], 20);
+
+        Assert.Equal(crosses, game.Crossed.Count == 1);
+    }
+
+    [Fact]
+    public void AnActionSpotWaitsForItsFlag()
+    {
+        var game = AtTheBreak();
+        for (var i = 0; i < 70; i++)
+        {
+            game.Frame([WalkKeys.W], 20);
+        }
+        game.Frame([WalkKeys.Confirm], 20);
+
+        Assert.Empty(game.Crossed);
+    }
+
+    private static readonly string[] Sonar = ["field", "sonar"];
+
+    // The mod's first-time tips write to the settings file, which must not lose a walk's settings on the way.
+    [Fact]
+    public void AWalksSettingsOutliveTheModsOwnWrite()
+    {
+        using var field = VirtualField.Start(TestMaps.Square, Sweep.Settings);
+
+        Assert.True(new SettingsEditor(field.Composed.Context.SettingsStore, field.Composed.Context.Settings)
+            .SetAll([new SettingChange(Sonar, "false")]));
+        Assert.True(field.Composed.Context.Settings.Current.IsOn(FieldFeature.RouteCrossings));
     }
 
     // Hands the player one script of lines per listen, then finishes; records on which listen each confirm came.

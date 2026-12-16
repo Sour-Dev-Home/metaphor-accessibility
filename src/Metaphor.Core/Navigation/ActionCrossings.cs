@@ -25,6 +25,10 @@ internal static class ActionCrossings
     /// units (11 cells) past its area's edge.</summary>
     public const int SnapCells = 15;
 
+    /// <summary>How far, in cells, from a target on an island the floor round it is looked for: 25, 500 units; map 159's
+    /// lies 18 cells away.</summary>
+    public const int IslandCells = 25;
+
     /// <summary>What a crossing costs beside the walking, in game units: far more than any map is wide, so that fewer
     /// crossings always win. The mod's own choice.</summary>
     public const float Cost = 1_000_000;
@@ -81,6 +85,23 @@ internal static class ActionCrossings
             .OrderBy(side => Ground(player, side.Near))
             .SelectMany(side => Sides(graph, areas, side.Near, side.Far, vertical))
             .Select(cell => (NavCell?)cell).FirstOrDefault();
+    }
+
+    /// <summary>The cells to head for instead when the target's own, <paramref name="goal"/>, is on an island the mesh left
+    /// (<see cref="NavGaps.MaxStartIsland"/> cells or fewer), which no crossing joins: the nearest to
+    /// <paramref name="target"/> of each bigger area on its floor, nearest first, within <see cref="IslandCells"/>. Map
+    /// 159's marker stands on a single cell, 367 units from the floor its crossing lands on.</summary>
+    public static IEnumerable<NavCell> BesideIsland(WalkGraph graph, NavCell goal, Vector3 target, float vertical)
+    {
+        if (NavGaps.Area(graph, goal, NavGaps.MaxStartIsland) is null)
+        {
+            return [];
+        }
+        var areas = AreaLabels.For(graph);
+        var seen = new HashSet<int>();
+        return graph.CellsNear(target, vertical, IslandCells)
+            .OrderBy(cell => Ground(graph.Centre(cell), target))
+            .Where(cell => seen.Add(areas.Of(cell)) && NavGaps.Area(graph, cell, NavGaps.MaxStartIsland) is null);
     }
 
     // Every way between areas: a gap both ways, a crossing from each area beside its spot to the one at its landing.
