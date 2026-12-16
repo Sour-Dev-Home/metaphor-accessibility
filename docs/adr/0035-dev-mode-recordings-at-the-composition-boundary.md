@@ -128,12 +128,19 @@ window, which is why `Field.ReadOptIn` was asked at a tick where the live run ha
 
 ## The screen against the speech
 
-`Metaphor.Replay diff <file>` (#1916) splits a recording into focuses, each a menu cursor's screen class and index or a
-view's `.Focused` read (the Archetype Tree's node), and reports, with each focus's entry time, the numbers and names
-drawn on it that the mod never said and the numbers it said that no pane showed. A drawn number with words, such as a
-requirement ("rank 20") or a cost, counts as said only in one clause with its words, and the mod's own list positions
-("3 of 9") don't count as said. Its rules are in `ScreenDiff`. With `--replay` it diffs the same recording again
-against what the mod as built now says on it, so a fix can be checked offline. Each value is printed as the first 8 hex
+`Metaphor.Replay diff <file>` (#1916, #2028) splits a recording into focuses, each a menu cursor's screen class and index or
+a view's `.Focused` read (the Archetype Tree's node), and reports, with an entry time, the numbers and names drawn on a
+focus that the mod never said. A focus ends at the next one or when every pane drawn on it is gone; text drawn when no
+focus is open (an area map, an objective box) and cursor events with no screen class are listed on their own. What was
+said counts from 2 s before the focus, as the mod speaks as a screen opens. Each distinct text is listed once at its
+first time (`--all` for every one), and a pane that draws very many texts (a dialogue box, a button prompt row) is one
+count. A cursor event written damaged is skipped and counted, as the replay does. The numbers the mod said that no pane
+showed are checked only with `--numbers`: the game's HP, MAG, level and damage digits don't reach the recorded panes. A
+drawn number with words, such as a requirement ("rank 20") or a cost, counts as said only in one clause with its
+words, and the mod's own list positions ("3 of 9") don't count as said. Its rules are in `ScreenDiff`. With `--replay`
+it diffs the same recording again against what the mod as built now says on it, so a fix can be checked offline: it lists
+what the build now says that the recording left unspoken and the reverse, and names the reads the recording lacks (an
+old recording lacks the reads a newer build asks for, so its speech from them is not in the diff). Each value is printed as the first 8 hex
 digits of its SHA-256, so its output can go in an issue; `--text` prints the values, scrubbed, for the maintainer's
 machine only. The hashes are labels, not secrets: they tell findings apart, but anyone who owns the game can recover a
 short value by hashing the candidates.
