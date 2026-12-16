@@ -117,11 +117,21 @@ public static class MenuKeys
     /// <summary>The settings menu's own keys, fixed (#754).</summary>
     public static IReadOnlyList<ModKey> SettingsMenuKeys { get; } =
     [
-        new("Move") { Fixed = "Up and Down, or the D-pad" },
-        new("Change the setting and save it") { Fixed = "Left and Right, with Shift for 5 steps, or the D-pad" },
-        new("Next or previous section") { Fixed = "Page Down and Page Up, or RB and LB" },
+        new("Move") { Fixed = "Up and Down, or the D-pad", FixedKeys = "Up and Down", FixedPad = "D-pad Up and Down" },
+        new("Change the setting and save it")
+        {
+            Fixed = "Left and Right, with Shift for 5 steps, or the D-pad",
+            FixedKeys = "Left or Right, with Shift for 5 steps",
+            FixedPad = "D-pad Left or Right",
+        },
+        new("Next or previous section")
+        {
+            Fixed = "Page Down and Page Up, or RB and LB",
+            FixedKeys = "Shift with Page Down and Page Up",
+            FixedPad = "RB and LB",
+        },
         new("Say what the setting does", DetailsKey, DetailsButtons),
-        new("Close the settings menu") { Fixed = "Escape, or B on the pad" },
+        new("Close the settings menu") { Fixed = "Escape, or B on the pad", FixedKeys = "Escape", FixedPad = "B" },
     ];
 
     /// <summary>The help key (#868), as the help says it and as a tutorial pop-up's hint names it (#806).</summary>
@@ -151,6 +161,10 @@ public static class MenuKeys
     /// </summary>
     public static ModKey Settings { get; } = new("Open the mod's settings", SettingsKey, SettingsButton, ChordButtons);
 
+    /// <summary>The key that turns automatic speech on or off (#2077): the dialogue's reader binding, which menus take
+    /// too. Its settings names stay <c>dialogue.readerKey</c> and <c>readerButtons</c> so no file breaks.</summary>
+    public static ModKey Reader { get; } = new(ReaderSwitchWords.Does, ReaderKey, ReaderButtons);
+
     /// <summary>Every key the project lists, by where it works.</summary>
     public static IReadOnlyList<KeyEntry> All { get; } =
     [
@@ -165,7 +179,7 @@ public static class MenuKeys
         {
             ButtonRebindable = true,
         }),
-        new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", ReaderKey, ReaderButtons)),
+        new(KeyPlaces.Menu, MenusFeature.Menus, Reader),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,
             new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)),
         new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapNext),

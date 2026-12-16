@@ -230,6 +230,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `keyRebinding` | In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs `settingsMenu`. | `true` |
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
 | `screenKeys` | The screen keys key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the mod's keys that work there. Off leaves F11 to the game. | `true` |
+| `keyHelpList` | The help key opens a list of the actions that work where you are, the most useful first, with the keys of the device you last used. Up and Down, or the D-pad, move one action at a time; Escape, your cancel button or the help key again closes it. The game gets no key or button while it is open, but it isn't paused: in the field enemies still move. It closes by itself when a battle or scene starts or the map or screen changes. Off, the help key says every key in one line. Needs `keyHelp`. Still being tested. | testing, off |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. | `true` |
 | `screenKeysOnOpen` | The first time a menu screen opens, after its own line, the game's keys for that screen, in the button names of the device you last used; "Replay tips" says them again. The mod's own keys are the first-time tip `menuKeysOnOpen` says; the screen keys key says both. | `true` |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
@@ -750,6 +751,7 @@ read as one list, without its group names.
 - Help and tips › Help
   - `preset`
   - `speech.keyHelp`
+  - `speech.keyHelpList`
   - `speech.screenKeys`
   - `speech.tutorials`
   - `speech.welcome`
@@ -809,7 +811,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 |---|---|---|
 | `dialogue.repeatKey` | Repeats the last dialogue line. | `"R"` |
 | `dialogue.repeatButtons` | The same on the pad. | `"X"` |
-| `dialogue.readerKey` | Turns the dialogue reader on or off, in dialogue and in menus. | `"T"` |
+| `dialogue.readerKey` | Turns automatic speech on or off, in dialogue and in menus. | `"T"` |
 | `dialogue.readerButtons` | The same on the pad. | `"LB+RB"` |
 | `dialogue.stopKey` | In dialogue, stops the speech. | `"P"` |
 | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off. | `"O"` |

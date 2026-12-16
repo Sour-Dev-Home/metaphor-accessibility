@@ -2,7 +2,7 @@ using Metaphor.Core.Announcements;
 
 namespace Metaphor.Features.Dialogue;
 
-/// <summary>The reader on/off switch (#58): spoken dialogue goes through it, and is dropped while it's off. It starts on.
+/// <summary>The automatic speech on/off switch (#58, named in #2077): spoken dialogue goes through it, and is dropped while it's off. It starts on.
 /// Toggling announces the new state through the announcer underneath, so the player hears it either way. Safe to call
 /// from any of the game's threads.
 /// The idea of a key that turns the reader on and off comes from Persona-4-Golden-Access by AquaRose7 (GPL-3.0,
@@ -11,12 +11,17 @@ namespace Metaphor.Features.Dialogue;
 public sealed class DialogueReader : IReaderSwitch
 {
     private readonly IAnnouncer announcer;
+    private readonly Func<bool, string> line;
     private volatile bool on = true;
 
-    public DialogueReader(IAnnouncer announcer)
+    /// <param name="announcer">Where the switch's own line is said, on or off.</param>
+    /// <param name="line">What the switch says for the new state, true for on (#2077): the name and the way back,
+    /// from the menus project, which knows the bindings. Null for the plain "Automatic speech on" and "off".</param>
+    public DialogueReader(IAnnouncer announcer, Func<bool, string>? line = null)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         this.announcer = announcer;
+        this.line = line ?? (now => now ? "Automatic speech on" : "Automatic speech off");
     }
 
     /// <summary>Whether dialogue is spoken.</summary>
@@ -36,7 +41,7 @@ public sealed class DialogueReader : IReaderSwitch
     public void Toggle()
     {
         on = !on;
-        announcer.Announce(new Announcement(on ? "Dialogue reader on" : "Dialogue reader off", Interrupt: true)
+        announcer.Announce(new Announcement(line(on), Interrupt: true)
         {
             Kind = SpeechKind.Key,
         });

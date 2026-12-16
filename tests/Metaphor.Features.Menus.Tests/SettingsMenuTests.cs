@@ -68,6 +68,25 @@ public sealed class SettingsMenuTests
         return handed;
     }
 
+    // The game's own input gaps (docs/raw-sources/pad-read-return-session5-2026-11-17.md): a B or an Escape held through
+    // one as the menu closed is no new press for the game (#2074).
+    [Fact]
+    public void AButtonOrKeyHeldThroughAGapStaysKept()
+    {
+        Press(F2);
+        Menu.Pad(0, PadB, made: true);
+        Menu.Pad(0, 0, made: false);
+        Assert.Equal(0, Menu.Pad(0, PadB, made: true));
+        Menu.Pad(0, 0, made: true);
+
+        Press(F2);
+        Menu.Keys([Escape]);
+        Menu.KeysUnread();
+        Menu.Keys([]);
+        Assert.Empty(Menu.Keys([Escape]));
+        Assert.False(Menu.IsOpen);
+    }
+
     [Fact]
     public void F2OpensItAndSaysItsNameTheSectionAndTheRow()
     {

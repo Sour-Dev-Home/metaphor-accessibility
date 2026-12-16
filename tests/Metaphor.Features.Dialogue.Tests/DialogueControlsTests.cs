@@ -269,7 +269,7 @@ public sealed class DialogueControlsTests
         controls.Pad(0, LeftBumper | RightBumper);
 
         Assert.False(reader.On);
-        Assert.Equal([Said("Dialogue reader off")], announcer.Said);
+        Assert.Equal([Said("Automatic speech off")], announcer.Said);
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class DialogueControlsTests
         controls.Keys([T]);
 
         Assert.True(reader.On);
-        Assert.Equal([Said("Dialogue reader off"), Said("Dialogue reader on")], announcer.Said);
+        Assert.Equal([Said("Automatic speech off"), Said("Automatic speech on")], announcer.Said);
     }
 
     [Fact]
@@ -584,7 +584,7 @@ public sealed class DialogueControlsTests
         Assert.False(reader.On);
         Assert.Equal([T], withPopUp.Keys([T]));
         Assert.True(reader.On);
-        Assert.Equal([Said("Dialogue reader off"), Said("Dialogue reader on")], announcer.Said);
+        Assert.Equal([Said("Automatic speech off"), Said("Automatic speech on")], announcer.Said);
     }
 
     // #769: the field, where the window reads closed, toggles too.
@@ -596,7 +596,7 @@ public sealed class DialogueControlsTests
         Assert.Equal([T], controls.Keys([T]));
 
         Assert.False(reader.On);
-        Assert.Equal([Said("Dialogue reader off")], announcer.Said);
+        Assert.Equal([Said("Automatic speech off")], announcer.Said);
     }
 
     [Fact]

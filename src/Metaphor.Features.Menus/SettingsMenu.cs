@@ -34,11 +34,8 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private readonly Func<MenuBindings> details;
     private readonly Func<bool> on;
     private readonly Func<bool, bool> positions;
-    private readonly Dictionary<int, int> padsBefore = [];
-    private readonly HashSet<int> keysBefore = [];
-    private readonly HashSet<int> keysKept = [];
+    private readonly HeldInput held = new();
     private IReadOnlyList<PlayerSetting>? listed;
-    private int padKept;
     private bool open;
     private (PlayerSetting Row, SettingChange Change)? asking;
     private (PlayerSetting Row, long Since)? capturing;
@@ -96,7 +93,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         {
             lock (gate)
             {
-                return on() && (open || padKept != 0);
+                return on() && (open || held.KeepsPad);
             }
         }
     }
@@ -107,7 +104,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         {
             lock (gate)
             {
-                return on() && (open || keysKept.Count > 0);
+                return on() && (open || held.KeepsKeys);
             }
         }
     }

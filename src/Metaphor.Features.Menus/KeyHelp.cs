@@ -170,14 +170,21 @@ public sealed class KeyHelp : IWindowInputControls
         }
     }
 
-    private void Speak()
+    /// <summary>The added lines that say something now, or null for none.</summary>
+    public string? Extra()
     {
         Func<string?>[] added;
         lock (extrasGate)
         {
             added = [.. extras];
         }
-        var line = string.Join(" ", added.Select(extra => extra()).OfType<string>().Prepend(Line(Where())));
+        var said = string.Join(" ", added.Select(extra => extra()).OfType<string>());
+        return said.Length == 0 ? null : said;
+    }
+
+    private void Speak()
+    {
+        var line = Extra() is { } more ? $"{Line(Where())} {more}" : Line(Where());
         speech.Announce(new Announcement(line, Interrupt: true) { Kind = SpeechKind.Key });
     }
 

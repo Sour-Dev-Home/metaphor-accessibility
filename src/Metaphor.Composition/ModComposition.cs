@@ -163,7 +163,9 @@ public static class ModComposition
                 ?? (settings.Current.IsOn(DialogueFeature.TermNames) ? terms.Placeholder(key, arguments) : null));
         // The reader switch (#58): automatic speech goes through it, and the dialogue's and the menus' reader binding
         // toggles it (#214).
-        var reader = new DialogueReader(announcer);
+        var reader = new DialogueReader(
+            announcer,
+            now => now ? ReaderSwitchWords.OnLine : ReaderSwitchWords.OffLine(settings.Current, lastDevice.Known));
         var tutorials = new TutorialTableSource();
         var screens = new MenuScreens(KnownScreens.All, new PositionSpeech(() => settings.Current).Say);
         events.ObserveFiles(library);
@@ -229,6 +231,8 @@ public static class ModComposition
         context.Provide(field);
         // The dialogue reads free roam too, to end its scene (#1408); it can't see the field's types.
         context.Provide(new FreeRoamNow(field.InFreeRoam));
+        // The key list closes when the player loses the controls or the map changes (#2074).
+        context.Provide(new FieldControlNow(() => field.InFreeRoam() && !field.InputLocked(), field.MapId));
         // The playing BGM, for the cues that follow the music (#1615).
         context.Provide(new BgmNow(reads.Bgm));
         if (reads.TurnIcons is not null)
