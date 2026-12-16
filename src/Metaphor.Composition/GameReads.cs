@@ -34,6 +34,9 @@ public sealed record GameReads
     /// <summary>The Royal Virtues screen and the virtues it shows (#1917), when they can be read.</summary>
     public IRoyalVirtues? RoyalVirtues { get; init; }
 
+    /// <summary>Whether the area map is open (#2025), when it can be read.</summary>
+    public IAreaMap? AreaMap { get; init; }
+
     /// <summary>The message log's rows (#685), when they can be read.</summary>
     public IMessageLogRows? MessageLogRows { get; init; }
 

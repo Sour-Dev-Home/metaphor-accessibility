@@ -199,6 +199,25 @@ public sealed class BoundKeys
     public string? PadButtonDefaultingTo(int defaultMask) =>
         bindings() is { } live ? BindingNames.SpokenButtons(PadIconButtons.Current(defaultMask, live)) : null;
 
+    /// <summary>The words for <paramref name="action"/>'s key or pad button on <paramref name="device"/> as the live map
+    /// holds it, never a default (#2025); null while the map or the action is unread, when it is cleared, or when the
+    /// device isn't known.</summary>
+    public string? LiveName(GameAction action, InputDevice? device)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (bindings() is not { } live || !live.ContainsKey(action.Id))
+        {
+            return null;
+        }
+        var name = device switch
+        {
+            InputDevice.Keyboard => Name(action),
+            InputDevice.Controller => PadName(action),
+            _ => null,
+        };
+        return name is { Length: > 0 } and not KeyWords.Unassigned ? name : null;
+    }
+
     /// <summary>The words for <paramref name="action"/>'s key now.</summary>
     public string Name(GameAction action)
     {

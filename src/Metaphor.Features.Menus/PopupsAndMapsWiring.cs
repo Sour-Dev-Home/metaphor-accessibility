@@ -67,7 +67,8 @@ internal static class PopupsAndMapsWiring
     }
 
     // The travel map's destination, read on its first use, and the field map's place name.
-    internal static void RegisterMaps(FeatureContext context, IReaderSwitch reader, TipStore tips)
+    internal static void RegisterMaps(
+        FeatureContext context, IReaderSwitch reader, TipStore tips, FocusedRowMemory focusedRow)
     {
         var settings = context.Settings;
         var travelMapSpeech = context.Output(CampMenusFeature.TravelMap).Through(reader);
@@ -86,5 +87,16 @@ internal static class PopupsAndMapsWiring
         context.Provide(new FieldMapName(
             context.Output(MenusFeature.PlaceNames).Through(reader), context.Cleaner,
             context.Output(MenusFeature.FieldMapPlace).Through(reader)));
+        // The area map opened from the field, by the field's scene, while tested (#2025); X says it again.
+        if (context.Find<IAreaMap>() is { } map)
+        {
+            var areaMap = new AreaMapScreen(
+                map, focusedRow.Tap(context.Output(MenusFeature.AreaMap).Through(reader)), context.Cleaner,
+                () => context.BoundKeys.LiveName(GameActions.Cancel, context.LastDevice.Known), context.Clock,
+                () => settings.Current.IsOn(MenusFeature.AreaMap));
+            context.Events.ObserveFiles(areaMap);
+            context.Events.ObserveSerials(areaMap);
+            context.AddControls(settings.Input(MenusFeature.AreaMap, areaMap));
+        }
     }
 }

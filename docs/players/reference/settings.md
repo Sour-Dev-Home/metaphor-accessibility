@@ -187,6 +187,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `shopEquipPick` | The shop's list of who can wear the gear: each member's name and what the gear changes against what they wear ("Strohl, Attack up 20, 2 of 3"). Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
+| `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field or are handed one in a scene. | `true` |
 | `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. | `true` |
@@ -504,6 +505,7 @@ read as one list, without its group names.
   - `speech.followerAbilities`
   - `speech.followerDetail`
   - `speech.royalVirtues`
+  - `speech.areaMap`
   - `speech.akademeiaMenu`
   - `speech.prepScreen`
   - `speech.recruitmentMenu`

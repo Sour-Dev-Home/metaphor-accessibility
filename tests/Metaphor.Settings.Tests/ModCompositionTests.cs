@@ -317,6 +317,43 @@ public sealed class ModCompositionTests
         Assert.Equal(said, announcer.Said.Any(line => line.Text.StartsWith("Royal Virtues. virtue 1 2", StringComparison.Ordinal)));
     }
 
+    // #2025: through the composed mod, the area map's line has the name the game fetched and Cancel's live key.
+    [Theory]
+    [InlineData("""{"speech":{"areaMap":true}}""", true)]
+    [InlineData("""{"speech":{"areaMap":false}}""", false)]
+    public void TheAreaMapsWholeLineIsSaidWhileItsSettingIsOn(string settingsFile, bool said)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(settingsFile);
+        var bindings = new Dictionary<int, ActionBinding> { [4] = new(0x2000, 0, 0x20), [5] = new(0x1000, 0, 0x51) };
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with
+            {
+                AreaMap = new OpenMap(),
+                ActionBindings = () => bindings,
+                GameDevice = () => 2,
+            },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        composed.Events.Compiled(new MessageFileCompiled("EN/message/MapName.msg", 4, string.Join(
+            "\n\n", Enumerable.Range(0, 539).Select(n => $"@MapName_{n}\n{{\nPlace {n}\n<WAIT>\n}}"))));
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+        composed.Events.Resolved(new SerialResolved(545, 6));
+
+        Assert.Equal(said, announcer.Said.Any(line => line.Text == "Map. Place 2. Press Q to close."));
+    }
+
+    private sealed class OpenMap : Metaphor.Core.Menus.IAreaMap
+    {
+        public bool Open() => true;
+    }
+
     private sealed class OpenVirtues : Metaphor.Core.Menus.IRoyalVirtues
     {
         public bool ScreenOpen() => true;

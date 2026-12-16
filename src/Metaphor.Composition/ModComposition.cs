@@ -246,6 +246,10 @@ public static class ModComposition
         {
             context.Provide(reads.RoyalVirtues);
         }
+        if (reads.AreaMap is not null)
+        {
+            context.Provide(reads.AreaMap);
+        }
         if (reads.MessageLogRows is not null)
         {
             context.Provide(reads.MessageLogRows);

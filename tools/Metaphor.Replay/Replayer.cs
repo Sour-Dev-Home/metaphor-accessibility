@@ -406,6 +406,7 @@ public static class Replayer
             Purse = If<IBattlePurse>(nameof(GameReads.Purse)),
             FollowerRanks = If<IFollowerRanks>(nameof(GameReads.FollowerRanks)),
             RoyalVirtues = If<IRoyalVirtues>(nameof(GameReads.RoyalVirtues)),
+            AreaMap = If<IAreaMap>(nameof(GameReads.AreaMap)),
             // Never this machine's save files: they have moved on since the recording (#1991).
             SaveSlots = Unreached<ISaveSlotHeaders>(),
             MessageLogRows = If<IMessageLogRows>(nameof(GameReads.MessageLogRows)),
