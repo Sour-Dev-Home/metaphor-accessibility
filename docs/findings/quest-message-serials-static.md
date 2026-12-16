@@ -33,6 +33,26 @@ names from `Quest_1.msg`, and the serial an opened quest fetches with flags 7 is
   opened with 9979, `QuestInfo_097_000`. Which `QuestInfo_` line the game picks (by the quest's progress, probably) is
   `[NEEDS VERIFICATION]`; the mod says the one it fetched.
 
+## A row's state, type and "No Deadline" (2026-12-16)
+
+Build `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504`. Method: `tools/Metaphor.Replay cut` on
+the F8 recording mark 11 of the 2026-12-15 evening session (1010071 to 1010072 ms), reading its `Resolved` events,
+which the message log's de-duplication hides; then every other session's `message-log.txt` and all 25 recordings
+searched for a `QuestName_` fetch with flags 9 (scratch, local only).
+
+- **Per row, in row order.** The list's view fetches, after each row's name (flags 9): its state (flags 7), its type
+  (flags 9) and, for a row without a deadline, `System_Quest_list_15` "No Deadline" (flags 7), before the next row's name.
+  The four rows of mark 11 did: `9606, 1609, 1615, 1873`, `9607, 1609, 1615, 1873`, `9608, 1609, 1615, 1873`,
+  `9567, 1609, 1607`. States are `System_QUEST_13` to `_17` (`_14` Accepted and `_16` Completed seen), types
+  `_07` to `_12` and `_20`.
+- **Seen once.** Mark 11 is the only recording with the list, and all its rows share one state. Other tabs show the
+  same order only in the de-duplicated log of 2026-11-23 evening (a Completed row, `9622, 1611, 1602`, a Bounty type
+  `1606` after the fourth name); whether a row's state differs from its neighbour's, and how a scrolled list fetches,
+  are `[NEEDS VERIFICATION]`. The mod therefore tells a row only when the batch holds every row of the list, each with
+  one state and one type.
+- **Days left and rank** are not in these fetches `[NEEDS VERIFICATION]`: "Days left:" (`System_Quest_list_13`) is
+  fetched once per view, without digits.
+
 ## Steps
 
 `tools/Metaphor.SignatureCheck` (this repository at the commit that adds this note), on the build above, 2026-11-23:

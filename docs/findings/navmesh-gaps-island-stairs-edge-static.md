@@ -64,6 +64,24 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
   [NEEDS VERIFICATION]. The straight line the beacon fell back on meets a wall at about (-5143, -385). The plan now
   also gives the way over the player's own area to its cell nearest the target (`NavGaps.Lead`): in the virtual walk
   it leads to (-19343, -843), beside the break, in 65 s.
+- **f_0153_013, map 168 (2026-12-16, #2035): no gap at all, the search stopped early.** From the first arrival and from
+  `c021` to `door_0002` the plan was `NoPath ... tried=12 searched=200000 path=none`. Both ends are in area 0, 362,195
+  cells, and the search gave up after 200,000. Without that limit the paths are 2,079 and 1,294 cells long and took 0.35
+  and 0.30 s on the development PC. 62 of the 352 fields with areas in `data/fields/maps` have an area over 200,000. In
+  the trial walk of step 7, to `door_0002` from the 12 arrivals in area 0, 2 got there in 180 s before the change and 10
+  after, `c021`'s side among them; the other two, the farthest, had a route and ran out of time within 1,400 units of
+  it.
+- **f_0153_009, map 164 (2026-12-16, #1871): the cells are narrower than the floor.** The opening at x 11000 to 11480 is
+  5 cells wide (centres z -3375 to -3455). The file's triangle mesh has floor there from z about -3250 to -3550, between
+  two walls: about 300 units. The cells are eroded by the agent's radius of 100 on each side. So a walk that takes the
+  cells as the ground has a 100-unit doorway, where the floor leaves a body of radius 50 about 200 [NEEDS VERIFICATION:
+  the player's real radius].
+- **f_0153_021, map 176 (2026-12-16, #1871): a path too narrow for cells.** Area 0 ends at z -13839 and area 1, with the
+  kind-5 marker (-28, -17380), starts at z -14539; on the path area 0 already stops at z -13720. Between them the
+  triangle mesh has an unbroken floor at about the same height, 140 to 240 units wide and almost straight along x -80 to
+  140, with no wall across it; a floor under 200 wide leaves no cell. `e_2` (z -14128) lies across it. From the first
+  arrival the plan leads to (27, -13719) at the break, then the beep points straight at the marker, along the path. What
+  stops a step off its sides is [NEEDS VERIFICATION].
 
 ## Steps
 
@@ -89,3 +107,9 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
    free roam for 1.5 s at each map change, slid along walls, and after 2 s against an edge stepped over up to 260 units
    without ground; neither that nor the program is committed. With the change, map 143 needed no such step before the
    break.
+7. 2026-12-16, .NET SDK 9.0.319, main `1084f85a` with #2033's change: throwaway console programs outside the
+   repository. One ran `PathFinder.Path` on `f_0153_013` with a limit of 200,000 cells and without, and printed the
+   cells round (11482, -3385) on `f_0153_009`. One sampled `NavSourceMesh.WalkableHeights` (floor within 60 of the
+   path's height) and `WallCrosses` (60 and 120 above it) every 20 units over the two narrow places. One walked
+   `FollowTheModPlayer` over the three maps on ground that also counted the triangle mesh's floor 50 units or more from
+   a wall; that ground isn't committed.
