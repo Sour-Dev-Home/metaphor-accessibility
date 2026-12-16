@@ -55,6 +55,8 @@ internal static class HookServicesBuilder
         // Dev mode only: the "where am I" record lists the main-mission flags, read through the build-checked flag
         // global (#658, docs/findings/mission-box-text-source-static.md).
         var missionTable = new MissionTableRead(log is null ? null : log.FieldRead);
+        // Which mission kind is shown (#2024), for the battle objective; dev mode logs each change.
+        var missionKind = new MissionKindRead(log is null ? null : log.FieldRead);
         // The status key acts only in a battle (#631); dev mode logs the scene each press read.
         var battleScene = new BattleSceneRead { Log = log };
         // A Calendar day's events (#193); dev mode logs each change in what the reads found.
@@ -88,6 +90,7 @@ internal static class HookServicesBuilder
                 fieldWorld, fieldScene, fieldDatabase, fieldFollowers, fieldQuestPeople, personTable, names, menusOpen, window,
                 gameData, devMode),
             MissionRows = new MissionRows(missionTable.Rows),
+            MissionKind = missionKind.Kind,
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,
             MessageNumber = window.ReadMessageNumber,
@@ -204,6 +207,7 @@ internal static class HookServicesBuilder
             MovieCuePause = ports.MovieCuePause,
             TravelMapList = ports.TravelMapList,
             ArchetypeTreeList = ports.ArchetypeTreeList,
+            MissionKind = missionKind,
             MissionTable = missionTable,
             CalendarTable = calendarTable,
             CalendarGate = calendarGate,

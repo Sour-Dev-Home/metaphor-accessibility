@@ -229,6 +229,18 @@ public sealed class BattleModule : IFeatureModule
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
             }
         }
+        // The battle's own objective (#2024), testing: after the turn line, and again at the end of the status key's line.
+        var objective = new BattleObjective(context.MissionKind, context.StoryFlag, context.Library, context.Cleaner);
+        if (context.Find<IBattleTurnIcons>() is { } objectiveIcons)
+        {
+            context.AddControls(settings.Input(BattleFeature.BattleObjective, new BattleObjectiveLine(
+                objective, objectiveIcons, context.BattleScene, context.Output(BattleFeature.BattleObjective).Reader,
+                context.Time)
+            {
+                HeldByActions = hitLines.Actions.HoldBehind,
+                Log = log is null ? null : text => log.Requested("BattleObjective", text),
+            }));
+        }
         var startSpeech = context.Output(BattleFeature.BattleStart).Reader;
         context.Layouts.Observe(new BattleStartLine(startSpeech) { AmbushPlayed = () => turnLine?.Ambushed() });
         // The end layout ends the last action (#1449), observed first so its line comes before "Victory".
@@ -242,6 +254,7 @@ public sealed class BattleModule : IFeatureModule
         {
             // The L3 hold time (#941), read on each pad read so a changed file applies at once.
             HoldTime = () => BattleStatus.HoldLimit.From(settings.Current),
+            Objective = () => settings.Current.IsOn(BattleFeature.BattleObjective) ? objective.Now() : null,
         };
         context.AddControls(settings.Input(BattleFeature.BattleHits, status));
         // L3 is held back until it's let go, then tapped to the game (Retry) unless a hold spoke (#925).

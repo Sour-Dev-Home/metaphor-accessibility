@@ -43,6 +43,7 @@ public static class RecordedReads
             BattleScene = new Scene(reads.BattleScene, b),
             Field = names => new Field(reads.Field(names), b),
             MissionRows = new MissionRows(() => b.Read("MissionRows.Read", null, reads.MissionRows.Read)),
+            MissionKind = () => b.Read("MissionKind", null, reads.MissionKind),
             SaveSlots = new SaveHeaders(reads.SaveSlots, b),
             CursorCalled = (asked, live) => b.Read(CursorCalledRead, RecordJson.Args(asked), live),
             GameDevice = () => b.Read("GameDevice", null, reads.GameDevice),

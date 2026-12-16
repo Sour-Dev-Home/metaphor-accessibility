@@ -221,6 +221,63 @@ public sealed class BattleModuleWiringTests
         Assert.DoesNotContain(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
     }
 
+    // #2024: the mission kind and the battle's flag reach the objective line and the status key, with the testing setting
+    // on; off, nothing is said and the mission kind isn't read.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheBattleObjectiveIsSaidAndRepeatedOnlyWithItsSettingOn(bool on)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        // The command wheel off, as its first-battle tip would write the settings through a store this test has none of.
+        settings.Load("{\"speech\":{\"policy\":false,\"battleCommandWheel\":false,\"battleObjective\":" +
+            (on ? "true" : "false") + "}}");
+        var now = 0L;
+        var kinds = 0;
+        var composed = ModComposition.Compose(
+            modules,
+            FakeReads.Make(scene: new BattleOn()) with
+            {
+                Clock = () => now,
+                TurnIcons = new PlayersTurn(),
+                StoryFlag = flag => flag == 0x3b0f,
+                MissionKind = () =>
+                {
+                    kinds++;
+                    return 3;
+                },
+            },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        composed.Context.Library.Compiled("@MissionText_Battle_04\n{\nBeat the leader\n<WAIT>\n}\n");
+        void Read(params int[] keys)
+        {
+            now += 100;
+            foreach (var controls in composed.Context.Controls)
+            {
+                controls.Keys(keys);
+            }
+        }
+
+        for (var i = 0; i < 40; i++)
+        {
+            Read();
+        }
+        var unasked = announcer.Said.Count(said => said.Text == "Objective: Beat the leader");
+        Read(BattleStatus.KeyB);
+
+        Assert.Equal(on ? 1 : 0, unasked);
+        Assert.Equal(on, announcer.Said[^1].Text.EndsWith("Objective: Beat the leader", StringComparison.Ordinal));
+        Assert.Equal(on, kinds > 0);
+    }
+
+    private sealed class PlayersTurn : IBattleTurnIcons
+    {
+        public TurnIcons? Read() => new(TurnIcons.PlayerSide, 3, 0);
+    }
+
     // #164: the module hands battleEnemyConditions and the unit reads to the enemy keys, so K says a hit enemy's buffs
     // and ailments after its HP only with the testing setting on.
     [Theory]

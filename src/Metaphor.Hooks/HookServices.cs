@@ -143,6 +143,7 @@ internal sealed record HookServices
         GameData,
         InputDevice,
         MenusOpen,
+        MissionKind,
         MissionTable,
         PersonTable,
         TextLanguage,
@@ -191,6 +192,9 @@ internal sealed record HookServices
 
     /// <summary>The place names "where am I" says (#181): the message lookup hook feeds it.</summary>
     public IFieldPlace? FieldPlace { get; init; }
+
+    /// <summary>Reads the kind of mission shown now (#2024); the loader locates what it reads.</summary>
+    public MissionKindRead MissionKind { get; init; } = new();
 
     /// <summary>Reads the main mission table (#658); the loader locates what it reads.</summary>
     public MissionTableRead MissionTable { get; init; } = new();
