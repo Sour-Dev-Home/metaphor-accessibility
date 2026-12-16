@@ -89,16 +89,35 @@ public sealed class ObjectiveRouteTests
     }
 
     [Fact]
-    public void TheCampfireAndTheMapsExitAreTargets()
+    public void TheCampfireIsTheTarget()
     {
         var guide = Shipped();
         set.Add(0x3c10);
 
         Assert.Equal((25.6f, -80f, -1091.9f), Target(guide, 374, (-159.9f, -80, -1446.1f)));
-        set.Add(0x116f);
-        set.Add(0x1170);
-        set.Add(0x3c11);
-        Assert.Equal((-26133.5f, -4.7f, -819.8f), Target(guide, 139, (-26336.7f, -4.5f, -270.6f)));
+    }
+
+    // #2049, f_0151_001 (map 139): row 7 leads to the volume c007 that loads map 140, not to the F9 spot short of it.
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(-26133.5f, -4.7f, -819.8f)]
+    [InlineData(-26336.7f, -4.5f, -270.6f)]
+    public void InRowSevenTheNordForestTrailLeadsToTheVolumeIntoTheMine(float x, float y, float z)
+    {
+        var guide = Shipped();
+        set.UnionWith([0x116f, 0x1170, 0x3c10, 0x3c11]);
+
+        Assert.Equal((-27386.7f, 0f, -8.6f), Target(guide, 139, (x, y, z)));
+    }
+
+    // Map 140's entry sets 0x3c12, and c007 fires once: after it, the volume leads nowhere.
+    [Fact]
+    public void OnceInTheMineTheNordForestTrailsShutVolumeIsntATarget()
+    {
+        var guide = Shipped();
+        set.UnionWith([0x116f, 0x1170, 0x3c10, 0x3c11, 0x3c12]);
+
+        Assert.Null(Target(guide, 139, (0, 0, 0)));
     }
 
     [Fact]

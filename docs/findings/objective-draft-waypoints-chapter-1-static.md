@@ -94,6 +94,19 @@ That the calendar call is what moves the row on is `[NEEDS VERIFICATION]`: a `Se
 - `f_0151_010` (the mine): one arrival at (0, 0, 0), no volume, door or icon point; its scripts call no map.
 - `f_3020_001` Rest Area: a menu, as above. Not a waypoint; the spoken hint ("use the rest menu") is done in #1863, below.
 
+**Row 7 on Nord Forest Trail (#2049, 2026-12-16).** `c007` still fires in row 7, until `0x3c12` is set, so the row's
+waypoint is now its volume, `before` `0x3c12`, in place of an `F9` spot about 1,500 units short of it.
+
+- **Scripts:** in the story events ([step 2](story-events-from-scripts-static.md)), `c007` is the only event of the
+  game's that sets `0x2a01`. It plays `e03_012_003m` and loads map 140, whose entry is the only event that sets `0x3c12`.
+  Writes through a variable aren't in that list, so a setter there is `[NEEDS VERIFICATION]`.
+- **In the game** (build 548ddc95, mod build `b8daf254`, the 2026-12-08 session's dev log, not committed): in row 7
+  with `0x3c11` the top dungeon flag, `e03_012_003m` compiled at 4,346,289 ms, the map was 140 by 4,348,100 ms, and
+  `0x3c12` was set at 4,351,714 ms.
+- **Virtual walk** (`tools/Metaphor.FieldWalk`, `sweep --rows-only --events out/sf/story-events.json`): `0x3c11`'s walk
+  from (0, 0, 0) fails on map 139 with the old spot after 40 presses, and reaches map 140 with the volume after one. No
+  other row or flag changes.
+
 ## Verify by walking
 
 For each, load a save on the field, press `O`, and walk where it leads. If it leads wrong, press `F9` at the right
