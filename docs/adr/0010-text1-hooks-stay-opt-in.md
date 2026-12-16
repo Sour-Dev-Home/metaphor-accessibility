@@ -7,6 +7,9 @@ status: accepted
 Amended on 2026-12-09 by [ADR 0034](0034-one-build-with-a-hidden-dev-mode.md): `DevOnly` means dev mode, not a Debug
 build. The rule is unchanged.
 
+Amended on 2026-12-16 by [ADR 0036](0036-a-dev-jump-needs-one-call-that-runs-protected-code.md): in dev mode only, the
+mod may call one `.ecode` function, `0x522510`, that itself runs `.text1` code. That call and nothing else.
+
 Decided by the maintainer after spike session 1 (2026-11-16) and confirmed on 2026-11-17 (#206): a hook on a function in
 the exe's `.text1` section is opt-in (`OptInFile`) or development-only (`DevOnly`) in every build, and is
 dropped rather than worked around if the protection ever reacts to a detour there. Most of our signatures match in `.ecode`;

@@ -91,7 +91,7 @@ public static partial class SettingsLayout
             []),
         new(Exploring, "Map cursor",
             ["field.mapCursor", "field.cursorNorthUp", "field.cursorListener", "field.cursorWalls", "field.cursorWalk"],
-            []),
+            ["field.mapJump"]),
         new(Exploring, "Camera",
             [],
             ["field.cameraTilt", "limits.field.cameraDownDegrees", "limits.field.cameraUpDegrees",

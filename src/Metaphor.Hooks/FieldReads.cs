@@ -49,9 +49,11 @@ internal sealed class FieldMemory(
     // The player's input-lock word, a 32-bit read at +0x34CC, non-zero while the game holds the controls: seen at 128, 8,
     // 1026 and 262144 with the idle scene still reading as free roam in the session logs of 2026-11-29 to 2026-12-01
     // (game build 548ddc95, Steam 18330018). Only read behind field.lockPause, via InputLockGate.
-    public bool InputLocked() =>
+    public bool InputLocked() => InputLockState() is true;
+
+    public bool? InputLockState() =>
         UnitManager() is { } manager && ModuleMemoryReader.ReadPointer(manager) is { } player && player != 0 &&
-        ModuleMemoryReader.ReadInt32(player + 0x34CC) is { } word && word != 0;
+        ModuleMemoryReader.ReadInt32(player + 0x34CC) is { } word ? word != 0 : null;
 
     // #702's probe, for the message log, so dev mode only: the player's input-lock count (+0x34CC, what
     // FldPlayerIsInputLock reads) and action flags (+0x34C8), both read as raw 32-bit values, on game build 548ddc95

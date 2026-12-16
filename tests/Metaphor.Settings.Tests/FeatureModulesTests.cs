@@ -575,6 +575,27 @@ public sealed class FeatureModulesTests
             .Contains(key));
     }
 
+    // #2055, ADR 0036: the map jump is there only in dev mode, and off there until the settings file itself turns it on,
+    // even in a session with every testing feature on; off, both keys and both chords reach the game.
+    [Theory]
+    [InlineData(false, "{ \"field\": { \"mapJump\": true } }", false)]
+    [InlineData(true, "{}", false)]
+    [InlineData(true, "{ \"field\": { \"mapJump\": true } }", true)]
+    public void TheMapJumpIsOnlyInDevModeAndTurnedOnByHand(bool devMode, string file, bool acts)
+    {
+        var mode = devMode ? DevMode.Read(_ => true) : DevMode.Off;
+        var registered = Registered(withReport: false, fieldRoaming: true, devMode: mode, testingOn: true);
+        registered.Context.Settings.Load(file);
+        var jumps = registered.Added[typeof(FieldModule)].OfType<MapJumpControl>().ToList();
+
+        Assert.Equal(devMode, registered.Context.Find<MapJumps>() is not null);
+        Assert.Equal(devMode ? 1 : 0, jumps.Count);
+        Assert.All([MapJumpControl.NextKey, MapJumpControl.JumpKey], key => Assert.Equal(!acts,
+            jumps.Aggregate((IReadOnlyList<int>)[key], (keys, jump) => jump.Keys(keys)).Contains(key)));
+        Assert.All([MapJumpControl.NextChord, MapJumpControl.JumpChord], chord => Assert.Equal(!acts,
+            jumps.Aggregate(chord, (held, jump) => jump.Pad(0, held, made: true)) == chord));
+    }
+
     // #652: only dev mode, which alone has the message log (DevModeLogsTests), keeps the trail and logs scene-start
     // waypoint candidates; a player's run does neither. #1869's world-model check polls on its own read beside it, also
     // only in dev mode.
@@ -806,7 +827,7 @@ public sealed class FeatureModulesTests
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
         Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
-        DevMode? devMode = null)
+        DevMode? devMode = null, bool testingOn = false)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -814,7 +835,7 @@ public sealed class FeatureModulesTests
         {
             DevMode = devMode ?? DevMode.Off,
             Settings = new SettingsReloader(
-                announcer, SettingCatalogue.From(InHookOrder()), _ => { }),
+                announcer, SettingCatalogue.From(InHookOrder()), _ => { }, testingOn: testingOn),
             Announcer = announcer,
             Stoppable = new StoppableAnnouncer(announcer, () => { }),
             Reader = new DialogueReader(announcer),

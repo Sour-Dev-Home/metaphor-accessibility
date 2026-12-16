@@ -9,7 +9,7 @@
   [`native-callers-and-autosave-on-arrival-2026-12-16.md`](../raw-sources/native-callers-and-autosave-on-arrival-2026-12-16.md)
 - **Functions:**
   - SeqCallField_MapID | 0x910160 | .ecode | Field | known only | Jump stub to `0x522a10`, itself a jump stub into `.text1` (`0x5b74e50`): map id, position id. | finding; docs/raw-sources/squirrel-script-functions-all-2026-11-16.md
-  - unnamed, at 0x522510 | 0x522510 | .ecode | Field | known only | Files every readable map request: copies a 0x38-byte request and asks for sequence 3. Enters `.text1` twice. | finding
+  - unnamed, at 0x522510 | 0x522510 | .ecode | Field | known only | Files every readable map request: copies a 0x38-byte request and asks for sequence 3. Enters `.text1` twice. The dev-mode map jump calls it. | finding; src/Metaphor.Core/hook-signatures.json
   - unnamed, at 0x5229b0 | 0x5229b0 | .ecode | Field | known only | A quest menu's request for map 114, position 1, with no flags. | finding
   - unnamed, at 0x522a90 | 0x522a90 | .ecode | Field | known only | Body of `SeqCallField_MapIDByNpcPos`: map id, NPC position id, float distance. | finding; docs/raw-sources/squirrel-script-functions-all-2026-11-16.md
   - unnamed, at 0x7bf890 | 0x7bf890 | .ecode | Field | known only | Jump stub into `.text1` (`0x8ba4070`): the sequence request, `(sequence, data, size, flags)`. | finding
@@ -21,8 +21,9 @@
 For #2055, a dev-mode jump to a screen. A map jump looks possible, but not inside the rule that the mod never calls
 `.text1`: every readable map or battle request runs the sequence request, whose body is there. And a jump isn't harmless
 to saves: in the dev logs all 145 map arrivals were followed by an autosave, usually within 5 seconds of free roam. The
-choice is the maintainer's
-([ADR 0036](../adr/0036-a-dev-jump-needs-one-call-that-runs-protected-code.md)).
+maintainer allowed the one call to `0x522510`, in dev mode only, on 2026-12-16
+([ADR 0036](../adr/0036-a-dev-jump-needs-one-call-that-runs-protected-code.md)). The map jump makes it
+(`FldMapRequestFile` in `hook-signatures.json`); it has not run in the game.
 
 ## The three functions
 
