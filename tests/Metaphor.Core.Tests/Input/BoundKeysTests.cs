@@ -29,6 +29,27 @@ public sealed class BoundKeysTests
         Assert.Equal(0x20, live.Key(GameActions.Confirm));
     }
 
+    // #2025: a line that must not guess gets the live binding or nothing.
+    [Fact]
+    public void ALiveNameIsTheDevicesBindingAndNeverADefault()
+    {
+        var keys = new BoundKeys(
+            () => new Dictionary<int, ActionBinding>
+            {
+                [5] = new(0x1000, 0, 0x51),
+                [4] = new(0, 0, ActionBindings.Unbound),
+            },
+            _ => null);
+
+        Assert.Equal("Q", keys.LiveName(GameActions.Cancel, InputDevice.Keyboard));
+        Assert.Equal("Y", keys.LiveName(GameActions.Cancel, InputDevice.Controller));
+        Assert.Null(keys.LiveName(GameActions.Cancel, device: null));
+        Assert.Null(keys.LiveName(GameActions.Confirm, InputDevice.Keyboard));
+        Assert.Null(keys.LiveName(GameActions.Confirm, InputDevice.Controller));
+        Assert.Null(keys.LiveName(GameActions.Menu, InputDevice.Keyboard));
+        Assert.Null(BoundKeys.Defaults.LiveName(GameActions.Cancel, InputDevice.Controller));
+    }
+
     [Fact]
     public void ARemappedKeyIsNamedForTheLayout()
     {

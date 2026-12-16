@@ -271,7 +271,7 @@ public sealed class MenusModule : IFeatureModule
         context.AddControls(settings.Input(MenusFeature.Menus, menuControls));
         PopupsAndMapsWiring.RegisterTutorials(context, reader, menuSpeech);
         context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, camp.Status, camp.Party));
-        PopupsAndMapsWiring.RegisterMaps(context, reader, tips);
+        PopupsAndMapsWiring.RegisterMaps(context, reader, tips, focusedRow);
         TravelMapWiring.Register(context, reader, tips, help);
     }
 

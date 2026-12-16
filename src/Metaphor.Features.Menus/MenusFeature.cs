@@ -214,6 +214,13 @@ public enum MenusFeature
         "names \"where am I\" knows.")]
     FieldMapPlace,
 
+    /// <summary>The area map opened from the field (#2025), while tested: that it closes on the button said, and what it
+    /// says in a second town, are not yet heard.</summary>
+    [SettingKey("speech", "areaMap", "Area map", Testing = true, Order = 1152, Description =
+        "The area map opened from the field: \"Map\", the area's name and the button that closes it, as you have it " +
+        "bound (\"Map. Sunlumeo Street. Press B to close.\"). Places on the map aren't said yet.")]
+    AreaMap,
+
     /// <summary>The field's autosave notice (#543).</summary>
     [SettingKey("speech", "autosaveNotice", "Autosave notice", Order = 1155, Description =
         "\"Autosaving\" when the game autosaves in the field, after the dialogue or line before it.")]

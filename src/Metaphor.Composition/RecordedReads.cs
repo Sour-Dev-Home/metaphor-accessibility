@@ -35,6 +35,7 @@ public static class RecordedReads
             Purse = reads.Purse is { } purse ? new Purse(purse, b) : null,
             FollowerRanks = reads.FollowerRanks is { } ranks ? new Ranks(ranks, b) : null,
             RoyalVirtues = reads.RoyalVirtues is { } virtues ? new Virtues(virtues, b) : null,
+            AreaMap = reads.AreaMap is { } areaMap ? new Map(areaMap, b) : null,
             MessageLogRows = reads.MessageLogRows is { } rows ? new LogRows(rows, b) : null,
             PartyExp = reads.PartyExp is { } exp ? new Exp(exp, b) : null,
             Calendar = reads.Calendar is { } calendar ? new Calendar(calendar, b) : null,
@@ -206,6 +207,11 @@ public static class RecordedReads
 
         public int? Threshold(int virtue, int stage) =>
             b.Read("RoyalVirtues.Threshold", RecordJson.Args(virtue, stage), () => inner.Threshold(virtue, stage));
+    }
+
+    private sealed class Map(IAreaMap inner, IReadBoundary b) : IAreaMap
+    {
+        public bool Open() => b.Read("AreaMap.Open", null, inner.Open);
     }
 
     private sealed class LogRows(IMessageLogRows inner, IReadBoundary b) : IMessageLogRows

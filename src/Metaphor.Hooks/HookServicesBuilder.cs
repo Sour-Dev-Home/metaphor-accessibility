@@ -69,6 +69,7 @@ internal static class HookServicesBuilder
         // The cursors' owners, shared with the message log's rows, which find the log from its cursor (#685).
         var screenClasses = new ScreenClassLookup();
         FieldMemory? fieldMemory = null;
+        var sceneClass = new FieldSceneClass(fieldScene);
         var reads = new GameReads
         {
             Names = new GameNameMemory(gameData, characterTable, followerTable),
@@ -77,7 +78,8 @@ internal static class HookServicesBuilder
             TurnIcons = new BattleTurnIconsMemory(gameData),
             Purse = new BattlePurseMemory(gameData),
             FollowerRanks = new FollowerRanksMemory(gameData),
-            RoyalVirtues = new RoyalVirtuesMemory(gameData, virtueTable, fieldScene),
+            RoyalVirtues = new RoyalVirtuesMemory(gameData, virtueTable, sceneClass),
+            AreaMap = new AreaMapMemory(sceneClass),
             MessageLogRows = new MessageLogRowsMemory(screenClasses.Owners),
             PartyExp = new PartyExpMemory(gameData),
             Calendar = gameData,
