@@ -28,25 +28,27 @@ internal sealed class LiveInspector
     private readonly Action<string> log;
     private readonly Action<string> logError;
 
-    private LiveInspector(NamedPipeServerStream pipe, nint moduleBase, long moduleSize, Action<string> log, Action<string> logError)
+    private LiveInspector(
+        NamedPipeServerStream pipe, nint moduleBase, long moduleSize, long? taskList, Action<string> log, Action<string> logError)
     {
         this.pipe = pipe;
         // The client names any address, so a read that would touch a guard page or an uncommitted one is refused
         // rather than tried (#393).
         commands = new InspectorCommands(moduleBase, moduleSize,
-            (address, buffer) => ModuleMemoryReader.ReadBytesAvoidingGuardPages((nint)address, buffer));
+            (address, buffer) => ModuleMemoryReader.ReadBytesAvoidingGuardPages((nint)address, buffer), taskList);
         this.log = log;
         this.logError = logError;
     }
 
     /// <summary>Starts the inspector on a background thread in <paramref name="devMode"/> when <see cref="OptInFile"/>
-    /// is in <paramref name="folder"/>; null otherwise or when the pipe can't be created. Never throws. Logs only that
-    /// it listens, a client's arrival and departure and how many requests it made: never addresses, bytes or class
-    /// names.</summary>
+    /// is in <paramref name="folder"/>, its task commands reading from <paramref name="taskList"/>, which is
+    /// null when the loader didn't locate it (#2058); null otherwise or when the pipe can't be created. Never throws.
+    /// Logs only that it listens, a client's arrival and departure and how many requests it made: never addresses,
+    /// bytes, class names or task names.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A development tool must never stop the mod.")]
     [SuppressMessage("Reliability", "CA2000", Justification = "The pipe lives as long as the game process.")]
     public static LiveInspector? StartIfOptedIn(
-        string folder, DevMode devMode, Action<string> log, Action<string> logError)
+        string folder, DevMode devMode, long? taskList, Action<string> log, Action<string> logError)
     {
         if (!InspectorSwitch.Opens(devMode, name => File.Exists(Path.Combine(folder, name))))
         {
@@ -56,7 +58,7 @@ internal sealed class LiveInspector
         {
             using var process = Process.GetCurrentProcess();
             var size = process.MainModule?.ModuleMemorySize ?? throw new InvalidOperationException("the game process has no main module");
-            var inspector = new LiveInspector(CreatePipe(), ModuleMemoryReader.MainModuleBase(), size, log, logError);
+            var inspector = new LiveInspector(CreatePipe(), ModuleMemoryReader.MainModuleBase(), size, taskList, log, logError);
             new Thread(inspector.Run) { IsBackground = true, Name = "metaphor live inspector" }.Start();
             log($"live inspector: listening on \\\\.\\pipe\\{PipeName} ({OptInFile})");
             return inspector;

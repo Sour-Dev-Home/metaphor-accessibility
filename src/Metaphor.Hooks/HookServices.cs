@@ -146,6 +146,7 @@ internal sealed record HookServices
         MissionKind,
         MissionTable,
         PersonTable,
+        TaskList,
         TextLanguage,
         VirtueTable,
         Voice,
@@ -159,6 +160,9 @@ internal sealed record HookServices
     /// locates what it reads.
     /// </summary>
     public BgmObjectRead BgmObject { get; init; } = new();
+
+    /// <summary>Where the engine's task list starts, for the live inspector (#2058); the loader locates what it reads.</summary>
+    public TaskListGlobal TaskList { get; init; } = new();
 
     /// <summary>Reads the calendar data's day events (#193); the loader locates what it reads.</summary>
     public CalendarTableRead CalendarTable { get; init; } = new();

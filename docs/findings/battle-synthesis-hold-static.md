@@ -113,8 +113,8 @@ after `hold-release`, so it shows the scale was held as long as the task.
   there. A `[SyntheseSEquence] Load Task` (`0x17e3d38`, in `0x365100`) and `SyntheseFormationDataLoadAsync`
   (`0x17e3ff0`, in `0x36b730`) load its data earlier.
 - **The callback.** `0x365ea0` reads the sequence from the task's `+0x48`, calls `0x360a20` on it, and returns 0 while
-  `+0x50` is set, -1 once it is clear. That -1 ends the task is our reading of the task system's contract
-  `[NEEDS VERIFICATION]`.
+  `+0x50` is set, -1 once it is clear. -1 ends the task
+  ([`engine-task-list-static.md`](engine-task-list-static.md)).
 - **The states.** `0x360a20` returns at once if `+0x50` is clear. Its switch on `+0x48` runs states 0 to 6; state 0
   builds a 0x88-byte `btl::CameraAnimation` (`0x29ecd0`) from the action's camera data, starts it (`0x29f080`,
   `0x29f180`) and moves to state 1. Two later calls (`0x362703`, `0x362963`) build more camera animations. So holding

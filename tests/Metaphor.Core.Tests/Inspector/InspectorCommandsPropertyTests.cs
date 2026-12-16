@@ -61,7 +61,7 @@ public sealed class InspectorCommandsPropertyTests
                 }
                 session.Memory.AsSpan((int)(address - Base), buffer.Length).CopyTo(buffer);
                 return true;
-            });
+            }, taskList: Base + 0x110);
 
             foreach (var request in session.Requests)
             {
