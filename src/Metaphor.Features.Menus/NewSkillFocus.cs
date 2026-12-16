@@ -101,6 +101,15 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     /// protagonist), or null for nothing: queued after a view's first line (#1973).</summary>
     public Func<int, string?, string?>? Facts { get; init; }
 
+    /// <summary>The paragraph on how the archetype with this name serial plays (#2027), or null for none: the details key
+    /// says it on every second press on a page, the first saying what it always did. Null leaves the key as it was.
+    /// </summary>
+    public Func<int, string?>? Profile { get; init; }
+
+    // Whether the last details press on this page, at this row, said the row's own text.
+    private bool detailsSaid;
+    private int detailsIndex;
+
     /// <summary>The words for the button that frees the study page's skill cursor, or null when it can't be told (#2012):
     /// said after the skills' names, queued. Null leaves the hint out.</summary>
     public Func<string?>? SkillsButton { get; init; }
@@ -212,6 +221,7 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         var heldAgain = false;
         lock (gate)
         {
+            detailsSaid = false;
             var shows = change.Change == ScreenChange.Entered || toSay.Length > 0;
             var moved = change.Index != lastIndex;
             var switched = change.Mode != lastMode;
@@ -269,17 +279,29 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
             return null;
         }
         int description;
+        string? profile = null;
         lock (gate)
         {
+            profile = archetype is { } kind ? Profile?.Invoke(kind) : null;
+            if (detailsSaid && detailsIndex == focus.Index && profile is not null)
+            {
+                detailsSaid = false;
+                return profile;
+            }
+            detailsSaid = false;
             if (openedHeld && focus.Mode == ScreenModes.CursorHeld && Skills(focus) is { Count: > 0 } all)
             {
+                detailsSaid = true;
+                detailsIndex = focus.Index;
                 return string.Join(" ", all.Select(skill =>
                     skill.Description is { Length: > 0 } known ? $"{skill.Name}: {known}" : $"{skill.Name}."));
             }
             if (Row(focus.Index) is not { } name || !descriptions.TryGetValue(name, out description))
             {
-                return null;
+                return profile;
             }
+            detailsSaid = true;
+            detailsIndex = focus.Index;
         }
         return serials.TextOf(description, cleaner);
     }
