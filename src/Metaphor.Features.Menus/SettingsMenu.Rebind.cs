@@ -131,7 +131,9 @@ public sealed partial class SettingsMenu
     {
         if (row.ToDefault(settings()) is not { } change)
         {
-            return false;
+            // A row with no value of its own (an action, the sound library, Preset): nothing changes, and it says so.
+            Say($"{row.Spoken} has no setting to reset.");
+            return true;
         }
         var value = row.Value(ModSettings.Defaults);
         if (row.Value(settings()) == value)
