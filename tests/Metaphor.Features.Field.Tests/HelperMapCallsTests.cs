@@ -1,7 +1,6 @@
-using Metaphor.FieldGeometry;
 using static Metaphor.Features.Field.Tests.SquirrelMapCallsTests;
 
-namespace Metaphor.Features.Field.Tests.FieldGeometry;
+namespace Metaphor.Features.Field.Tests;
 
 /// <summary>A function's map call through the helpers its script defines (#1869,
 /// docs/findings/world-model-exits-through-helpers-static.md): one destination within three calls resolves, several or

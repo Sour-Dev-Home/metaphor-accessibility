@@ -17,8 +17,11 @@ namespace Metaphor.Features.Field;
 /// <param name="To">Where its script leads.</param>
 /// <param name="Requires">The story flag that must be on for it to fire, or null for none (<see cref="HitRow"/>).</param>
 /// <param name="Done">The story flag its firing sets, which shuts it, or null for none.</param>
+/// <param name="Shared">Whether its function loads the map through another function of its script (#2023), as most
+/// everyday ways between two maps do, back as well as on (docs/findings/world-model-exits-through-helpers-static.md).
+/// </param>
 public readonly record struct FieldExit(
-    string Volume, float X, float Y, float Z, MapCall To, int? Requires = null, int? Done = null);
+    string Volume, float X, float Y, float Z, MapCall To, int? Requires = null, int? Done = null, bool Shared = false);
 
 /// <summary>A <c>.hittbl</c> row: the volume's script function, the flag at <c>+0x30</c> that must be on and the flag at
 /// <c>+0x32</c> that must be off, <c>0xffff</c> meaning none. The scripts that test flags test these two, in this sense,
@@ -31,7 +34,8 @@ public readonly record struct HitRow(string Function, int? Requires, int? Done, 
 
 /// <summary>A field's script-hit exits from three of its files in the archive: the collision layout's volumes
 /// (<c>.hit</c>), the table naming each volume's script function (<c>.hittbl</c>), and the collision script, whose
-/// function names the map it loads (<see cref="SquirrelMapCalls"/>). On game build 548ddc95… (Steam build 18330018)
+/// function names the map it loads, itself or through the script's own functions (<see cref="HelperMapCalls"/>). On game
+/// build 548ddc95… (Steam build 18330018)
 /// (docs/findings/field-script-hit-exits-name-their-destination-static.md). Doors are not here: they leave through
 /// link rows.</summary>
 public static class FieldExits
@@ -161,10 +165,12 @@ public static class FieldExits
         return labels;
     }
 
-    /// <summary>The volumes whose function loads a map, in the <paramref name="hits"/>' order.</summary>
+    /// <summary>The volumes whose function loads a map, in the <paramref name="hits"/>' order; with
+    /// <paramref name="direct"/>, the calls functions make themselves, the others are <see cref="FieldExit.Shared"/>.
+    /// </summary>
     public static IReadOnlyList<FieldExit> Join(
         IEnumerable<(string Name, float X, float Y, float Z)> hits, IReadOnlyDictionary<string, HitRow> rows,
-        IReadOnlyDictionary<string, MapCall> calls)
+        IReadOnlyDictionary<string, MapCall> calls, IReadOnlyDictionary<string, MapCall>? direct = null)
     {
         ArgumentNullException.ThrowIfNull(hits);
         ArgumentNullException.ThrowIfNull(rows);
@@ -172,7 +178,7 @@ public static class FieldExits
         return [.. hits.Where(hit => rows.TryGetValue(hit.Name, out var row) && calls.ContainsKey(row.Function))
             .Select(hit => (Hit: hit, Row: rows[hit.Name]))
             .Select(pair => new FieldExit(pair.Hit.Name, pair.Hit.X, pair.Hit.Y, pair.Hit.Z, calls[pair.Row.Function],
-                pair.Row.Requires, pair.Row.Done))];
+                pair.Row.Requires, pair.Row.Done, direct is not null && !direct.ContainsKey(pair.Row.Function)))];
     }
 
     /// <summary>Whether <paramref name="exit"/> can fire now by the story flags <paramref name="flag"/> reads: its
@@ -191,7 +197,8 @@ public static class FieldExits
     /// <paramref name="z"/>, among the open exits to another map
     /// (<see cref="IsOpen(FieldExit, Func{int, bool?})"/>, all of them without <paramref name="flag"/>): the nearest
     /// whose map <paramref name="toward"/> says holds the objective, else, when they all go to one map, the nearest;
-    /// otherwise none. A travel graph across fields isn't possible from these files: most fields leave by doors, whose
+    /// otherwise none. A <see cref="FieldExit.Shared"/> exit counts only with <paramref name="toward"/> (#2023): a
+    /// dungeon map's only one is often the way back, as f_0151_008's is. A travel graph across fields isn't possible from these files: most fields leave by doors, whose
     /// destinations aren't here.</summary>
     public static FieldExit? LeadingOn(
         IEnumerable<FieldExit> exits, int map, float x, float z, Func<int, bool?>? flag = null, Func<int, bool>? toward = null)
@@ -201,6 +208,7 @@ public static class FieldExits
         List<FieldExit> leading = toward is null ? [] : [.. away.Where(exit => toward(exit.To.Map))];
         if (leading.Count == 0)
         {
+            away.RemoveAll(exit => exit.Shared);
             if (away.Count == 0 || away.Any(exit => exit.To.Map != away[0].To.Map))
             {
                 return null;
@@ -247,22 +255,30 @@ public static class FieldExits
     }
 }
 
-/// <summary>Each field's script-hit exits (#1215), read from the archive on the thread pool the first time a field is
+/// <summary>What the objective key takes from a field's collision files: its exits (#1215) and the volumes that set a
+/// dungeon mission flag (#2022).</summary>
+public sealed record FieldScripts(IReadOnlyList<FieldExit> Exits, IReadOnlyList<DungeonStage> Stages)
+{
+    /// <summary>A field without the files.</summary>
+    public static FieldScripts None { get; } = new([], []);
+}
+
+/// <summary>Each field's script-hit exits (#1215) and dungeon stages (#2022), read from the archive on the thread pool the first time a field is
 /// asked for, and kept, as <see cref="MapIconPointSource"/> does. A field with none of the three files has no exits.
 /// Thread-safe.</summary>
 public sealed class FieldExitSource
 {
     private readonly Func<string, int, byte[]?> read;
     private readonly Action<string> log;
-    private readonly Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>> run;
-    private readonly ConcurrentDictionary<(int A, int B), Task<IReadOnlyList<FieldExit>?>> fields = new();
+    private readonly Func<Func<FieldScripts?>, Task<FieldScripts?>> run;
+    private readonly ConcurrentDictionary<(int A, int B), Task<FieldScripts?>> fields = new();
 
     /// <summary>A source that reads each file through <paramref name="read"/> (the archive path and the largest size to
     /// its bytes, or null when it has none), writes a line per field read to <paramref name="log"/>, and runs each read
     /// with <paramref name="run"/> (on the thread pool unless given).</summary>
     public FieldExitSource(
         Func<string, int, byte[]?> read, Action<string> log,
-        Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>>? run = null)
+        Func<Func<FieldScripts?>, Task<FieldScripts?>>? run = null)
     {
         ArgumentNullException.ThrowIfNull(read);
         ArgumentNullException.ThrowIfNull(log);
@@ -280,12 +296,18 @@ public sealed class FieldExitSource
         {
             using var archive = open();
             return CpkArchive.ReadFile(archive, path, max);
-        }, log, BackgroundRun.On<IReadOnlyList<FieldExit>?>(background ?? TaskScheduler.Default));
+        }, log, BackgroundRun.On<FieldScripts?>(background ?? TaskScheduler.Default));
     }
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s exits once read, starting the read on the first ask; null while it
     /// runs, and when it failed (said once in the log).</summary>
-    public IReadOnlyList<FieldExit>? For(int a, int b)
+    public IReadOnlyList<FieldExit>? For(int a, int b) => Read(a, b)?.Exits;
+
+    /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s volumes that set a dungeon mission flag (#2022), as
+    /// <see cref="For"/> gives its exits.</summary>
+    public IReadOnlyList<DungeonStage>? Stages(int a, int b) => Read(a, b)?.Stages;
+
+    private FieldScripts? Read(int a, int b)
     {
         var task = fields.GetOrAdd((a, b), field => run(() => Load(field.A, field.B)));
         return task.IsCompletedSuccessfully ? task.Result : null;
@@ -295,7 +317,7 @@ public sealed class FieldExitSource
     public bool Loading(int a, int b) => fields.TryGetValue((a, b), out var task) && !task.IsCompleted;
 
     [SuppressMessage("Design", "CA1031", Justification = "A failed read leaves the field without exits; it must not reach the game.")]
-    private IReadOnlyList<FieldExit>? Load(int a, int b)
+    private FieldScripts? Load(int a, int b)
     {
         var name = MapIconPoints.FieldName(a, b);
         var started = StepTimer.Start();
@@ -307,20 +329,21 @@ public sealed class FieldExitSource
             if (hitBytes is null || tableBytes is null || scriptBytes is null)
             {
                 log($"objective: {name}: 0 exits (no file)");
-                return [];
+                return FieldScripts.None;
             }
             var hits = FieldExits.ParseHits(hitBytes);
             var table = FieldExits.ParseTable(tableBytes);
-            var calls = SquirrelMapCalls.Parse(scriptBytes);
-            if (hits is null || table is null || calls is null)
+            var functions = SquirrelScript.Read(scriptBytes);
+            if (hits is null || table is null || functions is null)
             {
-                log($"objective: {name}: exits unreadable ({(hits is null ? "hit " : "")}{(table is null ? "table " : "")}{(calls is null ? "script" : "")})");
+                log($"objective: {name}: exits unreadable ({(hits is null ? "hit " : "")}{(table is null ? "table " : "")}{(functions is null ? "script" : "")})");
                 return null;
             }
-            var exits = FieldExits.Join(hits, table, calls);
+            // Through the script's own functions too (#2023): f_0153_002's w_2 loads map 158 by one.
+            var exits = FieldExits.Join(hits, table, HelperMapCalls.From(functions), SquirrelMapCalls.Direct(functions));
             log(string.Create(CultureInfo.InvariantCulture,
                 $"objective: {name}: {exits.Count} exits {FieldExits.Describe(exits)} {StepTimer.Took(started)}"));
-            return exits;
+            return new(exits, DungeonStages.Join(hits, table, DungeonStages.Setters(functions)));
         }
         catch (Exception e)
         {

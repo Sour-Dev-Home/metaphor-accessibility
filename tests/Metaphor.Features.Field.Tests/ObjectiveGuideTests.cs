@@ -457,7 +457,7 @@ public sealed class ObjectiveGuideTests
 
     // #1215: f_0150_001's one script exit, collision_002, loads map 151; map 7 stands in for map 137.
     private bool exitsOn = true;
-    private Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>> exitRun = load => Task.FromResult(load());
+    private Func<Func<FieldScripts?>, Task<FieldScripts?>> exitRun = load => Task.FromResult(load());
 
     private void Exits(params (string Volume, float X, float Z, int Map)[] exits) =>
         Exits([.. exits.Select(exit => (exit.Volume, exit.X, exit.Z, exit.Map, 0xffff, 0xffff))]);
@@ -588,6 +588,25 @@ public sealed class ObjectiveGuideTests
         Assert.Equal((900f, 900f), (target.X, target.Z));
     }
 
+    // #2023: mid-dungeon a later row's field may lie behind the player, so only the current row's marker counts for an
+    // exit through a shared function.
+    [Fact]
+    public void AnExitThroughASharedFunctionLeadsToTheCurrentRowsFieldButNotToALaterRows()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        waypoints = [new("f_0001_004", 2, 5, 5)];
+        Exits(("w_1", 900, 900, 9));
+        archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            SquirrelMapCallsTests.Wrapper("DNG_G_callfield", "Func_CallField_MapID"),
+            SquirrelMapCallsTests.Exit("fw_1", 9, 0, "DNG_G_callfield")));
+
+        Assert.Null(GuideWithExits(lookAhead: true).Find(Map, At(0, 0)).Target);
+
+        archive[MapIconPoints.ArchivePath(1, 4, 0)] = MapIconPointsTests.File((5, 5, 4, 1));
+
+        Assert.Equal(900f, GuideWithExits(lookAhead: true).Find(Map, At(0, 0)).Target!.Unit.X);
+    }
+
     [Fact]
     public void TheSonarHearsTheExitThatLeadsOnAsAnExitOnlyWithTheFallback()
     {
@@ -609,7 +628,7 @@ public sealed class ObjectiveGuideTests
     {
         conversion = Fit(0, 0, 1, 1);
         Exits(("collision_002", 10, 10, 151));
-        exitRun = _ => new TaskCompletionSource<IReadOnlyList<FieldExit>?>().Task;
+        exitRun = _ => new TaskCompletionSource<FieldScripts?>().Task;
 
         Assert.Equal(ObjectiveGuide.LoadingText, GuideWithExits().Find(Map, At(0, 0)).Text);
     }

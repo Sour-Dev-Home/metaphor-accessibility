@@ -356,6 +356,37 @@ public sealed class RealMapsTests
         Assert.DoesNotContain(0x3c19, ((StoryFlagGraph)walks.Fixture(plan).Flags).Start);
     }
 
+    // #2023 and #2022: the player who follows the mod's guidance, on two maps where the objective key had no target.
+    // Map 157 (f_0153_002) in rows 15 and 16 with 0x3c1a on top: w_2, the way into map 158, whose script loads it
+    // through another function. Map 159 (f_0153_004) in row 11 with 0x3c16 on top: e_2, which sets 0x3c17
+    // (docs/findings/dungeon-stage-volumes-static.md), from arrival 3: the way up from the entrance crosses a break in
+    // the ground at (1832, 8310) that the route steps over and the fake game has no ground in.
+    [GameArchiveFact]
+    public void TheObjectiveKeyLeadsOnFromTwoChapterOneMapsWithNoMarker()
+    {
+        const int There = 0x7ffe;
+        var game = GameArchive.Find(Environment.GetEnvironmentVariable)!;
+        var world = RealWalks.Load(DataFolder(), game).World;
+        foreach (var (map, arrival, step, dungeon, volume) in new[]
+        {
+            (157, 0, 0x117d, 0x3c1a, "w_2"), (157, 0, 0x117e, 0x3c1a, "w_2"), (159, 3, 0x1177, 0x3c16, "e_2"),
+        })
+        {
+            var target = world.Map(map)!.Things.First(thing => thing.Id == volume);
+            var flags = new InMemoryFlagGraph(
+                [.. Enumerable.Range(0x1166, step - 0x1166 + 1), .. Enumerable.Range(0x3c0c, dungeon - 0x3c0c + 1)],
+                new FlagEvent(map, volume, TriggerKind.WalkIn, [new FlagChange(There, true)]));
+            using var field = VirtualField.Start(new FieldFixture(
+                world, flags, world.Arrivals(map)[arrival], Goal: new WalkGoal(There, map, target.X, target.Z, Y: target.Y),
+                Archive: game.Open, ModData: DataFolder()));
+            var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+
+            new FollowTheModPlayer().Play(session);
+
+            Assert.True(session.Reached, $"map {map}, step 0x{step:x}: {session.GaveUp}");
+        }
+    }
+
     // #1871 row 23: the barracks' clerk stands in a nav area of its own (45 in data/fields/maps/f_0002_001.json, whose
     // gaps to areas 0, 20, 29 and 48 are all walls), behind the counter, 262 units past the ground's end. The plan aims
     // for that end, within the talk reach, and the player who follows the mod's guidance talks to him from there.

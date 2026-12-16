@@ -1,12 +1,14 @@
+using System.Globalization;
 using System.Numerics;
 
 namespace Metaphor.Features.Field;
 
 /// <summary>Where the objective key guides when the field has no waypoint or marker for the objective
-/// (<see cref="ObjectiveGuide"/>): with the story guess on, its trigger here or the exit toward the field holding the next
-/// triggers (#652); else, with the exit fallback on, the exit that leads on (#1215), preferring one into a field with a
-/// marker for the row (<paramref name="marked"/>: field <c>a, b</c>, row) or, with <paramref name="ahead"/>, a later
-/// row's field by the look-ahead rule (#1593).</summary>
+/// (<see cref="ObjectiveGuide"/>): with the story guess on, its trigger here, the volume here that starts the dungeon's
+/// next stage (<see cref="DungeonStages"/>, #2022) or the exit toward the field holding the next triggers (#652); else,
+/// with the exit fallback on, the exit that leads on (#1215), preferring one into a field with a marker for the row
+/// (<paramref name="marked"/>: field <c>a, b</c>, row) or, with <paramref name="ahead"/>, a later row's field by the
+/// look-ahead rule (#1593).</summary>
 internal sealed class ObjectiveFallback(
     ExitFallback? exits, StoryTriggerGuess? story, ObjectiveFieldIndex? ahead, Func<int, bool?> storyFlag,
     Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf, Func<int, int, int, bool> marked)
@@ -31,10 +33,13 @@ internal sealed class ObjectiveFallback(
 
     /// <summary>The dev-mode log's part: " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the
     /// fallback: "off" with its setting off, "loading" or "unreadable"; then " leadsOn=&lt;volume&gt;" or "none" with a
-    /// pose and a row; then " story=" and the guess's record with the story guess.</summary>
+    /// pose and a row; then " story=" and the guess's record with the story guess, and " stage=" and the dungeon's next stage
+    /// here while it is on.</summary>
     public string Describe(int? map, (int A, int B)? file, FieldPose? pose, int? row) =>
         Exits(file, map, pose, row) +
-        (story is null ? "" : " story=" + story.Describe(map, file, pose is { } p ? new(p.X, p.Y, p.Z) : null, storyFlag));
+        (story is null ? "" : " story=" + story.Describe(map, file, pose is { } p ? new(p.X, p.Y, p.Z) : null, storyFlag)) +
+        (file is { } at && pose is { } from && Stage(at, from) is { } stage ? string.Create(CultureInfo.InvariantCulture,
+            $" stage={stage.Volume}->0x{stage.Flag:x}@({stage.X:0},{stage.Y:0},{stage.Z:0})") : "");
 
     // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say
     // what is said without it.
@@ -69,20 +74,29 @@ internal sealed class ObjectiveFallback(
             ? new(null, ObjectiveGuide.ArrivedText)
             : new(new BeaconTarget(new FieldUnit(FieldKind.Person, place.X, place.Y, place.Z, name), null, place.Y), null);
 
-    // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the open exit
-    // into a field holding the next triggers; null to fall back to the current behaviour.
+    // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the volume
+    // here that starts the dungeon's next stage (#2022), else the open exit into a field holding the next triggers; null
+    // to fall back to the current behaviour.
     private ObjectiveAnswer? StoryAnswer(int map, (int A, int B) file, FieldPose pose, bool route)
     {
-        if (story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route) is not { } pick)
-        {
-            return null;
-        }
-        if (pick.Trigger is not null)
+        var pick = story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route);
+        if (pick is { Trigger: not null })
         {
             return Guide(pose, pick.Place, pick.Exit ? FieldExits.TargetName : ObjectiveGuide.TargetName);
         }
+        if (Stage(file, pose) is { } stage)
+        {
+            return Guide(pose, new(stage.X, stage.Y, stage.Z), ObjectiveGuide.TargetName);
+        }
+        if (pick is null)
+        {
+            return null;
+        }
         bool Toward(int to) => fieldOf(to) is { } next && pick.Toward.Contains(MapIconPoints.FieldName(next.A, next.B));
-        if (exits?.Exits.For(file.A, file.B) is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
+        // An exit through a shared function (#2023) only toward a trigger that sets a flag: it may lead back.
+        bool Usable(FieldExit exit) => !exit.Shared || (fieldOf(exit.To.Map) is { } next &&
+            pick.Setting?.Contains(MapIconPoints.FieldName(next.A, next.B)) == true);
+        if (exits?.Exits.For(file.A, file.B)?.Where(Usable).ToList() is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
             FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, Toward) is not { } leads)
         {
             return null;
@@ -90,13 +104,21 @@ internal sealed class ObjectiveFallback(
         return Guide(pose, new(leads.X, leads.Y, leads.Z), FieldExits.TargetName);
     }
 
+    // The volume here that starts the dungeon's next stage (#2022), with the story guess on and once the field is read.
+    private DungeonStage? Stage((int A, int B) file, FieldPose pose) =>
+        story?.IsOn() == true && exits?.Exits.Stages(file.A, file.B) is { } stages
+            ? DungeonStages.Next(stages, storyFlag, pose.X, pose.Z)
+            : null;
+
     // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field with a marker for the row, else by
     // the look-ahead rule (#1593) a later row's target; markers are read on the first ask, so it holds from the next.
     private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row)
     {
         bool Marked(int to) => fieldOf(to) is { } next && marked(next.A, next.B, row);
         var later = ahead is null || found.Any(exit => Marked(exit.To.Map)) ? null : ahead.Later(row, objectives());
-        return FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, later is null ? Marked
+        // A later row's field may lie behind the player, so an exit through a shared function (#2023) doesn't count for it.
+        var usable = later is null ? found : found.Where(exit => !exit.Shared);
+        return FieldExits.LeadingOn(usable, map, pose.X, pose.Z, storyFlag, later is null ? Marked
             : to => fieldOf(to) is { } next && later.Contains(MapIconPoints.FieldName(next.A, next.B)));
     }
 
