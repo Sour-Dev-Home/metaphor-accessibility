@@ -40,7 +40,8 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
   ([volume sizes](field-hit-volume-scale.md), #1909), so `collision_002` is 1,768 along the road and 4,328 across it.
   Turned into the box's frame, the 2026-12-04 spot (10338.5, -18293.5) is 881 from the centre along the road, at the
   near face (884), and 953 across, inside the half depth of 2,164. The other turn sign gives 976 along, outside; the
-  sign is inferred from this fit, and the sizes' axes from that note [NEEDS VERIFICATION by ear]. On that reading, 900
+  sign was inferred from this fit, which two recorded exits and the layout outweigh since 2026-12-16 (["The turn's
+  sign"](field-hit-volume-scale.md): the spot is then 92 short of the near face, so the last one before the touch), and the sizes' axes from that note [NEEDS VERIFICATION by ear]. On that reading, 900
   to the side of the centre is still inside the exit. In the two later sessions that took the beacon there
   (2026-12-05 23.10 and 2026-12-08 run 2), the last route before the scene and the load of map 151 was planned from
   (10695.7, -18855.1) and (10678.3, -19082.1), about 1,260 short of the centre, with no "no path" on the map.

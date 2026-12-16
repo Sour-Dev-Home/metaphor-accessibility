@@ -41,17 +41,23 @@ public enum ThingKind
     /// <summary>A hole in the floor the player walked over (#1580, <see cref="WorldMap.Holes"/>): only in
     /// <see cref="FakeFieldGame.Crossed"/>, never among a map's things.</summary>
     Hole,
+
+    /// <summary>A menu the game opens as the player arrives, whose way out is the only way off the map (#1871): the rest
+    /// area's. Confirming anywhere on the map takes it, where nothing else is in reach. Read by no list.</summary>
+    Menu,
 }
 
 /// <summary>A trigger's box on the ground: <paramref name="HalfX"/> and <paramref name="HalfZ"/> each way from its
-/// middle, turned <paramref name="TurnDegrees"/> about the vertical.</summary>
+/// middle, turned <paramref name="TurnDegrees"/> about the vertical: its first axis, +X, toward -Z. That way the arrivals
+/// stand in front of the ways on they came by, the other way beside them (docs/findings/field-hit-volume-scale.md, "The
+/// turn's sign").</summary>
 public sealed record Box(float HalfX, float HalfZ, double TurnDegrees = 0)
 {
     /// <summary>Whether a point (<paramref name="dx"/>, <paramref name="dz"/>) from the box's middle is in it, or within
     /// <paramref name="reach"/> of it each way.</summary>
     public bool Contains(float dx, float dz, float reach = 0)
     {
-        var turn = -TurnDegrees * Math.PI / 180;
+        var turn = TurnDegrees * Math.PI / 180;
         var (sin, cos) = Math.SinCos(turn);
         var x = (dx * cos) - (dz * sin);
         var z = (dx * sin) + (dz * cos);
@@ -91,7 +97,8 @@ public sealed record Arrival(int Map, float X, float Y, float Z, double Heading 
 /// <param name="Done">For a trigger, the story flag that retires it, or null.</param>
 /// <param name="Rise">How far above or below <paramref name="Y"/> the player may stand to set it off or confirm on it,
 /// or null for any height: on a map with floors over one another, a thing on another floor is out of reach.</param>
-/// <param name="Lands">For a crossing, the spot on the same map it lands the player on.</param>
+/// <param name="Lands">For a crossing, the spot on the same map it lands the player on; for a door, the one its scene puts
+/// them on the first time they open it.</param>
 public sealed record PlacedThing(
     string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100,
     Box? Box = null, int? Requires = null, int? Done = null,

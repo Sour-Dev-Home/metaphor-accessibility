@@ -88,6 +88,7 @@ public static class StoryData
             {
                 ("walk-in", "volume") => "collision",
                 ("interact", "door") => "door",
+                ("interact", "volume") => "prompt",
                 ("entry" or "call", _) when EntryFunction(story) is not null => "entry",
                 _ => null,
             }))
@@ -243,7 +244,7 @@ public sealed class StoryFlagGraph : IFlagGraph
     internal static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
     {
         "collision" => TriggerKind.WalkIn,
-        "door" => TriggerKind.Interact,
+        "door" or "prompt" => TriggerKind.Interact,
         "entry" when record.Function is null || record.Function.EndsWith("init", StringComparison.Ordinal) => TriggerKind.Entry,
         _ => null,
     };

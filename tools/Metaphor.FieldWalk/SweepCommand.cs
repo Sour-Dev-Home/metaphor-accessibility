@@ -11,10 +11,18 @@ public static class SweepCommand
 {
     /// <summary>The commands' usage.</summary>
     public const string Usage =
-        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>]\n" +
-        "       Metaphor.FieldWalk flag <0x3c0c to 0x3c25> --events <story-events.json> [--player follow|route] [--transcript]\n" +
-        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>]\n" +
-        "       Metaphor.FieldWalk similarity <sessions folder>";
+        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>] [--field <settings>]\n" +
+        "       Metaphor.FieldWalk flag <0x3c0c to 0x3c25> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>]\n" +
+        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>] [--field <settings>]\n" +
+        "       Metaphor.FieldWalk similarity <sessions folder>\n" +
+        "       --field: the field settings a walk has on, such as routeCrossings,shutDoors; \"\" for the defaults";
+
+    /// <summary>The settings file the walks of <paramref name="args"/> have: <c>--field</c>'s, or the sweep's.</summary>
+    public static string SettingsOf(string[] args)
+    {
+        var at = Array.IndexOf(args, "--field");
+        return at >= 0 && at + 1 < args.Length ? Sweep.SettingsWith(args[at + 1]) : Sweep.Settings;
+    }
 
     /// <summary>Runs <paramref name="args"/>, reading the environment through <paramref name="environment"/>.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error, Func<string, string?> environment)
@@ -54,6 +62,7 @@ public static class SweepCommand
         Func<IWalkPlayer> stagePlayer = () => new FollowTheModPlayer(maxPresses: Sweep.StagePresses);
         var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
         string? events = null;
+        var settings = SettingsOf(args);
         for (var i = 1; i < args.Length; i++)
         {
             switch (args[i])
@@ -63,6 +72,9 @@ public static class SweepCommand
                     player = route ? () => new ScriptedRoutePlayer() : () => new FollowTheModPlayer();
                     stagePlayer = route ? player : stagePlayer;
                     playerName = route ? "route" : "follow-the-mod";
+                    break;
+                case "--field" when i + 1 < args.Length:
+                    i++;
                     break;
                 case "--transcript":
                     transcript = true;
@@ -95,20 +107,24 @@ public static class SweepCommand
             }
         }
         var walks = RealWalks.Load(data, game, events);
+        if (args[0] != "sweep")
+        {
+            output.WriteLine($"settings: {settings}");
+        }
         if (args[0] == "row")
         {
-            return row is { } wanted ? Row(walks, wanted, player(), transcript, output, error) : Fail(error);
+            return row is { } wanted ? Row(walks, wanted, player(), settings, transcript, output, error) : Fail(error);
         }
         if (args[0] == "flag")
         {
             return row is { } flag && events is not null
-                ? Flag(new StageWalks(walks), flag, stagePlayer(), transcript, output, error)
+                ? Flag(new StageWalks(walks), flag, stagePlayer(), settings, transcript, output, error)
                 : Fail(error);
         }
-        var rows = Sweep.Rows(walks, player, error.WriteLine);
-        var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine);
+        var rows = Sweep.Rows(walks, player, error.WriteLine, settings);
+        var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine, settings);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
-        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages);
+        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings);
         if (outFile is not null)
         {
             File.WriteAllText(outFile, table);
@@ -117,7 +133,7 @@ public static class SweepCommand
         return 0;
     }
 
-    private static int Row(RealWalks walks, int wanted, IWalkPlayer player, bool transcript, TextWriter output, TextWriter error)
+    private static int Row(RealWalks walks, int wanted, IWalkPlayer player, string settings, bool transcript, TextWriter output, TextWriter error)
     {
         if (walks.Rows.FirstOrDefault(row => row.Row == wanted) is not { } row)
         {
@@ -135,12 +151,12 @@ public static class SweepCommand
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"row {wanted}: {plan.Setter!.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}), ground {Height(map.GroundAt(goal.X, goal.Z, goal.Y ?? 0, 200))}; " +
             $"start ({start.X:0}, {start.Y:0}, {start.Z:0}), ground {Height(map.GroundAt(start.X, start.Z, start.Y, 200))}"));
-        using var field = VirtualField.Start(walks.Fixture(plan), Sweep.Settings);
+        using var field = VirtualField.Start(walks.Fixture(plan), settings);
         var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
         return Play(session, $"row {wanted}", player, transcript, output);
     }
 
-    private static int Flag(StageWalks stages, int wanted, IWalkPlayer player, bool transcript, TextWriter output, TextWriter error)
+    private static int Flag(StageWalks stages, int wanted, IWalkPlayer player, string settings, bool transcript, TextWriter output, TextWriter error)
     {
         if (stages.Plans.FirstOrDefault(plan => plan.Flag == wanted) is not { } plan)
         {
@@ -155,7 +171,7 @@ public static class SweepCommand
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"flag 0x{wanted:x}: {plan.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}); " +
             $"start on map {start.Map} ({start.X:0}, {start.Y:0}, {start.Z:0})"));
-        using var field = VirtualField.Start(stages.Fixture(plan), Sweep.Settings);
+        using var field = VirtualField.Start(stages.Fixture(plan), settings);
         return Play(new WalkSession(field, Sweep.StageBudgetMilliseconds), $"flag 0x{wanted:x}", player, transcript, output);
     }
 
