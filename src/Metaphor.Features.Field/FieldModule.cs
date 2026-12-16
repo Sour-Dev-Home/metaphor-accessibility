@@ -53,7 +53,12 @@ public sealed class FieldModule : IFeatureModule
         // mission its title (#742, #743).
         var fieldTables = new FieldTablesSource();
         var gameField = context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided");
-        var field = FieldGates.Build(context, fieldTables, gameField);
+        // The timed run on map 146 (#2042), testing: what it asks is said as it starts, and the field's other sounds keep
+        // quiet through it. The game's own corner lines still come through, over the reads the run doesn't end.
+        var timedRun = new TimedRun(gameField.MapId, context.StoryFlag);
+        var runReads = FieldGates.Build(context, fieldTables, gameField);
+        var field = new TimedRunQuietGate(
+            runReads, () => settings.Current.IsOn(FieldFeature.TimedRun) && timedRun.Running() is true);
         var missionRows = context.Find<MissionRows>() ?? throw new InvalidOperationException("no mission rows provided");
         var place = new FieldPlace(cleaner, fieldTables.MapNameHash, context.Unknowns, () => fieldTables.MapsLoaded);
         context.Events.ObserveFiles(place);
@@ -266,13 +271,21 @@ public sealed class FieldModule : IFeatureModule
         // The corner advice (#587), testing: the report-open hook finds it by type and hands it each open's key; a
         // line opened outside free roam is said on a later input read, so it takes the read before the field's.
         var cornerAdvice = new CornerAdvice(
-            context.Library, cleaner, context.Output(FieldFeature.CornerAdvice).Reader, new FreeRoamGate(field),
+            context.Library, cleaner, context.Output(FieldFeature.CornerAdvice).Reader, new FreeRoamGate(runReads),
             clock, log is null ? null : log.FieldRead)
         {
             Wanted = () => settings.Current.IsOn(FieldFeature.CornerAdvice),
             VoicedLines = () => settings.Current.VoicedLines,
             VoiceLanguage = context.VoiceLanguage,
         };
+        // Before the corner advice, so the run's line comes ahead of the game's own.
+        context.AddControls(settings.Input(FieldFeature.TimedRun, new TimedRunLine(
+            timedRun.Running, context.Output(FieldFeature.TimedRun).Reader, new FreeRoamGate(runReads),
+            () => context.BoundKeys.LiveSideways(context.LastDevice.Known), clock)));
+        if (log is not null)
+        {
+            context.AddControls(new TimedRunLog(timedRun.Running, gameField, context.StoryFlag, log.FieldRead, clock));
+        }
         context.AddControls(settings.Input(FieldFeature.CornerAdvice, cornerAdvice));
         context.Provide(cornerAdvice);
         // The map cursor with bookmarks (#877), testing: before the field's controls, so while it is out its keys and
@@ -356,9 +369,9 @@ public sealed class FieldModule : IFeatureModule
         enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
-        // testing.
+        // testing. Through the timed run too (#2042), where the reader's chord still works.
         var shoulders = new FieldShoulderHold(
-            fieldKeys, settings.Live(s => ReaderBinding.From(s).Buttons), new FreeRoamGate(field))
+            fieldKeys, settings.Live(s => ReaderBinding.From(s).Buttons), new FreeRoamGate(runReads))
         {
             ScanButtons = () => stickKeys().ScanButtons,
         };

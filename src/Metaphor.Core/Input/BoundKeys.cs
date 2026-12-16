@@ -147,6 +147,10 @@ public static class GameActions
 /// fixed name, as the lines said before the map was read.</summary>
 public sealed class BoundKeys
 {
+    // The pad values that name a stick instead of buttons.
+    private const int LeftStick = -2;
+    private const int RightStick = -3;
+
     private readonly Func<IReadOnlyDictionary<int, ActionBinding>?> bindings;
     private readonly Func<int, string?> keyName;
 
@@ -216,6 +220,26 @@ public sealed class BoundKeys
             _ => null,
         };
         return name is { Length: > 0 } and not KeyWords.Unassigned ? name : null;
+    }
+
+    /// <summary>The words for what moves the player left and right on <paramref name="device"/> as the live map holds
+    /// it (#2042): "the left stick", or the two keys, "A and D"; null when the map or either way is unread, cleared or
+    /// on anything else, or the device isn't known. On the pad both ways hold a stick's sentinel
+    /// (docs/raw-sources/action-default-pad-masks-by-log-2026-12-01c.md), and which stick each names is
+    /// docs/raw-sources/key-config-left-stick-by-ear-2026-12-01.md. Which of D and A is which way doesn't matter here.
+    /// Game build 548ddc95… (Steam build 18330018).</summary>
+    public string? LiveSideways(InputDevice? device)
+    {
+        if (device is InputDevice.Controller)
+        {
+            return bindings() is { } live && live.TryGetValue(GameActions.MoveA.Id, out var left) &&
+                live.TryGetValue(GameActions.MoveD.Id, out var right) && left.Pad == right.Pad
+                ? left.Pad switch { LeftStick => "the left stick", RightStick => "the right stick", _ => null }
+                : null;
+        }
+        return LiveName(GameActions.MoveA, device) is { } a && LiveName(GameActions.MoveD, device) is { } d
+            ? $"{a} and {d}"
+            : null;
     }
 
     /// <summary>The words for <paramref name="action"/>'s key now.</summary>
