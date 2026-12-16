@@ -67,7 +67,7 @@ public sealed class SightZoneWarning : IInputControls
 
     /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 4 dB up
     /// on the 39 it was (#1795).</summary>
-    public const int QuietVolume = 49;
+    public const int QuietVolume = FieldToneVolumes.EnemyPulseNearest;
 
     /// <summary>The volume of an enemy that sees the player, wherever it is: 4 dB up (#1795) on the 79 it was, just under
     /// the volume scale's 100.</summary>
