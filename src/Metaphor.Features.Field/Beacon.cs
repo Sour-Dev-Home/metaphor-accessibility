@@ -80,6 +80,11 @@ public sealed partial class Beacon
     /// past them (#1871: an inn's door, its marker inside); the beep goes on.</summary>
     public const string NearestText = "Nearest walkable point to ";
 
+    /// <summary>What is said on coming to one of the game's own spots that cross a break in the floor (#2054): the beep
+    /// then plays from the landing, and the game's press that talks to a person uses the spot once the player faces
+    /// that way (docs/findings/field-action-spots-join-areas-static.md) [NEEDS VERIFICATION by ear].</summary>
+    public const string CrossingText = "Crossing here. Face the beep and interact to go across";
+
     /// <summary>What is said when guidance ends by itself after a scene or on another map (#1581).</summary>
     public const string OffText = "Guidance off";
 
@@ -105,6 +110,7 @@ public sealed partial class Beacon
     private double distance;
     private double bearing;
     private double elevation;
+    private bool waiting;
     private readonly CuePlacement placement;
     private bool sounding;
     private long pulseEndsAt;
@@ -152,15 +158,15 @@ public sealed partial class Beacon
     internal BeaconChoice? Choice => Volatile.Read(ref choice);
 
     /// <summary>Where the beep points, as last read: its bearing from the screen's facing (left positive, the next
-    /// corner of a route or the target itself), or null while idle, paused or before the first read. What auto-walk
-    /// steers by (#184).</summary>
+    /// corner of a route or the target itself), or null while idle, paused, before the first read or facing over an
+    /// action crossing, where the player's own press is next (#2054). What auto-walk steers by (#184).</summary>
     public double? Bearing
     {
         get
         {
             lock (gate)
             {
-                return target is not null && polled && !paused ? bearing : null;
+                return target is not null && polled && !paused && !waiting ? bearing : null;
             }
         }
     }
@@ -240,6 +246,7 @@ public sealed partial class Beacon
         DropChoiceLocked();
         route.Reset();
         polled = false;
+        waiting = false;
         sounding = false;
         nextPulseAt = milliseconds();
         offLine.Forget();

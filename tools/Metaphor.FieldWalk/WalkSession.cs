@@ -76,6 +76,7 @@ public sealed class WalkSession : IWalkSeat
     private int heardCues;
     private int writtenLines;
     private int writtenCues;
+    private int writtenCrossings;
 
     /// <summary>A session on <paramref name="field"/> that may run <paramref name="budgetMilliseconds"/>.</summary>
     public WalkSession(VirtualField field, long budgetMilliseconds)
@@ -169,6 +170,12 @@ public sealed class WalkSession : IWalkSeat
 
     private void Write()
     {
+        foreach (var (map, spot) in field.Game.Crossed.Skip(writtenCrossings))
+        {
+            Add(EntryKind.Act, string.Create(CultureInfo.InvariantCulture,
+                $"assumed crossing: map {map}'s spot {spot.Id} takes the player from ({spot.X:0}, {spot.Z:0}) to ({spot.Lands!.X:0}, {spot.Lands.Z:0})"));
+        }
+        writtenCrossings = field.Game.Crossed.Count;
         foreach (var line in field.SaidSince(writtenLines))
         {
             Add(EntryKind.Said, line);

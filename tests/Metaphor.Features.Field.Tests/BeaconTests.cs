@@ -684,6 +684,70 @@ public sealed class BeaconTests
         Assert.True(routed.Active);
     }
 
+    // #2054: the route goes over a break at one of the game's own spots. The line is said there once, the beep plays from
+    // the landing, nothing is called reached on the near side, and past the landing the beep goes on to the target.
+    [Fact]
+    public void AtACrossingItSaysSoOnceAndGoesOnFromTheLanding()
+    {
+        var plan = new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(600, 0, 1000), new(600, 0, 2000)], "")
+        { Crossings = [new(0, 150)] };
+        var planner = new FixedPlanner(plan);
+        var routed = Routed(planner);
+
+        routed.Start(Person(600, 2000));
+        routed.Tick();
+        Stand(routed, 0, 900, 0);
+        Assert.Equal(Beacon.CrossingText, Said().Last());
+        // Turned away from the landing it still has a way to turn; faced, only the player's own press is left.
+        Assert.NotNull(routed.Bearing);
+        Stand(routed, 0, 1000, Math.PI / 2);
+        Assert.Null(routed.Bearing);
+        now += 10 * RouteFollower.StuckMilliseconds;
+        Stand(routed, 0, 1000, Math.PI / 2);
+        Assert.Equal(["Guiding to Testa", Beacon.CrossingText], Said());
+
+        Stand(routed, 590, 1000, 0);
+        Assert.Equal(0, routed.Bearing!.Value, 1);
+        Assert.Equal(1, planner.Plans);
+        Stand(routed, 600, 1900, 0);
+        Assert.Equal(["Guiding to Testa", Beacon.CrossingText, "Reached Testa"], Said());
+    }
+
+    // The target just over the break is near across the ground, but the player isn't there yet.
+    [Fact]
+    public void ATargetAcrossACrossingIsNotReachedFromTheNearSide()
+    {
+        var routed = Routed(new FixedPlanner(
+            new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(0, 0, 1300), new(0, 0, 1310)], "") { Crossings = [new(0, 150)] }));
+
+        routed.Start(Person(0, 1310));
+        routed.Tick();
+        Stand(routed, 0, 1140, 0);
+        Assert.DoesNotContain("Reached Testa", Said());
+
+        Stand(routed, 0, 1290, 0);
+        Stand(routed, 0, 1290, 0);
+        Assert.Equal("Reached Testa", Said().Last());
+    }
+
+    private void Stand(Beacon routed, float x, float z, double heading)
+    {
+        field.Pose = new FieldPose(x, 0, z, heading);
+        now += Beacon.PollMilliseconds;
+        routed.Tick();
+    }
+
+    private sealed class FixedPlanner(RoutePlan plan) : IRoutePlanner
+    {
+        public int Plans { get; private set; }
+
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target)
+        {
+            Plans++;
+            return plan;
+        }
+    }
+
     // #2048: only a target whose floor is known is planned to on that floor alone.
     [Theory]
     [InlineData(true)]

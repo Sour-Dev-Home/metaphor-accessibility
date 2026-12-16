@@ -1,0 +1,150 @@
+using System.Numerics;
+using System.Text;
+using Metaphor.Core.Navigation;
+
+namespace Metaphor.Core.Tests.Navigation;
+
+/// <summary>Routes over the game's own action spots where the floor breaks (#2054,
+/// docs/findings/field-action-spots-join-areas-static.md). A made-up mesh of 20-unit cells: three square areas of 16
+/// cells in a row, 640 units (32 cells) of nothing between them, as map 143's two breaks are; no game data.</summary>
+[Trait("Category", "Unit")]
+public sealed class ActionCrossingRouteTests
+{
+    private const int Flag = 0x2b54;
+    private static readonly Vector3 InFirst = new(50, 0, 50);
+    private static readonly Vector3 InFirstToo = new(250, 0, 250);
+    private static readonly Vector3 InLast = new(2100, 0, 270);
+
+    // Each spot and landing lies a little past the cells, as map 143's first does.
+    private static readonly Vector3 FirstSpot = new(400, 0, 170);
+    private static readonly Vector3 FirstLanding = new(890, 0, 170);
+    private static readonly Vector3 SecondSpot = new(1350, 0, 170);
+    private static readonly Vector3 SecondLanding = new(1860, 0, 170);
+
+    private static readonly string Both = Row(FirstSpot, FirstLanding) + "," + Row(SecondSpot, SecondLanding);
+
+    [Fact]
+    public void TheRouteGoesToEachSpotAndOnFromItsLanding()
+    {
+        var plan = Planner(Both).Plan(1, InFirst, InLast);
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Equal(2, plan.Crossings.Count);
+        Assert.Equal([FirstSpot, FirstLanding], plan.Corners.Skip(plan.Crossings[0].Corner).Take(2));
+        Assert.Equal([SecondSpot, SecondLanding], plan.Corners.Skip(plan.Crossings[1].Corner).Take(2));
+        Assert.All(plan.Crossings, crossing => Assert.Equal(150, crossing.Reach));
+        Assert.Equal(InLast, plan.Corners[^1]);
+        Assert.Contains("crossings=(400,170)->(890,170);(1350,170)->(1860,170)", plan.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithoutThemThereIsNoPath() =>
+        Assert.Equal(RouteOutcome.NoPath, new NavRoutePlanner(
+            map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh())).Plan(1, InFirst, InLast).Outcome);
+
+    // A route that works today is planned exactly as before, spots or not.
+    [Fact]
+    public void APlainRouteIsUnchanged()
+    {
+        var before = new NavRoutePlanner(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh())).Plan(1, InFirst, InFirstToo);
+        var after = Planner(Both).Plan(1, InFirst, InFirstToo);
+
+        Assert.Equal(before.Corners, after.Corners);
+        Assert.Equal(before.Detail, after.Detail);
+        Assert.Empty(after.Crossings);
+    }
+
+    [Fact]
+    public void ACrossingGoesOneWay() =>
+        Assert.Equal(RouteOutcome.NoPath, Planner(Both).Plan(1, InLast, InFirst).Outcome);
+
+    [Theory]
+    [InlineData(true, RouteOutcome.Found)]
+    [InlineData(false, RouteOutcome.NoPath)]
+    public void OneThatWaitsForAFlagIsUsedOnlyOnceItIsSet(bool set, RouteOutcome outcome)
+    {
+        var rows = Row(FirstSpot, FirstLanding, flag: "\"0x2b54\"") + "," + Row(SecondSpot, SecondLanding);
+
+        Assert.Equal(outcome, Planner(rows, flag => flag is not { } id || (set && id == Flag)).Plan(1, InFirst, InLast).Outcome);
+    }
+
+    // The fewest presses, even when the way is longer.
+    [Fact]
+    public void TheFewestCrossingsWin()
+    {
+        var far = new Vector3(20, 0, 400);
+        var rows = Both + "," + Row(far, new(2200, 0, 400));
+
+        Assert.Equal(far, Planner(rows).Plan(1, InFirstToo, InLast) is { Crossings: [var only] } plan
+            ? plan.Corners[only.Corner] : default);
+    }
+
+    [Fact]
+    public void AGapAndACrossingJoinIntoOneRoute()
+    {
+        const string Gap = """{"start":[310,0,170],"end":[970,0,170],"crossable":true}""";
+
+        var plan = Planner(Row(SecondSpot, SecondLanding), gaps: Gap).Plan(1, InFirst, InLast);
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Equal(SecondSpot, plan.Corners[Assert.Single(plan.Crossings).Corner]);
+    }
+
+    // Standing in a spot, or just landed, the player is off the cells: further than a route otherwise starts from.
+    [Theory]
+    [InlineData(480, 2)]
+    [InlineData(800, 1)]
+    public void APlayerOffTheCellsAtASpotOrALandingStillGetsARoute(float x, int crossings)
+    {
+        Assert.Equal(crossings, Planner(Both).Plan(1, new(x, 0, 170), InLast).Crossings.Count);
+        Assert.Equal(RouteOutcome.OffMesh, new NavRoutePlanner(
+            map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh())).Plan(1, new(x, 0, 170), InLast).Outcome);
+    }
+
+    // Kinds 6 and 7 aren't decoded, and a flag that can't be read is something unknown to wait for.
+    [Fact]
+    public void OnlyJumpsWithAKnownConditionAreRead()
+    {
+        var links = Links(string.Join(',',
+            Row(FirstSpot, FirstLanding, kind: 1), Row(FirstSpot, FirstLanding, kind: 6), Row(FirstSpot, FirstLanding, kind: 7),
+            Row(FirstSpot, FirstLanding, flag: "\"soon\""), Row(FirstSpot, FirstLanding, flag: "\"0x2b54\"")));
+
+        Assert.Equal((2, (int?)null, (int?)Flag), (links.Crossings.Count, links.Crossings[0].Flag, links.Crossings[^1].Flag));
+    }
+
+    // Map 143's field and the other dungeon floors with breaks ship their crossings alone: their gaps and doors still
+    // reach nothing else.
+    [Theory]
+    [InlineData(151, 5, 8)]
+    [InlineData(153, 3, 4)]
+    [InlineData(153, 4, 2)]
+    [InlineData(153, 10, 2)]
+    [InlineData(153, 12, 26)]
+    [InlineData(153, 13, 8)]
+    public void TheDungeonFloorsWithBreaksShipTheirCrossingsAlone(int a, int b, int count)
+    {
+        Assert.Null(FieldLinks.For(a, b));
+        Assert.Equal(count, FieldLinks.ForCrossings(a, b)!.Crossings.Count);
+    }
+
+    [Fact]
+    public void AReleasedFieldsCrossingsComeWithItsLinks()
+    {
+        Assert.Equal(8, FieldLinks.ForCrossings(151, 6)!.Crossings.Count);
+        Assert.Same(FieldLinks.For(151, 6), FieldLinks.ForCrossings(151, 6));
+        Assert.Null(FieldLinks.ForCrossings(3, 3));
+        Assert.Equal((2, 0x2b54, 0x2b55), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
+    }
+
+    private static NavRoutePlanner Planner(string rows, Func<int?, bool>? usable = null, string gaps = "") =>
+        new(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh()), crossings: (_, _) => Links(rows, gaps), usable: usable);
+
+    private static FieldLinks Links(string rows, string gaps = "") => FieldLinks.Parse(new MemoryStream(Encoding.UTF8.GetBytes(
+        $$"""{"fields":[{"field":"x","gaps":[{{gaps}}],"crossings":[{{rows}}]}]}""")))["x"];
+
+    private static string Row(Vector3 at, Vector3 land, int kind = 3, string flag = "null") =>
+        $$"""{"at":[{{at.X}},{{at.Y}},{{at.Z}}],"size":[300,300,300],"land":[{{land.X}},{{land.Y}},{{land.Z}}],"kind":{{kind}},"flag":{{flag}}}""";
+
+    private static WalkGraph Mesh() => new(NavMeshFile.Parse(NavBytes.File(
+        [.. Enumerable.Range(0, 3).Select(area => NavBytes.Layer.Open(3 * area, 0, 16, 20).Entry())], cellSize: 20, tileCells: 16, climb: 50))!);
+}

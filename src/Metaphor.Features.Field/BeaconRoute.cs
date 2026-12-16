@@ -18,6 +18,8 @@ internal sealed class BeaconRoute(
     private Vector3? edge;
     private bool partWay;
     private Vector3? saidEdge;
+    private RouteStep here;
+    private Vector3? saidCrossing;
 
     /// <summary>Forgets the route, a plan being made and whether no route or the edge was said, for a new start.
     /// </summary>
@@ -29,6 +31,42 @@ internal sealed class BeaconRoute(
         edge = null;
         partWay = false;
         saidEdge = null;
+        here = default;
+        saidCrossing = null;
+    }
+
+    /// <summary>Whether the route goes over an action crossing still ahead (#2054): the target is on the other side of a
+    /// break in the floor, so being near it isn't arriving.</summary>
+    public bool CrossingAhead => follower.CrossingAhead;
+
+    /// <summary>Whether the player at <paramref name="pose"/> stands in an action crossing's spot and faces its landing
+    /// closely enough (<see cref="FacingLimit"/>) that only using it is left: nothing to walk to.</summary>
+    public bool WaitsAtCrossing(FieldPose pose) =>
+        here is { Crossing: not null, Aim: { } land } &&
+        Math.Abs(CameraFrame.Normalised(Math.Atan2(land.X - pose.X, land.Z - pose.Z) - pose.Heading)) <= FacingLimit;
+
+    /// <summary>The widest angle from the landing that counts as facing it: inside the game's own 90°, at pi/2
+    /// (docs/findings/field-action-spots-join-areas-static.md), so a turn a little short still gets the prompt.</summary>
+    public const double FacingLimit = Math.PI / 4;
+
+    /// <summary>True once on coming to an action crossing's spot: what to do there is said then. True again after the
+    /// player has been to another, or <see cref="Nearby.Radius"/> away from it.</summary>
+    public bool AtCrossing(FieldPose pose)
+    {
+        if (here.Crossing is { } at)
+        {
+            if (saidCrossing == at)
+            {
+                return false;
+            }
+            saidCrossing = at;
+            return true;
+        }
+        if (saidCrossing is { } said && Vector2.Distance(new(pose.X, pose.Z), new(said.X, said.Z)) > Nearby.Radius)
+        {
+            saidCrossing = null;
+        }
+        return false;
     }
 
     /// <summary>True once per start, when the route's target is past the walkable cells' edge
@@ -39,7 +77,7 @@ internal sealed class BeaconRoute(
     /// two).</summary>
     public bool AtEdge(FieldPose pose)
     {
-        if (edge is not { } at || !Near(new(pose.X, pose.Y, pose.Z), at) ||
+        if (CrossingAhead || edge is not { } at || !Near(new(pose.X, pose.Y, pose.Z), at) ||
             (saidEdge is { } said && (!partWay || Near(said, at))))
         {
             return false;
@@ -76,6 +114,7 @@ internal sealed class BeaconRoute(
                 step = follower.Step(player, now);
             }
         }
+        here = step;
         return step.Aim;
     }
 

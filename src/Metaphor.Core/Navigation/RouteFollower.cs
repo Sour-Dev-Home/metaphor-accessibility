@@ -5,7 +5,9 @@ namespace Metaphor.Core.Navigation;
 /// <summary>One step of <see cref="RouteFollower"/>.</summary>
 /// <param name="Aim">The point to guide toward, or null when there is no route (guide straight to the target).</param>
 /// <param name="Replan">Why a new route is wanted, or null when none is.</param>
-public readonly record struct RouteStep(Vector3? Aim, string? Replan);
+/// <param name="Crossing">While the player stands in an action crossing's spot (#2054), where that spot is; the aim is
+/// then its landing, the way to face. Null anywhere else.</param>
+public readonly record struct RouteStep(Vector3? Aim, string? Replan, Vector3? Crossing = null);
 
 /// <summary>Follows a planned route (#690): aims at the next corner, moves on within <see cref="AdvanceRadius"/>, and
 /// asks for a new route when the player is more than <see cref="OffPathDistance"/> from the leg being walked or makes no
@@ -35,7 +37,19 @@ public sealed class RouteFollower
     /// <summary>As <see cref="RetryMilliseconds"/>, while the map's navmesh loads.</summary>
     public const long LoadingRetryMilliseconds = 500;
 
+    /// <summary>How near a crossing's landing, height included, counts as landed, when the player is nearer to it than
+    /// to the spot.</summary>
+    public const double LandedRadius = 200;
+
+    /// <summary>How near a crossing's spot, across the ground, counts as in it at least: half the smallest spot's size
+    /// (docs/findings/field-action-spots-join-areas-static.md).</summary>
+    public const double SpotRadius = 70;
+
+    // How far above or below a crossing's spot the player may stand and still be at it.
+    private const double SpotHeight = 150;
+
     private IReadOnlyList<Vector3> corners = [];
+    private IReadOnlyList<RouteCrossing> crossings = [];
     private int index;
     private Vector2 legStart;
     private bool requested;
@@ -50,10 +64,14 @@ public sealed class RouteFollower
     /// <summary>The index in the route of the corner aimed at.</summary>
     public int Corner => index;
 
+    /// <summary>Whether an action crossing lies ahead on the route: the target is on its other side (#2054).</summary>
+    public bool CrossingAhead => HasRoute && crossings.Any(crossing => crossing.Corner >= index);
+
     /// <summary>Forgets the route and any plan asked for, so the next <see cref="Step"/> asks for one.</summary>
     public void Reset()
     {
         corners = [];
+        crossings = [];
         requested = false;
         last = null;
     }
@@ -67,6 +85,7 @@ public sealed class RouteFollower
         last = plan.Outcome;
         acceptedAt = now;
         corners = plan.Corners;
+        crossings = plan.Crossings;
         index = 0;
         legStart = Flat(from);
         best = double.PositiveInfinity;
@@ -92,14 +111,33 @@ public sealed class RouteFollower
             requested = true;
             return new(null, last is null ? "start" : "retry");
         }
-        while (index < corners.Count - 1 && Vector2.Distance(at, Flat(corners[index])) <= AdvanceRadius)
+        var crossing = CrossingHere();
+        while (index < corners.Count - 1 && (crossing is null
+            ? Vector2.Distance(at, Flat(corners[index])) <= AdvanceRadius
+            : Landed(player, corners[index], corners[index + 1])))
         {
+            // Over a crossing the corner walked from is its landing.
+            index += crossing is null ? 0 : 1;
             legStart = Flat(corners[index]);
-            index++;
+            index = Math.Min(index + 1, corners.Count - 1);
             best = double.PositiveInfinity;
             bestAt = now;
+            crossing = CrossingHere();
         }
         var aim = corners[index];
+        if (crossing is { } spot)
+        {
+            var land = corners[index + 1];
+            if (Vector2.Distance(at, Flat(aim)) <= Math.Max(spot.Reach, SpotRadius) && Math.Abs(player.Y - aim.Y) <= SpotHeight)
+            {
+                bestAt = now;
+                return new(land, null, aim);
+            }
+            if (!requested && now - bestAt < StuckMilliseconds && Between(at, Flat(aim), Flat(land)))
+            {
+                return new(land, null);
+            }
+        }
         if (requested)
         {
             return new(aim, null);
@@ -126,6 +164,26 @@ public sealed class RouteFollower
         requested = why is not null;
         return new(aim, why);
     }
+
+    // The crossing whose spot is the corner aimed at, or null.
+    private RouteCrossing? CrossingHere()
+    {
+        foreach (var crossing in crossings)
+        {
+            if (crossing.Corner == index && index < corners.Count - 1)
+            {
+                return crossing;
+            }
+        }
+        return null;
+    }
+
+    private static bool Landed(Vector3 player, Vector3 spot, Vector3 land) =>
+        Vector3.Distance(player, land) <= LandedRadius && Vector3.Distance(player, land) < Vector3.Distance(player, spot);
+
+    // Whether at is past the spot on the way to the landing: on its way over.
+    private static bool Between(Vector2 at, Vector2 spot, Vector2 land) =>
+        Vector2.Dot(at - spot, land - spot) > 0 && SegmentDistance(at, spot, land) <= OffPathDistance;
 
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
 

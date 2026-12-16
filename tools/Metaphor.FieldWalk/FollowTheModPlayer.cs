@@ -18,7 +18,8 @@ public interface IWalkPlayer
 /// the mod says and plays, as a blind player would. It presses the objective key, walks toward each guidance beep (left
 /// or right by its pan, ahead or behind by its pitch), so it turns where the beep turns at a route point; on a bump it
 /// sidesteps across the beep's way, one side then the other; on "Reached" it steps on and confirms, and with nothing
-/// there it tries the nearest door, then walks on a little (<see cref="MaxWalkOns"/>). When the beep has
+/// there it tries the nearest door, then walks on a little (<see cref="MaxWalkOns"/>); at "Crossing here" it turns to the
+/// beep and confirms (#2054). When the beep has
 /// been silent for <see cref="LostMilliseconds"/>, or the mod says guidance ended, it presses the key again. It gives
 /// up when the mod says twice there is no guidance, or after <see cref="MaxObjectivePresses"/> presses (unless given more); the walk's
 /// budget stops it otherwise.</summary>
@@ -63,6 +64,13 @@ public sealed class FollowTheModPlayer : IWalkPlayer
     /// <summary>How many times it sidesteps at a door the mod says leads somewhere before it takes it: to both sides, as
     /// the way on may go past it.</summary>
     public const int MaxSidesteps = 4;
+
+    /// <summary>How many times it turns to the beep and confirms at a crossing the mod tells of (#2054).</summary>
+    public const int MaxCrossingTries = 5;
+
+    /// <summary>How long the beep must have been silent for the player to take it that they are over: longer than its
+    /// slowest interval (<see cref="Beacon.FarIntervalMilliseconds"/>).</summary>
+    public const int OverMilliseconds = 1500;
 
     private readonly int objectiveKey;
     private readonly int maxPresses;
@@ -121,6 +129,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
         private int noGuidance;
         private int bumps;
         private bool atEdge;
+        private int crossingTries;
         private long sidestepUntil = -1;
         private int[] sidestep = [];
 
@@ -158,6 +167,14 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     // again, the next door the mod says is in reach; it follows the beep on between.
                     atEdge = true;
                     TryDoor(line);
+                    return true;
+                }
+                if (line == Beacon.CrossingText)
+                {
+                    // The next beep plays from the other side (Listen).
+                    crossingTries = MaxCrossingTries;
+                    bearing = null;
+                    seat.Act($"heard \"{line}\": turns to the next beep and confirms");
                     return true;
                 }
                 // A named door's callout may be its own name ("Front door, in reach", GameNamesGate).
@@ -213,8 +230,13 @@ public sealed class FollowTheModPlayer : IWalkPlayer
             {
                 if (call is { Channel: ToneChannel.Guidance, Tone: { } tone })
                 {
+                    var silent = seat.Elapsed - LastHeard;
                     bearing = WalkKeys.Heard(tone);
                     LastHeard = seat.Elapsed;
+                    if (crossingTries > 0)
+                    {
+                        Cross(silent);
+                    }
                 }
                 else if (call is { Channel: ToneChannel.Bump, Tone: not null } && doorAt >= 0 &&
                     seat.Elapsed - doorAt <= DoorMilliseconds && ++doorBumps > (LeadsAway(door) ? MaxSidesteps : 0))
@@ -239,6 +261,17 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                         seat.Press(WalkKeys.Confirm);
                     }
                 }
+            }
+        }
+
+        // At a crossing: turns to the beep and confirms, unless it was silent so long that the player is over.
+        private void Cross(long silent)
+        {
+            crossingTries = silent >= OverMilliseconds ? 0 : crossingTries - 1;
+            if (silent < OverMilliseconds)
+            {
+                seat.Hold(TickMilliseconds, Keys());
+                seat.Press(WalkKeys.Confirm);
             }
         }
 

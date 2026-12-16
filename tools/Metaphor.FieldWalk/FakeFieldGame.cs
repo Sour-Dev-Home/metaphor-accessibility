@@ -72,6 +72,10 @@ public sealed class FakeFieldGame
     /// takes is [NEEDS VERIFICATION].</summary>
     public const int MapChangeMilliseconds = 1500;
 
+    /// <summary>How long using an action spot (#2054) keeps the player out of free roam: ours. How long the game's jumps
+    /// take, and whether it ends free roam for them, is [NEEDS VERIFICATION].</summary>
+    public const int CrossingMilliseconds = 1200;
+
     /// <summary>The thing id a map's entry effects are read under (<see cref="TriggerKind.Entry"/>).</summary>
     public const string EntryThing = "entry";
 
@@ -82,6 +86,7 @@ public sealed class FakeFieldGame
     private readonly HashSet<int> flags;
     private readonly HashSet<(int Map, string Thing)> inside = [];
     private readonly HashSet<(int Map, string Door)> opened = [];
+    private readonly List<(int Map, PlacedThing Spot)> crossed = [];
     private readonly Func<Stream>? archive;
     private bool confirmHeld;
     private int changing;
@@ -106,6 +111,10 @@ public sealed class FakeFieldGame
 
     /// <summary>How many times the player has arrived on a map, the start included.</summary>
     public int Arrived { get; private set; }
+
+    /// <summary>Each action spot the player used, in order (#2054): where the walk takes the game's own action to carry
+    /// them over a break in the floor, which no walk has seen it do.</summary>
+    public IReadOnlyList<(int Map, PlacedThing Spot)> Crossed => crossed;
 
     /// <summary>The maps.</summary>
     public IWorldModel World { get; }
@@ -160,7 +169,7 @@ public sealed class FakeFieldGame
 
     /// <summary>One frame of <paramref name="milliseconds"/> with <paramref name="keys"/> reaching the game: the movement
     /// keys walk the player along the camera's heading (W or Up ahead, A or Left to the left), stopped by any spot
-    /// with no ground in step; a new press of confirm acts on the door in reach. Walking into a trigger or onto a door
+    /// with no ground in step; a new press of confirm acts on the person or door in reach, or the action spot stood in. Walking into a trigger or onto a door
     /// sets off its story effects.</summary>
     public void Frame(IReadOnlyList<int> keys, int milliseconds)
     {
@@ -297,6 +306,30 @@ public sealed class FakeFieldGame
             {
                 Arrive(leads);
             }
+            return;
+        }
+        if (CrossingInReach() is { } spot)
+        {
+            Cross(spot);
+        }
+    }
+
+    // The action spot a confirm uses, after everyone and every door, as in the game: the player stands in its box, faces
+    // within 90° of its landing, and its flag is set (docs/findings/field-action-spots-join-areas-static.md).
+    private PlacedThing? CrossingInReach() => Map.Things.FirstOrDefault(thing =>
+        thing is { Kind: ThingKind.Crossing, Lands: { } lands } && thing.Holds(X, Z) && thing.OnFloor(Y) &&
+        thing.Active(flags.Contains) && Math.Cos(Math.Atan2(lands.X - thing.X, lands.Z - thing.Z) - Heading) >= 0);
+
+    // Over the break to the spot's landing, out of free roam for a while; what the player lands in is set off.
+    private void Cross(PlacedThing spot)
+    {
+        var lands = spot.Lands!;
+        crossed.Add((Map.Id, spot));
+        (X, Y, Z) = (lands.X, Map.GroundAt(lands.X, lands.Z, lands.Y, ArrivalSnap) ?? lands.Y, lands.Z);
+        changing = CrossingMilliseconds;
+        if (Entered() is { } door)
+        {
+            Arrive(door);
         }
     }
 
