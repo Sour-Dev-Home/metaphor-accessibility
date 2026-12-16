@@ -37,6 +37,17 @@ public sealed class ObjectiveDataTests
         Assert.Equal([new ObjectiveWaypoint("f_0001_001", 1, 1, 3, Y: 2194.9f, Build: "548ddc95")], waypoints);
     }
 
+    // #2109
+    [Fact]
+    public void AWaypointMayServeOneRoomOfItsField()
+    {
+        var waypoint = Assert.Single(ObjectiveData.ParseWaypoints("""
+            { "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 1, "z": 3, "within": [-5, -6.5, 7, 8] } ] }
+            """));
+
+        Assert.Equal(new WaypointRoom(-5, -6.5f, 7, 8), waypoint.Room);
+    }
+
     // #1097: a draft, mined from the game's data for a walk to verify, may cover a run of rows (a shop's way out is the
     // same at every row).
     [Fact]
@@ -146,6 +157,12 @@ public sealed class ObjectiveDataTests
         "waypoints.json: f_0001_001: after and before must differ")]
     [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": "3", "x": 0, "z": 0 } ] }""",
         "waypoints.json: a waypoint on f_0001_001 needs row")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "within": [0, 0, 5] } ] }""",
+        "waypoints.json: f_0001_001: within must be [least x, least z, greatest x, greatest z]")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "within": [5, 0, 5, 9] } ] }""",
+        "waypoints.json: f_0001_001: within must be [least x, least z, greatest x, greatest z]")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "within": [0, 0, "5", 9] } ] }""",
+        "waypoints.json: f_0001_001: within must be [least x, least z, greatest x, greatest z]")]
     [InlineData("""{ "waypoints": [], "markers": [ { "field": "f_0001_001", "row": 1 } ] }""",
         "waypoints.json: f_0001_001: a marker gate needs after, before or off")]
     [InlineData("""{ "waypoints": [], "markers": [ { "field": "f_0001_001", "row": 1, "before": "0x3c0f", "x": 0 } ] }""",

@@ -125,18 +125,23 @@ public sealed partial class Beacon
                         return;
                     }
                     var (far, _, inReach) = Nearby.Measure(pose, guided.Unit, guided.DoorReachValue);
+                    if (guided.Room?.Elsewhere(pose) is { } there)
+                    {
+                        // The player is in another room of the map (#2109): on to that room's target, with no step where
+                        // it is the same place.
+                        if (!SamePlace(there, guided))
+                        {
+                            StepLocked(there, now, "another room, its target");
+                            return;
+                        }
+                        target = guided = there;
+                    }
                     if (ArrivedLocked(pose, guided))
                     {
                         if (guided.Then?.Invoke(pose) is { } following)
                         {
-                            // An intermediate route point (#1796): a soft cue, and on to the next point, saying nothing.
-                            target = following;
-                            route.Reset();
-                            sounding = false;
-                            nextPulseAt = now;
-                            cues.Silence(ToneChannel.Guidance);
-                            cues.Play(Cue.Mark);
-                            log?.Invoke("beacon step: route point reached, next point");
+                            // An intermediate route point (#1796).
+                            StepLocked(following, now, "route point reached, next point");
                             return;
                         }
                         reached = $"Reached {Name(guided)}";
@@ -207,6 +212,18 @@ public sealed partial class Beacon
                 announcer.Announce(new Announcement(noRoute, Interrupt: false));
             }
         }
+    }
+
+    // On to the next target with a soft cue, saying nothing (#1796), under the gate.
+    private void StepLocked(BeaconTarget next, long now, string why)
+    {
+        target = next;
+        route.Reset();
+        sounding = false;
+        nextPulseAt = now;
+        cues.Silence(ToneChannel.Guidance);
+        cues.Play(Cue.Mark);
+        log?.Invoke("beacon step: " + why);
     }
 
     // One poll of a target still being picked (#2040), under the gate: true once it is the target. What is said is said

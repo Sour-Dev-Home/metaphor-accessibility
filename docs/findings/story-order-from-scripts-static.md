@@ -77,8 +77,8 @@ Squirrel 3's ([raw source](../raw-sources/squirrel-3-opcodes-2026-12-05.md)).
 | `Col_Shower` (shared), `collision/f_0030_001:Col_e07_004_003m` | | `0x118b` (`Col_e07_004_003m`) | `0x118d` to `0x118f` |
 | `schedule_01_06:day_25_hiru` to `day_27_yugata` | 06-25 to 06-27 | | `0x1190` to `0x1193` |
 
-`0x118b` (row 25) has no constant `BitOn` in any script; what sets it is `[NEEDS VERIFICATION]` (a variable-flag call or
-the engine).
+`0x118b` (row 25) has no constant `BitOn` in any script; `day_24_asa` sets it through `ElectionRank_Set_flag`
+([town steps](objective-town-steps-chapter-1-static.md)).
 
 **Against the play.** The 2026-12-04 run 2's logs (local, not committed) give scene starts in order (the event `.msg`
 compiled at each scene) and the objective and dungeon flags the mod read. Of 29 items, 27 are in the graph; the two

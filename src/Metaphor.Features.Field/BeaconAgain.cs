@@ -484,8 +484,9 @@ public sealed partial class Beacon
     private bool ArrivedLocked(FieldPose pose, BeaconTarget guided)
     {
         var (far, _, inReach) = Nearby.Measure(pose, guided.Unit, guided.DoorReachValue);
-        // Over a break still to cross, only the game's own reach counts (#2054).
-        return (inReach || !route.CrossingAhead) && Arrived(far, inReach) && WaypointRoute.SameFloor(pose, guided.Height);
+        // Over a break still to cross, only the game's own reach counts (#2054); the way to the next room is walked
+        // through, never arrived at (#2109).
+        return guided.Room is not { WayOn: true } && (inReach || !route.CrossingAhead) && Arrived(far, inReach) && WaypointRoute.SameFloor(pose, guided.Height);
     }
 
     private static bool SamePlace(BeaconTarget a, BeaconTarget b) =>

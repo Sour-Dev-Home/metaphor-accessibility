@@ -23,17 +23,17 @@ internal static class WaypointFileParser
         var waypoints = new List<ObjectiveWaypoint>();
         foreach (var row in lists["waypoints"])
         {
-            Only(row, WaypointsFile, "field", "row", "lastRow", "x", "y", "z", "after", "before", "build", "draft");
+            Only(row, WaypointsFile, "field", "row", "lastRow", "x", "y", "z", "after", "before", "build", "draft", "within");
             var field = ObjectiveData.Field(row, WaypointsFile);
             var index = Row(row, field, "a waypoint");
             var last = LastRow(row, index, field);
             var x = (float)Number(row, WaypointsFile, "x", field);
             var z = (float)Number(row, WaypointsFile, "z", field);
             float? y = row.TryGetProperty("y", out _) ? (float)Number(row, WaypointsFile, "y", field) : null;
-            var (gate, build, draft) = (Gate(row, field), Build(row, field), Draft(row, field));
+            var (gate, build, draft, room) = (Gate(row, field), Build(row, field), Draft(row, field), Room(row, field));
             for (var each = index; each <= last; each++)
             {
-                waypoints.Add(new(field, each, x, z, gate, y, build, draft));
+                waypoints.Add(new(field, each, x, z, gate, y, build, draft, room));
             }
         }
         // A hand-placed waypoint wins over every draft on its field and row (#1097).
@@ -76,6 +76,22 @@ internal static class WaypointFileParser
             last - index <= MaxRowRun
             ? last
             : throw Refused(WaypointsFile, $"{field}: lastRow must be a whole number from row to row + {MaxRowRun}");
+
+    // The room a waypoint serves (#2109): "within": [least x, least z, greatest x, greatest z], or null without one.
+    private static WaypointRoom? Room(JsonElement row, string field)
+    {
+        if (!row.TryGetProperty("within", out var value))
+        {
+            return null;
+        }
+        var sides = value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 4
+            ? value.EnumerateArray().Select(side =>
+                side.ValueKind == JsonValueKind.Number && side.TryGetSingle(out var number) ? number : float.NaN).ToArray()
+            : [];
+        return sides is [var minX, var minZ, var maxX, var maxZ] && sides.All(float.IsFinite) && minX < maxX && minZ < maxZ
+            ? new(minX, minZ, maxX, maxZ)
+            : throw Refused(WaypointsFile, $"{field}: within must be [least x, least z, greatest x, greatest z]");
+    }
 
     // Whether the row is a draft (#1097): "draft": true, false without one.
     private static bool Draft(JsonElement row, string field) =>

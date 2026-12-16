@@ -83,9 +83,10 @@ public sealed class FittedMapToWorld(IReadOnlyDictionary<string, MapConversion> 
 /// <param name="Build">The game build it was logged on, such as <c>548ddc95</c>, or null; a note, not checked.</param>
 /// <param name="Draft">Mined from the game's data and not yet walked (#1097). It guides as any waypoint does, but only
 /// where no hand-placed waypoint has its field and row.</param>
+/// <param name="Room">The part of the field it serves, or null for all of it (#2109).</param>
 public sealed record ObjectiveWaypoint(
     string Field, int Row, float X, float Z, FlagGate? Gate = null, float? Y = null, string? Build = null,
-    bool Draft = false);
+    bool Draft = false, WaypointRoom? Room = null);
 
 /// <summary>A story-step condition on a target (#1582): open once dungeon mission flag <paramref name="After"/> is set,
 /// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>). One objective

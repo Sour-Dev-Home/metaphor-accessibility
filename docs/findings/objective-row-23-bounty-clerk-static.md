@@ -13,7 +13,8 @@ For #1871. Row 23 ("Accept the kidnapper's bounty", `0x1189` to `0x118a`) ends w
 tables name that script: `f_0002_001`'s and the barracks interior's, `f_0011_007` (map 26), entered by the door
 `KING03_BARRACK01` on `f_0001_003`, the district that holds the row's only marker. `row-setters.json` names only
 `f_0002_001`, because the story-events step keeps the first table it finds for a script. Which clerk the game uses at
-row 23 is `[NEEDS VERIFICATION]`; the barracks interior fits the marker. Both clerks stand behind a counter, 262 and
+row 23 is the barracks', as the calendar starts the row in there and its door refuses until `0x118a`
+([town steps](objective-town-steps-chapter-1-static.md)). Both clerks stand behind a counter, 262 and
 263 units past the walkable ground's end. The objective key now leads both ways, with draft waypoints.
 
 ## Evidence

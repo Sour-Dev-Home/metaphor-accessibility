@@ -21,9 +21,10 @@ namespace Metaphor.Features.Field;
 /// <param name="OnGround">Whether the target's height is walkable ground's, so that ground above or below it is no way
 /// there (#2048): a route to it stays on its floor.</param>
 /// <param name="Floor">The target's floor, when that is known and its ground's height isn't (#2102).</param>
+/// <param name="Room">For a target that serves one room of the map (#2109), what to do as the player leaves it.</param>
 public sealed record BeaconTarget(
     FieldUnit Unit, int? DoorReachValue, float? Height = null, Func<FieldPose, BeaconTarget?>? Then = null,
-    bool OnGround = false, FloorSpan? Floor = null);
+    bool OnGround = false, FloorSpan? Floor = null, RoomTarget? Room = null);
 
 /// <summary>A repeating tone toward a target picked from the nearby list (#183): panned by its bearing from the camera's
 /// heading (what is ahead on screen; the player's facing when the camera isn't read), higher ahead than behind (stereo

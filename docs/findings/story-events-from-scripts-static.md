@@ -59,8 +59,8 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
    later row's flag is set. `--rows` writes `data/objectives/row-setters.json`: for rows 1 to 28 (chapter 1, the
    released one), the next row's flag (`endedBy`) and every event that sets it, with trigger and place. All 28 rows
    have a setter. For row 24 (`0x118a`) no event sets the next flag, `0x118b`, so its setters are those of the first
-   later row flag some event sets (`later`: `0x118c`); whether play skips row 25 or something unread sets `0x118b` is
-   `[NEEDS VERIFICATION]`. Rows 16 to 18 have 7 to 9 setters each, most of them shared library functions no table
+   later row flag some event sets (`later`: `0x118c`); the calendar sets `0x118b` through a
+   variable ([town steps](objective-town-steps-chapter-1-static.md)). Rows 16 to 18 have 7 to 9 setters each, most of them shared library functions no table
    links. The setters need 9 flags: 8 that some event sets, and `0x118b`, which none does.
 10. **Validation (a).** Across all events, 26 flags are tested (needed on or off) and set by none; the file lists
     them (`testedUnset`), and `RowSettersDataTests` checks every row has a setter or an explicit unknown and every
