@@ -210,7 +210,7 @@ public static class SettingsPage
         | `battle.enemyHpKey` | In a battle, says the HP of every enemy hit so far, in one line. | `"L"` |
         | `battle.enemyHoldButtons` | Held for the battle's enemy chords. | `"LB"` |
         | `battle.enemyNextButton` | With the held button: the next enemy. | `"DpadDown"` |
-        | `battle.enemyPreviousButton` | With the held button: the enemy before. | `"DpadLeft"` |
+        | `battle.enemyPreviousButton` | With the held button: the enemy before. | `"DpadUp"` |
         | `battle.enemyHpButton` | With the held button: every enemy's HP. | `"DpadRight"` |
         | `battle.hpMpKey` | In a battle, says each party member's HP and MP. | `"M"` |
         | `battle.hpMpButtons` | The same on the pad. | `"LT+RT+DpadRight"` |

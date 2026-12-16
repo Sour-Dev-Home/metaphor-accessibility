@@ -81,7 +81,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleEnemyList` | Numbers a battle's enemies from its start, so the first hit already says "Second enemy", and `J` and `L` take in every enemy, hit or not. `K`, or its pad chord, says only the enemy the target cursor is on, or was last on: its HP, place and affinities, the same each press; "No enemy selected" before any target this battle. Needs `battleHits`. | `true` |
 | `battleNumberReset` | Numbers each battle's enemies from "First enemy", not on from the battle before. Needs `battleHits`. | `true` |
 | `battleEnemyKeys` | In a battle, `K` and `J` step to the next or previous enemy hit and say its HP; `L` says every one's. Needs `battleHits`. | `true` |
-| `battleEnemyPad` | In a battle, `LB` held with D-pad `Down`, `Left` or `Right` does what `K`, `J` and `L` do. `LB` tapped alone opens Tactics when you let go. Needs `battleHits`. | `true` |
+| `battleEnemyPad` | In a battle, `LB` held with D-pad `Down`, `Up` or `Right` does what `K`, `J` and `L` do. `LB` tapped alone opens Tactics when you let go. Needs `battleHits`. | `true` |
 | `battleEnemyMaxHp` | No effect: enemy HP is said in eighths of its bar, as the game shows it, never as a number. | `true` |
 | `battleHpMp` | In a battle, `M` says each party member's HP and MP. Needs `battleHits`. | `true` |
 | `battleLists` | Battle's skill and item lists, row by row. Separate from `menus`. | `true` |
@@ -128,7 +128,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. | `true` |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. | `true` |
-| `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
+| `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Left`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". | `true` |
 | `battleConditions` | When a hit gives an enemy or party member a new condition, says the game's name for it: "Second enemy, Poison". When one ends, says which and on whom: "Poison ends, on Second enemy". Which name goes with which condition is still being checked. A condition the game has no name for is said by number, "Enemy, new condition 3". | `true` |
@@ -824,7 +824,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `battle.enemyHpKey` | In a battle, says the HP of every enemy hit so far, in one line. | `"L"` |
 | `battle.enemyHoldButtons` | Held for the battle's enemy chords. | `"LB"` |
 | `battle.enemyNextButton` | With the held button: the next enemy. | `"DpadDown"` |
-| `battle.enemyPreviousButton` | With the held button: the enemy before. | `"DpadLeft"` |
+| `battle.enemyPreviousButton` | With the held button: the enemy before. | `"DpadUp"` |
 | `battle.enemyHpButton` | With the held button: every enemy's HP. | `"DpadRight"` |
 | `battle.hpMpKey` | In a battle, says each party member's HP and MP. | `"M"` |
 | `battle.hpMpButtons` | The same on the pad. | `"LT+RT+DpadRight"` |

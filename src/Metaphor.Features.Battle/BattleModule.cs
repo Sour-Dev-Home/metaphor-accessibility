@@ -369,7 +369,7 @@ public sealed class BattleModule : IFeatureModule
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyKeys, enemyHp.Keyboard)));
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyPad, enemyHp.Pad)));
-        // The command wheel read aloud on F6, LB with D-pad Up (#252) and R3 held (#1094), testing, on top of the hits;
+        // The command wheel read aloud on F6, LB with D-pad Left (#252, #2075) and R3 held (#1094), testing, on top of the hits;
         // the R3 hold time read on each pad read.
         var wheel = new CommandWheel(context.BattleScene, battleSpeech, battleBindings, context.Time)
         {
