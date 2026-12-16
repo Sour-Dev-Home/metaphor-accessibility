@@ -1,6 +1,4 @@
-using Metaphor.Features.Field;
-
-namespace Metaphor.FieldGeometry;
+namespace Metaphor.Features.Field;
 
 /// <summary>A script's map calls with those a function reaches through its script's own named functions (#1869): a
 /// function <see cref="SquirrelMapCalls.ParseThroughWrappers"/> finds no call in leads where the functions it calls by
@@ -27,13 +25,13 @@ public static class HelperMapCalls
 
     /// <summary>Each named function's map call, its own or its helpers' one, or null when
     /// <paramref name="bytes"/> aren't a whole script.</summary>
-    public static IReadOnlyDictionary<string, MapCall>? Parse(ReadOnlySpan<byte> bytes)
+    public static IReadOnlyDictionary<string, MapCall>? Parse(ReadOnlySpan<byte> bytes) =>
+        SquirrelScript.Read(bytes) is { } functions ? From(functions) : null;
+
+    /// <summary><see cref="Parse"/>'s calls, from a script's <paramref name="functions"/> already read.</summary>
+    internal static IReadOnlyDictionary<string, MapCall> From(IReadOnlyList<SquirrelFunction> functions)
     {
-        if (SquirrelScript.Read(bytes) is not { } functions ||
-            SquirrelMapCalls.ParseThroughWrappers(bytes) is not { } own)
-        {
-            return null;
-        }
+        var own = SquirrelMapCalls.ThroughWrappers(functions);
         var named = new Dictionary<string, SquirrelFunction>(StringComparer.Ordinal);
         foreach (var function in functions)
         {
@@ -55,7 +53,7 @@ public static class HelperMapCalls
 
     // The one map call the function reaches within Depth calls, or null for none, several or one it can't name.
     private static MapCall? Reached(string name, SquirrelFunction start,
-        Dictionary<string, SquirrelFunction> named, IReadOnlyDictionary<string, MapCall> own)
+        Dictionary<string, SquirrelFunction> named, Dictionary<string, MapCall> own)
     {
         var found = new HashSet<MapCall>();
         var seen = new HashSet<string>(StringComparer.Ordinal) { name };

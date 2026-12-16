@@ -17,7 +17,7 @@ For #1869 ("exits that are map calls", the exit counts in the chapter score, and
 **Helpers.** Before this change, a volume was an exit when its `.hittbl` function loaded a map itself, either
 directly or through one of its script's wrappers (`SquirrelMapCalls.ParseThroughWrappers`). Some functions instead
 call another function of the same script, which then loads the map. `HelperMapCalls`
-(`tools/Metaphor.FieldGeometry/HelperMapCalls.cs`) follows a function's calls by constant name (`PREPCALLK`) to the
+(`src/Metaphor.Features.Field/HelperMapCalls.cs`, which the mod reads its exits through too, #2023) follows a function's calls by constant name (`PREPCALLK`) to the
 named functions its script defines, up to three calls deep. It doesn't follow into the loaders themselves:
 `Func_CallField_MapID`, `SeqCallField_MapID`, `MAP_CHANGE`, `DOOR_MAP_CHANGE` and the `DNG_G_callfield…` wrappers. The
 function leads to a map only when exactly one place comes out of everything it reaches. It stays unresolved when the
@@ -75,6 +75,17 @@ Whether the game uses both arrivals of a pair is `[NEEDS VERIFICATION]`.
 now has a way back, and `f_0158_002`'s `e_6` and `e_7` lead to `f_0158_003`, which has none. `off-ground` goes from
 100 to 99: `f_0156_010`'s `e_1` is an exit now, not an examine point.
 
+**The mod's own exit reader (#2023).** `FieldExitSource` read only the functions that call the map call themselves
+(`SquirrelMapCalls.Parse`), so it missed every exit through another function, wrapper or helper. Over the 375 fields of
+`data/fields/maps` that is 120 volumes, 115 through a wrapper and 5 through a helper. `f_0153_002`'s `w_1` (to 3/2) and `w_2`
+(to 158/0) are both, through a wrapper, and the mod read no exit there. It now reads them as the world model does. The
+game's everyday ways between two maps load this way in both directions (`f_0151_007`'s `w_2` to 146/0, `f_0151_008`'s
+`w_1` back to 145/1), so a dungeon map's only exit may be the way back: the mod guides to such an exit only when it
+leads to a field with the current objective's marker, or with a next story trigger that sets a flag. The look-ahead rule
+and the rule for a map's only exit still take direct calls alone. Fields of
+chapter 1's rows and maps that gain exits: `f_0001_001` to `_003`, `f_0002_001` to `_004`, `f_0030_001`, `f_0031_001`,
+`f_0151_001`, `_002`, `_004` to `_008`, `f_0153_001` to `_003`, `_009`, `_010`, `_014`, `_016`, `f_0195_001`, `_011`.
+
 ## Steps
 
 .NET SDK 9.0.319, 2026-12-09, from the repository root. `METAPHOR_GAME_EXE` points at the game's exe, its SHA-256
@@ -87,3 +98,6 @@ matching the header.
    `SquirrelScript.Read`; delete `extracted/`.
 3. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --check-world` for the totals and the duplicate
    lines, then `-- --chapter-score 1`.
+4. For the mod's reader: a throwaway program joined each field's `.hit` and `.hittbl` (`FieldExits.Join`) with
+   `SquirrelMapCalls.Parse`'s, `ParseThroughWrappers`' and `HelperMapCalls.Parse`'s calls and listed the volumes only
+   the later ones resolve (2026-12-16, main `8e56569b`).

@@ -53,7 +53,8 @@ public static class SquirrelMapCalls
         return Direct(functions);
     }
 
-    private static Dictionary<string, MapCall> Direct(IReadOnlyList<SquirrelFunction> functions)
+    /// <summary><see cref="Parse"/>'s calls, from a script's <paramref name="functions"/> already read.</summary>
+    internal static Dictionary<string, MapCall> Direct(IReadOnlyList<SquirrelFunction> functions)
     {
         var calls = new Dictionary<string, MapCall>(StringComparer.Ordinal);
         foreach (var function in functions)
@@ -72,14 +73,15 @@ public static class SquirrelMapCalls
     /// counts. The scripts load maps this way with <c>DNG_G_callfield(map, position)</c> and its forms, and doors with
     /// <c>DOOR_MAP_CHANGE</c>; on game build 548ddc95… every definition of those names is found a wrapper
     /// (docs/findings/field-geometry-script-exits-static.md). The constants are read in order as <see cref="Parse"/>
-    /// reads them, with a boolean, float, constant or register load taking an argument's place. Not used by the mod.
+    /// reads them, with a boolean, float, constant or register load taking an argument's place.
     /// </summary>
-    public static IReadOnlyDictionary<string, MapCall>? ParseThroughWrappers(ReadOnlySpan<byte> bytes)
+    public static IReadOnlyDictionary<string, MapCall>? ParseThroughWrappers(ReadOnlySpan<byte> bytes) =>
+        SquirrelScript.Read(bytes) is { } functions ? ThroughWrappers(functions) : null;
+
+    /// <summary><see cref="ParseThroughWrappers"/>'s calls, from a script's <paramref name="functions"/> already read.
+    /// </summary>
+    internal static Dictionary<string, MapCall> ThroughWrappers(IReadOnlyList<SquirrelFunction> functions)
     {
-        if (SquirrelScript.Read(bytes) is not { } functions)
-        {
-            return null;
-        }
         var named = new Dictionary<string, SquirrelFunction>(StringComparer.Ordinal);
         foreach (var function in functions)
         {

@@ -171,6 +171,17 @@ public sealed class FieldExitsTests
     }
 
     [Fact]
+    public void AnExitThroughASharedFunctionCountsOnlyTowardTheObjective()
+    {
+        // #2023: f_0151_008's only exit, w_1, is the way back to map 145.
+        var back = Exit("w_1", 10, 0, 145) with { Shared = true };
+
+        Assert.Null(FieldExits.LeadingOn([back], 146, 0, 0));
+        Assert.Equal("w_1", FieldExits.LeadingOn([back], 146, 0, 0, toward: map => map == 145)?.Volume);
+        Assert.Equal("on", FieldExits.LeadingOn([back, Exit("on", 99, 0, 1)], 146, 0, 0)?.Volume);
+    }
+
+    [Fact]
     public void AnExitBackIntoTheSameMapIsNotAWayOn()
     {
         Assert.Null(FieldExits.LeadingOn([Exit("warp", 10, 0, 151)], 151, 0, 0));
@@ -205,6 +216,28 @@ public sealed class FieldExitsTests
         Assert.StartsWith("objective: f_0150_001: 1 exits collision_002->151/0@(9409,2300,-19199)", Assert.Single(log));
         Assert.Equal("COMMON/field/source/script/collision/f_0150_001.cnut", FieldExits.ScriptPath(150, 1));
         Assert.Equal("COMMON/field/source/layout/collision/f_0150_001.hittbl", FieldExits.TablePath(150, 1));
+    }
+
+    [Fact]
+    public void TheSourceReadsExitsThatLoadTheirMapThroughTheScriptsOwnFunctions()
+    {
+        // #2023: as f_0153_002's w_1 and w_2 (through a wrapper that passes the map on) and f_0001_003's collision_003
+        // (through a helper that names it).
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldExits.HitPath(150, 1)] = Hits(("w_2", 1, 2, 3), ("collision_003", 4, 5, 6)),
+            [FieldExits.TablePath(150, 1)] = Table(1, ("w_2", "w_2"), ("collision_003", "ToDungeon")),
+            [FieldExits.ScriptPath(150, 1)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                SquirrelMapCallsTests.Wrapper("DNG_G_callfield", "Func_CallField_MapID"),
+                SquirrelMapCallsTests.Exit("w_2", 158, 0, "DNG_G_callfield"),
+                new SquirrelMapCallsTests.Function("ToDungeon", ["ToDungeon_OK"],
+                    [(0, SquirrelMapCallsTests.PrepCallK), (1, SquirrelMapCallsTests.Call)]),
+                SquirrelMapCallsTests.Exit("ToDungeon_OK", 157, 0))),
+        };
+        var source = new FieldExitSource((path, _) => files.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load()));
+
+        Assert.Equal([new FieldExit("w_2", 1, 2, 3, new(158, 0), Shared: true), new FieldExit("collision_003", 4, 5, 6, new(157, 0), Shared: true)],
+            source.For(150, 1));
     }
 
     [Fact]

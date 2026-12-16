@@ -17,6 +17,7 @@ public sealed class ObjectiveStoryGuessTests
     private readonly List<ObjectiveWaypoint> waypoints = [];
     private readonly Dictionary<string, IReadOnlyList<Vector3>> volumes = [];
     private StoryTriggers table = StoryTriggers.Empty;
+    private bool storyOn = true;
 
     // Map 7 is field f_0001_002 and map 8 f_0001_003; the conversion is x = px, z = py.
     private ObjectiveGuide Guide() => new(
@@ -26,7 +27,7 @@ public sealed class ObjectiveStoryGuessTests
         exits: new ExitFallback(
             new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())),
             () => false),
-        story: new StoryTriggerGuess(table, (a, b) => (a, b) == (1, 2) ? volumes : [], () => true,
+        story: new StoryTriggerGuess(table, (a, b) => (a, b) == (1, 2) ? volumes : [], () => storyOn,
             doors: (a, b) => (a, b) == (1, 2) ? doors : []));
 
     private readonly List<FieldDoor> doors = [];
@@ -85,6 +86,96 @@ public sealed class ObjectiveStoryGuessTests
 
         Assert.Equal((300f, 400f, ObjectiveGuide.TargetName), (inside.X, inside.Z, inside.Name));
         Assert.Equal((300f, 400f, FieldExits.TargetName), (leaving.X, leaving.Z, leaving.Name));
+    }
+
+    // As f_0153_004's climb (#2022): e_2 sets 0x3c17 and e_3 0x3c18; the row's other triggers are on another field.
+    private void Climb()
+    {
+        table = new(0x1165, 0x1170, [Trigger("Col_there", field: "f_0001_003")]);
+        archive[FieldExits.HitPath(1, 2)] = FieldExitsTests.Hits(("e_3", 100, 20, 100), ("e_2", 700, 10, 800), ("out", 5000, 0, 5000));
+        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0,
+            ("e_3", "fe_3", 0xffff, 0x2b0a), ("e_2", "fe_2", 0xffff, 0x2b08), ("out", "fout", 0xffff, 0xffff));
+        archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            [Sets("fe_3", 0x3c18, 0x2b0a), Sets("fe_2", 0x2b08, 0x3c17), SquirrelMapCallsTests.Exit("fout", 8, 0)]));
+    }
+
+    private static SquirrelMapCallsTests.Function Sets(string name, params int[] flags) => new(name, ["BitOn"],
+        [.. flags.SelectMany(flag => new (int, byte)[] { (0, SquirrelMapCallsTests.PrepCallK),
+            (flag, SquirrelMapCallsTests.LoadInt), (2, SquirrelMapCallsTests.Call) })]);
+
+    [Fact]
+    public void WithNoMarkerTheVolumeThatStartsTheDungeonsNextStageIsTheTarget()
+    {
+        Climb();
+        set.UnionWith([0x3c15, 0x3c16]);
+
+        var target = Guide().Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((700f, 10f, 800f, ObjectiveGuide.TargetName), (target.X, target.Y, target.Z, target.Name));
+        Assert.EndsWith(" stage=e_2->0x3c17@(700,10,800)", Guide().Describe("key", Map, At(0, 0)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheNextStageNeedsNoStoryTriggerButTheSettingOn()
+    {
+        Climb();
+        set.Add(0x3c16);
+        table = StoryTriggers.Empty;
+
+        Assert.Equal(700f, Guide().Find(Map, At(0, 0)).Target!.Unit.X);
+
+        storyOn = false;
+
+        Assert.Null(Guide().Find(Map, At(0, 0)).Target);
+    }
+
+    [Fact]
+    public void AnExitThroughASharedFunctionLeadsOnlyTowardATriggerThatSetsAFlag()
+    {
+        // #2023: at 0x117e map 3's exit into f_0001_001, whose Col_Action04 sets nothing, isn't the way to map 157.
+        archive[FieldExits.HitPath(1, 2)] = FieldExitsTests.Hits(("w_1", 900, 0, 900));
+        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0, ("w_1", "w_1"));
+        archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            SquirrelMapCallsTests.Wrapper("DNG_G_callfield", "Func_CallField_MapID"),
+            SquirrelMapCallsTests.Exit("w_1", 8, 0, "DNG_G_callfield")));
+        var there = Trigger("Col_there", field: "f_0001_003");
+        table = new(0x1165, 0x1170, [there]);
+
+        Assert.Equal(900f, Guide().Find(Map, At(0, 0)).Target!.Unit.X);
+
+        table = new(0x1165, 0x1170, [there with { Sets = [] }]);
+
+        Assert.Null(Guide().Find(Map, At(0, 0)).Target);
+    }
+
+    [Fact]
+    public void AStoryTriggerHereOrAMarkerWinsOverTheDungeonsNextStage()
+    {
+        Climb();
+        set.Add(0x3c16);
+        table = new(0x1165, 0x1170, [Trigger("Col_next")]);
+        volumes["Col_next"] = [new(500, 0, 600)];
+
+        Assert.Equal(500f, Guide().Find(Map, At(0, 0)).Target!.Unit.X);
+
+        table = StoryTriggers.Empty;
+        archive[MapIconPoints.ArchivePath(1, 2, 0)] = MapIconPointsTests.File((300, 400, 4, 1));
+
+        Assert.Equal(300f, Guide().Find(Map, At(0, 0)).Target!.Unit.X);
+    }
+
+    [Theory]
+    [InlineData(0x3c15)]
+    [InlineData(0x3c18)]
+    [InlineData(0x2b08, 0x3c16)]
+    public void OnlyAnOpenVolumeSettingTheFlagRightAfterTheTopOneIsANextStage(params int[] flags)
+    {
+        // Two before it, past both, and one already fired: the exit toward the next trigger's field is left.
+        Climb();
+        set.UnionWith(flags);
+
+        Assert.Equal((5000f, FieldExits.TargetName),
+            (Guide().Find(Map, At(0, 0)).Target!.Unit.X, Guide().Find(Map, At(0, 0)).Target!.Unit.Name));
     }
 
     [Fact]

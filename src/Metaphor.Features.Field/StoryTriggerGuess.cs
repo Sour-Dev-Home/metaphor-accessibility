@@ -15,7 +15,10 @@ namespace Metaphor.Features.Field;
 /// <param name="Toward">The fields to head for, when no next trigger is on this field.</param>
 /// <param name="Exit">Whether <paramref name="Trigger"/> is a door that loads another map: the way on is through it.
 /// </param>
-public sealed record StoryPick(StoryTrigger? Trigger, Vector3 Place, IReadOnlySet<string> Toward, bool Exit = false);
+/// <param name="Setting">Those of <paramref name="Toward"/> where a next trigger sets a flag. One that sets none, such as
+/// f_0001_001's Col_Action04 at 0x117e, may be a side event (#2023) [NEEDS VERIFICATION].</param>
+public sealed record StoryPick(
+    StoryTrigger? Trigger, Vector3 Place, IReadOnlySet<string> Toward, bool Exit = false, IReadOnlySet<string>? Setting = null);
 
 /// <summary>The objective key's guess from the live story flags (#652, #1593), only while its setting is on: among the
 /// next triggers (<see cref="StoryTriggers.Next"/>), a collision trigger or a placed door (#1619) on the player's field,
@@ -78,7 +81,9 @@ public sealed class StoryTriggerGuess
         {
             var away = next.Where(trigger => trigger.Field != field).Select(trigger => trigger.Field)
                 .ToHashSet(StringComparer.Ordinal);
-            return away.Count == 0 ? null : new(null, default, away);
+            return away.Count == 0 ? null : new(null, default, away, Setting: next
+                .Where(trigger => trigger.Field != field && trigger.Sets.Count > 0).Select(trigger => trigger.Field)
+                .ToHashSet(StringComparer.Ordinal));
         }
         var placed = volumes(file.A, file.B);
         if (placed is null && here.Any(trigger => trigger.Kind == StoryTriggerKind.Collision))
