@@ -85,7 +85,8 @@ public static class ModComposition
         // bounds the timing: no clip holds nothing, and a field bark holds for its clip's length from partvoice.acb, not
         // the text-timed length word (docs/findings/lip-sync-length-word.md).
         var library = new MessageLibrary();
-        var barks = new PartVoiceLengthSource(reads.OpenArchive, line => log?.Requested("BarkLengths", line));
+        var barks = new PartVoiceLengthSource(
+            reads.OpenArchive, line => log?.Requested("BarkLengths", line), reads.Background);
         var voiceClock = new DialogueVoiceClock(reads.Clock, reads.Voice)
         {
             Clip = hash => settings.Current.IsOn(SpeechPolicySetting.VoiceHold) &&
@@ -117,7 +118,7 @@ public static class ModComposition
         var filesById = new MessageFilesById();
         var history = new DialogueHistory();
         var events = new MessageEvents();
-        var cursors = new CursorEvents();
+        var cursors = new CursorEvents(reads.Clock) { Asked = reads.CursorCalled };
         // The recorder hears each event first, so its entry comes before the reads the event's handling makes (#1872).
         RecordedEvents.Observe(recorder, events, cursors);
         // Speakers and name tags are named as the screen shows them (#81, #107), read from the game when a line is
@@ -143,7 +144,8 @@ public static class ModComposition
         // An item tag's number is an item ID, named by the item tables' label hash (#83), read once "more term names"
         // is on and the game reads input. An item or attribute numbered 65535 or 65534 is message variable slot 0 or
         // 1's int, read as the line is cleaned (#108).
-        var itemTables = new ItemTableSource(reads.OpenArchive, line => log?.Requested("ItemTables", line));
+        var itemTables = new ItemTableSource(
+            reads.OpenArchive, line => log?.Requested("ItemTables", line), reads.Background);
         var terms = new GameTerms(
             filePositions, log is null ? null : log.PlaceholderMissing, unknowns,
             // Before any press names a device, an icon says the neutral "button" (#1508).
@@ -213,6 +215,7 @@ public static class ModComposition
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             Clock = reads.Clock,
+            FieldRewardGrants = new(reads.Clock),
             Time = time,
             SpeechProgress = progress,
             Background = reads.Background,
@@ -268,6 +271,7 @@ public static class ModComposition
             context.Provide(reads.BattleUnits);
         }
         context.Provide(reads.MissionRows);
+        context.Provide(reads.SaveSlots);
         // Each line's context, and the presses counted first, before any control takes them (#1462).
         timing.Context = line => SpeechContexts.Of(
             line.Kind, reads.BattleScene.InBattle, field.InFreeRoam, line.FromSettingsMenu);

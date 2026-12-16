@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Metaphor.Core.Recording;
 
@@ -13,8 +14,9 @@ public static class RecordJson
     public static JsonSerializerOptions Options { get; } = new()
     {
         IncludeFields = true,
-        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new Bytes() },
     };
 
     /// <summary><paramref name="value"/> as JSON, or null when it can't be written.</summary>
@@ -45,6 +47,31 @@ public static class RecordJson
 
     /// <summary>A recorded value as <typeparamref name="T"/>.</summary>
     public static T? Read<T>(string json) => JsonSerializer.Deserialize<T>(json, Options);
+
+    // Bytes as base64, broken up so the scrubber never sees a run of hex digits long enough to be a memory dump: it cut
+    // pieces out of the middle of zero-filled records, and a replay couldn't read them back (#1991). Plain base64, as
+    // older recordings have it, reads too.
+    private sealed class Bytes : JsonConverter<byte[]>
+    {
+        // Shorter than the scrubber's shortest run (LogScrubber.MinRunDigits, 34); a multiple of 4, base64's unit.
+        private const int Piece = 32;
+        private const char Break = '*';
+
+        public override byte[]? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            try
+            {
+                return Convert.FromBase64String((reader.GetString() ?? "").Replace($"{Break}", "", StringComparison.Ordinal));
+            }
+            catch (FormatException damaged)
+            {
+                throw new JsonException("bytes that aren't base64", damaged);
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, byte[] value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(string.Join(Break, Convert.ToBase64String(value).Chunk(Piece).Select(piece => new string(piece))));
+    }
 
     private static string Arg(object? arg) => arg switch
     {

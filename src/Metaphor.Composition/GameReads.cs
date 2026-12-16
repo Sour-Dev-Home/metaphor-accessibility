@@ -5,6 +5,7 @@ using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Field;
+using Metaphor.Features.Menus;
 
 namespace Metaphor.Composition;
 
@@ -96,6 +97,14 @@ public sealed record GameReads
 
     /// <summary>Opens the game's archive read-only (#690).</summary>
     public required Func<Stream> OpenArchive { get; init; }
+
+    /// <summary>The save files' slot headers (#773), read from the player's save folder unless a replay or a test
+    /// answers instead (#1991).</summary>
+    public ISaveSlotHeaders SaveSlots { get; init; } = SaveSlotFiles.FromEnvironment();
+
+    /// <summary>Each answer the cursor events give of whether a screen is still called
+    /// (<see cref="CursorEvents.Asked"/>): the live one, unless a replay gives the recording's (#1991).</summary>
+    public Func<string, Func<bool>, bool> CursorCalled { get; init; } = (_, live) => live();
 
     /// <summary>The milliseconds the field's timed features and the voice clock count by (#1871): the hook layer keeps
     /// the default,

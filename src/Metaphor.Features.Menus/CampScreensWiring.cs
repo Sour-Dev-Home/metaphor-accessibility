@@ -47,7 +47,7 @@ internal static class CampScreensWiring
         // The shop's R3 says a weapon's or armour's stats by item ID from the Equipment tables (#197), so `shopValues`
         // starts their read too (once only).
         var equipmentTables = new EquipmentTableSource(
-            context.OpenArchive, line => log?.Requested("EquipmentTables", line));
+            context.OpenArchive, line => log?.Requested("EquipmentTables", line), context.Background);
         context.AddControls(settings.Input(MenusFeature.ShopValues, new StartOnFirstInput(equipmentTables.Start)));
         // The Item screen's details say gear stats from them too (#932).
         context.AddControls(settings.Input(CampMenusFeature.ItemMenuStats, new StartOnFirstInput(equipmentTables.Start)));
@@ -128,7 +128,8 @@ internal static class CampScreensWiring
         events.ObserveSerials(questFocus);
         // The bounty counter's rows by the quest names fetched, and each one's reward from the quest table, read on the
         // first input with them on, while tested; off, its rows say positions as before.
-        var questRewards = new QuestRewardSource(context.OpenArchive, line => log?.Requested("QuestRewards", line));
+        var questRewards = new QuestRewardSource(
+            context.OpenArchive, line => log?.Requested("QuestRewards", line), context.Background);
         context.AddControls(settings.Input(CampMenusFeature.BountyCounter, new StartOnFirstInput(questRewards.Start)));
         var bountyCounter = new BountyCounterFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.BountyCounter))
@@ -192,7 +193,8 @@ internal static class CampScreensWiring
             [CookingConfirmFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.CookingConfirm), menuSpeech));
         // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
         // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
-        var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));
+        var archetypeTables = new ArchetypeTableSource(
+            context.OpenArchive, line => log?.Requested("ArchetypeTables", line), context.Background);
         context.AddControls(settings.Input(CampMenusFeature.ArchetypeTreeValues, new StartOnFirstInput(archetypeTables.Start)));
         context.AddControls(settings.Input(CampMenusFeature.ArchetypeDetails, new StartOnFirstInput(archetypeTables.Start)));
         var archetypeFacts = new ArchetypeDetailsFacts(
@@ -343,7 +345,8 @@ internal static class CampScreensWiring
         // Its stats add each equipped item's bonus, so it starts the Equipment tables' read too (#156).
         context.AddControls(settings.Input(CampMenusFeature.StatusPage, new StartOnFirstInput(equipmentTables.Start)));
         // Its EXP to the next level comes from the game's level table, read once the setting is first on (#1412).
-        var levelExp = new LevelExpSource(context.OpenArchive, line => log?.Requested("LevelExp", line));
+        var levelExp = new LevelExpSource(
+            context.OpenArchive, line => log?.Requested("LevelExp", line), context.Background);
         context.AddControls(settings.Input(CampMenusFeature.StatusExpToNext, new StartOnFirstInput(levelExp.Start)));
         var conditionNames = new ConditionNames(context.FilePositions);
         statusPage = new StatusPage(

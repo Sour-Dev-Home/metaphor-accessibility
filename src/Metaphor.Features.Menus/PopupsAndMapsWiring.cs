@@ -22,7 +22,7 @@ internal static class PopupsAndMapsWiring
         var tutorials = context.Tutorials;
         // A pop-up's last page names the help key, while tested and while that key is on (#806).
         var tutorialPopups = new TutorialPopups(
-            library, context.Output(MenusFeature.Tutorials).Through(reader), cleaner, () => tutorials.Table)
+            library, context.Output(MenusFeature.Tutorials).Through(reader), cleaner, () => tutorials.Table, context.Clock)
         {
             KeyHint = () => settings.Current is var now && now.IsOn(MenusFeature.TutorialKeyHint)
                 && now.IsOn(MenusFeature.KeyHelp)
@@ -40,7 +40,7 @@ internal static class PopupsAndMapsWiring
         // The Memorandum list's rows by their entries' titles (#1087); off, positions. The game's entry
         // table, which names each entry's title, is read once the setting is first on.
         var memorandum = new MemorandumBookIdSource(
-            context.OpenArchive, line => context.Log?.Requested("Memorandum", line));
+            context.OpenArchive, line => context.Log?.Requested("Memorandum", line), context.Background);
         context.AddControls(settings.Input(MenusFeature.MemorandumList, new StartOnFirstInput(memorandum.Start)));
         context.Screens.Observe(new MemorandumListFocus(
             context.FilePositions, () => memorandum.Table, menuSpeech, cleaner,
@@ -58,7 +58,7 @@ internal static class PopupsAndMapsWiring
         // A Story entry's pop-up, title and pages, while tested (#1454): it looks like a tutorial's and is spoken the
         // same way, from the story table loaded with the tutorials'.
         var storyPopups = new StoryPopups(
-            library, context.Output(MenusFeature.StoryList).Through(reader), cleaner, () => tutorials.Story);
+            library, context.Output(MenusFeature.StoryList).Through(reader), cleaner, () => tutorials.Story, context.Clock);
         context.Provide(tutorialPopups);
         context.Provide(storyPopups);
         context.Provide(new PopupOnScreen(

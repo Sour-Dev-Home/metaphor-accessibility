@@ -10,6 +10,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Composition\Metaphor.Composition.csproj" />
+    <!-- Its FrameScheduler: the mod's background reads, run between entries. -->
+    <ProjectReference Include="..\Metaphor.FieldWalk\Metaphor.FieldWalk.csproj" />
+  </ItemGroup>
+
+  <!-- The data files the mod ships beside its DLL (Metaphor.Hooks.csproj), so a replay reads what this build would. -->
+  <ItemGroup>
+    <None Include="../../data/names/*.json" Link="data/names/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/objectives/*.json" Link="data/objectives/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/fields/*-interactables.json" Link="data/fields/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/sounds/*.wav" Link="data/sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

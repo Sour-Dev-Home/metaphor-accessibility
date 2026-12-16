@@ -70,33 +70,59 @@ thread pool; the report log notes the file, its entry count, size and time. A sa
 
 `tools/Metaphor.Replay` composes every feature module over reads answered from the recording (`ReplayBoundary`), with
 the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event, port
-call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does
-nothing, and a view it hands in is answered from the reads after it. The mod's clock is the recorded clock reads; a
-recording without them reads the clock header's value plus the raised entry's time since. No timer fires on its own:
-a timer entry fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up
-says as the mod loads isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made
-were written after it, so they are taken before it is raised. A read with no recorded value throws and is kept, since a
-feature may catch the throw. The replay counts it by name, goes on, and never invents a value (#1983); it stops only
-on an entry it can't raise at all (a view or event that couldn't be written, a missing `reads` header).
+call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does nothing,
+and a view it hands in is answered from the reads after it. The mod's clock is the recorded clock reads; a recording
+without them reads the clock header's value plus the raised entry's time since. No timer fires on its own: a timer entry
+fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up says as the mod loads
+isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made were written after it, so
+they are taken before it is raised, but split where the live run spoke: a value that changed after a line is not seen
+before it. A timer fires on a thread of its own, so its reads can be written after an input the game's thread raised
+meanwhile; the ones within 1 ms of the firing are taken as the timer's too (#1991). A read with no recorded value throws
+and is kept, since a feature may catch the throw. The replay counts it by name, goes on, and never invents a value
+(#1983); it stops only on an entry it can't raise at all (a view or event that couldn't be written, a missing `reads`
+header).
 
-The determinism check compares what the replay said with the recording's spoken entries, word for word and in order;
-the first difference is reported as a recorder bug, and a stopped replay is compared as far as it got. It runs on the
-saved file in the tool (`Metaphor.Replay <file>`), not inside the game: a check in the game would run a second copy of
-every feature in the game's process. A rolling window starts mid-scene, with the features' own state (an open menu, a
-cursor) unknown, so a full-scene recording is the one to expect a pass from.
+A replay also needs what the live run read outside the recording (#1991): the mod's data files (this build's own, or
+`--mod-folder`'s, copied to a folder of the replay's own) and the game's archive (beside `METAPHOR_GAME_EXE`, or
+`--archive`). The archive's tables load between entries, never beside them. Without either, or with an archive beside
+another game build than the recording's, the tool says so and never exits 0. Save slot headers are recorded
+(`SaveSlots.Read`: day, time of day, play time and level), since later saves overwrite the files. The name's stand-in,
+`<name>`, has the shape of a message tag, so the replay runs on a plain word instead and prints the stand-in. Whether a
+screen's cursor is still being called is recorded as an answer (`Cursors.Called`), since the calls come every frame and
+repeats aren't written; for an older recording the replay works it out from the inputs and counts each as unmatched. The
+wait after a press runs on the recording's time. Bytes are written as base64 broken every 32 characters, so the scrubber
+doesn't take a zero-filled record for a memory dump.
 
-A replay with any read the recording lacked does not pass, even when every line matched: it prints `determinism: not
-proven`, one `unmatched read:` line per different read (the first 10, each with its count and first entry), and exits
-1; exit 0 means no mismatch and no unmatched read. What a replay of an F8 file can prove: that the mod as built now says
-what the live run said over the window, for the reads the recording holds. What it can't: anything that depends on
-state from before the window, since the features start fresh at the window's start (their timers' phase, a menu that
-was open, what was already said); any read the live run made that a replay asks for at another moment, because the
-recording keeps a read only when its value changes (`RollingRecorder.Add`); and what the mod would have done on an
-unmatched read, which threw to the feature and went unanswered. Unmatched reads on an F8 file are expected; on a full-scene recording from
-the same build they are a recorder bug. On 2026-12-15 (main 9476d690, build 548ddc95) marks 1 and 2 of a live
-session stopped at their first field read, `Field.ReadOptIn` for a view the live run had recorded only as
-`Field.Read`; with this change they replay to the end with 28 and 12 unmatched reads (tool run on the local files,
-never committed). Why the live run made no such read at those ticks is [NEEDS VERIFICATION].
+The determinism check lines up what the replay said with the recording's spoken entries and lists every line only one of
+them has, with its entry; a line that interrupted in one and queued in the other counts. An exception a feature throws,
+file errors aside, is reported: the mod's events guard each observer, so nothing else shows it. Exit 0 means the same
+lines, no unmatched read, no exception, no stop and nothing missing; anything else exits 1, `diff --replay` included. A
+replay with any unmatched read prints `determinism: not proven` even when every line matched, and one `unmatched read:`
+line per different read (the first 10). It runs on the saved file in the tool, not inside the game: a check in the game
+would run a second copy of every feature in the game's process.
+
+A recording from the mod's start (a first event within 30 s) should pass on its own build; a difference is a recorder
+bug. An F8 file made later starts mid-run: what the features had said and seen before the window isn't in it, so some
+lines differ on any build. A window is therefore checked against another replay, not only the live run:
+
+1. On the code before the fix, `Metaphor.Replay <file> --save-baseline` writes what that build says beside the recording
+   (`.baseline.mrec`, game text, refused by the checks) and lists where it differs from the live run. Use the build that
+   made the recording to tell the window's missing history from a later code change.
+2. On the branch, `Metaphor.Replay <file> --baseline` lists only what the two builds say differently or on another
+   entry, and the unmatched reads and exceptions there are more of, and exits 0 only when that is nothing.
+
+Both replays lack the same history, so a line that changes comes from the code. What this doesn't prove: anything on the
+lines the first step listed, which the live run said otherwise; what the mod would do on an unmatched read, which threw
+to the feature; whether a new line is right, only that it is new; and cues, which aren't compared, so a change to a tone
+or a sound shows nothing. A branch that says more or fewer lines in one entry can see a value that changed within that
+entry a line early or late.
+
+The causes found on three F8 files of 2026-12-15 (main 9476d690, build 548ddc95; tool runs on the local files, never
+committed), all fixed above but the last two: no archive or data, the name's stand-in, the press wait on the real clock,
+reads seen before the line they followed, a timer's reads given to another entry, save headers read from today's files,
+and the load line with its opt-ins. The last two stay: history from before the window (a speaker named once a scene,
+level and rank baselines, the "damage" word said three times, hints given once), and a check's phase restarting with the
+window, which is why `Field.ReadOptIn` was asked at a tick where the live run had made only a `Field.Read`.
 
 ## The screen against the speech
 
@@ -157,6 +183,5 @@ Each new read interface or member needs its decorator line, or the coverage test
 sensitive as the message log. Every feature, the speech policy and the holds read time from the mod's clock
 (`FeatureContext.Time` and `Clock`, a `ClockTime` over `GameReads.Clock` and `Timers`), never the system's;
 `ModClockRuleTests` fails a feature that calls the system clock (#1872). What is still timed outside it diverges, and
-the determinism check reports it rather than assuming none does: the hook layer's stoppable announcer's press wait,
-the speech timing log, and a timer's firing between two entries' reads (a timer thread's reads are taken before the
+the determinism check reports it rather than assuming none does: the speech timing log, and a timer's firing between two entries' reads (a timer thread's reads are taken before the
 entry they follow, as any entry's are).
