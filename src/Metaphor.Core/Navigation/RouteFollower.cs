@@ -50,6 +50,9 @@ public sealed class RouteFollower
     /// <summary>The index in the route of the corner aimed at.</summary>
     public int Corner => index;
 
+    /// <summary>The corners still to walk, the one aimed at first; none without a route.</summary>
+    public IReadOnlyList<Vector3> Ahead => [.. corners.Skip(index)];
+
     /// <summary>Forgets the route and any plan asked for, so the next <see cref="Step"/> asks for one.</summary>
     public void Reset()
     {

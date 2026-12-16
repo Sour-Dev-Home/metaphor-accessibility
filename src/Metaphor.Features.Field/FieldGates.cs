@@ -37,7 +37,8 @@ internal static class FieldGates
                 new OpenedChestsGate(
                     new InputLockGate(
                         new SettingsMenuQuietGate(
-                            gameField,
+                            // Dev mode only: each change of a door's state, to settle what the numbers mean (#2056).
+                            log is null ? gameField : new DoorStateLog(gameField, log.FieldRead),
                             () => menuQuiet is not null && menuQuiet.Read()),
                         () => settings.Current.IsOn(FieldFeature.LockPause)),
                     () => settings.Current.IsOn(ExamineFeature.OpenedChests)),

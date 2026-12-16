@@ -51,6 +51,7 @@ field.routeGapBridges | Routes to a ledge past other areas | off | testing
 field.routePings | Route pings | on | done
 field.sharpCentrePan | Sharper centre pan | on | done
 field.shoulderHold | Shoulder hold or tap | on | done
+field.shutDoors | Shut doors on the way | off | testing
 field.sightZones | Enemy pulse | on | done
 field.sonar | Sonar | on | done
 field.sonarGrid | Sonar beat grid | on | done

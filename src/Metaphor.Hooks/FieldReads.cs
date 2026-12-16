@@ -197,6 +197,9 @@ internal sealed class FieldMemory(
 
     private void ReadList(nint manager, FieldKind kind, int begin, (float X, float Y, float Z) player, List<FieldUnit> units)
     {
+        // The map's saved door lock states, read once for all its doors, when the first one near is met (#2056).
+        SavedDoorList? savedDoors = null;
+        var savedRead = false;
         foreach (var unit in Units(manager, begin))
         {
             if (Vector(unit + Position) is not { } at)
@@ -268,9 +271,22 @@ internal sealed class FieldMemory(
             {
                 raw += " label=" + (nameKey ?? "?");
             }
+            // Its open and lock state (#2056), logged with the unit; said only by DoorAhead, while its setting is on.
+            DoorState? door = null;
+            if (kind == FieldKind.Door)
+            {
+                if (!savedRead)
+                {
+                    (savedDoors, savedRead) = (FieldUnitReads.SavedDoors(database, data), true);
+                }
+                var state = FieldUnitReads.Door(unit, savedDoors);
+                door = state;
+                raw += " " + state.Log;
+            }
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
                 AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened, TalkPrompt: talk,
-                CheckPrompt: NpcPrompt.IsCheck(prompt), NameKey: nameKey, ListenPrompt: NpcPrompt.IsListen(prompt)));
+                CheckPrompt: NpcPrompt.IsCheck(prompt), NameKey: nameKey, ListenPrompt: NpcPrompt.IsListen(prompt),
+                Door: door));
         }
     }
 
