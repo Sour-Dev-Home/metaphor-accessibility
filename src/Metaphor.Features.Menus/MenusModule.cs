@@ -212,6 +212,8 @@ public sealed class MenusModule : IFeatureModule
                 ? context.BoundKeys.PadButtonDefaultingTo(NewSkillFocus.SkillsButtonDefault) : null,
             Facts = (archetype, member) => settings.Current.IsOn(CampMenusFeature.ArchetypeDetails)
                 ? camp.ArchetypeFacts.Of(archetype, member) : null,
+            Profile = archetype => settings.Current.IsOn(CampMenusFeature.ArchetypeDetails)
+                ? camp.ArchetypeFacts.Profile(archetype) : null,
         };
         screens.Observe(newSkill);
         events.ObserveSerials(newSkill);

@@ -198,7 +198,7 @@ internal static class CampScreensWiring
         context.AddControls(settings.Input(CampMenusFeature.ArchetypeTreeValues, new StartOnFirstInput(archetypeTables.Start)));
         context.AddControls(settings.Input(CampMenusFeature.ArchetypeDetails, new StartOnFirstInput(archetypeTables.Start)));
         var archetypeFacts = new ArchetypeDetailsFacts(
-            serials, archetypeTables, context.Find<IUnitArchetypes>(), context.Names.Character);
+            serials, archetypeTables, context.Find<IUnitArchetypes>(), context.Names.Character, library, cleaner);
         // Made after the focus speech it steps, which asks it whose tree its frames show (#1995).
         ArchetypeTreeList? treeList = null;
         var archetypeTree = new ArchetypeTreeFocus(

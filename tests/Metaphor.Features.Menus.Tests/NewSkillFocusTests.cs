@@ -35,6 +35,7 @@ public sealed class NewSkillFocusTests
     private bool oneTab = true;
     private string? facts;
     private string? button;
+    private string? profile;
     private readonly List<(int Archetype, string? Member)> asked = [];
 
     public NewSkillFocusTests()
@@ -53,6 +54,7 @@ public sealed class NewSkillFocusTests
         {
             ProtagonistName = () => "Hero",
             SkillsButton = () => button,
+            Profile = _ => profile,
             Facts = (archetype, member) =>
             {
                 asked.Add((archetype, member));
@@ -202,6 +204,41 @@ public sealed class NewSkillFocusTests
 
         Assert.Equal("Heal", focus.Details(Focus(1, 3)));
         Assert.Equal("Shock", focus.Details(Focus(2, 3)));
+    }
+
+    // #2027: the first press says what it did, the second the paragraph on how the archetype plays, and so on.
+    [Fact]
+    public void TheDetailsKeyAlternatesTheSkillAndTheArchetypesParagraph()
+    {
+        profile = "Strong against fire.";
+        Opened(0, 1, 2);
+        Cursor(1, count: 3);
+
+        Assert.Equal("Heal", focus.Details(Focus(1, 3)));
+        Assert.Equal("Strong against fire.", focus.Details(Focus(1, 3)));
+        Assert.Equal("Heal", focus.Details(Focus(1, 3)));
+    }
+
+    [Fact]
+    public void MovingToAnotherSkillStartsTheAlternationAgain()
+    {
+        profile = "Strong against fire.";
+        Opened(0, 1, 2);
+        Cursor(1, count: 3);
+        focus.Details(Focus(1, 3));
+        Cursor(2, count: 3);
+
+        Assert.Equal("Shock", focus.Details(Focus(2, 3)));
+    }
+
+    [Fact]
+    public void AnArchetypeWithNoParagraphKeepsTheKeyAsItWas()
+    {
+        Opened(0, 1, 2);
+        Cursor(1, count: 3);
+
+        Assert.Equal("Heal", focus.Details(Focus(1, 3)));
+        Assert.Equal("Heal", focus.Details(Focus(1, 3)));
     }
 
     [Fact]
