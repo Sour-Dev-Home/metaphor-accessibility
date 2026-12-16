@@ -420,6 +420,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: the Archetype Tree's cursor move by a delta, 0xab4000, which the scene's input step calls with the stick's move (docs/findings/archetype-tree-cursor-jump-static.md); one match on disk (tools/Metaphor.SignatureCheck/archetype-tree-cursor-probes.json, 2026-12-06); not yet checked in memory"
   },
   {
+    "name": "ArchetypeTreeNodeSecret",
+    "section": ".ecode",
+    "pattern": "89 54 24 10 89 4C 24 08 48 83 EC 28 48 8D 54 24 30 48 8D 4C 24 38 E8 ?? ?? ?? ?? 84 C0 75 38 48 8D 4C 24 30 48 89 5C 24 20 E8",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: whether the Archetype Tree shows an archetype as Unknown for a character, 0xa6b9f0(int classId, int character), which its panel 0xabb350 and requirement rows 0xac5c70 ask (docs/findings/archetype-tree-unknown-static.md); one match on disk (tools/Metaphor.SignatureCheck/archetype-tree-cursor-probes.json, 2026-12-15); not yet checked in memory"
+  },
+  {
     "name": "ArchetypeTreeNodePosition",
     "section": ".ecode",
     "pattern": "48 89 5C 24 10 48 89 74 24 20 57 48 83 EC 20 41 8D 40 FF 41 8B F8 48 8B F2 48 8B D9 83 F8 39 77",

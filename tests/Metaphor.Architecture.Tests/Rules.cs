@@ -870,8 +870,10 @@ internal static class Rules
             "layout the frame it observes was handed, a class id read from that layout's own node list, and the mod's " +
             "own arrays, pinned for the call, on the game's thread inside that frame, only in the cursor mode with the ready byte " +
             "set; #933: calls the study cost 0xf2d4a0, which the tree's requirement panel calls, with a class id from " +
-            "that node list in the mod's own pinned array, once per focus while the details want the cost; pinned to " +
-            "one game build, all four signatures matched exactly once, and only while its testing setting is on",
+            "that node list in the mod's own pinned array, once per focus while the details want the cost; #2011: " +
+            "asks 0xa6b9f0, as that panel does, whether each listed node is shown as Unknown for the layout's character, " +
+            "both passed by value, once per focus; pinned to one game build, all five signatures matched exactly once. The getter and the " +
+            "move run only while the list is on; the two questions, which change nothing, whenever the tree shows",
     };
 
     private static bool IsListed(TypeDefinition type, Dictionary<string, string> list)

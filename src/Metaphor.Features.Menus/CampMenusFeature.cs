@@ -141,7 +141,8 @@ public enum CampMenusFeature
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
         "On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with the " +
-        "rank that character has earned in it or \"not studied\"; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
+        "rank that character has earned in it or \"not studied\", or \"Unknown\" alone where the screen says so; " +
+        "the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
     ArchetypeTree,
 
     /// <summary>The Archetype Tree's descriptions on the details key (#933), while tested.</summary>
@@ -164,7 +165,8 @@ public enum CampMenusFeature
     [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Order = 1098, Description =
         "On the Archetype Tree, the travel map list's keys (U and Y, or LB held with D-pad Down and Up) move the " +
         "cursor from archetype to archetype in tree order, saying each one's name, the rank the character has earned " +
-        "in it or \"not studied\", and its position in the list. LB alone switches character when you let it go. Not " +
+        "in it or \"not studied\" (\"Unknown\" alone where the screen says so), and its position in " +
+        "the list. LB alone switches character when you let it go. Not " +
         "yet checked by ear. Needs `archetypeTree`.")]
     ArchetypeTreeList,
 

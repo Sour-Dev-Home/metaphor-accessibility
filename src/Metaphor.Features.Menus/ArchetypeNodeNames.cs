@@ -13,6 +13,26 @@ internal sealed class ArchetypeNodeNames(MessageSerials serials, TextCleaner cle
     // An archetype's description, numbered from 1 by its ClassName position.
     private const string HelpPrefix = "Academy_Text_HELP_CLASS";
 
+    // What the tree fetches for the name of an archetype it keeps secret (docs/findings/archetype-tree-unknown-static.md).
+    private const string SystemFile = "message/system/System_Message.msg";
+    private const string SecretLabel = "System_secret_ClassName";
+    private const int SecretSerial = 1907;
+    private static readonly string SecretHash = MessageLibrary.LabelHash(SecretLabel);
+
+    /// <summary>The message a requirement row shows for an archetype the tree doesn't name, "???", in a file
+    /// <see cref="MessageSerials"/> doesn't keep (docs/findings/archetype-tree-unknown-static.md).</summary>
+    public const int UnnamedNeed = 9276;
+
+    /// <summary>Whether <paramref name="serial"/> is the message the tree shows in place of a secret archetype's name,
+    /// by its label, or by its serial when the file isn't kept.</summary>
+    public bool IsSecret(int serial) =>
+        serials.FindBySerial(serial) is { } message ? message.Label == SecretLabel : serial == SecretSerial;
+
+    /// <summary>The game's own word for an archetype the tree doesn't name, in the game's language (#2011); "Unknown"
+    /// when the file isn't kept.</summary>
+    public string Unknown =>
+        (serials.FindByLabelHash(SystemFile, SecretHash) is { } serial ? serials.TextOf(serial, cleaner) : null) ?? "Unknown";
+
     /// <summary>Class id <paramref name="id"/>'s ClassName serial, or null when the tree has no such class.</summary>
     public int? SerialOf(int id) => id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
         ? serials.SerialAt(MessageSerials.ClassNames, id - 1)

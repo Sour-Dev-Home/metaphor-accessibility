@@ -73,6 +73,18 @@ public sealed class ArchetypeTreeListTests
             return id * 100;
         }
 
+        public IReadOnlyList<int>? Hidden { get; set; }
+        public int UnnamedReads { get; private set; }
+
+        public IReadOnlyList<int>? Unnamed
+        {
+            get
+            {
+                UnnamedReads++;
+                return Hidden;
+            }
+        }
+
         // The game's move puts the cursor on the node, and its own frame hit-tests it before the list's next frame.
         public bool MoveTo(int id)
         {
@@ -130,6 +142,45 @@ public sealed class ArchetypeTreeListTests
         Frame();
 
         Assert.Equal([5, 5], view.CostCalls);
+    }
+
+    // #2011: asked of the game once per focus and character, the list on or off, so the focus speech knows as it speaks.
+    [Fact]
+    public void TheArchetypesTheTreeDoesNotNameAreAskedOncePerFocusAndCharacter()
+    {
+        on = false;
+        (view.Focused, view.Character, view.Hidden) = (5, 1, [9]);
+        Frame();
+        Frame();
+
+        Assert.Equal((1, 5), (view.UnnamedReads, list.Focused));
+        Assert.True(list.IsUnnamed(9));
+        Assert.False(list.IsUnnamed(5));
+
+        (view.Character, view.Hidden) = (2, []);
+        Frame();
+        Assert.False(list.IsUnnamed(9));
+        view.Focused = 9;
+        Frame();
+        now += ArchetypeTreeList.UpMilliseconds;
+        Assert.Null(list.Focused);
+        Frame();
+        Assert.Equal(4, view.UnnamedReads);
+    }
+
+    // Unread, every archetype keeps its name, the last character's answer isn't kept, and the next frame asks again.
+    [Fact]
+    public void WhenTheGameCannotBeAskedNoArchetypeIsUnknown()
+    {
+        (view.Focused, view.Character, view.Hidden) = (5, 1, [9]);
+        Frame();
+        (view.Character, view.Hidden) = (2, null);
+        Frame();
+
+        Assert.False(list.IsUnnamed(9));
+        view.Hidden = [5];
+        Frame();
+        Assert.True(list.IsUnnamed(5));
     }
 
     [Fact]
@@ -439,6 +490,30 @@ public sealed class ArchetypeTreeListTests
         Assert.Equal([new ArchetypeTreeNode(1, 1)], ArchetypeTreeLayout.Read(4, items));
         Assert.Empty(ArchetypeTreeLayout.Read(59, items));
         Assert.Empty(ArchetypeTreeLayout.Read(5, items));
+    }
+
+    // #2011: the game's test is asked only of nodes the layout lists; one in the skipped state is unnamed without it.
+    [Fact]
+    public void TheLayoutReadsTheNodesTheTreeDoesNotName()
+    {
+        var items = new byte[5 * ArchetypeTreeLayout.NodeSize];
+        int[][] raw = [[1, 3], [2, ArchetypeTreeLayout.Skipped], [3, 3], [0xffff, -1], [5, 4]];
+        for (var i = 0; i < raw.Length; i++)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(items.AsSpan(i * ArchetypeTreeLayout.NodeSize), raw[i][0]);
+            BinaryPrimitives.WriteInt32LittleEndian(items.AsSpan((i * ArchetypeTreeLayout.NodeSize) + 4), raw[i][1]);
+        }
+        List<int> asked = [];
+        bool Secret(int id)
+        {
+            asked.Add(id);
+            return id == 3;
+        }
+
+        Assert.Equal([2, 3], ArchetypeTreeLayout.Unnamed(5, items, Secret)!);
+        Assert.Equal([1, 3, 5], asked);
+        Assert.Null(ArchetypeTreeLayout.Unnamed(59, items, Secret));
+        Assert.Null(ArchetypeTreeLayout.Unnamed(6, items, Secret));
     }
 
     [Theory]

@@ -20,6 +20,13 @@ public interface IArchetypeTreeShown
 
     /// <summary>The character whose tree the last frame showed; null when unread or once the frames stop.</summary>
     int? Character { get; }
+
+    /// <summary>The class id under the cursor in the last frame; null for none, unread or once the frames stop.</summary>
+    int? Focused { get; }
+
+    /// <summary>Whether the tree doesn't name class id <paramref name="id"/> (#2011): "Unknown" on the screen. False
+    /// when that wasn't read, so a known archetype is never taken for one.</summary>
+    bool IsUnnamed(int id);
 }
 
 /// <summary>What the list needs from the tree's focus speech (<see cref="ArchetypeTreeFocus"/>).</summary>
@@ -30,7 +37,8 @@ public interface IArchetypeNodeSpeech
     ArchetypeNodeName? Name(int id);
 
     /// <summary>Class id <paramref name="id"/> as the tree says it: its name and the rank the character has earned in it,
-    /// or "not studied" (#1995); null when it isn't a used archetype.</summary>
+    /// or "not studied" (#1995), or "Unknown" where the screen says so (#2011); null when it isn't a used archetype.
+    /// </summary>
     string? Line(int id);
 
     /// <summary>The list's step says archetype <paramref name="id"/>: its next focus isn't said, and with

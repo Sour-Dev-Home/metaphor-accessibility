@@ -28,6 +28,7 @@ public sealed class ArchetypeTreeFocusTests
     private const int FirstSystem = 1600;
     private const int Requirement = FirstSystem;
     private const int Studied = FirstSystem + 1;
+    private const int Secret = FirstSystem + 2;
     private const int FirstHelp = 1700;
     private static readonly ScreenEvent PickFocus = new(ScreenChange.FocusMoved, ArchetypeTreeFocus.CharacterPick, PickClass, 0, 7);
 
@@ -46,12 +47,13 @@ public sealed class ArchetypeTreeFocusTests
             new SerialRange(MessageSerials.CharacterNames, 0, 3),
             new SerialRange(MessageSerials.ArchetypeNames, FirstLine, 3),
             new SerialRange(MessageSerials.ClassNames, FirstClass, 4),
-            new SerialRange("message/system/System_Message.msg", FirstSystem, 2),
+            new SerialRange("message/system/System_Message.msg", FirstSystem, 3),
             new SerialRange(MessageSerials.ArchetypeHelp, FirstHelp, 4),
         ]);
         messages.ObserveFiles(serials);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, string.Join("\n\n",
-            Entry("System_Academy_02", "Requires"), Entry("System_Academy_24", "Studied"))));
+            Entry("System_Academy_02", "Requires"), Entry("System_Academy_24", "Studied"),
+            Entry("System_secret_ClassName", "Inconnu"))));
         messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 1, string.Join("\n\n",
             Entry("CharaName_PC01_Hero", "Hero"), Entry("CharaName_PC02_Stroll", "Strohl"),
             Entry("CharaName_PC03_Hulkenberg", "Hulkenberg"))));
@@ -554,7 +556,150 @@ public sealed class ArchetypeTreeFocusTests
         }
     }
 
-    private sealed record FakeShown(int? Character, bool IsShown = true, bool TakesInput = true) : IArchetypeTreeShown;
+    private sealed record FakeShown(int? Character, bool IsShown = true, bool TakesInput = true, int? Focused = null)
+        : IArchetypeTreeShown
+    {
+        public int[] Unnamed { get; init; } = [];
+
+        public bool IsUnnamed(int id) => Unnamed.Contains(id);
+    }
+
+    // #2011: the game fetches its "Unknown" message for a secret archetype, not the archetype's name, so a move by hand
+    // said nothing and the details key still answered for the archetype before it.
+    [Fact]
+    public void AnArchetypeTheScreenShowsAsUnknownIsSaidInTheGamesWordAlone()
+    {
+        OpenPick();
+        Node(Hacker);
+        shown = new(Character: 2, Focused: 4) { Unnamed = [4] };
+        Node(Secret);
+
+        Assert.Equal(["Hacker, rank 17", "Inconnu"], Said().Skip(1));
+    }
+
+    // #2011 by ear, 2026-12-15: the jump said "Martial Artist" where the screen showed "Unknown".
+    [Fact]
+    public void TheListGetsTheGamesUnknownForAnArchetypeTheTreeDoesNotName()
+    {
+        shown = new(Character: 2) { Unnamed = [4] };
+
+        Assert.Equal("Inconnu", focus.Line(4));
+        Assert.Equal("Hacker, rank 17", focus.Line(2));
+        Assert.Null(focus.Line(3));
+    }
+
+    // The screen keeps the requirements and the MAG, and hides the description.
+    [Fact]
+    public void AnUnknownArchetypesDetailsKeepItsRequirementsAndLeaveOutItsDescriptionAndAffinities()
+    {
+        values = true;
+        describe = true;
+        shown = new(Character: 2, Focused: 4) { Unnamed = [4] };
+        OpenPick();
+        Node(Secret);
+        messages.Resolved(new SerialResolved(Requirement, 7));
+
+        Assert.Equal("Requires, Hacker rank 20, Seeker rank 10, 8000 MAG before discounts", focus.Details(PickFocus));
+    }
+
+    // Which archetype it is can't be read: nothing of another one's is said.
+    [Fact]
+    public void AnUnknownArchetypeNotPlacedSaysOnlyWhatTheTreeFetched()
+    {
+        values = true;
+        describe = true;
+        OpenPick();
+        Node(Brute);
+        Node(Secret);
+        messages.Resolved(new SerialResolved(Requirement, 7));
+
+        Assert.Equal("Requires", focus.Details(PickFocus));
+    }
+
+    // The requirement's row says "???" with no rank.
+    [Fact]
+    public void ANeededArchetypeTheTreeDoesNotNameIsUnknownWithoutItsRank()
+    {
+        values = true;
+        shown = new(Character: 2, Focused: 4) { Unnamed = [2] };
+        OpenPick();
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Requirement, 7));
+
+        Assert.StartsWith("Requires, Inconnu, Seeker rank 10, ", focus.Details(PickFocus), StringComparison.Ordinal);
+    }
+
+    // With values off the needed archetypes are the tree's own fetches, which come before the requirement line
+    // (2026-12-15 log, 870131 ms), "???" for one it doesn't name.
+    [Fact]
+    public void WithValuesOffANeededArchetypeTheTreeDoesNotNameIsUnknown()
+    {
+        OpenPick();
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Hacker, 9));
+        messages.Resolved(new SerialResolved(9276, 9));
+        messages.Resolved(new SerialResolved(Requirement, 7));
+
+        Assert.Equal("Requires, Hacker, Inconnu", focus.Details(PickFocus));
+    }
+
+    // The cursor has moved on to a named archetype whose name isn't fetched yet: nothing of that one's is said.
+    [Fact]
+    public void AnUnknownArchetypesDetailsTakeNothingFromANamedOneUnderTheCursor()
+    {
+        values = true;
+        OpenPick();
+        Node(Secret);
+        shown = new(Character: 2, Focused: 4);
+
+        Assert.Null(focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void WithoutTheSystemFileAMoveOntoAnUnknownArchetypeIsStillSaid()
+    {
+        OpenPick();
+        Node(Hacker);
+        Node(1907);
+
+        Assert.Equal("Inconnu", Said().Last());
+    }
+
+    [Fact]
+    public void AnUnknownArchetypeTheListStepSaysIsNotSaidAgainByItsFocus()
+    {
+        OpenPick();
+        shown = new(Character: 2, Focused: 4) { Unnamed = [2, 4] };
+        focus.Quiet(4, others: false);
+        Node(Secret);
+        shown = shown with { Focused = 2 };
+        Node(Secret);
+
+        Assert.Equal(["Inconnu"], Said().Skip(1));
+    }
+
+    // The way to the step's archetype can cross another Unknown one, which doesn't end the quiet.
+    [Fact]
+    public void AnotherUnknownArchetypeOnTheWayDoesNotEndTheQuiet()
+    {
+        OpenPick();
+        shown = new(Character: 2, Focused: 2) { Unnamed = [2, 4] };
+        focus.Quiet(4, others: true);
+        Node(Secret);
+        shown = shown with { Focused = 4 };
+        Node(Secret);
+
+        Assert.Single(Said());
+    }
+
+    [Fact]
+    public void WithoutTheSystemFileAnUnknownArchetypeIsStillUnknown()
+    {
+        messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, Entry("Other", "Other")));
+        shown = new(Character: 2) { Unnamed = [4] };
+
+        Assert.Equal("Unknown", focus.Line(4));
+    }
 
     // LB and RB switch character on the tree: the same archetype says the new one's rank.
     [Fact]

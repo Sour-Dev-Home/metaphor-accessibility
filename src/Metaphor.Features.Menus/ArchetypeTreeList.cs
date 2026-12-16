@@ -55,6 +55,8 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList, IArche
     private long lastShown = long.MinValue / 2;
     private bool takesInput;
     private int? character;
+    private int? focused;
+    private IReadOnlyList<int>? unnamed;
 
     // After a step spoke: its node, until when its next focus line stays quiet, and the node under the cursor then.
     private (int Id, long Until, int? Left)? lingering;
@@ -124,6 +126,10 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList, IArche
     public bool TakesInput => WhileShown(() => takesInput);
 
     public int? Character => WhileShown(() => character);
+
+    public int? Focused => WhileShown(() => focused);
+
+    public bool IsUnnamed(int id) => WhileShown(() => unnamed?.Contains(id) == true);
 
     private T? WhileShown<T>(Func<T?> last)
     {
@@ -202,14 +208,22 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList, IArche
     }
 
     // What this frame shows, for the focus speech: the tree's own step runs after it and fetches the focused node's name,
-    // so the character is known by then.
+    // so the character is known by then. Which archetypes it doesn't name (#2011) is asked of the game once per focus,
+    // character or visit, and again each frame until it can be.
     private void TakeShown(IArchetypeTreeView view)
     {
-        var (input, whose) = (view.TakesInput, view.Character);
+        var (input, whose, under) = (view.TakesInput, view.Character, view.Focused);
         var now = clock();
+        bool same;
         lock (gate)
         {
-            (lastShown, takesInput, character) = (now, input, whose);
+            same = unnamed is not null && now - lastShown < UpMilliseconds && whose == character && under == focused;
+        }
+        var hidden = same ? null : view.Unnamed;
+        lock (gate)
+        {
+            (lastShown, takesInput, character, focused) = (now, input, whose, under);
+            unnamed = same ? unnamed : hidden;
         }
     }
 

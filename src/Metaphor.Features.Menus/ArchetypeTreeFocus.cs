@@ -13,7 +13,9 @@ namespace Metaphor.Features.Menus;
 /// character has earned in it, or "&lt;archetype&gt;, not studied", each cutting off the last (the maintainer's decision
 /// of 2026-12-15, #1995: no line and no place in it). The rank is the character's unit's slot for the archetype
 /// (<see cref="ArchetypeRank.OfClass"/>), the character the one the tree's layout holds
-/// (docs/findings/archetype-tree-character-and-buttons-static.md); unread, the name alone. Off (<see cref="CampMenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
+/// (docs/findings/archetype-tree-character-and-buttons-static.md); unread, the name alone. An archetype the screen shows
+/// as "Unknown" is the game's word for that alone, and the details key leaves out its description and affinities, and the
+/// name and rank of a needed one the tree doesn't name (#2011, docs/findings/archetype-tree-unknown-static.md). Off (<see cref="CampMenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
 /// before. The details key on the tree (#933) says the focused archetype's description, while
 /// <see cref="CampMenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
 /// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
@@ -193,7 +195,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         {
             return;
         }
-        if (names.Line(resolve.Serial, Slots(shown)) is { } line)
+        // An Unknown node fetches no archetype, so the one under the cursor tells which it is (#2011).
+        var secret = names.IsSecret(resolve.Serial);
+        var id = secret ? shown?.Focused : names.ClassIdOf(resolve.Serial);
+        if ((secret ? names.Unknown : names.Line(resolve.Serial, Slots(shown))) is { } line)
         {
             bool said;
             lock (gate)
@@ -201,8 +206,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 node = resolve.Serial;
                 studyState = null;
                 prerequisites.Clear();
-                said = (visiting || shown is { TakesInput: true }) && (quiet is null || (!quietOthers && quiet != resolve.Serial));
-                if (quiet == resolve.Serial)
+                var awaited = quiet is not null && quiet == (id is { } some ? names.SerialOf(some) : resolve.Serial);
+                said = (visiting || shown is { TakesInput: true }) && (quiet is null || (!quietOthers && !awaited));
+                if (awaited)
                 {
                     quiet = null;
                 }
@@ -215,7 +221,13 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     }
 
     /// <inheritdoc/>
-    public string? Line(int id) => names.SerialOf(id) is { } serial ? names.Line(serial, Slots(Shown())) : null;
+    public string? Line(int id)
+    {
+        var shown = Shown();
+        return names.SerialOf(id) is not { } serial ? null
+            : shown?.IsUnnamed(id) == true ? names.Unknown
+            : names.Line(serial, Slots(shown));
+    }
 
     // The archetype slots of the character whose tree is shown: unit n is character n (MemberRanks).
     private byte[]? Slots(IArchetypeTreeShown? shown) =>
@@ -302,20 +314,25 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             needed = [.. prerequisites];
             shown = gameCost;
         }
-        var description = Describe?.Invoke() == true ? names.Description(focused) : null;
+        var tree = Shown();
+        bool IsUnnamed(int id) => tree?.IsUnnamed(id) == true;
+        // An Unknown node's fetch doesn't say which it is: the one under the cursor now, if the tree doesn't name that.
+        var classId = !names.IsSecret(focused) ? names.ClassIdOf(focused)
+            : tree?.Focused is { } under && IsUnnamed(under) ? under : null;
+        var secret = names.IsSecret(focused) || (classId is { } which && IsUnnamed(which));
+        var description = !secret && Describe?.Invoke() == true ? names.Description(focused) : null;
         var tables = ValuesOn() ? Tables : null;
-        var classId = names.ClassIdOf(focused);
         var studied = state is { } known && serials.FindBySerial(known)?.Label == StudiedLabel;
         // Every archetype the record needs, from the table, when it names them all; else the ones the tree fetched.
         var listed = !studied && classId is { } own && tables is not null
-            ? tables.Prerequisites(own).Select(Needed).ToArray()
+            ? tables.Prerequisites(own).Select(need => IsUnnamed(need.ClassId) ? names.Unknown : Needed(need)).ToArray()
             : [];
         string?[] parts = [description, state is { } study ? serials.TextOf(study, cleaner) : null,
             .. listed.Length > 0 && listed.All(name => name is not null)
                 ? listed
-                : needed.Select(serial => Needed(tables, classId, serial)),
+                : studied ? [] : needed.Select(serial => Needed(tables, classId, serial)),
             studied || classId is not { } costly || tables is null ? null : Cost(tables, costly, shown),
-            classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
+            !secret && classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
         var said = string.Join(", ", parts.OfType<string>().Where(part => part.Length > 0));
         return said.Length > 0 ? said : null;
     }
@@ -331,6 +348,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     // A needed archetype's name, with the rank studying the focused one needs of it when the tables give it (#933).
     private string? Needed(IArchetypeTables? tables, int? classId, int neededSerial)
     {
+        if (neededSerial == ArchetypeNodeNames.UnnamedNeed)
+        {
+            return names.Unknown;
+        }
         var name = ClassNames.Text(serials, neededSerial, cleaner);
         return name is not null && classId is { } id && names.ClassIdOf(neededSerial) is { } needed
             && tables?.NeededRank(id, needed) is { } rank
@@ -368,7 +389,8 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    // After a node's name: "Studied", or the requirement line followed by the archetypes it needs (flags 9).
+    // After a node's name: "Studied", or the archetypes it needs (flags 9, or "???" for one the tree doesn't name) and the
+    // requirement line, in either order: the 2026-12-15 log has the archetypes first.
     private void TakeStudyState(SerialResolved resolve)
     {
         var label = serials.FindBySerial(resolve.Serial)?.Label;
@@ -381,11 +403,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             if (label is StudiedLabel or RequirementLabel)
             {
                 studyState = resolve.Serial;
-                prerequisites.Clear();
             }
-            else if (resolve.Flags == MemberFlags && serials.InFile(resolve.Serial, MessageSerials.ClassNames)
-                && studyState is { } state && serials.FindBySerial(state)?.Label == RequirementLabel
-                && !prerequisites.Contains(resolve.Serial))
+            else if (resolve.Serial == ArchetypeNodeNames.UnnamedNeed
+                || (resolve.Flags == MemberFlags && serials.InFile(resolve.Serial, MessageSerials.ClassNames)
+                    && !prerequisites.Contains(resolve.Serial)))
             {
                 prerequisites.Add(resolve.Serial);
             }
