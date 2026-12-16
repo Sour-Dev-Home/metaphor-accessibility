@@ -48,7 +48,9 @@ public sealed partial class Beacon
     private bool interrupted;
     private long interruptedAt;
     private bool atCrossing;
+    // When it began to look, and on which map.
     private long? findingSince;
+    private int? findingOn;
     private long findAt;
     private bool againOwed;
     private long? againAt;
@@ -136,7 +138,7 @@ public sealed partial class Beacon
         }
         if (findingSince is null)
         {
-            findingSince = now;
+            (findingSince, findingOn) = (now, field.MapId());
             log?.Invoke("beacon resume: free roam held" + Locks());
         }
         ComeBackLocked(now);

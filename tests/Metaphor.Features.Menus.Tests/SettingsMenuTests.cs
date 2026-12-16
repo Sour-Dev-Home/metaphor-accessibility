@@ -750,12 +750,48 @@ public sealed class SettingsMenuTests
     }
 
     [Fact]
-    public void ARowWithNoValueOfItsOwnIgnoresDelete()
+    public void ARowWithNoValueOfItsOwnChangesNothingAndSaysSo()
     {
         Press(F2);
         Press(Up);
 
         Press(Delete);
+
+        Assert.Equal(0, store.Writes);
+        Assert.Equal("Repeat the last line has no setting to reset.", Last);
+    }
+
+    [Fact]
+    public void PresetChangesNothingOnDeleteOrXAndSaysSo()
+    {
+        var menu = PresetMenu();
+        var before = store.Text;
+
+        Tap(menu, Delete);
+        Assert.Equal("Preset has no setting to reset.", Last);
+        Assert.Equal(0, menu.Pad(0, PadX, made: true));
+        Assert.Equal("Preset has no setting to reset.", Last);
+
+        Assert.Equal(before, store.Text);
+        Assert.Equal(0, store.Writes);
+    }
+
+    [Fact]
+    public void AnActionRowChangesNothingOnDeleteOrXAndSaysSo()
+    {
+        var menu = new SettingsMenu(
+            () => [new WhatsNewRow(null, () => settings.Current, () => null, said)], () => settings.Current,
+            new SettingsEditor(store, settings).Set, said,
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
+        Tap(menu, F2);
+
+        Tap(menu, Delete);
+        Assert.Equal("Hear what's new has no setting to reset.", Last);
+        Assert.Equal(0, menu.Pad(0, PadX, made: true));
+        Assert.Equal("Hear what's new has no setting to reset.", Last);
 
         Assert.Equal(0, store.Writes);
     }

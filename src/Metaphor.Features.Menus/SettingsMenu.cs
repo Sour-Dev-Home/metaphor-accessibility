@@ -125,6 +125,10 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
 
     private IReadOnlyList<PlayerSetting> BaseRows => listed ??= rows();
 
+    /// <summary>Every row the menu can show, the base rows then the extra ones, in no section order. The details key
+    /// names settings by these, and the test of every spoken description walks them (#2068).</summary>
+    public IReadOnlyList<PlayerSetting> AllRows() => [.. BaseRows, .. ExtraRows()];
+
     private IReadOnlyList<PlayerSetting> ActiveRows()
     {
         var extra = ExtraRows();
@@ -373,7 +377,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var active = ActiveRows();
         index = Math.Clamp(index, 0, Math.Max(0, active.Count - 1));
         var row = active[index];
-        var text = SpokenDescription.Of(row, [.. BaseRows, .. ExtraRows()]);
+        var text = SpokenDescription.Of(row, AllRows());
         Say(row.Testing ? $"{text} Still being tested." : text);
     }
 
