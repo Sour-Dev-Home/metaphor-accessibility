@@ -37,8 +37,8 @@ The cursor came next, with no screen class, of the shared cursor class (`0x22045
 - **How the mod knows it.** `System_Class_Detail` and a skill's name, both fetched since the last cursor input, and then
   an input with no screen class. Either alone isn't enough.
 - **Which class.** `AcademiaClassDetailChoice` (vtable `0x21f42f8`, getter `0xd976f0`) or
-  `AcademiaClassDetailLearnChoice` (`0x21f4fd8`, getter `0xe4df10`): the getters' code is byte-identical, so the log
-  can't tell. `[NEEDS VERIFICATION]`
+  `AcademiaClassDetailLearnChoice` (`0x21f4fd8`, getter `0xe4df10`): the getters' code is byte-identical. Only the
+  second holds its cursor, which tells them apart ([the study page](study-page-holds-its-skill-cursor.md)).
 - **Not read.** The page shows the stats' values and bonuses; only their names are fetched, and no source for the values
   is known.
 

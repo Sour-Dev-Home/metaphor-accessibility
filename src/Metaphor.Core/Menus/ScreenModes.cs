@@ -27,4 +27,12 @@ public static class ScreenModes
     /// values in a running game, whether a cursor record follows the sort input or only the next move carries the new
     /// position, and which on-screen key each position shows, are <c>[NEEDS VERIFICATION]</c>.</summary>
     public const int EquipItemSortOffset = 0x420;
+
+    /// <summary>The mode of a shared cursor with no screen class (<see cref="CursorReads.CursorHeld"/>, #1997) while the
+    /// game holds it: the list shows, and the D-pad doesn't move on it. The Akademeia's study page opens so, and its
+    /// skills button frees the cursor (docs/findings/study-page-holds-its-skill-cursor.md).</summary>
+    public const int CursorHeld = 1;
+
+    /// <summary>The mode of a shared cursor with no screen class while it moves (#1997).</summary>
+    public const int CursorFree = 0;
 }

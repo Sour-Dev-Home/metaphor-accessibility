@@ -371,6 +371,90 @@ public sealed class NewSkillFocusTests
         Assert.Equal([(ClassFirst, "Eupha")], asked);
     }
 
+    // The Akademeia's study page (#1997, 2026-12-15): the same fetches, its cursor held from the first input.
+    [Fact]
+    public void AStudyPageNamesEverySkillAsItOpens()
+    {
+        facts = "Rank 2, weak to Fire";
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+
+        Assert.Equal(["Archetype details, Magic Seeker, Eupha, Agi, Dia, Zio", facts], Said());
+    }
+
+    [Fact]
+    public void AStudyPagesSkillsButtonSaysTheFocusedSkillThenEachMove()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+        Cursor(0, count: 3, mode: ScreenModes.CursorFree);
+        Cursor(1, count: 3, command: Down, mode: ScreenModes.CursorFree);
+        Cursor(1, count: 3, mode: ScreenModes.CursorFree);
+
+        Assert.Equal(["Agi, 1 of 3", "Dia, 2 of 3"], Said().Skip(1));
+    }
+
+    [Fact]
+    public void BackFromAStudyPagesSkillsToThePageSaysNothingAndTheButtonSpeaksAgain()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorHeld);
+        Cursor(0, count: 3, mode: ScreenModes.CursorFree);
+        Cursor(1, count: 3, mode: ScreenModes.CursorFree);
+        Cursor(1, count: 3, mode: ScreenModes.CursorHeld);
+        Assert.Equal(3, Said().Count());
+        Cursor(0, count: 3, mode: ScreenModes.CursorFree);
+
+        Assert.Equal("Agi, 1 of 3", Said().Last());
+        Assert.Equal(4, Said().Count());
+    }
+
+    // The other details views hold their cursor only while a page of their own covers the skills.
+    [Fact]
+    public void AViewThatOpenedFreeSaysNothingAsItsCursorIsHeldAndFreed()
+    {
+        Opened(0, 1, 2);
+        Cursor(0, count: 3, mode: ScreenModes.CursorFree);
+        Cursor(1, count: 3, mode: ScreenModes.CursorFree);
+        Cursor(1, count: 3, mode: ScreenModes.CursorHeld);
+        Assert.Equal("Heal", focus.Details(Focus(1, 3) with { Mode = ScreenModes.CursorHeld }));
+        Cursor(1, count: 3, mode: ScreenModes.CursorFree);
+
+        Assert.Equal(["Magic Seeker, Eupha, Archetype, Agi, 1 of 3", "Dia, 2 of 3"], Said());
+    }
+
+    // As after the study question is answered No: the same input told again (#557).
+    [Fact]
+    public void AStudyPageShownAgainNamesEverySkillAgain()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1);
+        Cursor(0, count: 2, mode: ScreenModes.CursorHeld);
+        Cursor(0, count: 2, mode: ScreenModes.CursorHeld);
+
+        Assert.Equal("Agi, Dia", Said().Last());
+        Assert.Equal(2, Said().Count());
+    }
+
+    [Fact]
+    public void AHeldCursorThatMovesAnywayIsStillSpoken()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1);
+        Cursor(0, count: 2, mode: ScreenModes.CursorHeld);
+        Cursor(1, count: 2, mode: ScreenModes.CursorHeld);
+
+        Assert.Equal("Dia, 2 of 2", Said().Last());
+    }
+
+    [Fact]
+    public void AStudyPagesDetailsKeyReadsEverySkillsDescriptionUntilItsSkillsAreEntered()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1);
+        Cursor(0, count: 2, mode: ScreenModes.CursorHeld);
+
+        Assert.Equal("Agi: Fire Dia: Heal", focus.Details(Focus(0, 2) with { Mode = ScreenModes.CursorHeld }));
+        Assert.Equal("Fire", focus.Details(Focus(0, 2) with { Mode = ScreenModes.CursorFree }));
+    }
+
     private static ScreenEvent Focus(int index, int count) =>
         new(ScreenChange.FocusMoved, NewSkillFocus.Screen, SkillGetScreens.ScreenClass, index, count);
 
@@ -380,11 +464,11 @@ public sealed class NewSkillFocusTests
 
     private void Resolve(int serial, int flags) => messages.Resolved(new SerialResolved(serial, flags));
 
-    private void Cursor(int index, int? count, long manager = 0xa0, int command = Settle)
+    private void Cursor(int index, int? count, long manager = 0xa0, int command = Settle, int? mode = null)
     {
         now += 1000;
         cursors.Handled(new CursorInput(manager, SharedCursor, command, Result: 1, Top: index, Row: 0, Flags: 0x66,
-            ScreenClass: null, count));
+            ScreenClass: null, count, mode));
     }
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);

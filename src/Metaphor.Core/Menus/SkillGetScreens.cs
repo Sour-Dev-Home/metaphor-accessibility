@@ -29,8 +29,9 @@ public sealed class SkillGetScreens : ICursorObserver, ISerialResolveObserver
     /// (docs/findings/archetype-details-open-and-tab-switch-logged.md).</summary>
     public const string OpenLabel = "System_Class_Detail";
 
-    // app::ui::ope::CursorManager's vtable as a module offset on build 548ddc95 (docs/findings/difficulty-select-shared-cursor.md).
-    private const long SharedCursorClass = 0x22045e8;
+    /// <summary><c>app::ui::ope::CursorManager</c>'s vtable as a module offset on build 548ddc95
+    /// (docs/findings/difficulty-select-shared-cursor.md).</summary>
+    public const long SharedCursorClass = 0x22045e8;
 
     // The flags a skill name is fetched with on this list, as on the camp list (#1104).
     private const int NameFlags = 9;

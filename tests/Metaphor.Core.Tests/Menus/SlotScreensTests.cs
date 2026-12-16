@@ -49,6 +49,16 @@ public sealed class SlotScreensTests
         Assert.Equal([0, 1], passed.Select(input => input.Index));
     }
 
+    // Whether the game holds an unclassed cursor (#1997) is no slot's mode: its change would say the slot again.
+    [Fact]
+    public void ASlotCarriesNoModeOfTheUnnamedCursor()
+    {
+        Fetched(LoadPrompt);
+        slots.Observe(Unnamed(0xa0, 0, 17) with { Mode = ScreenModes.CursorHeld });
+
+        Assert.Null(Assert.Single(passed).Mode);
+    }
+
     [Fact]
     public void TheSavePromptNamesTheNextUnnamedListOfSixteen()
     {

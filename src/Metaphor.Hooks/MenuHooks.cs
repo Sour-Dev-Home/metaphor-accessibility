@@ -102,7 +102,9 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         var copy = screen.Has(CursorReads.SettingsCopy) ? ReadSettingsCopy(manager) : null;
         events.Handled(new CursorInput(
             manager, classRva, fields.Command, (int)result, top, row, fields.Flags,
-            screenClass, fields.Count, ReadOwnerField(manager, screen.ModeOffset),
+            screenClass, fields.Count,
+            screen.Has(CursorReads.CursorHeld)
+                ? CursorManagerFields.ReadHeld(manager) : ReadOwnerField(manager, screen.ModeOffset),
             cells,
             screen.Has(CursorReads.KeyConfigButton) ? KeyConfigOnButton(manager) : null,
             copy is { } read ? SettingValues.Of(read.Bytes) : null,

@@ -80,7 +80,8 @@ public sealed class SlotScreens : ICursorObserver, ISerialResolveObserver
                 }
                 else
                 {
-                    input = input with { ScreenClass = slots };
+                    // Not the slots' own mode: whether the game holds an unclassed cursor (#1997).
+                    input = input with { ScreenClass = slots, Mode = null };
                 }
             }
         }
