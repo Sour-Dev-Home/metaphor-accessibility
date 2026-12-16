@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Features.Menus;
 
 namespace Metaphor.Hooks;
@@ -22,7 +23,7 @@ namespace Metaphor.Hooks;
 /// (#933, docs/findings/archetype-study-cost-and-discounts-static.md). A fourth, <c>0xa6b9f0(int classId, int character)</c>,
 /// the whole <c>.ecode</c> body the same panel asks whether to show "Unknown" for the name, is asked of each node the
 /// layout lists, with the layout's own character when it is one of the party's units, once per focus (#2011,
-/// docs/findings/archetype-tree-unknown-static.md). All four come through
+/// docs/findings/archetype-tree-unknown-static.md); what unlocks one shown so is only read, off that panel (#2016). All four come through
 /// <see cref="Calls"/>, so the loader hands them over only on a game build this hook names and only where every
 /// signature matched exactly once (ground rule 2); on any other build nothing is installed or called. The frame's
 /// float travels in <c>xmm1</c>, which the shape passes on untouched.</para></summary>
@@ -35,6 +36,9 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
     private const string NodeSecret = "ArchetypeTreeNodeSecret";
 
     private readonly IArchetypeTreeList? list;
+
+    // Looked up once: the lookup is slow, and the unlock condition is asked for each frame until it can be read (#2016).
+    private readonly nint moduleBase = ModuleMemoryReader.MainModuleBase();
 
     // (part in rcx, out in rdx, id in r8d): pointer-sized, as rule 9 asks. It returns out.
     private delegate* unmanaged<nint, nint, nint, nint> nodePosition;
@@ -171,6 +175,22 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
             && Items() is var (count, items)
                 ? ArchetypeTreeLayout.Unnamed(count, items, id => hook.Secret(id, unit))
                 : null;
+
+        // Plain reads of what the panel was last filled with (#2016): the name through its pane's text element, whose class
+        // PaneText checks, and the rank through its sprite.
+        public ArchetypeUnlock? Unlock =>
+            ArchetypeTreeLayout.UnlockRank(ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.UnlockRankSprite)) is { } rank
+            && ModuleMemoryReader.ReadPointer(layout + ArchetypeTreeLayout.UnlockFollower + PaneDrawn.ElementOffset) is { } element
+            && PaneText.Read(element, hook.moduleBase, Bytes) is { } follower
+                ? new ArchetypeUnlock(follower, rank)
+                : null;
+
+        // Guard pages avoided, as for the drawn panes: the element may have been freed.
+        private static byte[]? Bytes(long address, int length)
+        {
+            var bytes = new byte[length];
+            return ModuleMemoryReader.ReadBytesAvoidingGuardPages((nint)address, bytes) ? bytes : null;
+        }
 
         private (int Count, byte[] Items)? Items()
         {

@@ -47,13 +47,13 @@ public sealed class ArchetypeTreeFocusTests
             new SerialRange(MessageSerials.CharacterNames, 0, 3),
             new SerialRange(MessageSerials.ArchetypeNames, FirstLine, 3),
             new SerialRange(MessageSerials.ClassNames, FirstClass, 4),
-            new SerialRange("message/system/System_Message.msg", FirstSystem, 3),
+            new SerialRange("message/system/System_Message.msg", FirstSystem, 4),
             new SerialRange(MessageSerials.ArchetypeHelp, FirstHelp, 4),
         ]);
         messages.ObserveFiles(serials);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, string.Join("\n\n",
             Entry("System_Academy_02", "Requires"), Entry("System_Academy_24", "Studied"),
-            Entry("System_secret_ClassName", "Inconnu"))));
+            Entry("System_secret_ClassName", "Inconnu"), Entry("System_Academy_22", "Condition"))));
         messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 1, string.Join("\n\n",
             Entry("CharaName_PC01_Hero", "Hero"), Entry("CharaName_PC02_Stroll", "Strohl"),
             Entry("CharaName_PC03_Hulkenberg", "Hulkenberg"))));
@@ -600,6 +600,63 @@ public sealed class ArchetypeTreeFocusTests
         messages.Resolved(new SerialResolved(Requirement, 7));
 
         Assert.Equal("Requires, Hacker rank 20, Seeker rank 10, 8000 MAG before discounts", focus.Details(PickFocus));
+    }
+
+    // #2016: the panel shows what unlocks it where the description would be.
+    [Fact]
+    public void AnUnknownArchetypesDetailsStartWithWhatUnlocksIt()
+    {
+        values = true;
+        describe = true;
+        shown = new(Character: 2, Focused: 4) { Unnamed = [4] };
+        OpenPick();
+        Node(Secret);
+        messages.Resolved(new SerialResolved(Requirement, 7));
+        Assert.True(focus.WantsUnlock);
+        focus.Unlock(new("Maria", 5));
+
+        Assert.False(focus.WantsUnlock);
+        Assert.Equal("Condition, Maria rank 5, Requires, Hacker rank 20, Seeker rank 10, 8000 MAG before discounts",
+            focus.Details(PickFocus));
+    }
+
+    // The screen's own name for the follower: one it hides, "???", is no word to speak.
+    [Fact]
+    public void AFollowerTheScreenHidesIsUnknown()
+    {
+        OpenPick();
+        Node(Secret);
+        focus.Unlock(new("???", 5));
+
+        Assert.Equal("Condition, Inconnu rank 5", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void TheNextArchetypeTakesNothingOfTheLastOnesUnlockCondition()
+    {
+        OpenPick();
+        Node(Secret);
+        focus.Unlock(new("Maria", 5));
+        Node(Secret);
+        Assert.True(focus.WantsUnlock);
+        Assert.Null(focus.Details(PickFocus));
+        focus.Unlock(new("Maria", 5));
+        Node(Hacker);
+
+        Assert.False(focus.WantsUnlock);
+        Assert.Null(focus.Details(PickFocus));
+    }
+
+    // The panel fills no condition for a studied archetype, so it still holds another one's.
+    [Fact]
+    public void AStudiedArchetypeShownAsUnknownHasNoUnlockCondition()
+    {
+        OpenPick();
+        Node(Secret);
+        focus.Unlock(new("Maria", 5));
+        messages.Resolved(new SerialResolved(Studied, 7));
+
+        Assert.Equal("Studied", focus.Details(PickFocus));
     }
 
     // Which archetype it is can't be read: nothing of another one's is said.

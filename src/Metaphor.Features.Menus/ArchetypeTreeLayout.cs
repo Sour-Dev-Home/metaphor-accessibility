@@ -47,6 +47,19 @@ public static class ArchetypeTreeLayout
     /// <summary>The most nodes, and the highest class id.</summary>
     public const int MaxNodes = 58;
 
+    /// <summary>The text pane with the follower's name under the panel's "Unlock Condition" (#2016,
+    /// docs/findings/archetype-tree-unknown-static.md): the panel at <c>+0x1c9c0</c>, its pane array at <c>+0x7b50</c>,
+    /// whose first item is inline at <c>+0x10</c>.</summary>
+    public const int UnlockFollower = 0x1c9c0 + 0x7b50 + 0x10;
+
+    /// <summary>The sprite of the rank needed with that follower, an <c>int</c>: the panel's rank badge at
+    /// <c>+0x7c40</c>, its sprite at <c>+0xb40</c>, whose id is at <c>+0xd0</c>.</summary>
+    public const int UnlockRankSprite = 0x1c9c0 + 0x7c40 + 0xb40 + 0xd0;
+
+    /// <summary>The rank a needed rank's sprite shows: <c>0xbfcc40</c> gives rank 1 to 8 the sprite <c>0x3fa</c> plus the
+    /// rank, and any other -1; null for that or an unread one.</summary>
+    public static int? UnlockRank(int? sprite) => sprite is >= 0x3fa + 1 and <= 0x3fa + 8 ? sprite - 0x3fa : null;
+
     /// <summary>The state the hit test skips.</summary>
     public const int Skipped = 2;
 
@@ -149,6 +162,10 @@ public interface IArchetypeTreeView
     /// <summary>The class ids the tree doesn't name for its character, from the game's own test
     /// (<see cref="ArchetypeTreeLayout.Unnamed"/>, #2011); null when it can't be asked.</summary>
     IReadOnlyList<int>? Unnamed { get; }
+
+    /// <summary>The unlock condition the tree's panel was last filled with (#2016), shown only for an archetype the tree
+    /// shows as "Unknown"; null when its follower's name or its rank can't be read.</summary>
+    ArchetypeUnlock? Unlock { get; }
 }
 
 /// <summary>An archetype's name and its place, line and rank in it (the <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> label's

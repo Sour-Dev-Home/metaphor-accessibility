@@ -20,6 +20,9 @@ public sealed record PaneDrawn(
     /// <summary>How many bytes of the pane <see cref="Read"/> needs.</summary>
     public const int Length = 0x60;
 
+    /// <summary>The text element's pointer, in the pane.</summary>
+    public const int ElementOffset = 0x58;
+
     /// <summary>The draw state in <paramref name="pane"/>'s first <see cref="Length"/> bytes, or null when fewer were
     /// given.</summary>
     public static PaneDrawn? Read(long pane, long moduleBase, long moduleSize, ReadOnlySpan<byte> bytes)
@@ -40,7 +43,7 @@ public sealed record PaneDrawn(
             BinaryPrimitives.ReadInt32LittleEndian(bytes[0x3C..]),
             BinaryPrimitives.ReadInt64LittleEndian(bytes[0x48..]),
             bytes[0x50] != 0,
-            BinaryPrimitives.ReadInt64LittleEndian(bytes[0x58..]));
+            BinaryPrimitives.ReadInt64LittleEndian(bytes[ElementOffset..]));
     }
 
     /// <summary>The bytes whose change makes a pane worth logging again: the ones this record holds, not the rest of the

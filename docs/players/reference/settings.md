@@ -112,7 +112,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `bountyCounter` | On the bounty counter, each bounty's name and money reward before its position. Not yet checked by ear. Needs `menus`. Still being tested. | testing, off |
 | `followerList` | Each follower's name, archetype and rank on the Followers list. Needs `menus`. | `true` |
-| `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with the rank that character has earned in it or "not studied", or "Unknown" alone where the screen says so; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`. | `true` |
+| `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with the rank that character has earned in it or "not studied", or "Unknown" alone where the screen says so; the details key (F3, or R3 on the pad) says whether it is studied or what it needs, and for an "Unknown" one the follower and rank that unlock it. Needs `menus`. | `true` |
 | `levelUpPoints` | The level-up screen where you spend points: its heading and each stat's name, and the stat's description on the details key. Needs `menus`. | `true` |
 | `battleBanners` | The short banner during a battle turn: a boss warning, a stat change. | `true` |
 | `battleBannerNames` | Says who a battle banner is about: "Bow Scourge Malmorta cannot move due to Stun!". Off leaves the name out. Needs `battleBanners`. | `true` |

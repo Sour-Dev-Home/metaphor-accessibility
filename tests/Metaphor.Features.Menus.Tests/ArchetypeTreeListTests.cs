@@ -50,6 +50,11 @@ public sealed class ArchetypeTreeListTests
         public List<(int Id, int? Mag)> Costs { get; } = [];
 
         public void GameCost(int id, int? mag) => Costs.Add((id, mag));
+
+        public bool WantsUnlock { get; set; }
+        public ArchetypeUnlock? Unlocked { get; private set; }
+
+        public void Unlock(ArchetypeUnlock unlock) => (Unlocked, WantsUnlock) = (unlock, false);
     }
 
     private sealed class FakeView : IArchetypeTreeView
@@ -82,6 +87,18 @@ public sealed class ArchetypeTreeListTests
             {
                 UnnamedReads++;
                 return Hidden;
+            }
+        }
+
+        public ArchetypeUnlock? Condition { get; set; }
+        public int UnlockReads { get; private set; }
+
+        public ArchetypeUnlock? Unlock
+        {
+            get
+            {
+                UnlockReads++;
+                return Condition;
             }
         }
 
@@ -182,6 +199,35 @@ public sealed class ArchetypeTreeListTests
         Frame();
         Assert.True(list.IsUnnamed(5));
     }
+
+    // #2016: read off the panel only for an Unknown archetype, the list on or off, until it can be read.
+    [Fact]
+    public void AnUnknownArchetypesUnlockConditionIsReadUntilItIsThere()
+    {
+        on = false;
+        Frame();
+        Assert.Equal(0, view.UnlockReads);
+
+        speech.WantsUnlock = true;
+        Frame();
+        Assert.Null(speech.Unlocked);
+        view.Condition = new("Maria", 5);
+        Frame();
+        Frame();
+
+        Assert.Equal((new ArchetypeUnlock("Maria", 5), 2), (speech.Unlocked, view.UnlockReads));
+    }
+
+    // 0xbfcc40 gives ranks 1 to 8 the sprites 0x3fb to 0x402, and no rank -1.
+    [Theory]
+    [InlineData(0x3fb, 1)]
+    [InlineData(0x402, 8)]
+    [InlineData(0x3fa, null)]
+    [InlineData(0x403, null)]
+    [InlineData(-1, null)]
+    [InlineData(null, null)]
+    public void ARankIsReadFromItsSpriteAlone(int? sprite, int? rank) =>
+        Assert.Equal(rank, ArchetypeTreeLayout.UnlockRank(sprite));
 
     [Fact]
     public void WithoutTheDetailsWantingItTheGameIsNotAskedForACost()
