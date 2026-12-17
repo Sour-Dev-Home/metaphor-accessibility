@@ -508,14 +508,14 @@
     "section": ".ecode",
     "pattern": "48 83 EC 28 E8 ?? ?? FF FF 48 85 C0 74 0E 48 8B 10 48 8B C8 48 83 C4 28 48 FF 62 20 48 83 C4 28 C3",
     "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
-    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's ready check by id, 0x148cba0, which the app movie manager polls each frame before it plays a movie (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's low displacement bytes wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); hooked live in the 2026-12-17 session, one play per movie (docs/findings/movie-start-order-and-focus-pause-session.md)"
+    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's ready check by id, 0x148cba0, which the app movie manager polls each frame before it plays a movie (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's low displacement bytes wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
   },
   {
     "name": "MoviePlay",
     "section": ".ecode",
     "pattern": "40 53 48 83 EC 20 48 8B DA E8 ?? ?? ?? ?? 48 8B D3 48 8B 08 4C 8B 41 08 48 8B C8 48 83 C4 20 5B 49 FF E0",
     "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
-    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's play by id, 0x148c520 (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
+    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's play by id, 0x148c520 (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); hooked live in the 2026-12-17 session, one play per movie (docs/findings/movie-start-order-and-focus-pause-session.md)"
   },
   {
     "name": "MoviePause",
