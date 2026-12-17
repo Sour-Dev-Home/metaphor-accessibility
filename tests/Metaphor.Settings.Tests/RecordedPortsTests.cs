@@ -20,8 +20,21 @@ public sealed class RecordedPortsTests
         "BattleRounds.get_Wanted", "Layouts.get_Any", "Layouts.Wants", "MoviePause.get_Any", "MoviePause.Observe",
         "MoviePauseCalls.get_Any", "GameCues.get_Any", "FieldPlace.Name", "MovieCuePause.get_Wanted",
         "SaveSlotRows.Place", "CornerAdvice.get_Wanted", "StoryFlagWrites.Take", "MapJumps.Take",
-        "MapJumps.get_Wanted",
+        "MapJumps.get_Wanted", "FieldPause.CrowdStepSeconds",
     };
+
+    // #1483: the question's answer comes back through the recording, so a dev-mode run holds the crowd too.
+    [Theory]
+    [InlineData(true, 0.0)]
+    [InlineData(false, 1.0)]
+    public void TheCrowdStepsTimeComesBackThroughTheRecording(bool paused, double expected)
+    {
+        var pause = new SettingsFieldPause(() => paused);
+        pause.FieldFrame((_, _) => { });
+        var recorded = RecordedPorts.Over(Fakes() with { FieldPause = pause }, new RollingRecorder(() => 0, window: null));
+
+        Assert.Equal(expected, recorded.FieldPause!.CrowdStepSeconds(1.0));
+    }
 
     [Fact]
     public void EveryMemberOfEveryPortIsForwardedNotLeftToItsDefault()

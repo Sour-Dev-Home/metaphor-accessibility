@@ -30,8 +30,8 @@ public enum SettingsMenuFeature
 
     /// <summary>The field paused while the settings menu is open in free roam (#955), an idea from Arcana.</summary>
     [SettingKey("field", "pauseInSettings", "Settings menu pauses the field", Testing = true, Order = 2490,
-        Description = "While the mod's settings menu is open as you roam the field, the field stops: enemies stand " +
-        "still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own " +
+        Description = "While the mod's settings menu is open as you roam the field, the field stops: enemies and " +
+        "passers-by stand still, no enemy can reach you, and it moves again when the menu closes. Not in battle or in the game's own " +
         "menus. Needs `settingsMenu`.")]
     FieldPauseInSettings,
 
