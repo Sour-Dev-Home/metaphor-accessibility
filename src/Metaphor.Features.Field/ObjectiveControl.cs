@@ -9,6 +9,8 @@ internal sealed class ObjectiveControl(
     ObjectiveGuide objective, IFieldReads field, Func<long> milliseconds, Action<string>? log, Beacon beacon,
     Func<bool> isOn)
 {
+    private const string UnreadText = "Can't read the field";
+
     // Asked again after an interruption (#2073), so a story that has moved on gives its new target.
     private readonly BeaconSource source = new(true, isOn, (map, pose) =>
     {
@@ -57,8 +59,9 @@ internal sealed class ObjectiveControl(
     /// key does (#1445, #2073), toward the objective even when that was a thing picked; otherwise starts it toward the
     /// current objective's nearest marker or waypoint, or returns why there is none; with a log, writes the marker walk's
     /// record first. Where the target still has to be picked the beacon says what it can and picks it off the game's
-    /// thread (#2040). Where the player's time is free (#2111) it says so, and guidance to a thing picked goes on. A read
-    /// that throws starts nothing and says nothing.</summary>
+    /// thread (#2040). Where the player's time is free (#2111) it says so, and guidance to a thing picked goes on. While
+    /// guidance waits with nothing to guide to (<see cref="Beacon.Held"/>) each press says why, and the wait goes on. A
+    /// read that throws starts nothing, and says so only during that wait.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
     public string? Guide()
     {
@@ -68,11 +71,17 @@ internal sealed class ObjectiveControl(
             {
                 return ObjectiveFreeTime.Text;
             }
-            if (!beacon.KeepOn(source))
+            if (beacon.KeepOn(source))
+            {
+                return null;
+            }
+            // Waiting with nothing to guide to makes no sound to switch off (#2111): the press asks as if it were off, and
+            // without a target the wait goes on.
+            if (!beacon.Held)
             {
                 beacon.Stop();
+                return null;
             }
-            return null;
         }
         ObjectiveAnswer answer;
         try
@@ -82,13 +91,14 @@ internal sealed class ObjectiveControl(
             log?.Invoke(objective.Describe("key", map, pose));
             if (pose is not { } at)
             {
-                return "Can't read the field";
+                return UnreadText;
             }
             answer = objective.Find(map, at);
         }
         catch (Exception)
         {
-            return null;
+            // While guidance waits a press is always answered; off, the key says nothing, as before.
+            return beacon.Held ? UnreadText : null;
         }
         if (answer.Target is { } target)
         {

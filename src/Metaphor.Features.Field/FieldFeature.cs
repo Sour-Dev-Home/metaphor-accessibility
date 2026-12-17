@@ -40,7 +40,7 @@ public enum FieldFeature
         "to the objective again\", with a new route from where you stand. A thing you picked carries on only on the same " +
         "map and while it's still there; otherwise \"Guidance off\". Guidance to the objective carries on past an exit " +
         "that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. " +
-        "A guide key pressed while guidance is coming back keeps it on. " +
+        "A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. " +
         "Off, a scene or another map ends guidance. Needs `guidancePause`.")]
     GuidanceResume,
 

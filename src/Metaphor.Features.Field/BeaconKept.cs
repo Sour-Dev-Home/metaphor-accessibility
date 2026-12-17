@@ -15,6 +15,8 @@ public sealed partial class Beacon
     private bool sceneComing;
     // A press is being answered: its line cuts in, as any key's does.
     private bool pressing;
+    // It is the objective key's, which asks where to go: with nothing to guide to it gets the line and the wait goes on.
+    private bool asking;
     private long? keptAt;
     // From an interruption until the beep or its line is back, a pick being made in between included.
     private bool returning;
@@ -24,9 +26,10 @@ public sealed partial class Beacon
     private bool fresh;
 
     /// <summary>A guide key's press while guidance is on: true when it keeps it on, having answered, since guidance was
-    /// coming back after an interruption; false when the press is the cancel it usually is, as while guidance waits on
-    /// a map with nothing to guide to. With <paramref name="instead"/>, the objective key's, what comes back is the
-    /// objective, not a thing picked before.</summary>
+    /// coming back after an interruption; false when it isn't: the press is then the cancel it usually is, or, for the
+    /// objective key while guidance waits with nothing to guide to, a question (#2111). With
+    /// <paramref name="instead"/>, the objective key's, what comes back is the objective, not a thing picked before, and
+    /// a wait the game interrupted is looked at now, so that the poll doesn't look again and say it twice.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it ends guidance.")]
     internal bool KeepOn(BeaconSource? instead = null)
     {
@@ -36,11 +39,12 @@ public sealed partial class Beacon
             {
                 var now = milliseconds();
                 var quick = keptAt is { } last && now - last < QuickPressMilliseconds;
-                if (!active || sceneComing || Loaded() || (held ? !LooksAgain() : !returning && !quick))
+                if (!active || sceneComing || Loaded() ||
+                    (held ? !LooksAgain() && (instead is null || !heldAsk) : !returning && !quick))
                 {
                     return false;
                 }
-                pressing = true;
+                (pressing, asking) = (true, instead is not null);
                 keptAt = now;
                 log?.Invoke("beacon kept on by a press");
                 try
@@ -49,7 +53,7 @@ public sealed partial class Beacon
                 }
                 finally
                 {
-                    pressing = false;
+                    (pressing, asking) = (false, false);
                 }
                 return true;
             }
@@ -114,19 +118,21 @@ public sealed partial class Beacon
         Say(BeaconChoice.FindingText);
     }
 
-    // Still nothing to guide to here: quiet, unless a press asked, which is then the cancel it is while guidance waits.
+    // Still nothing to guide to here: quiet, unless a press asked. The objective key's gets the line (#2111), the guide
+    // key's is the cancel it is while guidance waits.
     private void StayHeldLocked(string? text)
     {
-        if (pressing)
+        if (pressing && !asking)
         {
             EndLocked();
             Say(OffText);
             return;
         }
-        var owed = findingSaid;
+        var owed = findingSaid || asking;
         HoldLocked("still nothing", heldText, exit);
         if (owed)
         {
+            noneSaid = text is not null;
             Say(text ?? heldText);
         }
     }

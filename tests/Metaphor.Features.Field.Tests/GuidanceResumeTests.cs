@@ -232,10 +232,10 @@ public sealed class GuidanceResumeTests
     }
 
     [Fact]
-    public void TurnedOffInAnAreaWithNoObjectiveItSaysSoAndStaysOff()
+    public void TheGuideKeyInAnAreaWithNoObjectiveTurnsItOffAndItStaysOff()
     {
         IntoTheRestArea();
-        Press(KeyO);
+        Press(KeyY);
         Assert.Equal("Guidance off", Said().Last());
         Assert.False(controls.Guiding);
         Interrupted(meanwhile: () => field.Map = 8);
@@ -243,11 +243,79 @@ public sealed class GuidanceResumeTests
         Assert.Equal([Start, ObjectiveGuide.NoPointsText, "Guidance off"], Said());
     }
 
+    // Nothing is led to, so the objective key answers instead of turning off what can't be heard (#2111).
+    [Fact]
+    public void TheObjectiveKeyInAnAreaWithNoObjectiveSaysSoEachTimeAndTheNextMapCarriesOn()
+    {
+        IntoTheRestArea();
+        for (var presses = 1; presses <= 3; presses++)
+        {
+            Press(KeyO);
+            Assert.Equal([Start, .. Enumerable.Repeat(ObjectiveGuide.NoPointsText, 1 + presses)], Said());
+            Assert.True(announcer.Said[^1].Interrupt);
+        }
+        Interrupted(meanwhile: () => field.Map = 8);
+
+        Assert.Equal(Again, Said().Last());
+        Assert.Equal(new Vector3(3000, 0, 0), planner.To);
+        Press(KeyO);
+        Assert.Equal("Guidance off", Said().Last());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void TheObjectiveKeyGuidesOnceSuchAnAreaHasAnObjective()
+    {
+        IntoTheRestArea();
+        waypoints.Add(new("f_0001_004", 1, 500, 2000));
+        Press(KeyO);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, Start], Said());
+        Assert.Equal(new Vector3(500, 0, 2000), planner.To);
+    }
+
+    // A talk that is no scene gave an objective here: the press finds it, and the poll after it has nothing to add.
+    [Fact]
+    public void AnObjectiveGivenWhereThePlayerStandsIsSaidOnceWhenTheKeyFindsIt()
+    {
+        IntoTheRestArea();
+        AlmostBack(() => waypoints.Add(new("f_0001_004", 1, 0, 0)));
+        Press(KeyO);
+        Wait(10_000);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, ObjectiveGuide.ArrivedText], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void AfterThePressAnotherAreaWithNoObjectiveStaysQuiet()
+    {
+        IntoTheRestArea();
+        Scene();
+        AlmostBack();
+        Press(KeyO);
+        Interrupted(meanwhile: () => field.Map = 10);
+        Wait(20_000);
+
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, ObjectiveGuide.NoPointsText], Said());
+        Assert.True(controls.Guiding);
+    }
+
+    [Fact]
+    public void AReadThatThrowsOnThePressWhileItWaitsIsAnswered()
+    {
+        IntoTheRestArea();
+        field.PoseThrows = true;
+        Press(KeyO);
+
+        Assert.Equal("Can't read the field", Said().Last());
+    }
+
     [Fact]
     public void StartedAgainAfterSuchAnAreaTheNextOneIsSaidToo()
     {
         IntoTheRestArea();
-        Press(KeyO);
+        Press(KeyY);
         Interrupted(meanwhile: () => field.Map = 8);
         Press(KeyO);
         Interrupted(meanwhile: () => field.Map = 10);
@@ -361,14 +429,29 @@ public sealed class GuidanceResumeTests
     }
 
     [Fact]
-    public void TurnedOffAtTheExitItStaysOff()
+    public void TheGuideKeyAtTheExitTurnsItOffAndItStaysOff()
     {
         ReachTheExit();
-        Press(KeyO);
+        Press(KeyY);
         Interrupted(meanwhile: () => field.Map = 8);
 
         Assert.Equal([.. AtExit, "Guidance off"], Said());
         Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void TheObjectiveKeyAtTheExitSaysSoEachTimeAndFromAwayGuidesBackToIt()
+    {
+        ReachTheExit();
+        Press(KeyO);
+        Press(KeyO);
+        Assert.Equal([.. AtExit, ObjectiveGuide.AtExitText, ObjectiveGuide.AtExitText], Said());
+        Assert.True(controls.Guiding);
+
+        field.Pose = new FieldPose(0, 0, 0, 0);
+        Press(KeyO);
+        Assert.Equal(AtExit[0], Said().Last());
+        Assert.NotNull(controls.GuideBearing);
     }
 
     // A battle in the exit's reach, before guidance had reached it.
@@ -732,11 +815,13 @@ public sealed class GuidanceResumeTests
         Assert.Equal(new Vector3(3000, 0, 0), planner.To);
     }
 
-    // The scene gave an objective here, so guidance was coming back; with none it is still the wait.
+    // The scene gave an objective here, so guidance was coming back; with none it is still the wait, where
+    // the objective key answers and the guide key turns it off.
     [Theory]
-    [InlineData(true, Again)]
-    [InlineData(false, "Guidance off")]
-    public void APressAfterASceneInAnAreaWithNoObjective(bool given, string said)
+    [InlineData(KeyO, true, Again)]
+    [InlineData(KeyO, false, ObjectiveGuide.NoPointsText)]
+    [InlineData(KeyY, false, "Guidance off")]
+    public void APressAfterASceneInAnAreaWithNoObjective(int key, bool given, string said)
     {
         IntoTheRestArea();
         Scene();
@@ -747,11 +832,11 @@ public sealed class GuidanceResumeTests
                 waypoints.Add(new("f_0001_004", 1, 500, 2000));
             }
         });
-        Press(KeyO);
+        Press(key);
         Wait(5000);
 
         Assert.Equal([Start, ObjectiveGuide.NoPointsText, said], Said());
-        Assert.Equal(given, controls.Guiding);
+        Assert.Equal(key == KeyO, controls.Guiding);
     }
 
     // Map 8's own exit lies where the player comes out.
@@ -810,6 +895,29 @@ public sealed class GuidanceResumeTests
         Assert.False(controls.Guiding);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GuidanceBackOnAFreeDayAnswersEachPressAndTheNextMapCarriesOn(bool scene)
+    {
+        Press(KeyO);
+        if (scene)
+        {
+            Scene();
+        }
+        Interrupted(meanwhile: FreeDay);
+        Assert.Equal([Start, ObjectiveFreeTime.Text], Said());
+        Press(KeyO);
+        Press(KeyO);
+        Interrupted();
+        Press(KeyO);
+        Assert.Equal([Start, .. Enumerable.Repeat(ObjectiveFreeTime.Text, 4)], Said());
+
+        Interrupted(meanwhile: () => field.Map = 8);
+        Assert.Equal(Again, Said().Last());
+        Assert.Equal(new Vector3(3000, 0, 0), planner.To);
+    }
+
     [Fact]
     public void WhenTheDayTurnsFreeTheObjectiveKeyStillStopsItsOwnGuidance()
     {
@@ -860,15 +968,17 @@ public sealed class GuidanceResumeTests
     }
 
     // A battle there ends, and it is the wait again.
-    [Fact]
-    public void APressAfterABattleInAnAreaWithNoObjectiveTurnsItOff()
+    [Theory]
+    [InlineData(KeyO, ObjectiveGuide.NoPointsText)]
+    [InlineData(KeyY, "Guidance off")]
+    public void APressAfterABattleInAnAreaWithNoObjective(int key, string said)
     {
         IntoTheRestArea();
         AlmostBack();
-        Press(KeyO);
+        Press(key);
 
-        Assert.Equal([Start, ObjectiveGuide.NoPointsText, "Guidance off"], Said());
-        Assert.False(controls.Guiding);
+        Assert.Equal([Start, ObjectiveGuide.NoPointsText, said], Said());
+        Assert.Equal(key == KeyO, controls.Guiding);
     }
 
     [Fact]
@@ -1197,6 +1307,8 @@ public sealed class GuidanceResumeTests
 
         public string? PlayerLocks() => null;
 
-        public FieldPose? ReadPose() => Pose;
+        public bool PoseThrows { get; set; }
+
+        public FieldPose? ReadPose() => PoseThrows ? throw new InvalidOperationException() : Pose;
     }
 }

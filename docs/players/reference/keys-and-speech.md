@@ -201,7 +201,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   carries on by itself after those too: "Guiding to the objective again", with a new route from where you stand. A thing
   you picked carries on only on the same map and while it's still there. Guidance to the objective also carries on past
   "Reached the exit that leads on", on the next map, and stays quiet until then. In an area with no objective it says so
-  once, such as "No objective marker in this area", and carries on where there is one; a press stops it meanwhile.
+  once, such as "No objective marker in this area", and carries on where there is one. Meanwhile `O` says why each
+  time you press it, and `Y` stops it (#2111).
   Pressing a guide key while guidance is still coming back keeps it on: you hear the "again" line, or "Finding the way",
   at once. Loading a save or going to the title screen ends it. Auto-walk never starts again by itself (#2073).
   The beep points at the next
