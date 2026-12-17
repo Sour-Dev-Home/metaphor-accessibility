@@ -10,7 +10,7 @@
   - fldMobGenerator::vf4 | 0x6ad7d0 | .ecode | Field | known only | Spawns passers-by on a timer: `0x3760`-byte units pushed onto the unit manager's list at `+0x98`. | finding
   - fldCharaCtrl_Npc::vf4 | 0x676990 | .ecode | Field | known only | An NPC's controller: runs the script AI's "StandardUpdate", then reads its navigation agent's velocity. | finding
   - unnamed, at 0x1011b90 | 0x1011b90 | .ecode | Field | known only | The field navigation object's frame update: steps its crowd with the caller's frame time, not the slot rates. | finding
-  - unnamed, at 0x13f6990 | 0x13f6990 | .ecode | Field | known only | The crowd wrapper's step: `0x15541a0` on `+0xf8`, then `0x154d0c0` on the crowd at `+0x140`, with one time. | finding
+  - FieldCrowdStep | 0x13f6990 | .ecode | Field | hooked | The crowd wrapper's step: `0x15541a0` on `+0xf8`, then `0x154d0c0` on the crowd at `+0x140`, with one time. | finding; src/Metaphor.Hooks/FieldCrowdStepHook.cs
   - unnamed, at 0x154d0c0 | 0x154d0c0 | .ecode | Field | known only | Likely Detour's `dtCrowd::update(dt, debug)`: what moves the crowd's agents. | finding; [NEEDS VERIFICATION] name
   - unnamed, at 0x2ee76d0 | 0x2ee76d0 | .debug | Field | known only | The field navigation object; its crowd wrapper at `+0x90`, its flags at `+0x1c`. | finding
 
@@ -21,9 +21,9 @@ run on unscaled time, with animation following the rate `0x5e6a50` pushes to eve
 subsystem moves crowds or the player, and whether turning follows the rate, is `[NEEDS VERIFICATION]`.
 
 The best candidate for the crowd ([below](#the-crowds-navigation-step)): the field's Detour-style navigation crowd,
-stepped by `0x1011b90` outside the field frame with unscaled time. It isn't settled that it moves the passers-by on
-screen, and holding it alone could leave them sliding on a frozen velocity, so #1483 (b) is left unbuilt until an
-inspector check.
+stepped by `0x1011b90` outside the field frame with unscaled time. That a walking passer-by copies its place from
+that crowd, and how the mod holds it, is in
+[`field-crowd-step-moves-passers-by-static.md`](field-crowd-step-moves-passers-by-static.md).
 
 ## Evidence
 
@@ -41,11 +41,11 @@ inspector check.
 - **No names.** `global` on the first sixteen pointers finds readers but no RTTI-named writer, so none is known to be
   the crowd's; the last seven weren't asked. `[0x2ee77b8]` is read by the `fldCharaAct_*` actions and the
   `fldReportJob` jobs, so it is likely a character or report service, not a crowd `[NEEDS VERIFICATION]`.
-- **Not reached by the existing pause.** The pause zeroes only the scaled product above, so the slot-4 rate alone
-  can't stop an update handed the unscaled time, unless that update reads the pushed rate itself
-  `[NEEDS VERIFICATION]`. Stopping crowds needs their own step held ([below](#the-crowds-navigation-step)). Left for
-  now: the sliding only looks odd. The player's walking is stopped on the input side instead (#1483: while the
-  settings menu's block holds, the game gets both sticks at rest).
+- **Not reached by the existing pause.** The pause zeroes only the scaled product above, so the slot-4 rate alone can't
+  stop an update handed the unscaled time, unless that update reads the pushed rate itself `[NEEDS VERIFICATION]`.
+  Stopping crowds needs their own step held ([below](#the-crowds-navigation-step)). The mod now does that
+  ([note](field-crowd-step-moves-passers-by-static.md)). The player's walking is stopped on the input side instead
+  (#1483: while the settings menu's block holds, the game gets both sticks at rest).
 
 ## The crowd's navigation step
 
@@ -68,11 +68,13 @@ inspector check.
   `dtTileCache::update` and `dtCrowd::update` `[NEEDS VERIFICATION]`. No slot rate enters this path, so the crowd keeps
   moving under the F2 pause; that nothing the pause calls (such as `0x5e6a50`, which has no direct write to it) changes
   `[[0x2f0d580]+0x240]` is `[NEEDS VERIFICATION]`.
-- **Not settled.** The player also walked with F2 open while its update got 0, so the field integrates movement
-  somewhere not yet found, perhaps from the controller's move vector. If so, holding the crowd step freezes each agent's
-  velocity and the passers-by could keep sliding on it; if the unit copies the agent's position, holding it stops them.
+- **Likely settled since for passers-by**, whose walking functions copy the agent's position; that their scripts call
+  them each frame is `[NEEDS VERIFICATION]` ([note](field-crowd-step-moves-passers-by-static.md)). As first written: the
+  player also walked with F2 open while its update got 0, so the field integrates movement somewhere not yet found,
+  perhaps from the controller's move vector. If so, holding the crowd step freezes each agent's velocity and the
+  passers-by could keep sliding on it; if the unit copies the agent's position, holding it stops them.
 
-Ways the pause could hold the crowd, none built:
+Ways the pause could hold the crowd. The one built is the second, giving `0x13f6990` 0 seconds instead of skipping it:
 
 | Way | What | Risk |
 |---|---|---|

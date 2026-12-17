@@ -6,6 +6,9 @@ public interface ISettingsFieldPause
 {
     /// <inheritdoc cref="SettingsFieldPause.FieldFrame"/>
     void FieldFrame(Action<double, bool> setRate);
+
+    /// <inheritdoc cref="SettingsFieldPause.CrowdStepSeconds"/>
+    double CrowdStepSeconds(double seconds);
 }
 
 /// <summary>Pauses the field while the mod's settings menu is open in free roam (#955), so enemies can't reach a player
@@ -16,7 +19,10 @@ public interface ISettingsFieldPause
 /// the game's own setter <c>0x5e6a50(slot, rate, 1)</c>; 1.0 puts it back. A slot at 0.0 zeroes the time the field
 /// frame hands the enemy update (docs/findings/field-pause-byte-setter-and-free-slot-static.md, game build 548ddc95…,
 /// Steam 18330018). The hook layer calls <see cref="FieldFrame"/> at the start of each field idle frame, on the game's
-/// own thread, before the frame reads the rate.</para></summary>
+/// own thread, before the frame reads the rate.</para>
+/// <para>The passers-by walk on a navigation crowd the slot doesn't reach (#1483), so the crowd's step asks
+/// <see cref="CrowdStepSeconds"/> how much time to run on (docs/findings/field-crowd-step-moves-passers-by-static.md).
+/// </para></summary>
 /// <param name="wanted">Whether the field should be paused now: the setting on, the menu open and the player in free
 /// roam. Read once per field frame.</param>
 /// <param name="log">Where the pause says what it did (#1446): <c>field pause: on slot=4</c> as it first stops the field,
@@ -32,6 +38,17 @@ public sealed class SettingsFieldPause(Func<bool> wanted, Action<string>? log = 
 
     /// <summary>The rate that leaves the field at normal speed.</summary>
     public const float Normal = 1f;
+
+    /// <summary>How many crowd steps one paused field frame holds. One frame should step the crowd once
+    /// [NEEDS VERIFICATION], so a run of paused frames holds them all; when the field frame stops coming (a battle, a
+    /// scene, a map change, its hook failing), the crowd goes on by itself after this many steps, half a second at 60
+    /// frames a second.</summary>
+    public const int CrowdStepsPerFrame = 30;
+
+    // The crowd steps the last paused field frame still holds, and how many were held in this pause. The thread the
+    // game steps the crowd on isn't known to be the field frame's, so both are changed only by interlocked calls.
+    private int crowdSteps;
+    private int crowdStepsHeld;
 
     /// <summary>Whether the mod last set the slot to <see cref="Stopped"/> and hasn't yet put it back.</summary>
     public bool Paused { get; private set; }
@@ -63,6 +80,7 @@ public sealed class SettingsFieldPause(Func<bool> wanted, Action<string>? log = 
                 var first = !Paused;
                 setRate(InLowHalf(Stopped), first);
                 Paused = true;
+                Interlocked.Exchange(ref crowdSteps, CrowdStepsPerFrame);
                 if (first)
                 {
                     log?.Invoke("field pause: on slot=" + Slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -70,11 +88,42 @@ public sealed class SettingsFieldPause(Func<bool> wanted, Action<string>? log = 
             }
             else if (Paused)
             {
+                // The crowd first, so a restore that throws can't keep it.
+                Interlocked.Exchange(ref crowdSteps, 0);
                 setRate(InLowHalf(Normal), true);
                 Paused = false;
                 log?.Invoke("field pause: off");
+                if (Interlocked.Exchange(ref crowdStepsHeld, 0) is > 0 and var held)
+                {
+                    log?.Invoke("field pause: crowd steps held=" +
+                        held.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
             }
         }
+    }
+
+    /// <summary>The time for one step of the game's navigation crowd (#1483): 0 while the field is paused, so nobody in
+    /// it moves, else <paramref name="seconds"/> untouched. Each paused field frame holds the next
+    /// <see cref="CrowdStepsPerFrame"/> steps and any other ends that, so the hold needs no undoing: it lapses unless
+    /// the field frame keeps renewing it. It reads nothing but that count, so any thread may ask.</summary>
+    /// <param name="seconds">The step's time as it came in <c>xmm1</c>, a float in the low half
+    /// (<see cref="InLowHalf"/>).</param>
+    public double CrowdStepSeconds(double seconds) => HoldCrowdStep() ? InLowHalf(Stopped) : seconds;
+
+    private bool HoldCrowdStep()
+    {
+        var left = Volatile.Read(ref crowdSteps);
+        while (left > 0)
+        {
+            var seen = Interlocked.CompareExchange(ref crowdSteps, left - 1, left);
+            if (seen == left)
+            {
+                Interlocked.Increment(ref crowdStepsHeld);
+                return true;
+            }
+            left = seen;
+        }
+        return false;
     }
 
     /// <summary>A rate as the setter takes it: a float in <c>xmm1</c>'s low 32 bits. The hook layer passes values
