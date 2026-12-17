@@ -356,7 +356,8 @@ public enum BattleFeature
 
     /// <summary>A battle's own objective (#2024), from the mission kind and the battle's story flags.</summary>
     [SettingKey("speech", "battleObjective", "Objective", Testing = true, Order = 1065, Description = "In a " +
-        "battle with an objective of its own, such as beating one enemy, says it after your first turn starts and " +
-        "again if it changes: \"Objective:\", then the game's words. The battle status key says it again after the HP.")]
+        "battle with an objective of its own, such as beating one enemy, says it once on your first turn, after " +
+        "any scripted battle lines, and again only if it changes: \"Objective:\", then the game's words. The battle " +
+        "status key says it again after the HP.")]
     BattleObjective,
 }
