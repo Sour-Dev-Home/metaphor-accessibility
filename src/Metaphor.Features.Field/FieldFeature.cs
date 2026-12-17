@@ -235,8 +235,8 @@ public enum FieldFeature
     /// <summary>Auto-walk toward the guidance beep (#184).</summary>
     [SettingKey("field", "autoWalk", "Auto-walk", Order = 2230, Description = "H, or LB " +
         "with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the " +
-        "objective), starting the guidance beep and pushing the left stick for you. Any button, key or stick you " +
-        "press stops it, as do arriving, a line, a menu, a battle or a new area. No controller: needs `keyboardWalk`.")]
+        "objective) with the beep, pushing the left stick; the right stick turns the camera. A button, key or left " +
+        "stick stops it, as do arriving, a line, a menu, a battle or a new area. No pad: needs `keyboardWalk`.")]
     AutoWalk,
 
     /// <summary>Auto-walk with no controller sending the game's movement keys (#1502).</summary>

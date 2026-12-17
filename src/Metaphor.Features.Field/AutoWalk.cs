@@ -12,8 +12,8 @@ namespace Metaphor.Features.Field;
 /// game's own left stick toward where the beep points (the next corner of the route, or the target), on the screen's frame (#686), so
 /// the player walks there as if holding the stick. It never writes the player's position and never presses a button:
 /// all it hands the game is the left stick of a pad read the game made (<see cref="Sticks"/>). It stops, saying
-/// "Auto-walk off", on any button, key or stick the player presses, and silently when the beep ends (it says "Reached")
-/// or free roam ends (a line, a menu, a battle, a scripted move), or the map changes. That the field's movement reads
+/// "Auto-walk off", on any button, key or left stick the player presses (the right stick turns the camera as it walks,
+/// #2147), and silently when the beep ends (it says "Reached") or free roam ends (a line, a menu, a battle, a scripted move), or the map changes. That the field's movement reads
 /// the left stick from the pad read the mod changes is [NEEDS VERIFICATION] (docs/findings/pad-sticks-in-pad-state-static.md);
 /// so is the game's movement following the camera as the beep does. With no pad connected the pad read isn't made
 /// ([NEEDS VERIFICATION], as in PadReadHook; a virtual pad such as Steam Input's may make it with none held), so
@@ -196,9 +196,9 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     }
 
     /// <summary>Takes one made read of the sticks: while walking, hands the game the left stick pushed fully toward the
-    /// beep's aim; stops on a stick the player pushes, the beep ending, free roam ending or a new map. A stick already
-    /// pushed when it starts is the player handing over (#2132), not a push: it stops only on a push after that stick
-    /// has been let go.</summary>
+    /// beep's aim and the right stick (the camera) as it is; stops on a left stick the player pushes, the beep ending,
+    /// free roam ending or a new map. A left stick already pushed when it starts is the player handing over (#2132),
+    /// not a push: it stops only on a push after that stick has been let go.</summary>
     public PadSticks Sticks(int pad, int buttons, PadSticks sticks)
     {
         string? say = null;
@@ -215,13 +215,8 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             {
                 return sticks;
             }
-            if (sticks.RightAtRest() != sticks)
-            {
-                // Which stick and how far (#2147): the camera stick's pushes were taken for the walking stick's.
-                Stop(string.Create(CultureInfo.InvariantCulture, $"right stick pushed ({sticks.RightX}, {sticks.RightY})"));
-                say = "Auto-walk off";
-            }
-            else if (left.Moved && !stickHeld)
+            // The right stick turns the camera and walks on (#2147): the beep's bearing is from the camera's heading.
+            if (left.Moved && !stickHeld)
             {
                 Stop(string.Create(CultureInfo.InvariantCulture, $"left stick pushed ({sticks.LeftX}, {sticks.LeftY})"));
                 say = "Auto-walk off";
