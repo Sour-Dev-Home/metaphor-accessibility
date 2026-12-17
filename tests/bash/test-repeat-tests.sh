@@ -25,6 +25,7 @@ cat > "$WORK/bin/dotnet" << 'EOF'
 n=1
 until mkdir "$CALLS/$n" 2> /dev/null; do n=$((n + 1)); done
 printf '%s\n' "$@" > "$CALLS/$n/args"
+printf '%s %s %s\n' "$$" "$PPID" "$n" >> "$CALLS.seen" # every call, whether or not its folder survives (#2115)
 if [ -n "${NO_TESTS:-}" ]; then echo "No test matches the given testcase filter"; exit 0; fi
 if [ "${FAIL_ON:-}" = all ] || [ "${FAIL_ON:-}" = "$n" ]; then
   echo "[xUnit.net 00:00:00.12]     Demo.Tests.WidgetTests.Spins [FAIL]"
@@ -157,7 +158,7 @@ git merge --abort && git checkout -q main && git branch -q -D topic
 # The runs. CALLS is the stand-in's record; repeat runs the selection that `full` would, against origin/main.
 spin() { sed -i 's/Assert.Equal(3, _size);/Assert.Equal(3, _size * 1);/' tests/Demo.Tests/WidgetTests.cs && git add -A; }
 repeat() {
-  rm -rf "$WORK/calls" && mkdir "$WORK/calls"
+  rm -rf "$WORK/calls" "$WORK/calls.seen" && mkdir "$WORK/calls"
   out="$(CALLS="$WORK/calls" PATH="$WORK/bin:$PATH" METAPHOR_REPEAT_JOBS=3 bash "$REPEAT" run "Category=Unit" 2>&1)"
   code=$?
   calls="$(find "$WORK/calls" -mindepth 1 -maxdepth 1 -type d | wc -l)"
@@ -170,9 +171,15 @@ spin
 repeat
 before=$failed
 check "a stable test passes all 20 runs" eval '[ "$code" -eq 0 ] && has "passed 20 of 20 runs" && [ "$calls" -eq 20 ]'
-# This one has failed once on a loaded CI runner and not been reproduced (60 copies on one core); print what it saw, so
-# the next occurrence names its cause.
-[ "$failed" -eq "$before" ] || printf '  exit %s, %s stand-in calls, output:\n%s\n' "$code" "$calls" "$out"
+# Failed twice on one merge-queue runner with 19 calls counted (#2115), not reproduced. A failure prints the stand-in's own
+# record of every call, the folders again a second later, and the bash and mkdir versions, to show what went missing.
+if [ "$failed" -ne "$before" ]; then
+  sleep 1
+  printf '  exit %s, %s stand-in calls (%s a second later), %s recorded, bash %s, mkdir: %s\n%s\n' "$code" "$calls" \
+    "$(find "$WORK/calls" -mindepth 1 -maxdepth 1 -type d | wc -l)" "$(wc -l < "$WORK/calls.seen")" "$BASH_VERSION" \
+    "$(mkdir --version 2>&1 | head -n 1)" "$out"
+  sort -k3 -n "$WORK/calls.seen" | sed 's/^/  seen (pid ppid n): /'
+fi
 out="$(cat "$WORK/calls/1/args")"
 check "the run filters by category, leaves quarantined tests out and names the test" \
   has "(Category=Unit)&Category!=Flaky&(FullyQualifiedName~WidgetTests.Spins)"
