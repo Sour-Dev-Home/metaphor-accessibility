@@ -3,6 +3,12 @@ using System.Numerics;
 
 namespace Metaphor.Features.Field;
 
+/// <summary>Where the objective key guides when the field has no marker for the objective (#1215): the exit that leads
+/// on, from the field's script-hit exits, while <paramref name="IsOn"/> (the testing setting) says so.</summary>
+/// <param name="Exits">Each field's script-hit exits.</param>
+/// <param name="IsOn">Whether the fallback is on, read on each press.</param>
+public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
+
 /// <summary>Where the objective key guides when the field has no waypoint or marker for the objective
 /// (<see cref="ObjectiveGuide"/>): with the story guess on, its trigger here, the volume here that starts the dungeon's
 /// next stage (<see cref="DungeonStages"/>, #2022) or the exit toward the field holding the next triggers (#652); else,

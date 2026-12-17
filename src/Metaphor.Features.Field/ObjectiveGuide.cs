@@ -1,51 +1,7 @@
-using System.Globalization;
-using System.Numerics;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
-
-/// <summary>What the objective key found (#652): a target for the beacon, or what to say instead.</summary>
-/// <param name="Target">Where to guide, or null.</param>
-/// <param name="Text">What to say when there is no target.</param>
-/// <param name="Choice">With neither, the target still to be picked off the game's thread (#2040).</param>
-public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconChoice? Choice = null)
-{
-    /// <summary>The answer while the field can't be read.</summary>
-    public static ObjectiveAnswer NotRead { get; } = new(null, ObjectiveGuide.NotReadyText);
-
-    /// <summary>With <see cref="ObjectiveGuide.AtExitText"/>, the exit the player stands at; else null.</summary>
-    public BeaconTarget? Exit { get; private init; }
-
-    /// <summary>The answer for a player who already stands at <paramref name="target"/>: an exit that only leads on
-    /// toward the objective isn't the objective (#2073).</summary>
-    public static ObjectiveAnswer Arrived(BeaconTarget target) => FieldExits.LeadsOn(target)
-        ? new(null, ObjectiveGuide.AtExitText) { Exit = target }
-        : new(null, ObjectiveGuide.ArrivedText);
-
-    /// <summary>Whether it says that the player's time is free (#2111).</summary>
-    public bool Free => Text is ObjectiveFreeTime.Text;
-
-    /// <summary>Whether the text says only that something isn't read yet, which a moment later may be.</summary>
-    public bool Unread => Text is ObjectiveGuide.LoadingText or ObjectiveGuide.NotReadyText or ObjectiveGuide.NoObjectiveText;
-}
-
-/// <summary>Where the objective key guides when the field has no marker for the objective (#1215): the exit that leads
-/// on, from the field's script-hit exits, while <paramref name="IsOn"/> (the testing setting) says so.</summary>
-/// <param name="Exits">Each field's script-hit exits.</param>
-/// <param name="IsOn">Whether the fallback is on, read on each press.</param>
-public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
-
-/// <summary>What the dev-mode record key logged (#652, #1097): the line, and the waypoint it holds, or null when the
-/// objective's row, the field or the player's position was unknown.</summary>
-/// <param name="Line">The log line, ending in a <c>waypoints.json</c> entry ready to paste, or <c>entry=none</c>.</param>
-/// <param name="Entry">The waypoint the entry reads back as, or null.</param>
-public sealed record WaypointRecord(string Line, ObjectiveWaypoint? Entry);
-
-/// <summary>Where the player is in the objective's terms (#652), for the dev-mode trail: the map's field or null, the
-/// current objective's row or null and its flag (<c>0x1166</c> or <c>?</c>), and the top dungeon flags
-/// (<see cref="DungeonMissionFlags.Top"/>), which tell two spots on one row apart.</summary>
-public sealed record ObjectiveSpot(string? Field, int? Row, string Flag, string DungeonFlags);
 
 /// <summary>Finds where the beacon guides for "guide me to the objective" (#652): the current field objective's row
 /// (<see cref="MainMissionFlags.CurrentIndex"/>), the current map's field (<c>MapData.bin</c>'s file numbers), that
@@ -114,12 +70,12 @@ public sealed class ObjectiveGuide
     private readonly MapIconPointSource points;
     private readonly IMapToWorld toWorld;
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
-    private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ObjectiveMarkers markerPoints;
     private readonly MarkerFloors markerFloors;
     private readonly ObjectiveFallback fallback;
     private readonly ObjectiveMenuRows menus;
     private readonly ObjectiveFreeTime free;
+    private readonly ObjectiveRecords records;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -143,7 +99,6 @@ public sealed class ObjectiveGuide
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
         Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null)
     {
-        this.mesh = mesh;
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
         ArgumentNullException.ThrowIfNull(objectives);
@@ -162,6 +117,7 @@ public sealed class ObjectiveGuide
         this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
+        records = new(storyFlag, objectives, fieldOf, points, toWorld, waypoints, mesh, markerPoints, fallback);
     }
 
     /// <summary>Starts reading the markers of the map <paramref name="map"/> reads ahead of a press, at most once every
@@ -300,93 +256,17 @@ public sealed class ObjectiveGuide
     /// field, the player's world position, the objective's row and flag, the dungeon mission flags and each kind-5
     /// point's row flag (<see cref="DungeonMissionFlags"/>, #1097), whether the field has a conversion, its
     /// waypoints for the row, and every icon point of the field, raw. Numbers only.</summary>
-    public string Describe(string why, int? map, FieldPose? pose)
-    {
-        ArgumentNullException.ThrowIfNull(why);
-        var (row, flag) = CurrentRow();
-        var file = map is { } id ? fieldOf(id) : null;
-        var field = file is { } named ? MapIconPoints.FieldName(named.A, named.B) : "?";
-        var loaded = file is { } read ? points.For(read.A, read.B) : null;
-        var state = file is not { } asked ? "no field" : loaded is not null ? MapIconPoints.Describe(loaded.Points) :
-            points.Loading(asked.A, asked.B) ? "loading" : "unreadable";
-        MapSpot? spot = map is { } mapId && file is not null ? new(mapId, field, pose?.Y, pose?.X, pose?.Z) : null;
-        var conversion = spot is { } where ? toWorld.Describe(where) : "none";
-        var written = waypoints.Count(waypoint => waypoint.Field == field && waypoint.Row == row);
-        var player = Player(pose);
-        var world = spot is { } converted && file is { } walked && row is { } current
-            ? World(converted, walked, markerPoints.For(loaded, current), pose?.Y ?? 0)
-            : "none";
-        return string.Create(CultureInfo.InvariantCulture,
-            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variants={(loaded is null ? "?" : loaded.Variants.Count == 0 ? "none" : string.Join(',', loaded.Variants))} points={state} world={world}{fallback.Describe(map, file, pose, row)}");
-    }
+    public string Describe(string why, int? map, FieldPose? pose) => records.Describe(why, map, pose);
 
     /// <summary>The dev-mode record key's line (#652, #1097): the map, its field, the objective's row and flag and the
     /// player's position, as <see cref="Describe"/> reads them, and the dungeon flags, then a <c>waypoints.json</c> entry
     /// for the row at the player's <c>x, z</c>, to paste into the file after a by-ear session. The line starts with
     /// <paramref name="kind"/>: the scene-start candidate's is its own (#652). No other read.</summary>
-    public WaypointRecord Record(int? map, FieldPose? pose, string kind = "waypoint")
-    {
-        var (field, row, flag, dungeonFlags) = Spot(map);
-        var head = string.Create(CultureInfo.InvariantCulture,
-            $"{kind} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field ?? "?"} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={dungeonFlags} player={Player(pose)} entry=");
-        // A position waypoints.json would refuse (ObjectiveData: finite numbers only) is no entry.
-        if (row is not { } current || field is null || pose is not { } at ||
-            !float.IsFinite(at.X) || !float.IsFinite(at.Z))
-        {
-            return new(head + "none", null);
-        }
-        // The entry's numbers are the logged ones, so the file reads back what the line says.
-        var x = at.X.ToString("0.#", CultureInfo.InvariantCulture);
-        var z = at.Z.ToString("0.#", CultureInfo.InvariantCulture);
-        return new(
-            head + $"{{ \"field\": \"{field}\", \"row\": {current.ToString(CultureInfo.InvariantCulture)}, \"x\": {x}, \"z\": {z} }}",
-            new(field, current, float.Parse(x, CultureInfo.InvariantCulture), float.Parse(z, CultureInfo.InvariantCulture)));
-    }
+    public WaypointRecord Record(int? map, FieldPose? pose, string kind = "waypoint") => records.Record(map, pose, kind);
 
     /// <summary>The <paramref name="map"/>'s field and the objective's row, flag and dungeon flags, as
     /// <see cref="Record"/> logs them, for the dev-mode trail (#652).</summary>
-    public ObjectiveSpot Spot(int? map)
-    {
-        var (row, flag) = CurrentRow();
-        var field = map is { } id && fieldOf(id) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null;
-        return new(field, row, flag, DungeonMissionFlags.Top(storyFlag));
-    }
-
-    // The current field objective's row and its flag as "0x1166", or null and "?".
-    private (int? Row, string Flag) CurrentRow()
-    {
-        var table = objectives();
-        var row = table is null ? null : MainMissionFlags.CurrentIndex(storyFlag, table);
-        return (row, row is { } at && table is not null
-            ? "0x" + table[at].Flag.ToString("x", CultureInfo.InvariantCulture)
-            : "?");
-    }
-
-    private static string Player(FieldPose? pose) => pose is { } p
-        ? string.Create(CultureInfo.InvariantCulture, $"({p.X:0.#},{p.Y:0.#},{p.Z:0.#})")
-        : "?";
-
-    // Each marker's world point and its distance to the nearest walkable cell's middle: (1045,295)->(-3,16589)r=12,
-    // r=? while the walk graph loads, r=far past ResidualCells; "none" with no marker.
-    private string World(MapSpot spot, (int A, int B) file, IEnumerable<MapIconPoint> markers, float height)
-    {
-        var graph = mesh?.Invoke(file.A, file.B);
-        var entries = markers.Select(marker =>
-        {
-            var point = string.Create(CultureInfo.InvariantCulture, $"({marker.X},{marker.Y})->");
-            if (toWorld.ToWorld(spot, marker.X, marker.Y) is not { } at)
-            {
-                return point + "none";
-            }
-            var residual = graph is null ? "?"
-                : graph.NearestCell(new Vector3(at.X, height, at.Z), float.MaxValue, ResidualCells) is { } cell
-                    ? Vector2.Distance(new(at.X, at.Z), new(graph.Centre(cell).X, graph.Centre(cell).Z))
-                        .ToString("0", CultureInfo.InvariantCulture)
-                    : "far";
-            return point + string.Create(CultureInfo.InvariantCulture, $"({at.X:0.#},{at.Z:0.#})r={residual}");
-        }).ToList();
-        return entries.Count == 0 ? "none" : string.Join(' ', entries);
-    }
+    public ObjectiveSpot Spot(int? map) => records.Spot(map);
 
     /// <summary>Every icon point of map <paramref name="map"/>'s field that converts to world from a player at height
     /// <paramref name="height"/>, for the map cursor (#877): its ground position and whether it is a marker of the
