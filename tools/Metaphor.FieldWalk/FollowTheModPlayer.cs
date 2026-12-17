@@ -50,7 +50,8 @@ public sealed class FollowTheModPlayer : IWalkPlayer
 
     // The mod's answers that mean it has nothing to guide to here.
     private static readonly string[] NoGuidance =
-        [ObjectiveGuide.NoPointsText, ObjectiveGuide.NoMarkerText, ObjectiveGuide.NoObjectiveText, ObjectiveGuide.NotReadyText];
+        [ObjectiveGuide.NoPointsText, ObjectiveGuide.NoMarkerText, ObjectiveGuide.NoObjectiveText, ObjectiveGuide.NotReadyText,
+            ObjectiveFreeTime.Text];
 
     /// <summary>How many times in a walk it walks on the way it was going when the mod says it is at the objective, nothing
     /// happens and no door is near: a marker can stand short of the volume it is for.</summary>

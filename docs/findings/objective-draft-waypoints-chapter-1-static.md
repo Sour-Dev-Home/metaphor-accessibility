@@ -116,8 +116,8 @@ each town map has a draft for rows 16 and 17: the exit to map 3 on maps 1 and 2,
 
 - **Route check** (`--objective-routes 16-17 f_0001_001 f_0001_002 f_0001_003`): routed from 47 of 51, 30 of 37 and 55 of
   56 arrivals.
-- At night the drafts still lead to the shut way in, where the game says so (#2111). Not walked: `[NEEDS VERIFICATION]`
-  by ear.
+- At night other drafts lead to the inn's bed ([free days and night](objective-free-days-and-night-static.md), #2111).
+  Not walked: `[NEEDS VERIFICATION]` by ear.
 
 ## Verify by walking
 

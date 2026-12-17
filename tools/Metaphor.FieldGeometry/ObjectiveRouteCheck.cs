@@ -264,7 +264,7 @@ public static class ObjectiveRouteCheck
             new ExitFallback(exits, () => exitsOn), data.MarkerGates,
             new ObjectiveFieldIndex(points, guiding, data.MarkerGates),
             new StoryTriggerGuess(triggers, volumes.For, () => storyOn, planner),
-            run: work => Task.FromResult(work()));
+            run: work => Task.FromResult(work()), free: data.FreeRows);
         var lines = new List<RouteCheckLine>();
         for (var row = first; row <= last && row < rows.Count; row++)
         {

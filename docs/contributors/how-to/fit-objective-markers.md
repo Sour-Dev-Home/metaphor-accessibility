@@ -138,7 +138,8 @@ the game's own markers for a field and row the same way:
 ```
 
 Each flag is a dungeon mission flag as a hex string, `"0x3c0c"` to `"0x3c98"`: copy it from the `dungeonFlags` of the
-`F9` or `L` line at that step, where the new top flag is the step's. `after` and `before` must differ, and a marker
+`F9` or `L` line at that step, where the new top flag is the step's. Or it is one of two calendar flags: `"0x1c2a"`, on at
+night, and `"0x914"`, on while the runner's activities pass the time (#2111). `after` and `before` must differ, and a marker
 gate needs one of them, or `"off": true` alone, which leaves the row's markers on that field out whatever the flags: for
 a marker far off the walkable ground, such as row 23's building icon on `f_0001_003`, so the field's waypoint (even a
 draft) guides instead (#1871). A flag that can't be read leaves its target open. The open waypoints form the route above,
@@ -163,6 +164,21 @@ menu opens on arrival), has no target for `O` to lead to. List it in `waypoints.
 ```
 
 `menu` is the menu's name in lower-case letters and spaces, at most 32 characters. A marker or waypoint for the row wins.
+
+### Say that the time is free
+
+On some rows the game names no place and days pass as the player likes, such as row 19 in the capital. List each field
+of such a row in the optional `free`, and `O` says "Your time is free; no set place to go" there and leads nowhere, not
+even by a draft (#2111):
+
+```json
+{ "free": [ { "field": "f_0030_001", "row": 27, "after": "0x914", "build": "548ddc95" } ] }
+```
+
+`after` is optional; with it the row is free only while that flag reads on. A game marker or a hand-placed waypoint for
+the row wins. List a row only when the scripts show that nothing in the field ends it
+([how that was read](../../findings/objective-free-days-and-night-static.md)): a row with no target that isn't listed
+is a gap, and `O` says so.
 
 ## 4. Read the trail of where you went
 

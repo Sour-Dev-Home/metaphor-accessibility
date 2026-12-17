@@ -6,7 +6,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>Builds the objective guide and the objective places the travel map reads, for <see cref="FieldModule"/>
 /// (#1858, split from it): the field's icon points and minimap frames read from the archive off the game's thread, the
-/// hand-written waypoints and marker gates, the exit and story-trigger fallbacks and the look-ahead index.</summary>
+/// hand-written waypoints, marker gates and free rows, the exit and story-trigger fallbacks and the look-ahead index.</summary>
 internal static class ObjectiveWiring
 {
     internal static ObjectiveGuide Register(
@@ -46,6 +46,6 @@ internal static class ObjectiveWiring
                 TriggerVolumeSource.FromArchive(context.OpenArchive, navLog, context.Background).For,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
             new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)),
-            BackgroundRun.On<BeaconTarget>(context.Background));
+            BackgroundRun.On<BeaconTarget>(context.Background), objectiveData.FreeRows);
     }
 }

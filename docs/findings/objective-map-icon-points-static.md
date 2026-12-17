@@ -123,6 +123,9 @@ are [NEEDS VERIFICATION]. The three royal capital navmeshes lie side by side in 
 overlap across them, so each district likely has its own 2D frame. `MiniMapLayout` (vtable `0x21b0b80`) hands the
 drawing to the UI system (`0x2f04ab8`) and shows no conversion in its own slots.
 
+Since found: `script/map/mapIconPointLink.cnut` has a function per named marker that says when the game shows it
+([free days and night](objective-free-days-and-night-static.md)).
+
 ## Live-session checklist
 
 What settles the conversion and the row join in one session. Use the 2026-11-23 Debug build or later: its log

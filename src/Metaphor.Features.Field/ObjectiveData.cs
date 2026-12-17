@@ -88,8 +88,8 @@ public sealed record ObjectiveWaypoint(
     string Field, int Row, float X, float Z, FlagGate? Gate = null, float? Y = null, string? Build = null,
     bool Draft = false, WaypointRoom? Room = null);
 
-/// <summary>A story-step condition on a target (#1582): open once dungeon mission flag <paramref name="After"/> is set,
-/// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>). One objective
+/// <summary>A story-step condition on a target (#1582): open once story flag <paramref name="After"/> is set,
+/// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>, or the night's, #2111). One objective
 /// row can have several targets on one map, one per step. <paramref name="Shut"/> shuts it whatever the flags (#1871).
 /// </summary>
 public sealed record FlagGate(int? After, int? Before, bool Shut = false)
@@ -137,7 +137,16 @@ public sealed partial class ObjectiveData
         Waypoints = targets.Waypoints;
         MarkerGates = targets.Markers;
         MenuRows = targets.Menus;
+        FreeRows = targets.Free;
     }
+
+    /// <summary>The rows on which the player's time is free, from <c>waypoints.json</c>'s optional <c>free</c> (#2111).
+    /// </summary>
+    public IReadOnlyList<FreeRow> FreeRows { get; }
+
+    /// <summary>The free rows in <paramref name="json"/>, a <c>waypoints.json</c>; throws a <see cref="FormatException"/>
+    /// saying what breaks the schema.</summary>
+    public static IReadOnlyList<FreeRow> ParseFreeRows(string json) => WaypointFileParser.Parse(json).Free;
 
     /// <summary>The rows that advance through a menu, not a place, from <c>waypoints.json</c>'s optional <c>menus</c>
     /// (#1863).</summary>

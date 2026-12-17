@@ -190,6 +190,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   ways to several places, it says "Finding the way", then what it found; `O` again drops that too (#2040). When the
   marker is on another floor and nothing there can be walked on, it starts no beep and says "The objective is on a
   floor above, no path found" (or "below"), or "No path found to the objective" on the marker's own floor (#2048).
+  On days the game leaves to you, with no place to go for the story, it says "Your time is free; no set place to go" and
+  leaves guidance to something you picked on (#2111).
 - `Y`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and

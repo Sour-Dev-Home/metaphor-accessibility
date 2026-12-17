@@ -23,6 +23,9 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconC
         ? new(null, ObjectiveGuide.AtExitText) { Exit = target }
         : new(null, ObjectiveGuide.ArrivedText);
 
+    /// <summary>Whether it says that the player's time is free (#2111).</summary>
+    public bool Free => Text is ObjectiveFreeTime.Text;
+
     /// <summary>Whether the text says only that something isn't read yet, which a moment later may be.</summary>
     public bool Unread => Text is ObjectiveGuide.LoadingText or ObjectiveGuide.NotReadyText or ObjectiveGuide.NoObjectiveText;
 }
@@ -116,6 +119,7 @@ public sealed class ObjectiveGuide
     private readonly MarkerFloors markerFloors;
     private readonly ObjectiveFallback fallback;
     private readonly ObjectiveMenuRows menus;
+    private readonly ObjectiveFreeTime free;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -129,14 +133,15 @@ public sealed class ObjectiveGuide
     /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593). With
     /// <paramref name="story"/> on, a field with no waypoint or marker for the objective first guides by the story
     /// guess: the next story trigger here, or the exit toward the field holding it (#652). A row in <paramref name="menus"/>
-    /// with no marker or waypoint says to use its menu (#1863). <paramref name="run"/> plans the story guess's routes (on
+    /// with no marker or waypoint says to use its menu (#1863), and one in <paramref name="free"/> that the time is free
+    /// (#2111). <paramref name="run"/> plans the story guess's routes (on
     /// the thread pool unless given, #2040).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
-        Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null)
+        Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null)
     {
         this.mesh = mesh;
         markerPoints = new(storyFlag, markerGates ?? []);
@@ -154,6 +159,7 @@ public sealed class ObjectiveGuide
         markerFloors = new(toWorld, mesh);
         this.waypoints = waypoints;
         this.menus = menus ?? ObjectiveMenuRows.None;
+        this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
     }
@@ -202,8 +208,11 @@ public sealed class ObjectiveGuide
         // is the floor routes aim for), and the row's markers here while no gate on them is shut.
         var steps = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
                 (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
+        // On a free day (#2111) our drafts, such as a shop's door out, don't lead; a place logged by hand or the game's
+        // marker still does.
+        var isFree = free.Is(field, row) && steps.TrueForAll(waypoint => waypoint.Draft);
         // Of those, the ones that serve the room the player is in (#2109).
-        var open = steps.Where(waypoint => waypoint.Room?.Holds(pose) != false).ToList();
+        var open = isFree ? [] : steps.Where(waypoint => waypoint.Room?.Holds(pose) != false).ToList();
         var places = new List<(float X, float? Y, float Z, bool OnGround, FloorSpan? Floor)>();
         var next = progress.Next(open, pose);
         if (next is not null)
@@ -240,6 +249,10 @@ public sealed class ObjectiveGuide
         if (places.Count == 0 && noPath is not null)
         {
             return new(null, noPath);
+        }
+        if (isFree && loaded is not null && markers.Count == 0)
+        {
+            return new(null, ObjectiveFreeTime.Text);
         }
         if (places.Count == 0 && markers.Count == 0 && menus.Says(field, row) is { } menuText)
         {
