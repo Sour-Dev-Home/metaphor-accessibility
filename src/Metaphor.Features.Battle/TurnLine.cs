@@ -34,7 +34,9 @@ public sealed class TurnLine : IInputControls
     /// <summary>How soon after the scene read as leaving a battle a read in battle again is the same battle (#2145): on
     /// 2026-12-17 (main 416221a8, game build 548ddc95…) the scene read out of battle once as the mine boss's intro
     /// resumed, 212 ms in the game's own log, so the next question a second later found it back and "Your turn" was
-    /// said twice. A new battle comes after the last one's results, well past this.</summary>
+    /// said twice (docs/findings/battle-scene-reads-out-of-battle-as-boss-intro-resumes-logged.md). A new battle comes
+    /// after the last one's results, well past this. A mid-turn count waiting to settle across the blip is dropped.
+    /// </summary>
     public const long BlipMilliseconds = 1500;
 
     /// <summary>How long a mid-turn count holds before it is said: a guess to check by ear.</summary>
