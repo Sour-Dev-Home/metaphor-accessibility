@@ -245,6 +245,19 @@ public sealed class AutoWalkTests
     }
 
     [Fact]
+    public void TheRightStickPushedWhileTheLeftIsHeldOverStillStopsIt()
+    {
+        var held = PadSticks.Rest with { LeftX = 104, LeftY = 1 };
+        walk.Sticks(0, LB, held);
+        walk.Pad(0, LB | Y, made: true);
+        walk.Sticks(0, LB | Y, held);
+
+        walk.Sticks(0, 0, held with { RightX = 200 });
+
+        Assert.False(walk.Walking);
+    }
+
+    [Fact]
     public void EachStopIsNotedWithItsReason()
     {
         Start();

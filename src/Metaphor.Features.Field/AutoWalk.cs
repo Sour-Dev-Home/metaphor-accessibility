@@ -207,13 +207,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             // The frame hands the sticks of made pad reads alone.
             padRead = clock();
-            stickMoved = sticks.Moved;
-            stickHeld &= sticks.Moved;
+            // Only the left stick walks, so only it can be held over at the start; the right turns the camera.
+            var left = sticks with { RightX = PadSticks.Rest.RightX, RightY = PadSticks.Rest.RightY };
+            stickMoved = left.Moved;
+            stickHeld &= left.Moved;
             if (!walking)
             {
                 return sticks;
             }
-            if (sticks.Moved && !stickHeld)
+            if (sticks.RightAtRest() != sticks || (left.Moved && !stickHeld))
             {
                 Stop("stick pushed");
                 say = "Auto-walk off";
@@ -355,7 +357,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             map = field.MapId();
             heldButtons = buttons;
             heldKeys = keys is null ? [] : [.. keys];
-            stickHeld = stickMoved;
+            stickHeld = stickMoved && PadSeen();
             return guided.Line;
         }
     }

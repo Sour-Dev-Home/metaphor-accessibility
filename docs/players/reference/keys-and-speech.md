@@ -216,7 +216,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   starting the beep there: "Guiding to", then the name. With nothing stepped to in the last 10 seconds it walks to
   what the beep already guides to ("Walking to", then the name), else to the current objective; with none of those,
   "Pick something from the nearby list first". Any button, key or stick you press stops it: "Auto-walk off" (#184).
-  A stick you already hold when you start it doesn't; let it go and push it again to take over (#2132).
+  The left stick already held when you start it doesn't; let it go and push it again to take over (#2132).
 - With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
