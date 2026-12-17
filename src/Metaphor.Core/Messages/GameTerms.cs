@@ -211,8 +211,9 @@ public sealed partial class GameTerms
     private const string ButtonStart = "\uE1F2";
     private const string ButtonEnd = "\uE1F3";
 
-    // "the Menu Main Menu": the button's name again within the next three words
-    [GeneratedRegex(ButtonStart + "(?<name>[^" + ButtonEnd + "]+)" + ButtonEnd + @"\s+(?=(?:\S+\s+){0,2}\k<name>\b)")]
+    // "the Menu Main Menu": the button's name again as the next word or the one after; not further on, where it may be
+    // the action ("press Menu to open Menu")
+    [GeneratedRegex(ButtonStart + "(?<name>[^" + ButtonEnd + "]+)" + ButtonEnd + @"\s+(?=(?:\S+\s+)?\k<name>\b)")]
     private static partial Regex ButtonBeforeItsName();
 
     [GeneratedRegex("[" + ButtonStart + ButtonEnd + "]")]

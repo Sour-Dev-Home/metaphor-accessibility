@@ -244,6 +244,7 @@ public sealed class GameTermsTests
     [InlineData("Some functions of the <PAD_ICON 15> Main Menu are", "Some functions of the Main Menu are")]
     [InlineData("in the <PAD_ICON 15> Main Menu", "in the Main Menu")]
     [InlineData("open the <PAD_ICON 15> to", "open the Menu to")]
+    [InlineData("Press <PAD_ICON 15> to open Menu", "Press Menu to open Menu")]
     [InlineData("use <PAD_ICON 14> to see the View", "use View to see the View")]
     public void AButtonIconThatTheNextWordsNameIsSaidOnce(string text, string spoken)
     {

@@ -564,6 +564,17 @@ public sealed class ModCompositionTests
     }
 
     [Fact]
+    public void TheComposedCleanerSaysAPadButtonWithoutItsMarks()
+    {
+        // #2134: the marks around a button's name are the composed rules' to remove.
+        var composed = ComposeOver(FakeReads.Make(), """{"speech":{"termNames":true,"buttonNames":true}}""");
+        composed.LastDevice.Pad(0x4000);
+
+        Assert.Equal("Press R3 now.", composed.Context.Cleaner.Clean("Press <PAD_ICON 1> now."));
+        Assert.Equal("the Main Menu", composed.Context.Cleaner.Clean("the <PAD_ICON 15> Main Menu"));
+    }
+
+    [Fact]
     public void AnAttributeTagSaysTheAttributeInTheMessageVariableTheHooksRead()
     {
         // #108: <ATTRIBUTE 65534 2> is message variable slot 1's position in the attribute file.
