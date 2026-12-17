@@ -77,6 +77,18 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     // (#1082).
     private bool switchToSay;
 
+    /// <summary>Whether the top menu was last on its Sell row, so the list opened from it sells.</summary>
+    public bool Selling
+    {
+        get
+        {
+            lock (gate)
+            {
+                return topIndex == SellRow;
+            }
+        }
+    }
+
     /// <summary>Whether a row says "of total" (#664) on a Sell tab switch, asked as a first focus (#1082): the switch
     /// shows the tab's list afresh, as entering does. On by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;

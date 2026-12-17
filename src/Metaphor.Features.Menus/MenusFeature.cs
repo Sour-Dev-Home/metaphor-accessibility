@@ -390,6 +390,15 @@ public enum MenusFeature
         "details key (F3, or R3 on the pad). Needs `menus`.")]
     DifficultyDescriptions,
 
+    /// <summary>The repeat binding on the screens that speak through their own output (#1761): Item, the Equipment lists,
+    /// Tactics, Calendar, the save and load lists, the shop and the travel map. Testing until heard by ear.</summary>
+    [SettingKey("speech", "repeatMoreScreens", "Repeat on more screens", Testing = true, Order = 1253,
+        Description = "The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar " +
+        "screens, the Equipment item lists, the save and load lists, the shop and the travel map too. Not where X is " +
+        "the game's own button: Party, Status, the Equipment members and slots, and the shop's Sell list. Needs " +
+        "`repeatRow`.")]
+    RepeatMoreScreens,
+
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>
     [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8: writes a numbered " +
         "marker with the time to the report log and plays the mark sound; on the controller, hold LT and RT, then Menu, for a " +

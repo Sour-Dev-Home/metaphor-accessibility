@@ -8,7 +8,8 @@ namespace Metaphor.Features.Menus;
 /// binding to say again. It keeps an interrupting line of kind Navigation, or of none (the settings pages' and Key
 /// Configuration's rows), never a help, key or private line; a screen left forgets it, and so does a screen shown
 /// outside the menus that <see cref="Shown"/> says is gone (#1761); while <see cref="Blocked"/> says Key Configuration
-/// is waiting for a key it says nothing. Safe to call from several threads.</summary>
+/// is waiting for a key, or <see cref="TakenByGame"/> the button acts in the game, it says nothing. Safe to call from
+/// several threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.Menus)]
 public sealed class FocusedRowMemory : IScreenObserver
 {
@@ -16,6 +17,10 @@ public sealed class FocusedRowMemory : IScreenObserver
     private string? row;
     // The screen last entered or moved on, when it is one shown outside the menus (Screen.OutsideMenus).
     private string? outside;
+    // The screen last entered or moved on, by its class, until it is left.
+    private string? current;
+    // The screen the row belongs to, when its speech named one (Tap): its line may come before its screen is entered.
+    private string? owner;
     // How many lines were remembered, so a check that took no lock can tell a newer line from the one it saw.
     private long lines;
 
@@ -29,13 +34,31 @@ public sealed class FocusedRowMemory : IScreenObserver
     /// be said by X on the wheel, which is Wield Arms (#1761). Null, always shown.</summary>
     public Func<string, bool>? Shown { get; set; }
 
-    /// <summary>The focused row's last line, or null when none, while <see cref="Blocked"/>, or once its screen outside
-    /// the menus is no longer <see cref="Shown"/> (which forgets it).</summary>
+    /// <summary>Whether the repeat's button is the game's own action on a screen, by its class
+    /// (<see cref="RepeatButtonUses"/>, #1761): repeat says nothing there, so it never talks over what the press opens.
+    /// Null, never.</summary>
+    public Func<string, bool>? TakenByGame { get; set; }
+
+    /// <summary>The class of the screen last entered or moved on, or null once it is left.</summary>
+    public string? Current
+    {
+        get
+        {
+            lock (gate)
+            {
+                return current;
+            }
+        }
+    }
+
+    /// <summary>The focused row's last line, or null when none, while <see cref="Blocked"/> or on a screen
+    /// <see cref="TakenByGame"/>, or once its screen outside the menus is no longer <see cref="Shown"/> (which forgets
+    /// it).</summary>
     public string? Said
     {
         get
         {
-            if (Blocked?.Invoke() == true)
+            if (Blocked?.Invoke() == true || (Current is { } now && TakenByGame?.Invoke(now) == true))
             {
                 return null;
             }
@@ -65,25 +88,44 @@ public sealed class FocusedRowMemory : IScreenObserver
         }
     }
 
-    /// <summary><paramref name="inner"/> with each focus line it is handed remembered.</summary>
-    public IAnnouncer Tap(IAnnouncer inner)
+    /// <summary><paramref name="inner"/> with each focus line it is handed remembered, while <paramref name="on"/>
+    /// (always when null). <paramref name="screenClass"/> names the screen the lines belong to when they can be said
+    /// before that screen is entered, as the shop's quantity box's first is: leaving the screen before it keeps the line.
+    /// </summary>
+    public IAnnouncer Tap(IAnnouncer inner, Func<bool>? on = null, string? screenClass = null)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        return new Tapped(this, inner);
+        return new Tapped(this, inner, on, screenClass);
     }
 
-    /// <summary>A screen left forgets the row; any other change notes whether its screen is shown outside the menus.
-    /// </summary>
+    /// <summary><paramref name="inner"/> with each line it is handed forgetting the row: for a page the repeat leaves out
+    /// that no cursor record tells, so the row of the screen behind it isn't said over it (#1761).</summary>
+    public IAnnouncer Ending(IAnnouncer inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        return new Ended(this, inner);
+    }
+
+    /// <summary>A screen left forgets the row, unless the row is the next screen's own (<see cref="Tap"/>); any other
+    /// change notes the screen and whether it is shown outside the menus.</summary>
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (change.Change == ScreenChange.Left)
-        {
-            Forget();
-            return;
-        }
         lock (gate)
         {
+            var left = change.Change == ScreenChange.Left;
+            current = left ? null : change.ScreenClass;
+            // The row of a named screen is kept as the screen before it is left, and goes with any other screen.
+            if (owner is null ? left : left == (owner == change.ScreenClass))
+            {
+                row = null;
+                owner = null;
+            }
+            if (left)
+            {
+                outside = null;
+                return;
+            }
             outside = change.Screen?.OutsideMenus == true ? change.ScreenClass : null;
         }
     }
@@ -95,28 +137,41 @@ public sealed class FocusedRowMemory : IScreenObserver
         lock (gate)
         {
             row = null;
+            owner = null;
             outside = null;
         }
     }
 
-    private void Remember(string text)
+    private void Remember(string text, string? screenClass)
     {
         lock (gate)
         {
             row = text;
+            owner = screenClass;
             lines++;
         }
     }
 
-    private sealed class Tapped(FocusedRowMemory memory, IAnnouncer inner) : IAnnouncer
+    private sealed class Tapped(FocusedRowMemory memory, IAnnouncer inner, Func<bool>? on, string? screenClass)
+        : IAnnouncer
     {
         public void Announce(Announcement announcement)
         {
             ArgumentNullException.ThrowIfNull(announcement);
-            if (announcement is { Interrupt: true, Private: false, Kind: null or SpeechKind.Navigation, Text.Length: > 0 })
+            if (announcement is { Interrupt: true, Private: false, Kind: null or SpeechKind.Navigation, Text.Length: > 0 }
+                && on?.Invoke() != false)
             {
-                memory.Remember(announcement.Text);
+                memory.Remember(announcement.Text, screenClass);
             }
+            inner.Announce(announcement);
+        }
+    }
+
+    private sealed class Ended(FocusedRowMemory memory, IAnnouncer inner) : IAnnouncer
+    {
+        public void Announce(Announcement announcement)
+        {
+            memory.Forget();
             inner.Announce(announcement);
         }
     }

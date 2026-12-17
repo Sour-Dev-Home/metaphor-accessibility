@@ -43,6 +43,10 @@ internal static class CampScreensWiring
         var events = context.Events;
         var serials = context.Serials;
         var log = context.Log;
+        // The screens the repeat binding says again behind its testing setting (#1761), only while their own is on.
+        IAnnouncer Repeated(Enum feature, string? screenClass = null) =>
+            focusedRow.Tap(context.Output(feature).Through(reader),
+                () => settings.Current.IsOn(MenusFeature.RepeatMoreScreens) && settings.Current.IsOn(feature), screenClass);
         // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
         var positions = new PositionSpeech(() => settings.Current);
         // The shop's R3 says a weapon's or armour's stats by item ID from the Equipment tables (#197), so `shopValues`
@@ -54,7 +58,7 @@ internal static class CampScreensWiring
         context.AddControls(settings.Input(CampMenusFeature.ItemMenuStats, new StartOnFirstInput(equipmentTables.Start)));
         // These tell a tab switch as a first focus on the tab's list (#1082).
         bool SayPositions(bool firstFocus) => positions.Say(firstFocus);
-        var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
+        var shopFocus = new ShopFocus(serials, Repeated(MenusFeature.ShopMenu), cleaner)
         {
             SayPositions = SayPositions,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
@@ -64,7 +68,8 @@ internal static class CampScreensWiring
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
         // The quantity step's count and total on each press (#197), while tested.
-        var shopQuantity = new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
+        var shopQuantity = new ShopQuantitySpeech(
+            Repeated(MenusFeature.ShopValues, ShopRows.QuantityClass))
         {
             Clock = context.Time,
             On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
@@ -76,12 +81,12 @@ internal static class CampScreensWiring
         string? Protagonist() => names.Typed(TypedName.Hero);
         // The shop's Appraise list and its pick of who wears new gear (#1917), each while tested; off, each says its
         // position as an unknown screen would. The pick compares the gear with what each member wears.
-        var appraisal = new ShopAppraisalFocus(serials, context.Output(MenusFeature.ShopAppraisal).Through(reader), cleaner);
+        var appraisal = new ShopAppraisalFocus(serials, Repeated(MenusFeature.ShopAppraisal), cleaner);
         screens.Observe(appraisal);
         events.ObserveSerials(appraisal);
         context.Cursors.Observe(appraisal);
         context.AddControls(settings.Input(MenusFeature.ShopEquipPick, new StartOnFirstInput(equipmentTables.Start)));
-        screens.Observe(new ShopEquipPickFocus(context.Output(MenusFeature.ShopEquipPick).Through(reader))
+        screens.Observe(new ShopEquipPickFocus(Repeated(MenusFeature.ShopEquipPick))
         {
             ProtagonistName = Protagonist,
             MemberName = context.Names.Character,
@@ -92,7 +97,7 @@ internal static class CampScreensWiring
             [ShopAppraisalFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopAppraisal), menuSpeech));
         screens.Observe(new TestedScreensFallback(
             [ShopEquipPickFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopEquipPick), menuSpeech));
-        var itemFocus = new ItemFocus(serials, context.Output(CampMenusFeature.ItemMenu).Through(reader), cleaner)
+        var itemFocus = new ItemFocus(serials, Repeated(CampMenusFeature.ItemMenu), cleaner)
         {
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,
@@ -262,7 +267,7 @@ internal static class CampScreensWiring
         context.Cursors.Observe(settingsHelp);
         context.Cursors.Observe(questFocus);
         context.Cursors.Observe(followerFocus);
-        screens.Observe(new CalendarFocus(context.Output(CampMenusFeature.Calendar).Through(reader))
+        screens.Observe(new CalendarFocus(Repeated(CampMenusFeature.Calendar))
         {
             SayMonth = () => settings.Current.IsOn(CampMenusFeature.CalendarMonth),
             DayEvents = (month, day) =>
@@ -277,7 +282,7 @@ internal static class CampScreensWiring
         // while the screens are tested.
         context.AddControls(settings.Input(CampMenusFeature.EquipmentMenu, new StartOnFirstInput(equipmentTables.Start)));
         var equipmentFocus = new EquipmentFocus(
-            serials, context.Output(CampMenusFeature.EquipmentMenu).Through(reader), cleaner)
+            serials, Repeated(CampMenusFeature.EquipmentMenu), cleaner)
         {
             Equipment = equipmentTables,
             EquipmentOn = () => settings.Current.IsOn(CampMenusFeature.EquipmentMenu),
@@ -337,7 +342,7 @@ internal static class CampScreensWiring
         events.ObserveSerials(skillFocus);
         context.Cursors.Observe(skillFocus);
         StatusPage? statusPage = null;
-        var partyFocus = new PartyFocus(serials, context.Output(CampMenusFeature.PartyMenu).Through(reader), cleaner)
+        var partyFocus = new PartyFocus(serials, Repeated(CampMenusFeature.PartyMenu), cleaner)
         {
             MillisecondsNow = context.Clock,
             ProtagonistName = Protagonist,
@@ -358,8 +363,9 @@ internal static class CampScreensWiring
             context.OpenArchive, line => log?.Requested("LevelExp", line), context.Background);
         context.AddControls(settings.Input(CampMenusFeature.StatusExpToNext, new StartOnFirstInput(levelExp.Start)));
         var conditionNames = new ConditionNames(context.FilePositions);
+        // X there opens Royal Virtues, so the repeat leaves the page out, and no cursor record says it opened (#1761).
         statusPage = new StatusPage(
-            serials, context.Output(CampMenusFeature.StatusPage).Through(reader), cleaner, partyFocus)
+            serials, focusedRow.Ending(context.Output(CampMenusFeature.StatusPage).Through(reader)), cleaner, partyFocus)
         {
             MenusOpen = () => screens.MenusOpen,
             Equipment = () => equipmentTables.Tables,

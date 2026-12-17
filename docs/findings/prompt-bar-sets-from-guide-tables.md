@@ -15,7 +15,9 @@ two pad icons, two flags), the same 597 rows' (set, guide ID, action, second act
 masks. The highest set is 162, which fits `InputGuide`'s 163 tables in
 [`button-prompt-guide-bar-static.md`](button-prompt-guide-bar-static.md) `[NEEDS VERIFICATION]`. No set is named:
 the exe holds no `GUIDESET` names and `guide_GUIDESET_TYPE.bin` is 4 bytes. So a set is matched to a screen by its
-prompts, and each match below is `[NEEDS VERIFICATION]` by ear unless noted. The screen keys (`GamePrompts.cs`) take
+prompts, and each match below is `[NEEDS VERIFICATION]` by ear unless noted. A menu screen's set is also
+returned by its class, read for #1761: [`guide-set-by-screen-class-static.md`](guide-set-by-screen-class-static.md)
+confirms 12 as Party. The screen keys (`GamePrompts.cs`) take
 the field's, battle's and dialogue's keys from here.
 
 ## Evidence

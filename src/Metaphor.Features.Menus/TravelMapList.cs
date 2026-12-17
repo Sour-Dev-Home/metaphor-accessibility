@@ -51,6 +51,8 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
     private readonly Func<bool> on;
     private readonly Lock gate = new();
     private long lastFrame = long.MinValue / 2;
+    private long lastShown = long.MinValue / 2;
+    private bool pinOnPlace;
     private int pending;
     private bool announced;
     private int region;
@@ -124,6 +126,32 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
         }
     }
 
+    /// <summary>Whether the map is on screen now, the list on or off, for the repeat binding (#1761): a frame in the last
+    /// <see cref="CursorEvents.QuietMilliseconds"/>, after which a screen counts as closed.</summary>
+    public bool IsShown
+    {
+        get
+        {
+            var now = clock();
+            lock (gate)
+            {
+                return now - lastShown < CursorEvents.QuietMilliseconds;
+            }
+        }
+    }
+
+    /// <summary>Whether the pin was on a place in the map's last frame.</summary>
+    public bool PinOnPlace
+    {
+        get
+        {
+            lock (gate)
+            {
+                return pinOnPlace;
+            }
+        }
+    }
+
     /// <summary>For the help key: how many more places aren't available yet, while the map is up; otherwise null.
     /// </summary>
     public string? HelpLine()
@@ -192,11 +220,17 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
     public void Frame(ITravelMapView view)
     {
         ArgumentNullException.ThrowIfNull(view);
+        var now = clock();
+        var pin = view.Pin is { Kind: >= 0 and < 5 } shown ? shown : ((int Kind, int Id)?)null;
+        lock (gate)
+        {
+            lastShown = now;
+            pinOnPlace = pin is not null;
+        }
         if (!on())
         {
             return;
         }
-        var now = clock();
         int step;
         lock (gate)
         {
@@ -211,7 +245,6 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
             step = pending;
             pending = 0;
         }
-        var pin = view.Pin is { Kind: >= 0 and < 5 } shown ? shown : ((int Kind, int Id)?)null;
         if (!announced && pin is { } at)
         {
             Open(view, at);
