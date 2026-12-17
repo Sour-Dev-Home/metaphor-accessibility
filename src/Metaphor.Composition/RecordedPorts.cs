@@ -313,6 +313,12 @@ public static class RecordedPorts
             Call(r, "MovieCuePause.Frame", id, seconds);
             return inner.Frame(id, seconds);
         }
+
+        public void Played(int id)
+        {
+            Call(r, "MovieCuePause.Played", id);
+            inner.Played(id);
+        }
     }
 
     private sealed class Tutorials(ITutorialPopups inner, IRecorder r) : ITutorialPopups

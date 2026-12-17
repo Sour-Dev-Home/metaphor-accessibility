@@ -6,7 +6,7 @@
   [skip-menu-open-ui-sound.md](skip-menu-open-ui-sound.md)
 - **Functions:**
   - MovieIsReady | 0x14148cba0 | .ecode | Menus | hooked | The movie manager's ready check by id: the movie's slot 4, or 0 for no movie | finding; src/Metaphor.Hooks/MovieProbeHooks.cs
-  - MoviePlay | 0x14148c520 | .ecode | Menus | hooked | The movie manager's play by id: the movie's slot 1 | finding; src/Metaphor.Hooks/MovieProbeHooks.cs
+  - MoviePlay | 0x14148c520 | .ecode | Menus | hooked | The movie manager's play by id: the movie's slot 1 | finding; src/Metaphor.Hooks/MoviePlayListener.cs
   - MoviePause | 0x14148d2d0 | .ecode | Menus | hooked | The movie manager's pause by id and on/off byte: the movie's slot 10 | finding; src/Metaphor.Hooks/MoviePauseListener.cs
   - unnamed, at 0x14148caf0 | 0x14148caf0 | .ecode | Menus | known only | The movie manager's is-paused by id: the movie's slot 11 | finding
   - unnamed, at 0x140a61750 | 0x140a61750 | .ecode | Menus | known only | The app movie manager's per-movie step: wait for ready, play, wait for playing, then each frame the playing step | finding
@@ -80,3 +80,6 @@ A Debug build logs `movie play id=…` and `movie pause id=… on=1|0` (always),
 (`pwsh scripts/dev/session.ps1 run -OptIn movie-hold`) holds each ready movie 5 s, logging `movie hold-start` and
 `movie hold-release` (`src/Metaphor.Hooks/MovieProbeHooks.cs`). Since #1540 the pause hook ships in Release too
 (`src/Metaphor.Hooks/MoviePauseListener.cs`): with cue 4 its call marks the Skip? menu's open, also by a mouse click.
+Since #2160 the play hook ships too (`src/Metaphor.Hooks/MoviePlayListener.cs`); the hold at the ready check stays a
+probe, because a movie's file, so its card, compiles only after its play
+([movie-start-order-and-focus-pause-session.md](movie-start-order-and-focus-pause-session.md)).

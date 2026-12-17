@@ -220,6 +220,10 @@ public sealed class FeatureContext
     /// <summary>The controls, in the order each input read reaches them.</summary>
     public IReadOnlyList<IInputControls> Controls => controls;
 
+    /// <summary>What a feature adds to keep every read from the game for a while, as a held movie does (#2160); the
+    /// provided <see cref="IInputBlock"/> asks them, after the controls have taken each read.</summary>
+    public AddedInputBlocks InputBlocks { get; } = new();
+
     /// <summary>Adds controls after those already added: each input read reaches them with what the earlier ones
     /// handed on.</summary>
     public void AddControls(IInputControls added)

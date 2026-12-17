@@ -33,13 +33,25 @@ internal static class SceneDescriptionsWiring
         };
         var settings = context.Settings;
         var tips = context.Tips;
-        var descriptions = new SceneDescriptions(
+        var cueOutput = context.Output(DialogueFeature.MovieCuePauses);
+        var cuePause = new MovieCuePause(() => cueOutput.IsOn && output.IsOn, context.Clock, CueHoldLimitMilliseconds)
+        {
+            Note = report is null ? null : report.Note,
+        };
+        SceneDescriptions? descriptions = null;
+        var cueCards = new MovieCueDescriptions(cards, cuePause, (scene, entry) =>
+        {
+            descriptions!.Cue(scene, entry);
+            tips.Say(MovieHoldKeys.TipId, MovieHoldKeys.TipText, cueOutput.Now);
+        });
+        descriptions = new SceneDescriptions(
             cards, context.Library, text, speech.Through(output.Reader), speech.Through(output.Now), context.History)
         {
             On = () => output.IsOn,
             LinesWait = () => settings.Current.IsOn(DialogueFeature.LineWhenShown),
             // The capture probe (#1019): the message log is there in dev mode only.
             Probe = log is null ? null : log.Capture,
+            MovieCardHeld = cueCards.StartHeld,
             Said = (scene, entries) =>
             {
                 flags.Said(scene, entries);
@@ -57,7 +69,7 @@ internal static class SceneDescriptionsWiring
         context.Events.ObserveFiles(descriptions);
         context.Events.ObserveLines(descriptions);
         context.Events.ObserveShownLines(descriptions);
-        var cuePause = RegisterMovieCues(context, cards, descriptions, () => output.IsOn);
+        RegisterMovieCues(context, cuePause, cueCards);
         context.AddControls(context.Settings.Input(
             DialogueFeature.SceneDescriptions,
             new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), () =>
@@ -85,17 +97,16 @@ internal static class SceneDescriptionsWiring
     public const long CueHoldLimitMilliseconds = 60_000;
 
     // The movie cue pauses (#1018): the pause the movie playing step's hook finds (HookServicesBuilder), hearing every
-    // pause call, armed by each movie's card. On only with the descriptions on too, so a movie never waits in silence.
-    private static MovieCuePause RegisterMovieCues(
-        FeatureContext context, IReadOnlyDictionary<string, SceneCard> cards, SceneDescriptions descriptions,
-        Func<bool> descriptionsOn)
+    // pause call and every movie's play (#2160), armed by each movie's card. On only with the descriptions on too, so a
+    // movie never waits in silence. While it holds a movie the game gets no input, and confirm lets the movie go on.
+    private static void RegisterMovieCues(FeatureContext context, MovieCuePause cuePause, MovieCueDescriptions cueCards)
     {
-        var cueOutput = context.Output(DialogueFeature.MovieCuePauses);
-        var cuePause = new MovieCuePause(
-            () => cueOutput.IsOn && descriptionsOn(), context.Clock, CueHoldLimitMilliseconds);
         context.Provide(cuePause);
         context.MoviePauseCalls.Observe(cuePause, () => cuePause.Wanted);
-        context.Events.ObserveFiles(new MovieCueDescriptions(cards, cuePause, descriptions.Cue));
-        return cuePause;
+        context.Events.ObserveFiles(cueCards);
+        context.InputBlocks.Add(cuePause);
+        var keys = new MovieHoldKeys(cuePause.Continue);
+        context.InputBlocks.Add(keys);
+        context.AddControls(context.Settings.Input(DialogueFeature.MovieCuePauses, keys));
     }
 }

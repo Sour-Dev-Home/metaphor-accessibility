@@ -40,7 +40,9 @@ idea credit to Arcana).
   `at`, in seconds of movie time, not tied to subtitle lines. The mod pauses the movie there through the game's own
   pause and says the cue ([movie cue pause](../findings/movie-cue-pause-static.md)); a cue without `at` is never
   played. Confirm (A or Enter) is the taught way to resume a held movie; the details key also does, and a minute's
-  timeout is the safety net.
+  timeout is the safety net. Since #2160 the card is a cue at 0 s, so the movie waits on its first frame for it (its
+  file compiles only after its play, [session finding](../findings/movie-start-order-and-focus-pause-session.md)), and
+  no press reaches the game while a movie is held: a press on a held movie answers the game's unseen Skip? question.
 - **Never ships:** footage, frames, transcripts, drafts or game content (rule 4); capture never changes the game (rule 5).
 
 ## Considered options
