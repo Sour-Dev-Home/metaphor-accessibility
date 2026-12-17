@@ -215,9 +215,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             {
                 return sticks;
             }
-            if (sticks.RightAtRest() != sticks || (left.Moved && !stickHeld))
+            if (sticks.RightAtRest() != sticks)
             {
-                Stop("stick pushed");
+                // Which stick and how far (#2147): the camera stick's pushes were taken for the walking stick's.
+                Stop(string.Create(CultureInfo.InvariantCulture, $"right stick pushed ({sticks.RightX}, {sticks.RightY})"));
+                say = "Auto-walk off";
+            }
+            else if (left.Moved && !stickHeld)
+            {
+                Stop(string.Create(CultureInfo.InvariantCulture, $"left stick pushed ({sticks.LeftX}, {sticks.LeftY})"));
                 say = "Auto-walk off";
             }
             else
