@@ -3,8 +3,8 @@ field.quietInSettings | Settings menu quiets the field sounds | on | done
 report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
 speech.akademeiaMenu | Akademeia menu | off | testing
-speech.archetypeChange | Archetype change | off | testing
-speech.archetypeDetails | Archetype details | off | testing
+speech.archetypeChange | Archetype change | on | done
+speech.archetypeDetails | Archetype details | on | done
 speech.archetypeSwitch | Archetype switch | off | testing
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done

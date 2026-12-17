@@ -197,7 +197,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
   lower behind, faster as you get closer. Walk so the beep is high and in the middle. "Reached", then the name, when
   you get there. Press again to stop: "Guidance off". It goes quiet in a battle, a menu or a dialogue, and comes back
-  once you can walk again. A scene or another map ends it, with "Guidance off"; with `guidanceResume` on (testing) it
+  once you can walk again. A scene or another map ends it, with "Guidance off"; with `guidanceResume` on (the default) it
   carries on by itself after those too: "Guiding to the objective again", with a new route from where you stand. A thing
   you picked carries on only on the same map and while it's still there. Guidance to the objective also carries on past
   "Reached the exit that leads on", on the next map, and stays quiet until then. In an area with no objective it says so

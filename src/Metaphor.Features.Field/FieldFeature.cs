@@ -35,7 +35,7 @@ public enum FieldFeature
 
     /// <summary>Guidance carrying on by itself after a battle, menu, line or scene, or on another map (#2073,
     /// <see cref="BeaconSource"/>).</summary>
-    [SettingKey("field", "guidanceResume", "Guidance carries on", Testing = true, Order = 2041, Description = "After " +
+    [SettingKey("field", "guidanceResume", "Guidance carries on", Order = 2041, Description = "After " +
         "a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: \"Guiding " +
         "to the objective again\", with a new route from where you stand. A thing you picked carries on only on the same " +
         "map and while it's still there; otherwise \"Guidance off\". Guidance to the objective carries on past an exit " +
@@ -144,7 +144,7 @@ public enum FieldFeature
 
     /// <summary>Routes over the game's own spots that cross a break in the floor (#2054), and over a narrow hole in it
     /// (#1580).</summary>
-    [SettingKey("field", "routeCrossings", "Routes across breaks in the floor", Testing = true, Order = 2148,
+    [SettingKey("field", "routeCrossings", "Routes across breaks in the floor", Order = 2148,
         Description = "When a break in a dungeon's floor is the only thing between you and the guidance beep's target, " +
         "the route leads to the spot where the game lets you cross. There the mod says \"" + Beacon.CrossingText +
         "\", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow " +

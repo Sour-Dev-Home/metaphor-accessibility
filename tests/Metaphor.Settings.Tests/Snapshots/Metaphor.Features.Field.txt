@@ -24,7 +24,7 @@ field.fieldResultItems | Field Result items | off | testing
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
-field.guidanceResume | Guidance carries on | off | testing
+field.guidanceResume | Guidance carries on | on | done
 field.headShadow | Head-shadow far ear | on | done
 field.heightPan | Height pan | off | testing
 field.hidePassersBy | Leave out passers-by | on | done
@@ -49,12 +49,12 @@ field.peopleReach | People reach callouts | on | done
 field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
-field.routeCrossings | Routes across breaks in the floor | off | testing
+field.routeCrossings | Routes across breaks in the floor | on | done
 field.routeGapBridges | Routes to a ledge past other areas | off | testing
 field.routePings | Route pings | on | done
 field.sharpCentrePan | Sharper centre pan | on | done
 field.shoulderHold | Shoulder hold or tap | on | done
-field.shutDoors | Shut doors on the way | off | testing
+field.shutDoors | Shut doors on the way | on | done
 field.sightZones | Enemy pulse | on | done
 field.sonar | Sonar | on | done
 field.sonarGrid | Sonar beat grid | on | done

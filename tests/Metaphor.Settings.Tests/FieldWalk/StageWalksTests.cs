@@ -135,7 +135,8 @@ public sealed class StageWalksTests
     }
 
     // #2048: map 159 (f_0153_004) with 0x3c17 on top and map 169 (f_0153_014) with 0x3c22, whose markers are on a floor no
-    // route reaches (game build 548ddc95): the mod says so, and never that the spot below is the objective.
+    // route reaches (game build 548ddc95): the mod says so, and never that the spot below is the objective. With routes
+    // over crossings off: on, they reach it (the tests below).
     [GameArchiveFact]
     public void AMarkerOnAFloorNoRouteReachesIsNeverSaidToBeReached()
     {
@@ -149,7 +150,7 @@ public sealed class StageWalksTests
         foreach (var flag in new[] { 0x3c17, 0x3c22 })
         {
             var plan = stages.Plans.Single(plan => plan.Flag == flag);
-            using var field = VirtualField.Start(stages.Fixture(plan));
+            using var field = VirtualField.Start(stages.Fixture(plan), CrossingsOff);
             var session = new WalkSession(field, 150_000);
 
             new FollowTheModPlayer(maxPresses: Sweep.StagePresses).Play(session);
@@ -160,6 +161,8 @@ public sealed class StageWalksTests
             Assert.DoesNotContain(ObjectiveGuide.ArrivedText, said);
         }
     }
+
+    private const string CrossingsOff = """{"field":{"routeCrossings":false}}""";
 
     // #2054: map 159 (f_0153_004) with 0x3c17: on top, the floor breaks before the volume that ends the flag, and the
     // game's own dash jump crosses it. The mod leads to the spot and says so, and the player's confirm there is what crosses.
