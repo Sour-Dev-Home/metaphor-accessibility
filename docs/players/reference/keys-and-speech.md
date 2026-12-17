@@ -215,8 +215,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `H`, or `Y` with `LB` held (`autoWalk`, on by default): walks you to the thing you last stepped to on the nearby list,
   starting the beep there: "Guiding to", then the name. With nothing stepped to in the last 10 seconds it walks to
   what the beep already guides to ("Walking to", then the name), else to the current objective; with none of those,
-  "Pick something from the nearby list first". Any button, key or stick you press stops it: "Auto-walk off" (#184).
-  The left stick already held when you start it doesn't; let it go and push it again to take over (#2132).
+  "Pick something from the nearby list first". Any button, key or left stick push stops it: "Auto-walk off" (#184).
+  The left stick already held when you start it doesn't; let it go and push it again to take over (#2132). The right
+  stick turns the camera and the walk goes on, steering by the beep as the view turns (#2147).
 - With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in

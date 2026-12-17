@@ -204,7 +204,7 @@ public sealed class AutoWalkTests
     public void AStickThePlayerPushesStopsItAndReachesTheGame()
     {
         Start();
-        var pushed = PadSticks.Rest with { RightX = 200 };
+        var pushed = PadSticks.Rest with { LeftX = 200 };
 
         Assert.Equal(pushed, walk.Sticks(0, 0, pushed));
 
@@ -244,24 +244,42 @@ public sealed class AutoWalkTests
         Assert.Equal(["Auto-walk on", "Auto-walk off"], Said());
     }
 
+    // #2147, maintainer 2026-12-17: the player turns the camera while it walks. The beep's bearing is from the
+    // camera's heading, so as the camera turns the walk steers by the new bearing.
     [Fact]
-    public void TheRightStickPushedWhileTheLeftIsHeldOverStillStopsIt()
+    public void TheRightStickTurnsTheCameraWhileItWalksOn()
     {
-        var held = PadSticks.Rest with { LeftX = 104, LeftY = 1 };
-        walk.Sticks(0, LB, held);
-        walk.Pad(0, LB | Y, made: true);
-        walk.Sticks(0, LB | Y, held);
+        aim = Math.PI / 2;
+        Start();
+        var turning = PadSticks.Rest with { RightX = 255, RightY = 126 };
 
-        walk.Sticks(0, 0, held with { RightX = 200 });
+        var handed = walk.Sticks(0, 0, turning);
+        aim = 0;
+        var turned = walk.Sticks(0, 0, turning);
+
+        Assert.True(walk.Walking);
+        Assert.Equal(turning with { LeftX = 1, LeftY = 128 }, handed);
+        Assert.Equal(turning with { LeftX = 128, LeftY = 1 }, turned);
+        Assert.Equal(["Auto-walk on"], Said());
+        Assert.Empty(notes);
+    }
+
+    [Fact]
+    public void TheLeftStickPushedWhileTheCameraTurnsStopsIt()
+    {
+        Start();
+
+        walk.Sticks(0, 0, PadSticks.Rest with { RightX = 255, LeftY = 255 });
 
         Assert.False(walk.Walking);
+        Assert.Equal(["auto-walk off: left stick pushed (128, 255)"], notes);
     }
 
     [Fact]
     public void EachStopIsNotedWithItsReason()
     {
         Start();
-        walk.Sticks(0, 0, PadSticks.Rest with { RightX = 200 });
+        walk.Sticks(0, 0, PadSticks.Rest with { LeftX = 200 });
         Start();
         field.Roaming = false;
         Read();
@@ -269,7 +287,7 @@ public sealed class AutoWalkTests
         Start();
         Start();
 
-        Assert.Equal(["auto-walk off: right stick pushed (200, 128)", "auto-walk off: free roam ended", "auto-walk off: walk key"],
+        Assert.Equal(["auto-walk off: left stick pushed (200, 128)", "auto-walk off: free roam ended", "auto-walk off: walk key"],
             notes);
     }
 
