@@ -35,10 +35,12 @@ public sealed class ScreenKeys : IInputControls
     /// at each press, as they register after the menus; <paramref name="currentClass"/> is the menu screen now. The
     /// name entry's confirm step reads as on screen only for a second after typing ends (NameEntrySpeech), so later
     /// presses there fall back to the place. Nothing leaves the level-up points, so they count only while
-    /// <paramref name="shown"/> says their cursor is still called.</summary>
+    /// <paramref name="shown"/> says their cursor is still called. The Archetype Tree has no cursor to tell it, so it counts
+    /// while <paramref name="onTree"/> says its list is up; its details page is told by its class, and comes first, as
+    /// the tree can read as up behind it.</summary>
     public static IReadOnlyList<ScreenKeysEntry> ChapterOne(
         Func<NameEntrySpeech?> nameEntry, Func<TravelMapList?> travelMap, Func<string?> currentClass,
-        Func<string, bool>? shown = null)
+        Func<string, bool>? shown = null, Func<bool>? onTree = null)
     {
         ArgumentNullException.ThrowIfNull(nameEntry);
         ArgumentNullException.ThrowIfNull(travelMap);
@@ -49,6 +51,8 @@ public sealed class ScreenKeys : IInputControls
             new(KeyPlaces.Menu, GamePrompts.NameEntryConfirm,
                 () => nameEntry() is { } entry && entry.OnScreen() && !entry.Typing()),
             new(KeyPlaces.Menu, GamePrompts.TravelMap, () => travelMap()?.IsUp == true),
+            new(KeyPlaces.Menu, GamePrompts.ArchetypeDetails, () => currentClass() == CursorScreens.AcademiaDetailsClass),
+            new(KeyPlaces.Menu, GamePrompts.ArchetypeTree, () => onTree?.Invoke() == true),
             new(KeyPlaces.Menu, GamePrompts.Settings, () => currentClass() is { } now && SettingsClasses.Contains(now)),
             new(KeyPlaces.Menu, GamePrompts.MainMenu, () => currentClass() == MainMenuFocus.Screen.ScreenClass),
             new(KeyPlaces.Menu, GamePrompts.Points,

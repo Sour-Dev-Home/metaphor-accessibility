@@ -17,11 +17,16 @@ public sealed record GamePrompt(string Does, params GameAction[] Actions)
     /// </summary>
     public bool Held { get; init; }
 
-    /// <summary>"Move: W, A, S and D", with the keys bound now.</summary>
-    public string Said(BoundKeys keys)
+    /// <summary>Whether the pad's stick does it and no key is known to (#1029): said on the pad only, as the stick the
+    /// action is bound to now (<see cref="BoundKeys.LiveStick"/>), and left out for the keyboard.</summary>
+    public bool Stick { get; init; }
+
+    /// <summary>"Move: W, A, S and D", with the keys bound now; null for a <see cref="Stick"/> prompt, which has no key.
+    /// </summary>
+    public string? Said(BoundKeys keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        return $"{Does}: {Fixed ?? GamePrompts.Joined([.. Actions.Select(keys.Name)])}";
+        return Stick ? null : $"{Does}: {Fixed ?? GamePrompts.Joined([.. Actions.Select(keys.Name)])}";
     }
 
     /// <summary>"Move: W, A, S and D" or "Choose: A", as the player of <paramref name="device"/> presses it, from the
@@ -30,6 +35,11 @@ public sealed record GamePrompt(string Does, params GameAction[] Actions)
     public string? Said(BoundKeys keys, InputDevice? device)
     {
         ArgumentNullException.ThrowIfNull(keys);
+        if (Stick)
+        {
+            return device == InputDevice.Controller && Actions.Length == 1 && keys.LiveStick(Actions[0]) is { } stick
+                ? $"{Does}: {stick}" : null;
+        }
         if (Fixed is not null)
         {
             return device == InputDevice.Keyboard ? $"{Does}: {Fixed}" : null;
@@ -51,7 +61,7 @@ public sealed record ScreenPrompts(string Id, string Where, IReadOnlyList<GamePr
     public string Line(BoundKeys keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        return $"Game keys {Where}. {string.Join(". ", Prompts.Select(prompt => prompt.Said(keys)))}.";
+        return $"Game keys {Where}. {string.Join(". ", Prompts.Select(prompt => prompt.Said(keys)).OfType<string>())}.";
     }
 
     /// <summary>As <see cref="Line(BoundKeys)"/>, for the player of <paramref name="device"/> (#2065), leaving out each
@@ -143,6 +153,28 @@ public static class GamePrompts
         new("Reset stats", GameActions.Cancel), new("Confirm", GameActions.Confirm),
     ]);
 
+    /// <summary>The Archetype Tree (#1029): guide set 82, the only one with "Study Archetype", "Channel Archetype" and
+    /// "Skill Inheritance" (docs/findings/archetype-screens-prompt-sets-static.md). The game draws Study on an archetype
+    /// not yet studied and Channel on a studied one, both on Confirm's action (the 2026-12-15 evening recordings, as the
+    /// issue's triage read them); Details is action 11 and Skill Inheritance action 16, which the tree draws only in a
+    /// late save. That Skill Inheritance and Details show in chapter 1 is [NEEDS VERIFICATION] by ear. Set 82's "Quick
+    /// Study" (also action 16) was not seen in the recordings and is left out.</summary>
+    public static ScreenPrompts ArchetypeTree { get; } = new("ArchetypeTree", "on the Archetype Tree",
+    [
+        new("Study Archetype, or Channel Archetype once studied", GameActions.Confirm), Back,
+        new("Details", GameActions.Details), new("Skill Inheritance", GameActions.SkillInheritance),
+    ]);
+
+    /// <summary>The Archetype Tree's details page (#1029): "Archetype Explanation" on action 11 and "Rotate" on action 98
+    /// are in the guide sets that hold both labels (143 and 146); Rotate's default is the right stick, which the key
+    /// help says on the pad only (docs/findings/archetype-screens-prompt-sets-static.md). Which set the page shows is
+    /// [NEEDS VERIFICATION]. "Skill Description" and "Study", also drawn there in the recordings, are in no guide set
+    /// with a button, so they are left out.</summary>
+    public static ScreenPrompts ArchetypeDetails { get; } = new("ArchetypeDetails", "on the archetype details page",
+    [
+        new("Archetype Explanation", GameActions.Details), new("Rotate", GameActions.Rotate) { Stick = true }, Back,
+    ]);
+
     /// <summary>The travel map. [NEEDS VERIFICATION]: its route and day prompts aren't matched to actions yet.</summary>
     public static ScreenPrompts TravelMap { get; } = new("TravelMap", "on the travel map",
         [new("Travel to the place", GameActions.Confirm), Back]);
@@ -158,7 +190,7 @@ public static class GamePrompts
 
     /// <summary>Every screen above, places before the menus within them.</summary>
     public static IReadOnlyList<ScreenPrompts> ChapterOne { get; } =
-        [Field, Battle, Dialogue, Menu, MainMenu, Settings, Points, TravelMap, NameEntryTyping, NameEntryConfirm];
+        [Field, Battle, Dialogue, Menu, MainMenu, Settings, Points, ArchetypeTree, ArchetypeDetails, TravelMap, NameEntryTyping, NameEntryConfirm];
 
     /// <summary>"W", "W and A", "W, A and S".</summary>
     internal static string Joined(IReadOnlyList<string> names) => names.Count switch

@@ -135,11 +135,11 @@ public sealed class ScreenKeysTests
         var entries = ScreenKeys.ChapterOne(() => null, () => null, () => null);
 
         Assert.Equal(
-            ["NameEntryTyping", "NameEntryConfirm", "TravelMap", "Settings", "MainMenu", "Points", "Dialogue", "Battle", "Menu",
-                "Field"],
+            ["NameEntryTyping", "NameEntryConfirm", "TravelMap", "ArchetypeDetails", "ArchetypeTree", "Settings", "MainMenu",
+                "Points", "Dialogue", "Battle", "Menu", "Field"],
             entries.Select(entry => entry.Prompts.Id));
-        Assert.All(entries.Take(6), entry => Assert.NotNull(entry.Here));
-        Assert.All(entries.Skip(6), entry => Assert.Null(entry.Here));
+        Assert.All(entries.Take(8), entry => Assert.NotNull(entry.Here));
+        Assert.All(entries.Skip(8), entry => Assert.Null(entry.Here));
     }
 
     [Theory]
@@ -157,6 +157,25 @@ public sealed class ScreenKeysTests
             Help(), ScreenKeys.ChapterOne(() => null, () => null, () => classes[which]), bound, said, () => F11);
 
         Assert.StartsWith(expected, screenKeys.Line());
+    }
+
+    // #1029: the tree has no cursor, so its list being up tells it; its details page is told by its class, first.
+    [Fact]
+    public void TheArchetypeTreeAndItsDetailsPageSayTheirOwnKeys()
+    {
+        places = KeyPlaces.Menu;
+        var treeUp = true;
+        var current = Items.ScreenClass;
+        var screenKeys = new ScreenKeys(
+            Help(), ScreenKeys.ChapterOne(() => null, () => null, () => current, onTree: () => treeUp), bound, said,
+            () => F11);
+
+        Assert.StartsWith("Game keys on the Archetype Tree. Study Archetype, or Channel Archetype once studied: Space.", screenKeys.Line());
+        current = CursorScreens.AcademiaDetailsClass;
+        Assert.StartsWith("Game keys on the archetype details page. Archetype Explanation: F.", screenKeys.Line());
+        current = Items.ScreenClass;
+        treeUp = false;
+        Assert.StartsWith("Game keys in menus.", screenKeys.Line());
     }
 
     [Fact]
