@@ -339,7 +339,8 @@ public enum CampMenusFeature
     /// Tactics, Calendar, the save and load lists, the shop and the travel map. Testing until heard by ear.</summary>
     [SettingKey("speech", "repeatMoreScreens", "Repeat on more screens", Testing = true, Order = 1253,
         Description = "The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar " +
-        "screens, the Equipment item lists, the save and load lists, the shop and the travel map too. On Party, " +
+        "screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, " +
+        "the appraisal results and the cooking count too. On Party, " +
         "Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says " +
         "nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats " +
         "too. Needs `repeatRow`.")]
