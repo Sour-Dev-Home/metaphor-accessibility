@@ -1,3 +1,4 @@
+using Metaphor.Core.Input;
 using Metaphor.Core.Announcements;
 
 namespace Metaphor.Features.Dialogue.Tests;
@@ -150,5 +151,16 @@ public sealed class DescriptionFlagsTests
         Assert.StartsWith("Press 8 during a description, or up to 30 seconds after, to flag it: once for too long,",
             DescriptionFlags.TipText(DescriptionFlagKey.Binding.Default), StringComparison.Ordinal);
         Assert.Null(DescriptionFlags.TipText(0));
+    }
+
+    [Fact]
+    public void OnAControllerTheTipNamesThePadChord()
+    {
+        var tip = DescriptionFlags.TipText(
+            DescriptionFlagKey.Binding.Default, DescriptionFlagKey.ButtonsBinding.Default, InputDevice.Controller);
+
+        Assert.StartsWith("Press LT and RT, then A, during a description, or up to 30 seconds after, to flag it:",
+            tip, StringComparison.Ordinal);
+        Assert.Null(DescriptionFlags.TipText(DescriptionFlagKey.Binding.Default, 0, InputDevice.Controller));
     }
 }

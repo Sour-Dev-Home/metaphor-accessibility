@@ -47,7 +47,9 @@ internal static class SceneDescriptionsWiring
                 {
                     tips.Say(
                         DescriptionFlags.TipId,
-                        DescriptionFlags.TipText(DescriptionFlagKey.Binding.From(settings.Current)),
+                        DescriptionFlags.TipText(
+                            DescriptionFlagKey.Binding.From(settings.Current),
+                            DescriptionFlagKey.ButtonsBinding.From(settings.Current), context.LastDevice.Current),
                         flagOutput.Now);
                 }
             },

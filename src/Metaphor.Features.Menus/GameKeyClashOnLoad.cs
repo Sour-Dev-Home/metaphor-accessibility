@@ -81,7 +81,7 @@ public sealed class GameKeyClashOnLoad : IScreenObserver
                 continue;
             }
             var name = keyName(code) ?? BindingNames.SpokenKey(code);
-            yield return $"{key.Does} is {name}, also {GameKeyUses.Said(uses)}.";
+            yield return $"{key.Does} is saved as {name}. That is also {GameKeyUses.Said(uses)}.";
         }
     }
 }

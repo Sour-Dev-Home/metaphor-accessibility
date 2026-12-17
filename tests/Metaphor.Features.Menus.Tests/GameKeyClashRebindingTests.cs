@@ -195,7 +195,7 @@ public sealed class GameKeyClashRebindingTests
         load.Observe(entered);
 
         var line = Assert.Single(said.Said);
-        Assert.Equal("Pick a target is J, also the game's Melee in a battle.", line.Text);
+        Assert.Equal("Pick a target is saved as J. That is also the game's Melee in a battle.", line.Text);
         Assert.False(line.Interrupt);
     }
 

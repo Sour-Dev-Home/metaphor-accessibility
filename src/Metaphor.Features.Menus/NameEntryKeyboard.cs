@@ -33,7 +33,7 @@ public interface INameEntryScreen
 /// step the first pad press opens it (that press does nothing else), also after typing on the keyboard (#1542), and
 /// from then on it takes every pad button, the game gets none; keyboard keys still reach the game. The D-pad moves on <see cref="NameEntryKeyboardGrid"/>,
 /// saying "w, 2 of 10" across and "a, row 3" up or down; A types the key, B deletes, Y toggles capitals, X or R3 reads
-/// the name so far, Start finishes. A letter at the start of the name, or after a space or a dash, is a capital.
+/// the name so far, Menu (the pad's Start) finishes. A letter at the start of the name, or after a space or a dash, is a capital.
 /// Characters go to the game as its own typing does (<see cref="NameEntryCharacters"/>, ADR 0028), so the game's limit
 /// and refusals apply, and the box's echo (<see cref="NameEntrySpeech"/>) says what was typed. Finishing sends Enter and
 /// closes it; a button pressed while it was open stays hidden from the game until let go. Lines that hold the name are
@@ -59,7 +59,7 @@ public sealed class NameEntryKeyboard : IInputControls
     /// <summary>Said when the keyboard opens, on the ready name.</summary>
     public static string OpeningFor(bool playerName) =>
         "On-screen keyboard. Ready name, " + ReadyNameFor(playerName) + ". Press A to use it. " +
-        "D-pad moves, A types, B deletes, Y capitals, X reads, Start finishes.";
+        "D-pad moves. A types. B deletes. Y capitals. X reads. " + BindingNames.SpokenButtons(Start) + " finishes.";
 
     /// <summary>Said for B, or Start, while nothing is typed: nothing is sent.</summary>
     public const string Empty = NameEntrySpeech.EmptyName;
