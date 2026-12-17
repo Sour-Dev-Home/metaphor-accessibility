@@ -656,21 +656,35 @@ public sealed class FeatureModulesTests
     [InlineData(false)]
     public async Task TheObjectiveKeySaysToUseTheRestMenuOnlyWithTheStoryTriggersSettingOn(bool on)
     {
+        var said = await ObjectiveKeySays(3020, 1, 7, on, ObjectiveGuide.NoPointsText, "Use the rest menu");
+
+        Assert.Equal(on, said.Contains("Use the rest menu"));
+        Assert.Equal(!on, said.Contains(ObjectiveGuide.NoPointsText));
+    }
+
+    // #2111: the shipped free rows reach the composed Field module's guide: row 19 on f_0001_001.
+    [Fact]
+    public async Task TheObjectiveKeySaysTheTimeIsFreeOnAFreeDay() =>
+        Assert.Contains(ObjectiveFreeTime.Text,
+            await ObjectiveKeySays(1, 1, 19, false, ObjectiveGuide.NoPointsText, ObjectiveFreeTime.Text));
+
+    // What O says on field f_<a>_<b> with the objective table's row `current` current and the shipped waypoints.json,
+    // pressed until it says one of `answers`.
+    private static async Task<IReadOnlyList<string>> ObjectiveKeySays(int a, int b, int current, bool storyTriggers, params string[] answers)
+    {
         var folder = Directory.CreateTempSubdirectory("metaphor-menu-line-");
         try
         {
             var data = Path.Combine(folder.FullName, "data", "objectives");
             Directory.CreateDirectory(data);
-            // The shipped table, whose menus entry names the rest area at row 7.
             File.Copy(Path.Combine(RepoRoot(), "data", "objectives", "waypoints.json"), Path.Combine(data, "waypoints.json"));
-            // Map 1 is field f_3020_001; the objective table's rows 0 to 7 hold flags 0x1165 to 0x116c, all set, so row 7
-            // is current.
-            const int rows = 8;
+            // Map 1 is the field; the objective table's rows hold flags 0x1165 on, all set, so the last is current.
+            var rows = current + 1;
             var maps = new byte[0x10 + (2 * 0x2c)];
             "MAPD"u8.CopyTo(maps);
             BitConverter.GetBytes(2).CopyTo(maps, 8);
-            BitConverter.GetBytes((ushort)3020).CopyTo(maps, 0x10 + 0x2c + 8);
-            BitConverter.GetBytes((ushort)1).CopyTo(maps, 0x10 + 0x2c + 10);
+            BitConverter.GetBytes((ushort)a).CopyTo(maps, 0x10 + 0x2c + 8);
+            BitConverter.GetBytes((ushort)b).CopyTo(maps, 0x10 + 0x2c + 10);
             var objectives = new byte[0x10 + (rows * 0x24)];
             "MSN_F"u8.CopyTo(objectives);
             BitConverter.GetBytes(rows).CopyTo(objectives, 8);
@@ -683,9 +697,9 @@ public sealed class FeatureModulesTests
                 openArchive: () => TestCpk.Archive(
                     ("COMMON/init/data", "MapData.bin", maps),
                     ("COMMON/mission/source/bin", "Mission_Field_Data.bin", objectives)),
-                storyFlag: flag => flag is >= 0x1165 and <= 0x116c, fieldReads: new RestAreaField());
+                storyFlag: flag => flag >= 0x1165 && flag <= 0x1165 + current, fieldReads: new RestAreaField());
             registered.Context.Settings.Load(
-                $$"""{ "field": { "objectiveGuidance": true, "objectiveStoryTriggers": {{(on ? "true" : "false")}} } }""");
+                $$"""{ "field": { "objectiveGuidance": true, "objectiveStoryTriggers": {{(storyTriggers ? "true" : "false")}} } }""");
             await registered.Context.Find<FieldTablesSource>()!.LoadInBackground(
                 registered.Context.OpenArchive, _ => { }, line => Assert.Fail(line));
             var controls = registered.Added[typeof(FieldModule)].OfType<FieldControls>().Single();
@@ -693,15 +707,14 @@ public sealed class FeatureModulesTests
 
             // The icon points read in the background on the thread pool through a source the module builds itself, so
             // no test seam exists to await; press O again until the guide has an answer.
-            for (var tries = 0; tries < 200 && !said.Any(line => line.Text is ObjectiveGuide.NoPointsText or "Use the rest menu"); tries++)
+            for (var tries = 0; tries < 200 && !said.Any(line => answers.Contains(line.Text)); tries++)
             {
                 controls.Keys([]);
                 controls.Keys([0x4F]);
                 await Task.Delay(10);
             }
 
-            Assert.Equal(on, said.Any(line => line.Text == "Use the rest menu"));
-            Assert.Equal(!on, said.Any(line => line.Text == ObjectiveGuide.NoPointsText));
+            return [.. said.Select(line => line.Text)];
         }
         finally
         {

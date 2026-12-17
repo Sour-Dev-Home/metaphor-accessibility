@@ -27,6 +27,7 @@ public sealed class GuidanceResumeTests
     private readonly List<string> log = [];
     private readonly HashSet<int> flags = [0x1166];
     private readonly HashSet<FieldFeature> off = [FieldFeature.Compass];
+    private readonly List<FreeRow> free = [];
     private readonly List<ObjectiveWaypoint> waypoints =
     [
         new("f_0001_002", 1, 0, 3000), new("f_0001_003", 1, 3000, 0), new("f_0001_002", 2, -3000, 0),
@@ -50,7 +51,7 @@ public sealed class GuidanceResumeTests
             map => map is >= 7 and <= 10 ? (1, map - 5) : null,
             new MapIconPointSource(_ => null, _ => { }, work => loading ? markers.Task : Task.FromResult(work())),
             FittedMapToWorld.Empty, waypoints,
-            exits: new(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())), () => true));
+            exits: new(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())), () => true), free: free);
         var reads = new TimedRunQuietGate(field, () => running);
         controls = new FieldControls(
             () => FieldBindings.Default, feature => !off.Contains(feature), reads,
@@ -767,6 +768,56 @@ public sealed class GuidanceResumeTests
 
         Assert.Equal([.. AtExit, ObjectiveGuide.AtExitText], Said());
         Assert.True(controls.Guiding);
+    }
+
+    // Map 7's day is free (#2111): nothing leads, not even its exit.
+    private void FreeDay()
+    {
+        OnlyAnExitHere();
+        free.Add(new("f_0001_002", 1));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnAFreeDayTheObjectiveKeyLeavesAPickedThingsGuidanceOn(bool comingBack)
+    {
+        FreeDay();
+        field.Units = [Chest()];
+        Press(KeyK);
+        Press(KeyY);
+        if (comingBack)
+        {
+            AlmostBack();
+        }
+        Press(KeyO);
+
+        Assert.Equal(ObjectiveFreeTime.Text, Said().Last());
+        Wait(10_000);
+        Assert.True(controls.Guiding);
+        Assert.Equal(new Vector3(0, 0, 2000), planner.To);
+        Press(KeyY);
+        Assert.Equal("Guidance off", Said().Last());
+    }
+
+    [Fact]
+    public void OnAFreeDayTheObjectiveKeySaysSoAndStartsNothing()
+    {
+        FreeDay();
+        Press(KeyO);
+
+        Assert.Equal([ObjectiveFreeTime.Text], Said());
+        Assert.False(controls.Guiding);
+    }
+
+    [Fact]
+    public void WhenTheDayTurnsFreeTheObjectiveKeyStillStopsItsOwnGuidance()
+    {
+        Press(KeyO);
+        FreeDay();
+        Press(KeyO);
+
+        Assert.Equal([Start, "Guidance off"], Said());
     }
 
     [Fact]

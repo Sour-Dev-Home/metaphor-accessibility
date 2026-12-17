@@ -61,6 +61,15 @@ public sealed partial class Beacon
         }
     }
 
+    /// <summary>Whether what it guides to came from <paramref name="asked"/>.</summary>
+    internal bool IsFrom(BeaconSource asked)
+    {
+        lock (gate)
+        {
+            return ReferenceEquals(source, asked);
+        }
+    }
+
     private void AnswerLocked(BeaconSource? instead, long now)
     {
         if (instead is not null && !ReferenceEquals(source, instead))

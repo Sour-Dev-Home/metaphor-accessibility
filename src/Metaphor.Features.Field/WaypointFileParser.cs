@@ -4,11 +4,12 @@ using static Metaphor.Features.Field.ObjectiveData;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>waypoints.json's lists: its waypoints and, when given, its marker gates and menu rows.</summary>
+/// <summary>waypoints.json's lists: its waypoints and, when given, its marker gates, menu rows and free rows.</summary>
 internal sealed record WaypointFile(
-    IReadOnlyList<ObjectiveWaypoint> Waypoints, IReadOnlyList<MarkerGate> Markers, IReadOnlyList<MenuRow> Menus)
+    IReadOnlyList<ObjectiveWaypoint> Waypoints, IReadOnlyList<MarkerGate> Markers, IReadOnlyList<MenuRow> Menus,
+    IReadOnlyList<FreeRow> Free)
 {
-    public static WaypointFile None { get; } = new([], [], []);
+    public static WaypointFile None { get; } = new([], [], [], []);
 }
 
 /// <summary>Reads <c>waypoints.json</c> (#652, #1582, #1863) into a <see cref="WaypointFile"/>; split out of
@@ -19,7 +20,7 @@ internal static class WaypointFileParser
     /// the schema.</summary>
     public static WaypointFile Parse(string json)
     {
-        var lists = Lists(json, WaypointsFile, "waypoints", "markers", "menus");
+        var lists = Lists(json, WaypointsFile, "waypoints", "markers", "menus", "free");
         var waypoints = new List<ObjectiveWaypoint>();
         foreach (var row in lists["waypoints"])
         {
@@ -60,7 +61,15 @@ internal static class WaypointFileParser
                     ? name
                     : throw Refused(WaypointsFile, $"{field}: menu must be the menu's name in lower case, \"rest\"")));
         }
-        return new(waypoints, markers, menus);
+        var free = new List<FreeRow>();
+        foreach (var row in lists.GetValueOrDefault("free") ?? [])
+        {
+            Only(row, WaypointsFile, "field", "row", "after", "build");
+            var field = ObjectiveData.Field(row, WaypointsFile);
+            _ = Build(row, field);
+            free.Add(new(field, Row(row, field, "a free row"), Flag(row, "after", field)));
+        }
+        return new(waypoints, markers, menus, free);
     }
 
     private static int Row(JsonElement row, string field, string what) =>
@@ -125,7 +134,7 @@ internal static class WaypointFileParser
             : throw Refused(WaypointsFile, $"{field}: build must be a game build's hash in lower-case hex, \"548ddc95\"");
     }
 
-    // The row's after and before, each a dungeon mission flag such as "0x3c0f", or null with neither.
+    // The row's after and before, each a dungeon mission flag such as "0x3c0f" or a calendar flag, or null with neither.
     private static FlagGate? Gate(JsonElement row, string field)
     {
         var after = Flag(row, "after", field);
@@ -146,9 +155,10 @@ internal static class WaypointFileParser
         var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         return text is not null && text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
             int.TryParse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var flag) &&
-            flag >= DungeonMissionFlags.FirstFlag && flag < DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows
+            (CalendarFlags.Has(flag) ||
+                (flag >= DungeonMissionFlags.FirstFlag && flag < DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows))
             ? flag
             : throw Refused(WaypointsFile,
-                $"{field}: {key} must be a dungeon mission flag, \"0x3c0c\" to \"0x{DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows - 1:x}\"");
+                $"{field}: {key} must be a dungeon mission flag, \"0x3c0c\" to \"0x{DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows - 1:x}\", or a calendar flag, \"0x{CalendarFlags.Night:x}\" or \"0x{CalendarFlags.RunnerFree:x}\"");
     }
 }

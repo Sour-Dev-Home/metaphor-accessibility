@@ -39,16 +39,35 @@ internal sealed class ObjectiveControl(
         return record.Entry is null ? ObjectiveGuide.NotRecordedText : ObjectiveGuide.RecordedText;
     }
 
+    // Whether the player's time is free here (#2111); a read that throws says no.
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; the press is the cancel it was.")]
+    private bool IsFree()
+    {
+        try
+        {
+            return field.ReadPose() is { } pose && objective.Find(field.MapId(), pose).Free;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Stops the beacon when it's on, or keeps it on while it is coming back after an interruption, as the guide
     /// key does (#1445, #2073), toward the objective even when that was a thing picked; otherwise starts it toward the
     /// current objective's nearest marker or waypoint, or returns why there is none; with a log, writes the marker walk's
     /// record first. Where the target still has to be picked the beacon says what it can and picks it off the game's
-    /// thread (#2040). A read that throws starts nothing and says nothing.</summary>
+    /// thread (#2040). Where the player's time is free (#2111) it says so, and guidance to a thing picked goes on. A read
+    /// that throws starts nothing and says nothing.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
     public string? Guide()
     {
         if (beacon.Active)
         {
+            if (!beacon.IsFrom(source) && IsFree())
+            {
+                return ObjectiveFreeTime.Text;
+            }
             if (!beacon.KeepOn(source))
             {
                 beacon.Stop();

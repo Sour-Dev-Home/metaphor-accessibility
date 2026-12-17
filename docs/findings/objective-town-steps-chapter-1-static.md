@@ -26,13 +26,13 @@ flags it sets just before):
 | 15 | night, map 20 position 7, the bedroom | wrong: the shut front door | the bed |
 | 16, 17 | by day, map 2 position 4 | a guess to a side event on map 1; nothing on maps 2 and 3 | [drafts to the dungeon](objective-draft-waypoints-chapter-1-static.md) (#2110) |
 | 18 | never shown: the calendar sets `0x1184` and `0x1185` together | - | - |
-| 19 | the free days, map 20 or the town | a guess toward map 2; nothing on map 2 | open, below |
-| 20 | by day, map 2 position 4 | the nearer of two game markers | open, below |
+| 19 | the free days, map 20 or the town | a guess toward map 2; nothing on map 2 | says the time is free: [free days and night](objective-free-days-and-night-static.md) |
+| 20 | by day, map 2 position 4 | the nearer of two game markers | the way to map 3: [free days and night](objective-free-days-and-night-static.md) |
 | 21, 22 | never shown in a field: `Col_e05_002_001m` sets `0x1187` and hands over to the calendar | - | - |
 | 23 | by day, map 26 position 2; its door refuses until `0x118a` | the clerk draft | unchanged |
 | 24 | night, map 20 position 1, the bar | wrong: the shut front door | the bed |
 | 25 | never shown in a field: the calendar sets `0x118c` before it loads one | - | - |
-| 27 | maps 114 and 118, the runner | nothing | open, below |
+| 27 | maps 114 and 118, the runner | nothing | says the time is free: [free days and night](objective-free-days-and-night-static.md) |
 | 28 | night, map 29 position 0 | nothing on maps 29 and 452 | the guest room's door, then its bed |
 
 So row 23's clerk is the one on `f_0011_007`, and `0x118b` (row 25) is set by `day_24_asa` through
@@ -65,11 +65,7 @@ from 1 of 4, not from position 0, where row 28 starts, so `O` points straight th
 
 ## Open
 
-- **Row 19**, "pass the time" until day 22: the bed in the inn or the activities in town all do it, so no one place is the
-  objective.
-- **Row 20**: map 2 has two game markers, and which is first is `[NEEDS VERIFICATION]`. `Col_e05_002_001m` on map 3
-  (-27000, 24, 38938) ends the row.
-- **Row 27**: maps 114 and 118 are the runner, where several activities pass the time.
+Nothing: rows 19, 20 and 27 are settled in [free days and night](objective-free-days-and-night-static.md) (#2111).
 
 ## Steps
 

@@ -1,7 +1,7 @@
 namespace Metaphor.Features.Field.Tests;
 
 /// <summary>At night in the inns the objective is inside, not past the front door the game keeps shut (#2109): the
-/// shipped drafts of rows 10, 15, 24 and 28, from the game's files (build 548ddc95,
+/// shipped drafts of rows 10, 15, 24 and 28, and of rows 16 and 17 at night (#2111), from the game's files (build 548ddc95,
 /// docs/findings/objective-town-steps-chapter-1-static.md). No ear has checked them.</summary>
 public class ObjectiveInnNightTests
 {
@@ -77,6 +77,20 @@ public class ObjectiveInnNightTests
         Assert.Equal(Bed, Target(Shipped(24), Inn, (x, 43, z)));
     }
 
+    [Theory]
+    [InlineData(16)]
+    [InlineData(17)]
+    public void OnTheNecromancersRowsOLeadsToTheBedAtNightOnly(int row)
+    {
+        var night = Shipped(row, night: true);
+
+        Assert.Equal(WayToTheCorridor, Target(night, Inn, InTheBar));
+        Assert.Equal(AlongTheCorridor, Target(night, Inn, (1245.5f, 43, -632.8f)));
+        Assert.Equal(InsideTheBedroomDoor, Target(night, Inn, (1632.9f, 43, -633.8f)));
+        Assert.Equal(Bed, Target(night, Inn, (1631.6f, 43, -406.6f)));
+        Assert.Equal(FrontDoor, Target(Shipped(row), Inn, InTheBar));
+    }
+
     [Fact]
     public void MariaAndTheBedAreArrivedAt()
     {
@@ -110,13 +124,13 @@ public class ObjectiveInnNightTests
         guide.Find(map, At(at)).Target is { } target ? (target.Unit.X, target.Unit.Y, target.Unit.Z) : null;
 
     // The shipped waypoints with objective row `row` current.
-    private static ObjectiveGuide Shipped(int row)
+    private static ObjectiveGuide Shipped(int row, bool night = false)
     {
         var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
             ObjectiveData.WaypointsFile));
         List<MainMissionRow> rows = [.. Enumerable.Range(0, 40).Select(index => new MainMissionRow(MainMissionFlags.First + index, $"A{index}"))];
         return new(
-            flag => flag <= MainMissionFlags.First + row, () => rows,
+            flag => flag <= MainMissionFlags.First + row || (night && flag == CalendarFlags.Night), () => rows,
             map => map switch { Inn => (11, 1), CliffInn => (12, 2), GuestRoom => (12, 1), _ => null },
             new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline),
             new FittedMapToWorld(new Dictionary<string, MapConversion>()),
