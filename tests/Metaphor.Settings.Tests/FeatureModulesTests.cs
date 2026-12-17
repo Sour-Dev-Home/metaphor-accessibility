@@ -189,6 +189,10 @@ public sealed class FeatureModulesTests
         Assert.Collection(
             block.Blocks, menu => Assert.IsType<SettingsMenu>(menu), setup => Assert.IsType<FirstLaunchSetup>(setup),
             list => Assert.IsType<KeyHelpList>(list), added => Assert.Same(context.InputBlocks, added));
+        // A held movie keeps every read from the game, as does the confirm that let it go on until let go.
+        Assert.Collection(
+            context.InputBlocks.Blocks, held => Assert.Same(context.Find<MovieCuePause>(), held),
+            confirm => Assert.IsType<MovieHoldKeys>(confirm));
         var holds = () => context.ShoulderHolds.Aggregate(0, (held, hold) => held | hold());
         // Both are on by default since 2026-11-24, so each is set here.
         context.Settings.Load("""{ "speech": { "settingsMenu": false, "keyHelp": false } }""");

@@ -64,6 +64,18 @@ public sealed class MovieHoldKeysTests
     }
 
     [Fact]
+    public void AHeldEnterKeepsEveryKeyFromTheGameUntilLetGoSinceItIsInTheFixedKeyMask()
+    {
+        Assert.False(keys.BlocksKeys);
+        keys.Keys([MovieHoldKeys.EnterKey]);
+
+        Assert.True(keys.BlocksKeys);
+        Assert.False(keys.BlocksPad);
+        keys.Keys([]);
+        Assert.False(keys.BlocksKeys);
+    }
+
+    [Fact]
     public void AReadTheGameDidNotMakeChangesNothing()
     {
         Assert.Equal(A, keys.Pad(0, A, made: false));

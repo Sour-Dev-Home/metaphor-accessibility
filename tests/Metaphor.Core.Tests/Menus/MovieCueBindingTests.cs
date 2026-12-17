@@ -55,7 +55,7 @@ public sealed class MovieCueBindingTests
     }
 
     [Fact]
-    public void TheMovieStartIsHeldOnlyOnceAPlayWasHeardWithTheSettingOn()
+    public void TheMovieStartIsHeldOnlyJustAfterAPlayWithTheSettingOn()
     {
         var on = true;
         var pause = new MovieCuePause(() => on, () => now, 60_000);
@@ -63,6 +63,10 @@ public sealed class MovieCueBindingTests
         Assert.False(pause.HoldsMovieStart);
         pause.Played(2);
         Assert.True(pause.HoldsMovieStart);
+        // An old play is another movie's: the card isn't left to a hold that may never come.
+        now += MovieCuePause.PlayBeforeArmMilliseconds + 1;
+        Assert.False(pause.HoldsMovieStart);
+        pause.Played(3);
         on = false;
         Assert.False(pause.HoldsMovieStart);
     }

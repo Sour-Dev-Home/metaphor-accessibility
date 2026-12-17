@@ -113,6 +113,9 @@ public sealed class AddedInputBlocks : IInputBlock
 {
     private readonly List<IInputBlock> blocks = [];
 
+    /// <summary>The blocks added, in order.</summary>
+    public IReadOnlyList<IInputBlock> Blocks => blocks;
+
     /// <summary>Adds a block; done while the features register, before any input read.</summary>
     public void Add(IInputBlock block)
     {

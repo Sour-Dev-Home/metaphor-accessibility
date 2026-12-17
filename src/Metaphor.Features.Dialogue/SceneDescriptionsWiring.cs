@@ -103,6 +103,8 @@ internal static class SceneDescriptionsWiring
         context.MoviePauseCalls.Observe(cuePause, () => cuePause.Wanted);
         context.Events.ObserveFiles(cueCards);
         context.InputBlocks.Add(cuePause);
-        context.AddControls(context.Settings.Input(DialogueFeature.MovieCuePauses, new MovieHoldKeys(cuePause.Continue)));
+        var keys = new MovieHoldKeys(cuePause.Continue);
+        context.InputBlocks.Add(keys);
+        context.AddControls(context.Settings.Input(DialogueFeature.MovieCuePauses, keys));
     }
 }

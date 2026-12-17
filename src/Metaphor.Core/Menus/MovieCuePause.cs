@@ -118,15 +118,15 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
         }
     }
 
-    /// <summary>Whether a movie's start can be held for its card (#2160): the setting is on and a movie's play has been
-    /// heard, so the cues bind to the right movie from its first frame.</summary>
+    /// <summary>Whether a movie's start can be held for its card (#2160): the setting is on and a movie played within
+    /// <see cref="PlayBeforeArmMilliseconds"/>, so an arming now binds the cues to it from its first frame.</summary>
     public bool HoldsMovieStart
     {
         get
         {
             lock (gate)
             {
-                return lastPlay is not null && on();
+                return lastPlay is not null && now() - lastPlayAt <= PlayBeforeArmMilliseconds && on();
             }
         }
     }
