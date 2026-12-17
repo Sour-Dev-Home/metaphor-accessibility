@@ -35,6 +35,7 @@ public sealed class TravelMapDestination : ITravelMapDestination
     private readonly Func<long> clock;
     private readonly Lock gate = new();
     private (MessageReference? Name, MessageReference? Detail)? last;
+    private string? current;
     private long lastAt;
     private MessageReference? quiet;
     private long quietAt;
@@ -52,14 +53,30 @@ public sealed class TravelMapDestination : ITravelMapDestination
         this.clock = clock;
     }
 
+    /// <summary>The destination the panel last showed, said or not, in full, for the repeat binding (#1761); null when its
+    /// messages aren't known.</summary>
+    public string? Current
+    {
+        get
+        {
+            lock (gate)
+            {
+                return current;
+            }
+        }
+    }
+
     /// <summary>The panel showed a destination named <paramref name="name"/> with the line <paramref name="detail"/>;
     /// either is null when the panel's reference couldn't be read. Returns what was said, or null.</summary>
     public string? Shown(MessageReference? name, MessageReference? detail)
     {
         var now = clock();
+        var parts = new[] { TextOf(name), TextOf(detail) }.OfType<string>().ToArray();
+        var said = parts.Length == 0 ? null : string.Join(". ", parts);
         bool queued;
         lock (gate)
         {
+            current = said;
             var repeat = last == (name, detail) && now - lastAt < RepeatMilliseconds;
             var expected = quiet is not null && quiet == name && now - quietAt < RepeatMilliseconds;
             // Only the first showing after the opening line may queue, said or not, so a later hand move still cuts.
@@ -68,17 +85,11 @@ public sealed class TravelMapDestination : ITravelMapDestination
             last = (name, detail);
             lastAt = now;
             quiet = null;
-            if (repeat || expected)
+            if (repeat || expected || said is null)
             {
                 return null;
             }
         }
-        var parts = new[] { TextOf(name), TextOf(detail) }.OfType<string>().ToArray();
-        if (parts.Length == 0)
-        {
-            return null;
-        }
-        var said = string.Join(". ", parts);
         announcer.Announce(new Announcement(said, Interrupt: !queued));
         // The first destination read is the first open of the world map: its first-time tip queues after it (#1099).
         FirstRead?.Invoke();
