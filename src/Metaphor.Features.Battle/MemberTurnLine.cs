@@ -54,6 +54,8 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     private long saidMember;
     private TurnIcons? saidIcons;
     private bool changed;
+    // The units whose panel showed this player turn (#2131), so the one left can be named.
+    private readonly HashSet<int> panelled = [];
 
     /// <summary>Members read through <paramref name="party"/> and <paramref name="units"/>, named by
     /// <paramref name="nameOf"/> (a unit's character name, or null), said through <paramref name="announcer"/>; the
@@ -114,7 +116,13 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
                 return;
             }
             iconsRead = now;
-            changed |= icons.Read() != saidIcons;
+            var read = icons.Read();
+            changed |= read != saidIcons;
+            // Out of battle the icons read null, so a battle won on the player's turn keeps none for the next.
+            if (read is null or { Side: not TurnIcons.PlayerSide })
+            {
+                panelled.Clear();
+            }
         }
     }
 
@@ -123,14 +131,37 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     /// None when null.</summary>
     public Action? PanelReturned { get; init; }
 
+    /// <summary>Told each time the panel closes, to <see cref="ClosedState"/> with a member, as the chosen command runs
+    /// (#2131: the next action is that member's). None when null.</summary>
+    public Action? CommandRan { get; init; }
+
+    /// <summary>The name of the one standing party member whose panel hasn't shown this player turn, once another's
+    /// has, such as a guest who acts with no panel (#2131); null when none or more than one is left, or no panel has
+    /// shown. That a guest never gets a panel is from one fight's log (2026-12-17, excerpted on #2131), so
+    /// <c>[NEEDS VERIFICATION]</c> for other guests.</summary>
+    public string? Unpanelled()
+    {
+        lock (gate)
+        {
+            if (panelled.Count == 0)
+            {
+                return null;
+            }
+            var left = party.Members().Where(member => member.Hp > 0 && !panelled.Contains(member.Unit)).ToList();
+            return left is [var one] ? nameOf(one.Unit) : null;
+        }
+    }
+
     public void Frame(int state, long member)
     {
         string said;
         bool shown;
         bool returned;
+        bool ran;
         lock (gate)
         {
             returned = lastState == ClosedState && state != ClosedState && member != 0;
+            ran = lastState != ClosedState && state == ClosedState && member != 0;
             // Leaving the open state means its show ran, with the member in place (the record note's evidence).
             shown = lastState == OpenState && state != OpenState && member != 0;
             if (state != lastState)
@@ -143,6 +174,10 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
         if (returned)
         {
             PanelReturned?.Invoke();
+        }
+        if (ran)
+        {
+            CommandRan?.Invoke();
         }
         if (!shown)
         {
@@ -157,6 +192,7 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
             if (party.Find(member) is { } acting)
             {
                 Volatile.Write(ref actingUnit, acting.Unit);
+                panelled.Add(acting.Unit);
             }
             if (member == saidMember && !changed && now == saidIcons)
             {

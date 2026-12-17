@@ -42,6 +42,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// could split an action in two, <c>[NEEDS VERIFICATION]</c> by ear.</summary>
     public const int SettleMilliseconds = 400;
 
+    /// <summary>How long after the last hit a hit with no banner and no command may be the guest's attack (#2131).
+    /// </summary>
+    public const int GuestAfterMilliseconds = 1000;
+
     private readonly IAnnouncer announcer;
     private readonly Func<BattleHit, string> label;
     private readonly ActionLineCues sounds;
@@ -56,6 +60,9 @@ public sealed class ActionLines : ILayoutAnimationObserver
     private List<string>? aimed;
     private string? startTarget;
     private bool bannerSaid;
+    private bool bannered;
+    private bool commandPending;
+    private long lastHitAt = long.MinValue / 2;
     private bool awaitingHits;
     private long serial;
     private int damageSaid;
@@ -108,6 +115,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// <see cref="HitLines.Place"/>; the label given to the constructor when unset.</summary>
     public Func<BattleHit, string>? Place { get; set; }
 
+    /// <summary>The one party member who could be acting with no command panel this turn, such as a guest, by name; null
+    /// when none or more than one (<see cref="MemberTurnLine.Unpanelled"/>). None when unset.</summary>
+    public Func<string?> Unpanelled { get; set; } = () => null;
+
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [BattleEndLine.Layout];
 
@@ -119,12 +130,57 @@ public sealed class ActionLines : ILayoutAnimationObserver
         {
             return false;
         }
+        if (Unbannered(hit) is { } attack)
+        {
+            Named(attack);
+        }
         lock (gate)
         {
             hits.Add(hit);
+            lastHitAt = time.GetUtcNow().ToUnixTimeMilliseconds();
             Settle();
         }
         return true;
+    }
+
+    /// <summary>A command panel closed as a member's chosen command ran (<see cref="MemberTurnLine.CommandRan"/>): the
+    /// next action is that member's, whose turn line was said.</summary>
+    public void CommandRan()
+    {
+        lock (gate)
+        {
+            commandPending = true;
+        }
+    }
+
+    // #2131: a basic attack shows no move banner (the 2026-12-17 boss fight, game build 548ddc95…: none before the
+    // command-panel member's attack at 761590 ms nor the guest's at 625547, 707011, 724602 and 739068, each excerpted on
+    // #2131), so its first hit on an enemy names it: "Attack" after a command the panel ran, or the guest's, at least
+    // GuestAfterMilliseconds after the last hit (logged 1.8 s or more), so a late hit of the action before isn't one.
+    // Anything else, such as a counter or a hit after the turn started, stays unnamed.
+    private string? Unbannered(ActionHit hit)
+    {
+        if (hit.Hit is not { Side: BattleSide.Enemy, HpChange: < 0 })
+        {
+            return null;
+        }
+        // Read before the gate: it takes the member turn line's own lock.
+        var who = Unpanelled();
+        lock (gate)
+        {
+            // A hit within the settle of the last one is that action's, such as a popup after a winning hit ended it.
+            if (name is not null || bannered || hits.Count > 0 || notes.Count > 0 ||
+                time.GetUtcNow().ToUnixTimeMilliseconds() - lastHitAt <= SettleMilliseconds)
+            {
+                return null;
+            }
+            var panelled = commandPending;
+            commandPending = false;
+            return panelled ? "Attack"
+                : who is not null && time.GetUtcNow().ToUnixTimeMilliseconds() - lastHitAt >= GuestAfterMilliseconds
+                    ? $"{who}: Attack"
+                    : null;
+        }
     }
 
     /// <summary>Takes a part about a hit's target, such as a new condition ("Anxiety"), into the action's exceptions,
@@ -256,7 +312,15 @@ public sealed class ActionLines : ILayoutAnimationObserver
     }
 
     /// <summary>A new action started (its move or item banner): the one before it is said.</summary>
-    public void Next() => Ended();
+    public void Next()
+    {
+        Ended();
+        lock (gate)
+        {
+            bannered = true;
+            commandPending = false;
+        }
+    }
 
     /// <summary>A turn started (<see cref="TurnLine.TurnStarting"/>): the action under way ends, unless its banner has
     /// shown and none of its hits has landed yet. The 2026-12-04 Opening Volley (#1486, game build 548ddc95…, Steam
@@ -275,6 +339,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
         {
             // A target aimed in an earlier turn is no action's of this one (#1709).
             aimed = null;
+            commandPending = false;
             if (battlesFirst && name is not null && hits.Count == 0 && notes.Count == 0 && !bannerSaid)
             {
                 awaitingHits = true;
@@ -305,6 +370,17 @@ public sealed class ActionLines : ILayoutAnimationObserver
         }
     }
 
+    /// <summary>The battle is over: the action under way ends, and a command run in it is no next battle's (#2131).
+    /// </summary>
+    public void BattleOver()
+    {
+        Ended();
+        lock (gate)
+        {
+            commandPending = false;
+        }
+    }
+
     /// <summary>The action under way ended: its line is said, if it has one, then any line held behind it.</summary>
     public void Ended() => End(null);
 
@@ -332,6 +408,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
             name = null;
             startTarget = null;
             bannerSaid = false;
+            bannered = false;
             awaitingHits = false;
             after = held.ToArray();
             held.Clear();

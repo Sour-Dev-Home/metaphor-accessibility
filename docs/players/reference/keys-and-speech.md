@@ -262,6 +262,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   game's (1 Retry, 2 Status, 3 Auto-Battle). Buffs and debuffs aren't read yet.
 - With `battleActionLines` on (the default): the move's name and the target you chose are said as the move starts, "Skill on
   Spear Foe", or "on all enemies", and the line after its hits gives only the result, "533 damage, weak", or "Missed".
+  A basic attack, which the game shows no name for, is said as "Attack" with its first hit, "Attack on Spear Foe"; one
+  by a guest who has no command panel, with `battleMemberTurn` on, says who: "Grius: Attack".
   An enemy's move says its name as it starts and its target with the result. The result gives the numbers, then what
   stands out. A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary
   by place, "537, 526, 516. All weak. First 2, second 3, third 2 eighths." Places follow the mod's enemy order, as
