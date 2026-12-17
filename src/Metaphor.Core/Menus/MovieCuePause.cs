@@ -1,6 +1,9 @@
+using System.Globalization;
+using Metaphor.Core.Input;
+
 namespace Metaphor.Core.Menus;
 
-/// <summary>What the movie step hook calls on <see cref="MovieCuePause"/>: a port the recording decorates (#1872).
+/// <summary>What the movie hooks call on <see cref="MovieCuePause"/>: a port the recording decorates (#1872).
 /// </summary>
 public interface IMovieCuePause
 {
@@ -9,6 +12,9 @@ public interface IMovieCuePause
 
     /// <inheritdoc cref="MovieCuePause.Frame"/>
     MovieCueAction Frame(int id, double seconds);
+
+    /// <inheritdoc cref="MovieCuePause.Played"/>
+    void Played(int id);
 }
 
 /// <summary>What the hook does to the movie after one frame of <see cref="MovieCuePause.Frame"/>.</summary>
@@ -27,29 +33,42 @@ public enum MovieCueAction
 /// <summary>Pauses a movie at its described moments (#1018, #822's design: pause at a cue, read the description,
 /// resume): the movie's playing step hands each frame's movie id and time here, on the game's thread, and the hook makes
 /// the pause call this asks for (docs/findings/movie-cue-pause-static.md, game build 548ddc95, Steam 18330018). The cues
-/// are movie times in seconds, armed by the feature that knows the movie about to play; they belong to the first movie
-/// id seen after arming, each fires once, in order, one per pause. A held movie resumes on <see cref="Continue"/>, on
-/// the game's own resume (heard through every pause call; by our reading the playing step resumes a paused movie on a
-/// confirm press, [NEEDS VERIFICATION] by ear), after the hold limit, or as the setting turns off. A hold whose movie
-/// stops calling its step (skipped, say) lapses at the hold limit, once another movie's frame or a new arming comes, so
-/// it never blocks later cues or the details key for longer. No cue fires while the game holds the movie paused itself
-/// (the Skip? menu). That the time is seconds of movie time is our reading, [NEEDS VERIFICATION]. Thread-safe: frames
-/// come from the game's thread, the player's key from the input thread.</summary>
-public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
+/// are movie times in seconds, armed by the feature that knows the movie about to play; each fires once, in order, one
+/// per pause. They belong to the movie whose play came last within <see cref="PlayBeforeArmMilliseconds"/> before
+/// arming, else to the next one played (#2160: the play comes about 10 ms before the movie's file compiles, and other
+/// movies step beside it, docs/findings/movie-start-order-and-focus-pause-session.md); with no play ever heard, to the
+/// first movie seen stepping. A held movie resumes on <see cref="Continue"/>, after the hold limit, or as the setting
+/// turns off; the game's own resume of it (its window getting the focus back) is undone on the next frame, with the
+/// limit counted afresh. While it holds, the game gets no pad buttons and no keys (<see cref="IInputBlock"/>): a press
+/// on a paused movie answers the game's unseen Skip? question and skipped it in the 2026-12-17 session. A hold whose
+/// movie stops calling its step (skipped, say) lapses at the hold limit, once another movie's frame or a new arming
+/// comes, so it never blocks later cues, the keys or the details key for longer. No cue fires while the game holds the
+/// movie paused itself (the Skip? menu, the window in the background). That the time is seconds of movie time is our
+/// reading, [NEEDS VERIFICATION]. Thread-safe: frames come from the game's thread, the player's key from the input
+/// thread.</summary>
+public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IInputBlock
 {
+    /// <summary>How long before an arming a movie's play still counts as that movie's (#2160): the play came 10 ms
+    /// before its file's compile both times in the 2026-12-17 session.</summary>
+    public const long PlayBeforeArmMilliseconds = 2000;
+
     private readonly Func<bool> on;
     private readonly Func<long> now;
     private readonly long holdLimitMilliseconds;
     private readonly Lock gate = new();
     private IReadOnlyList<double> cues = [];
     private Action<int>? reached;
+    private string scene = "";
     private bool armed;
     private int? movie;
     private int next;
     private int? held;
     private long heldSince;
     private bool continueAsked;
+    private bool pauseAgain;
     private int? gamePaused;
+    private int? lastPlay;
+    private long lastPlayAt;
 
     /// <param name="on">Whether the feature's setting is on; read each frame, so it can change while the game runs.
     /// </param>
@@ -64,6 +83,10 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
         this.now = now;
         this.holdLimitMilliseconds = holdLimitMilliseconds;
     }
+
+    /// <summary>Where each movie start, binding, hold, resume and game pause is noted (#2160): the report log. None
+    /// when omitted. Ids, scene file names and times only, never a description.</summary>
+    public Action<string>? Note { get; init; }
 
     /// <summary>The float a function returns in <c>xmm0</c>, from the <c>double</c> a pointer-sized declaration (rule 9)
     /// reads there: its low 32 bits. The movie manager's time by id returns its seconds so.</summary>
@@ -95,6 +118,25 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
         }
     }
 
+    /// <summary>Whether a movie's start can be held for its card (#2160): the setting is on and a movie's play has been
+    /// heard, so the cues bind to the right movie from its first frame.</summary>
+    public bool HoldsMovieStart
+    {
+        get
+        {
+            lock (gate)
+            {
+                return lastPlay is not null && on();
+            }
+        }
+    }
+
+    /// <summary>The game gets no pad buttons while a movie is held (#2160).</summary>
+    public bool BlocksPad => Holding;
+
+    /// <summary>The game gets no keys while a movie is held (#2160).</summary>
+    public bool BlocksKeys => Holding;
+
     // Whether the hold has reached its limit; a movie still calling its step is resumed then, so a hold past it belongs
     // to a movie that stopped (called under the gate).
     private bool Lapsed() => now() - heldSince >= holdLimitMilliseconds;
@@ -107,18 +149,52 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
         gamePaused = null;
         if (held is not null && Lapsed())
         {
-            held = null;
-            continueAsked = false;
+            Release();
+        }
+    }
+
+    private void Release()
+    {
+        held = null;
+        continueAsked = false;
+        pauseAgain = false;
+    }
+
+    private static string Seconds(double seconds) => seconds.ToString("0.00", CultureInfo.InvariantCulture);
+
+    /// <summary>The movie manager played <paramref name="id"/>: the cues armed and not yet bound belong to it, and an
+    /// arming soon after binds to it.</summary>
+    public void Played(int id)
+    {
+        string? bound = null;
+        lock (gate)
+        {
+            lastPlay = id;
+            lastPlayAt = now();
+            if (armed && movie is null)
+            {
+                movie = id;
+                bound = scene;
+            }
+        }
+        Note?.Invoke($"movie: play id={id}");
+        if (bound is not null)
+        {
+            Note?.Invoke($"movie: cues of {bound} on id={id}");
         }
     }
 
     /// <summary>Arms the next movie's cues, in seconds from its start, ascending; <paramref name="onReached"/> is told
     /// each cue's index as its pause is asked for, to say its description. Replaces any earlier cues; a movie already
     /// held stays held until it resumes or its hold lapses.</summary>
-    public void Arm(IReadOnlyList<double> cueSeconds, Action<int> onReached)
+    /// <param name="cueSeconds">The cue times.</param>
+    /// <param name="onReached">Says a cue reached.</param>
+    /// <param name="sceneName">The movie's scene, for the report log only.</param>
+    public void Arm(IReadOnlyList<double> cueSeconds, Action<int> onReached, string sceneName = "")
     {
         ArgumentNullException.ThrowIfNull(cueSeconds);
         ArgumentNullException.ThrowIfNull(onReached);
+        ArgumentNullException.ThrowIfNull(sceneName);
         for (var i = 0; i < cueSeconds.Count; i++)
         {
             if (!double.IsFinite(cueSeconds[i]) || (i > 0 && cueSeconds[i] < cueSeconds[i - 1]))
@@ -126,14 +202,23 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
                 throw new ArgumentException("cue times must be finite and ascending", nameof(cueSeconds));
             }
         }
+        int? bound;
         lock (gate)
         {
             cues = [.. cueSeconds];
             reached = onReached;
+            scene = sceneName;
             armed = cues.Count > 0;
             next = 0;
             NewMovie();
+            if (armed && lastPlay is { } played && now() - lastPlayAt <= PlayBeforeArmMilliseconds)
+            {
+                movie = played;
+            }
+            bound = armed ? movie : null;
         }
+        Note?.Invoke(
+            $"movie: {cueSeconds.Count} cues of {sceneName} armed, " + (bound is { } id ? $"on id={id}" : "for the next play"));
     }
 
     /// <summary>Drops the armed cues: the next movie has none. A movie already held stays held until it resumes or its hold
@@ -168,8 +253,17 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
     /// <summary>One frame of the playing movie <paramref name="id"/>, at <paramref name="seconds"/> into it.</summary>
     public MovieCueAction Frame(int id, double seconds)
     {
-        Action<int>? say = null;
-        var index = 0;
+        var (action, say, index, line) = Step(id, seconds);
+        if (line is not null)
+        {
+            Note?.Invoke(line);
+        }
+        say?.Invoke(index);
+        return action;
+    }
+
+    private (MovieCueAction Action, Action<int>? Say, int Index, string? Line) Step(int id, double seconds)
+    {
         lock (gate)
         {
             if (held is { } heldId && heldId != id)
@@ -177,45 +271,58 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
                 // Another movie plays: the held one stays held until its limit, then its hold lapses.
                 if (!Lapsed())
                 {
-                    return MovieCueAction.None;
+                    return (MovieCueAction.None, null, 0, null);
                 }
-                held = null;
-                continueAsked = false;
+                Release();
             }
             if (held is not null)
             {
-                if (!continueAsked && on() && now() - heldSince < holdLimitMilliseconds)
+                var why = continueAsked ? "key" : !on() ? "setting off" : Lapsed() ? "limit" : null;
+                if (why is null)
                 {
-                    return MovieCueAction.None;
+                    if (!pauseAgain)
+                    {
+                        return (MovieCueAction.None, null, 0, null);
+                    }
+                    pauseAgain = false;
+                    return (MovieCueAction.Pause, null, 0, $"movie: held again id={id} at {Seconds(seconds)} s");
                 }
-                held = null;
-                continueAsked = false;
-                return MovieCueAction.Resume;
+                // A movie the game resumed and nobody held again is playing already.
+                var playing = pauseAgain;
+                Release();
+                return playing
+                    ? (MovieCueAction.None, null, 0, null)
+                    : (MovieCueAction.Resume, null, 0, $"movie: resume id={id} at {Seconds(seconds)} s ({why})");
             }
             if (!armed || !on())
             {
-                return MovieCueAction.None;
+                return (MovieCueAction.None, null, 0, null);
             }
-            movie ??= id;
+            if (movie is null && lastPlay is null)
+            {
+                movie = id;
+            }
             if (movie != id || gamePaused == id || next >= cues.Count || seconds < cues[next])
             {
-                return MovieCueAction.None;
+                return (MovieCueAction.None, null, 0, null);
             }
-            index = next++;
+            var index = next++;
             held = id;
             heldSince = now();
             continueAsked = false;
-            say = reached;
+            pauseAgain = false;
+            return (MovieCueAction.Pause, reached, index,
+                $"movie: hold id={id} {scene} cue {index} of {cues.Count} at {Seconds(seconds)} s, due {Seconds(cues[index])} s");
         }
-        say?.Invoke(index);
-        return MovieCueAction.Pause;
     }
 
-    /// <summary>Every call of the movie manager's pause, the mod's own included: a resume of the held movie ends its
-    /// hold (the game resumed it, or the mod's own resume came back); a pause the mod didn't ask for holds back the cues
-    /// until the game resumes the movie.</summary>
+    /// <summary>Every call of the movie manager's pause, the mod's own included: a pause the mod didn't ask for holds
+    /// back the cues until the game resumes the movie; the game's resume of the held movie (no press reaches the game
+    /// while it is held, so its window getting the focus back, or a click) is undone on the next frame, with the hold's
+    /// limit counted afresh.</summary>
     public void Paused(int id, bool paused)
     {
+        string? line = null;
         lock (gate)
         {
             if (paused)
@@ -223,18 +330,32 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
                 if (held != id)
                 {
                     gamePaused = id;
+                    line = movie == id ? $"movie: game paused id={id}" : null;
                 }
-                return;
             }
-            if (gamePaused == id)
+            else
             {
-                gamePaused = null;
+                if (gamePaused == id)
+                {
+                    gamePaused = null;
+                    line = movie == id ? $"movie: game resumed id={id}" : null;
+                }
+                if (held == id && continueAsked)
+                {
+                    // The player asked to go on anyway: the game's resume does it.
+                    Release();
+                }
+                else if (held == id)
+                {
+                    pauseAgain = true;
+                    heldSince = now();
+                    line = $"movie: game resumed held id={id}";
+                }
             }
-            if (held == id)
-            {
-                held = null;
-                continueAsked = false;
-            }
+        }
+        if (line is not null)
+        {
+            Note?.Invoke(line);
         }
     }
 }

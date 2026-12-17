@@ -105,3 +105,26 @@ public interface IInputBlock
     {
     }
 }
+
+/// <summary>The blocks features add as they register (#2160: a held movie), asked live, so the block the menus provide
+/// can take them in before the later modules have added theirs. Keeps reads from the game while any of them does.
+/// </summary>
+public sealed class AddedInputBlocks : IInputBlock
+{
+    private readonly List<IInputBlock> blocks = [];
+
+    /// <summary>Adds a block; done while the features register, before any input read.</summary>
+    public void Add(IInputBlock block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        blocks.Add(block);
+    }
+
+    public bool BlocksPad => blocks.Exists(block => block.BlocksPad);
+
+    public bool BlocksKeys => blocks.Exists(block => block.BlocksKeys);
+
+    public void WindowLeft() => blocks.ForEach(block => block.WindowLeft());
+
+    public void KeysUnread() => blocks.ForEach(block => block.KeysUnread());
+}

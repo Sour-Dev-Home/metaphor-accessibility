@@ -242,6 +242,24 @@ public sealed class SceneDescriptionsTests
             ["A cliff over a grey sea.", "The protagonist rides away."], onKey.Said.Select(said => said.Text));
     }
 
+    // #2160: the card was said over the movie's start; with the cue pause holding the start, the hold says it.
+    [Fact]
+    public void AMovieCardLeftToTheStartHoldIsNotSaidAsItsFileCompilesButStaysInEffect()
+    {
+        var cards = new Dictionary<string, SceneCard> { [Movie] = SceneCards.Parse(MovieCard, "x")! };
+        var text = new DescriptionText(new TextCleaner(GameNames.Rules, _ => null), () => hero);
+        var held = new SceneDescriptions(cards, messages, text, automatic, onKey, history)
+        {
+            MovieCardHeld = card => card.Scene == Movie,
+        };
+
+        held.Observe(new MessageFileCompiled($"event/{Movie}.msg", 7, ""));
+
+        Assert.Empty(automatic.Said);
+        held.Details();
+        Assert.Equal(["A cliff over a grey sea."], onKey.Said.Select(said => said.Text));
+    }
+
     [Fact]
     public void OffNothingIsSaidAndTheNameIsNotRead()
     {

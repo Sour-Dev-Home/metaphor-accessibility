@@ -14,9 +14,10 @@ namespace Metaphor.Features.Dialogue;
 /// when a box's voice ends (#1424).</item>
 /// <item>Box descriptions: one starts at the line its label anchors and stays in effect until the next; the details
 /// key reads the one in effect, after the summary when the summary hasn't been heard. A second press repeats.</item>
-/// <item>Movies: the card is said, queued, when the movie's file compiles, the one signal before it plays (ADR 0027:
-/// heard before the movie; <see cref="MovieSubtitles"/> follows the same compile, but its fades come only once the
-/// movie runs). Once another file has compiled and a dialogue line from outside the movie shows, the movie is over and
+/// <item>Movies: the card is said, queued, when the movie's file compiles (ADR 0027; <see cref="MovieSubtitles"/>
+/// follows the same compile, but its fades come only once the movie runs). That compile comes just after the movie's
+/// play, so with the movie cue pauses on the movie instead waits on its first frame while the card is said
+/// (<see cref="MovieCardHeld"/>, #2160). Once another file has compiled and a dialogue line from outside the movie shows, the movie is over and
 /// the details key reads the recap.</item>
 /// </list>
 /// A line belongs to the scene when its label holds the scene's name (<c>MES_e01_007_001_005</c>). An event file with
@@ -110,11 +111,15 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             summaryPending = card.Kind == SceneKind.Event && card.Orientation is not null;
         }
         Probe?.Invoke(SceneProbe.Card(card));
-        if (card.Kind == SceneKind.Movie && card.Card is { } movieCard)
+        if (card.Kind == SceneKind.Movie && card.Card is { } movieCard && !MovieCardHeld(card))
         {
             Say(automatic, card.Scene, [movieCard], interrupt: false);
         }
     }
+
+    /// <summary>Whether a movie's card is said by the hold on its first frame rather than here as its file compiles
+    /// (#2160, <see cref="MovieCueDescriptions.StartHeld"/>); no when unset.</summary>
+    public Func<SceneCard, bool> MovieCardHeld { get; init; } = _ => false;
 
     /// <summary>Whether a line the window keeps for later is said at its show (#1759), so the summary that follows it waits
     /// for that too; no when unset.</summary>

@@ -65,6 +65,33 @@ public sealed class MovieCueDescriptionsTests
         Assert.Equal(MovieCueAction.None, pause.Frame(3, 500));
     }
 
+    // #2160: once a play is heard the movie waits on its first frame while its card is said, then its cues follow.
+    [Fact]
+    public void AfterAPlayTheMovieWaitsOnItsFirstFrameForItsCard()
+    {
+        pause.Played(8);
+        Compile($"event/{Movie}.msg");
+
+        Assert.True(cues.StartHeld(SceneCards.Parse(MovieCard, "folder")!));
+        Assert.Equal(MovieCueAction.None, pause.Frame(1, 30.0));
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(8, 0.0));
+        Assert.Equal([(Movie, "A cliff over a grey sea.")], said);
+        pause.Continue();
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(8, 0.0));
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(8, 12.0));
+        Assert.Equal((Movie, "A ship turns."), said[^1]);
+    }
+
+    [Fact]
+    public void WithNoPlayHeardTheCardIsNotHeldAtTheStart()
+    {
+        Compile($"event/{Movie}.msg");
+
+        Assert.False(cues.StartHeld(SceneCards.Parse(MovieCard, "folder")!));
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 0.0));
+        Assert.Empty(said);
+    }
+
     [Fact]
     public void AnotherEventFileDropsTheCues()
     {

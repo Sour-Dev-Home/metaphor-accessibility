@@ -64,19 +64,38 @@ public sealed class MovieCuePauseTests
     }
 
     [Fact]
-    public void TheGamesOwnResumeEndsTheHoldWithNoCallFromTheMod()
+    public void TheGamesOwnResumeOfAHeldMovieIsUndoneWithTheLimitCountedAfresh()
     {
         var pause = Armed(10.0, 20.0);
         pause.Frame(3, 10.0);
         pause.Paused(3, paused: true);
+        now += 50_000;
 
-        // The playing step resumes a paused movie on a confirm press (docs/findings/movie-cue-pause-static.md).
+        // #2160: the game resumes every movie as its window gets the focus back (2026-12-17 session).
+        pause.Paused(3, paused: false);
+
+        Assert.True(pause.Holding);
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 10.1));
+        pause.Paused(3, paused: true);
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.1));
+        now += 59_999;
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.1));
+        Assert.True(pause.Continue());
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 10.1));
+        Assert.Equal([0], reached);
+    }
+
+    [Fact]
+    public void AGameResumeAfterTheKeyAskedEndsTheHoldWithNoCallFromTheMod()
+    {
+        var pause = Armed(10.0);
+        pause.Frame(3, 10.0);
+        pause.Continue();
+
         pause.Paused(3, paused: false);
 
         Assert.False(pause.Holding);
         Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.1));
-        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 20.0));
-        Assert.Equal([0, 1], reached);
     }
 
     [Fact]

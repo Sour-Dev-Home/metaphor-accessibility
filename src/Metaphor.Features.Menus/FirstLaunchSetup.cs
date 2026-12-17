@@ -327,7 +327,7 @@ internal interface IActionRow
 }
 
 /// <summary>Keeps reads from the game while any of its blocks does (#876): the settings menu, the setup and the key list
-/// (#2074).</summary>
+/// (#2074), and those other features add (#2160).</summary>
 public sealed class EitherInputBlock(params IInputBlock[] blocks) : IInputBlock
 {
     /// <summary>The blocks it asks, in order.</summary>

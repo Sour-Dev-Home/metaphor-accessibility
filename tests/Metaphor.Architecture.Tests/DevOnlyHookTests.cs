@@ -71,13 +71,15 @@ public sealed class DevOnlyHookTests
     /// says the corner advice (#587, a read-only Release hook in <c>.ecode</c>). So does the UI-sound play, whose cue 4
     /// with Start or Escape marks the skip menu's open (the maintainer's decision of 2026-12-01 on #809: a signal
     /// outside <c>.text1</c>). So does the movie pause in <c>.ecode</c>, whose call with cue 4 marks a mouse click's
-    /// open (#1540).</remarks>
+    /// open (#1540). So does the movie play in <c>.ecode</c>, which tells the movie cue pause which movie started (#2160).
+    /// </remarks>
     [Theory]
     [InlineData("Metaphor.Hooks.LayoutAnimationListener")]
     [InlineData("Metaphor.Hooks.MoviePauseRequestListener")]
     [InlineData("Metaphor.Hooks.ReportMessageOpenHook")]
     [InlineData("Metaphor.Hooks.UiSoundPlayListener")]
     [InlineData("Metaphor.Hooks.MoviePauseListener")]
+    [InlineData("Metaphor.Hooks.MoviePlayListener")]
     public void TheLayoutAndSkipMenuHooksShipInRelease(string hook)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
@@ -217,13 +219,12 @@ public sealed class DevOnlyHookTests
         Assert.Contains("Metaphor.Hooks.HookServices::set_TextLanguage", built);
     }
 
-    /// <summary>The movie probe (#1356) is a development probe: its ready and play hooks never reach players.</summary>
-    [Theory]
-    [InlineData("Metaphor.Hooks.MovieIsReadyHold")]
-    [InlineData("Metaphor.Hooks.MoviePlayListener")]
-    public void TheMovieProbeHooksAreDevelopmentOnly(string hook)
+    /// <summary>The movie probe (#1356) is a development probe: its ready hook never reaches players. Its play hook
+    /// ships since #2160.</summary>
+    [Fact]
+    public void TheMovieStartProbeIsDevelopmentOnly()
     {
-        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.MovieIsReadyHold")
             .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
 
         Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
