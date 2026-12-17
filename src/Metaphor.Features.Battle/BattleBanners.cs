@@ -70,7 +70,18 @@ public sealed partial class BattleBanners : IBattleBanners
     /// enemy actions can (docs/findings/battle-turn-side-start-and-end-layouts-logged.md); one enemy skill's banner came
     /// before its hits (docs/findings/battle-condition-bits-on-hits-logged.md). That every action, ally or enemy, shows
     /// one before its hits is <c>[NEEDS VERIFICATION]</c>. Banners and hits are taken to arrive in order.</summary>
-    public Action? ActionStarted { get; init; }
+    /// <remarks>Told true for a basic attack's move banner (<see cref="BasicAttackSkill"/>, #2146), which names no move.
+    /// </remarks>
+    public Action<bool>? ActionStarted { get; init; }
+
+    /// <summary>The skill id of a basic attack's move banner: on 2026-12-17 (main 416221a8, game build 548ddc95…) each
+    /// party basic attack in the mine boss fight showed a kind 0 banner of id 0, through the banner request
+    /// (<c>BattleMessageRequestShow</c>, 922020 and 930488 ms), about 30 ms after its command ran and 0.9 s before its
+    /// hit; the skill record getter keeps a fixed record for id 0
+    /// (docs/findings/battle-affinity-discovery-from-move-banner.md). Whether every basic attack shows it is
+    /// <c>[NEEDS VERIFICATION]</c>: the guest's in #2131's fight showed none. The log lines are excerpted on
+    /// #2146.</summary>
+    public const int BasicAttackSkill = 0;
 
     /// <summary>Told each situation banner's subject serial (#164); none when null.</summary>
     public Action<int>? Subject { get; init; }
@@ -159,7 +170,7 @@ public sealed partial class BattleBanners : IBattleBanners
         // Heard whether or not banners speak: the move banner's skill id and the subject's serial (#164).
         if (kind is MoveKind or ItemBanners.ItemKind && NewAction(kind, id))
         {
-            ActionStarted?.Invoke();
+            ActionStarted?.Invoke(kind == MoveKind && id == BasicAttackSkill);
         }
         if (kind == MoveKind)
         {

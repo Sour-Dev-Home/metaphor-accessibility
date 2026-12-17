@@ -172,10 +172,10 @@ public sealed class BattleModule : IFeatureModule
                     : null,
             NamesOn = () => settings.Current.IsOn(BattleFeature.BattleBannerNames),
             // #1385: each action's hits are one hit set, so a new action's replace the last one's still waiting.
-            ActionStarted = () =>
+            ActionStarted = attack =>
             {
-                // The last action's line, then who its boosts landed on.
-                hitLines.ActionStarted();
+                // The last action's line, then who its boosts landed on; a basic attack's is named at its hit (#2146).
+                hitLines.ActionStarted(attack);
                 statChanges?.ActionStarted();
             },
             // #1449: an action that hits no number after a situation line ("…is powering up!") leaves its name unsaid.

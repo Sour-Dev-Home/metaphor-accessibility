@@ -6,8 +6,9 @@ namespace Metaphor.Features.Battle.Tests;
 /// <summary>A party member's basic attack is named (#2131): the game shows no move banner for it, so before this only
 /// its target and damage were said. Replays the 2026-12-17 chapter 1 boss fight (game build 548ddc95…): a member's
 /// command panel closes as its command runs, a skill's banner follows about 50 ms later, its hit about 0.8 s after
-/// that; a basic attack's hit comes with no banner; the guest, who has no command panel, hits once more after the last
-/// member's action, with no banner. Made-up records and names; numbers are the log's.</summary>
+/// that; a basic attack's hit comes with no banner, or (the mine boss fight, #2146) after a banner of skill 0; the guest,
+/// who has no command panel, hits once more after the last member's action, with no banner. Made-up records and names;
+/// numbers are the log's.</summary>
 [Trait("Category", "Unit")]
 public sealed class PartyAttackNameTests
 {
@@ -111,6 +112,44 @@ public sealed class PartyAttackNameTests
         At(763000);
 
         Assert.Equal("Attack on Spear Foe", Said()[0]);
+    }
+
+    // #2146: in the 2026-12-17 mine boss fight each basic attack showed a move banner of skill 0 about 30 ms after its
+    // command ran; it counted as a skill's banner, so the hit was never named.
+    [Fact]
+    public void ABasicAttacksSkillZeroBannerStillNamesItsHit()
+    {
+        At(919481);
+        panel.Frame(27, Guest);
+        At(919891);
+        panel.Frame(MemberTurnLine.OpenState, Guest);
+        At(921981);
+        panel.Frame(26, Guest);
+        At(921993);
+        panel.Frame(MemberTurnLine.ClosedState, Guest);
+        At(922020);
+        lines.ActionStarted(basicAttack: true);
+        Hit(922920, Spear, -26, 194);
+        At(924000);
+
+        Assert.Equal(["Attack", "Enemy, 26"], Said());
+    }
+
+    [Fact]
+    public void TheGuestsAttackAfterASkillZeroBannerIsNamedWithTheGuest()
+    {
+        Turn(612137, Strohl);
+        Banner(614258, "Diagonal Slash");
+        Hit(615635, Spear, -138, 82);
+        Turn(616355, Rowan);
+        Banner(622064, "Cyc");
+        Hit(623702, Spear, -109, 0);
+        At(625500);
+        lines.ActionStarted(basicAttack: true);
+        Hit(625547, Sword, -49, 171);
+        At(627000);
+
+        Assert.Equal("Grius: Attack", Said()[^2]);
     }
 
     [Fact]

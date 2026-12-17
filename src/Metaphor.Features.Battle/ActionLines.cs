@@ -153,9 +153,9 @@ public sealed class ActionLines : ILayoutAnimationObserver
         }
     }
 
-    // #2131: a basic attack shows no move banner (the 2026-12-17 boss fight, game build 548ddc95…: none before the
-    // command-panel member's attack at 761590 ms nor the guest's at 625547, 707011, 724602 and 739068, each excerpted on
-    // #2131), so its first hit on an enemy names it: "Attack" after a command the panel ran, or the guest's, at least
+    // #2131: a basic attack shows no move banner, or one of skill 0 that names nothing (#2146; the 2026-12-17 boss fight,
+    // game build 548ddc95…: none before the command-panel member's attack at 761590 ms nor the guest's at 625547, 707011,
+    // 724602 and 739068, each excerpted on #2131), so its first hit on an enemy names it: "Attack" after a command the panel ran, or the guest's, at least
     // GuestAfterMilliseconds after the last hit (logged 1.8 s or more), so a late hit of the action before isn't one.
     // Anything else, such as a counter or a hit after the turn started, stays unnamed.
     private string? Unbannered(ActionHit hit)
@@ -311,10 +311,16 @@ public sealed class ActionLines : ILayoutAnimationObserver
         }
     }
 
-    /// <summary>A new action started (its move or item banner): the one before it is said.</summary>
-    public void Next()
+    /// <summary>A new action started (its move or item banner): the one before it is said. A basic attack's banner
+    /// (<paramref name="basicAttack"/>, <see cref="BattleBanners.BasicAttackSkill"/>) names no move, so its first hit is
+    /// still named as one with no banner is (#2146).</summary>
+    public void Next(bool basicAttack = false)
     {
         Ended();
+        if (basicAttack)
+        {
+            return;
+        }
         lock (gate)
         {
             bannered = true;
