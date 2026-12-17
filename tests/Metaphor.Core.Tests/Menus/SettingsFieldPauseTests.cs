@@ -248,6 +248,110 @@ public sealed class SettingsFieldPauseTests
         Assert.False(pause.Paused);
     }
 
+    // One crowd step of a 60th of a second, as the hook asks: held is exactly 0, not held the same bits back.
+    private static bool Held(SettingsFieldPause pause)
+    {
+        var frame = SettingsFieldPause.InLowHalf(1f / 60f);
+        var bits = BitConverter.DoubleToInt64Bits(pause.CrowdStepSeconds(frame));
+        Assert.Contains(bits, new[] { 0L, BitConverter.DoubleToInt64Bits(frame) });
+        return bits == 0;
+    }
+
+    private static int HeldSteps(SettingsFieldPause pause, int steps) =>
+        Enumerable.Range(0, steps).Count(_ => Held(pause));
+
+    [Fact]
+    public void HoldsEachCrowdStepWhileFieldFramesKeepThePause()
+    {
+        var pause = Pause();
+        menuOpen = true;
+        for (var frame = 0; frame < 200; frame++)
+        {
+            pause.FieldFrame(Record);
+            Assert.True(Held(pause));
+        }
+    }
+
+    [Fact]
+    public void HoldsNoCrowdStepBeforeThePauseOrWithTheSettingOff()
+    {
+        var pause = Pause();
+        Assert.False(Held(pause));
+        pause.FieldFrame(Record);
+        Assert.False(Held(pause));
+        menuOpen = true;
+        settingOn = false;
+        pause.FieldFrame(Record);
+
+        Assert.False(Held(pause));
+    }
+
+    [Theory]
+    [InlineData("menu closes")]
+    [InlineData("setting off")]
+    [InlineData("free roam ends")]
+    public void LetsTheCrowdGoOnTheFieldFrameThatEndsThePause(string how)
+    {
+        var pause = Pause();
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        menuOpen = how != "menu closes";
+        settingOn = how != "setting off";
+        freeRoam = how != "free roam ends";
+        pause.FieldFrame(Record);
+
+        Assert.False(Held(pause));
+    }
+
+    [Fact]
+    public void LetsTheCrowdGoByItselfWhenTheFieldFrameStopsUnderTheMenu()
+    {
+        // A battle, a scene or a map change, or the field frame's hook failing: no field frame comes to end the pause,
+        // and the menu still says it is open.
+        var pause = Pause();
+        menuOpen = true;
+        pause.FieldFrame(Record);
+
+        Assert.Equal(SettingsFieldPause.CrowdStepsPerFrame, HeldSteps(pause, 1000));
+        Assert.False(Held(pause));
+    }
+
+    [Fact]
+    public void LetsTheCrowdGoWhenTheWantedReadThrowsOrTheRateCallFails()
+    {
+        var pause = Pause();
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        readFails = new InvalidOperationException("unreadable");
+        Assert.Throws<InvalidOperationException>(
+            () => pause.FieldFrame((_, _) => throw new InvalidOperationException()));
+
+        Assert.False(Held(pause));
+    }
+
+    [Fact]
+    public void LogsHowManyCrowdStepsItHeldAsThePauseEnds()
+    {
+        var lines = new List<string>();
+        var pause = Logged(lines);
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        HeldSteps(pause, 3);
+        menuOpen = false;
+        pause.FieldFrame(Record);
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        menuOpen = false;
+        pause.FieldFrame(Record);
+
+        Assert.Equal(
+            [
+                "field pause: on slot=4", "field pause: off", "field pause: crowd steps held=3",
+                "field pause: on slot=4", "field pause: off",
+            ],
+            lines);
+    }
+
     [Theory]
     [InlineData(0f, 0L)]
     [InlineData(1f, 0x3F80_0000L)]

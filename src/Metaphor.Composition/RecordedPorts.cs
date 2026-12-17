@@ -274,6 +274,9 @@ public static class RecordedPorts
             Call(r, "FieldPause.FieldFrame");
             inner.FieldFrame(setRate);
         }
+
+        // A question about the mod's own state, so unrecorded: a replay steps no crowd.
+        public double CrowdStepSeconds(double seconds) => inner.CrowdStepSeconds(seconds);
     }
 
     // A question the frame asks, forwarded unrecorded: the change it answers is the mod's output to the game, and the

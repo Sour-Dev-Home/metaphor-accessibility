@@ -183,13 +183,14 @@ public sealed class ReplayFidelityTests
 
     // A table a feature asks for during one event is there at the next, however fast the replay runs.
     [Fact]
-    public void ABackgroundReadEndsBeforeTheNextEntry()
+    public async Task ABackgroundReadEndsBeforeTheNextEntry()
     {
         var loaded = false;
+        var loads = new List<Task>();
         var module = new Probe(context =>
         {
             var was = loaded;
-            _ = BackgroundLoad.Run(context.Background, () => { Thread.Sleep(50); loaded = true; });
+            loads.Add(BackgroundLoad.Run(context.Background, () => { Thread.Sleep(50); loaded = true; }));
             return was ? "loaded" : "asked";
         });
         var recording = Record([module], composed =>
@@ -197,6 +198,8 @@ public sealed class ReplayFidelityTests
             composed.Events.Shown(new LineShown(0, "0123"));
             composed.Events.Shown(new LineShown(0, "0123"));
         });
+        // The recording's own loads end first, or a late one sets the flag after it is cleared.
+        await Task.WhenAll(loads);
         loaded = false;
 
         Assert.Equal(["asked", "loaded"], Replayer.Run(recording, With(module)).Said);

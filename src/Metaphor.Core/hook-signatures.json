@@ -637,6 +637,13 @@
     "evidence": "The field scene-speed setter at rva 0x5e6a50 in .ecode, a whole function body, not a jump stub: the slot in ecx (mov ebx,ecx), the rate as a float in xmm1 (copied to xmm7), the force flag in r8b (movzx esi,r8b), the slots' singleton 0x2ee76c8 (docs/findings/field-pause-byte-setter-and-free-slot-static.md, #955); bytes read with Metaphor.SignatureCheck --bytes 0x5e6a50 64 and one match on disk with --probes (tools/Metaphor.SignatureCheck/field-pause-probes.json), 2026-12-03, this build; not yet checked in memory"
   },
   {
+    "name": "FieldCrowdStep",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 30 4C 8B 81 30 01 00 00 48 8B D9 0F 29 74 24 20 0F 28 F1 4D 85 C0 74 21 48 8B 89 F8 00 00 00 45 33 C9 E8",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "The navigation crowd's step at rva 0x13f6990 in .ecode, a whole function body, not a jump stub: the crowd wrapper in rcx, the step's seconds as a float in xmm1 (copied to xmm6), both handed to its two calls, 0x15541a0 and 0x154d0c0 (docs/findings/field-crowd-step-moves-passers-by-static.md, #1483); bytes read with Metaphor.SignatureCheck --bytes 0x13f6990 80 and one match on disk with --probes (tools/Metaphor.SignatureCheck/field-pause-probes.json), 2026-12-16, this build; not yet checked in memory"
+  },
+  {
     "name": "FldMapRequestFile",
     "section": ".ecode",
     "pattern": "40 53 48 83 EC 20 33 D2 C6 05 ?? ?? ?? ?? 01 48 8B D9 4C 8D 05 ?? ?? ?? ?? 41 B9 7A 00 00 00 8D 4A 38 E8 ?? ?? ?? ?? 48 85 C0 74 1C C5 FC 10 03 C5 FC 11 00 C5 F8 10 4B 20 C5 F8 11 48 20",
