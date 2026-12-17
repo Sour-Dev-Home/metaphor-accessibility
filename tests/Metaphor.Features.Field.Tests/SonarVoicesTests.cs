@@ -171,4 +171,45 @@ public sealed class SonarVoicesTests
 
         Assert.Empty(Voiced());
     }
+
+    private int VolumeOf(string name) =>
+        new[] { ToneChannel.Sonar, ToneChannel.SonarSecond, ToneChannel.SonarThird }
+            .Select(channel => cues.Now(channel))
+            .Single(tone => tone?.Sample?.Name == name)!.Value.Volume;
+
+    [Fact]
+    public void PickupsAndEnemiesSoundLouderThanAPersonAtTheSameDistance()
+    {
+        // By ear 2026-12-17 (#2148): a chest beside the player was barely heard, the enemy hiss was lost under the music.
+        limits = TestLimits.Baseline with { EnemyVoice = true };
+        field.Units = [Person(0, 300, "npc-0-1"), Pickup(300, 0), Enemy(-300)];
+        sonar.Tick();
+
+        var person = VolumeOf("sonar-People");
+        Assert.True(VolumeOf("sonar-Pickups") > person);
+        Assert.True(VolumeOf("sonar-Enemies") > VolumeOf("sonar-Pickups"));
+    }
+
+    [Fact]
+    public void TheTrimIsMeasuredNotGuessedAndSkipsSetTwo()
+    {
+        Assert.Equal(115, Sonar.LevelTrim(SonarKind.Pickups, 3));
+        Assert.Equal(150, Sonar.LevelTrim(SonarKind.Enemies, 1));
+        Assert.Equal(100, Sonar.LevelTrim(SonarKind.Enemies, 2));
+        Assert.Equal(100, Sonar.LevelTrim(SonarKind.People, 3));
+    }
+
+    [Fact]
+    public void TheFirstSoundingLogsTheVoiceVolume()
+    {
+        var logged = new List<string>();
+        var logging = new Sonar(
+            field, cues, () => 1000, () => true, logged.Add,
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true, () => 3), limits: () => limits);
+        field.Units = [Pickup(0, 120)];
+        logging.Tick();
+
+        Assert.Contains(logged, line => line.StartsWith("sonar first kind=Pickups", StringComparison.Ordinal)
+            && line.Contains(" volume=", StringComparison.Ordinal));
+    }
 }

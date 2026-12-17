@@ -270,8 +270,9 @@ public sealed partial class Sonar
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
             // One rounding, so a low share doesn't truncate twice.
-            var volume = (int)((long)Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share *
-                VolumePercent(kind, limits) / 10000);
+            // The kind's level trim (#2148) lifts the quiet files, never past full volume.
+            var volume = (int)Math.Min(100, (long)Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share *
+                VolumePercent(kind, limits) * LevelTrim(kind, samples.ActiveSet) / 1000000);
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)
@@ -321,7 +322,7 @@ public sealed partial class Sonar
             if (log is not null && heard.Add(key))
             {
                 log(string.Create(CultureInfo.InvariantCulture,
-                    $"sonar first kind={kind} set={samples.ActiveSetName} id={unit.Id ?? "?"} distance={distance:0.#} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#})"));
+                    $"sonar first kind={kind} set={samples.ActiveSetName} id={unit.Id ?? "?"} distance={distance:0.#} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) volume={volume}"));
             }
         }
     }

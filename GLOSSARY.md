@@ -121,6 +121,11 @@ _Avoid_: signature, checksum, provenance file
 
 ### Working and testing
 
+**Chapter**:
+The mod's own word, not the game's: one of the game's main missions, as the mod says them. Chapter 1 runs from a new
+game to the end of the first main mission, arriving in Grand Trad (ADR 0016).
+_Avoid_: act, episode, part
+
 **Lane**:
 One agent session's assigned slice of work: a single issue, built on its own branch and handed back for review. Parallel
 lanes touch different files.

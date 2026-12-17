@@ -43,6 +43,22 @@ public sealed partial class Sonar
         _ => 100,
     };
 
+    /// <summary>The level trim, in percent of a voice's volume, that evens the pickup and enemy files out with the
+    /// person and exit voices (#2148); 100 for the rest and for set 2, whose files are already loud.
+    /// Measured on the shipped files (<c>data/sounds</c>, RMS of the whole stereo file, 2026-12-17): set 3 people
+    /// -21.6 dBFS, exits -25.0, pickups -23.5, enemies -27.3; set 1 people -22.3, exits -26.6, pickups -24.3,
+    /// enemies -27.3; set 2 pickups -17.0 and enemies -18.8 against exits -21.0. A held tone's amplitude goes with the
+    /// square of its volume (<c>CueMixer.Gain</c>), so a trim of t percent is 40 * log10(t / 100) dB: 115 is +2.4 dB
+    /// (pickups to about -21 dBFS, level with the people, above the exits) and 150 is +7.0 dB (enemies to about -20.3,
+    /// a little over the people, as the music masked the hiss by ear, 2026-12-17). The mod's choice from those numbers.
+    /// </summary>
+    public static int LevelTrim(SonarKind kind, int soundSet) => soundSet == 2 ? 100 : kind switch
+    {
+        SonarKind.Pickups => 115,
+        SonarKind.Enemies => 150,
+        _ => 100,
+    };
+
     /// <summary>How far above or below the player, in game units, a thing still sounds (#1710): past it the thing is on
     /// another floor and left out, save the exit that leads on. Twice <see cref="Nearby.HeightThreshold"/>, so a thing
     /// between the two still sounds with #928's height pitch. The mod's choice: <c>f_0178_042</c>'s navmesh floors sit
