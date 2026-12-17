@@ -12,7 +12,7 @@ internal static class ScreenKeysWiring
         var screens = context.Screens;
         var entries = ScreenKeys.ChapterOne(
             context.Find<NameEntrySpeech>, context.Find<TravelMapList>, () => screens.CurrentClass,
-            context.Cursors.CalledRecently);
+            context.Cursors.CalledRecently, () => context.Find<ArchetypeTreeList>()?.IsUp == true);
         var screenKeys = new ScreenKeys(
             help, entries, context.BoundKeys, context.Output(MenusFeature.ScreenKeys).Now,
             () => MenuKeys.ScreenKeysKey.From(settings.Current), () => MenuKeys.ChordButtons.From(settings.Current),

@@ -139,6 +139,17 @@ public static class GameActions
 
     /// <summary>Battle's Assist: 5.</summary>
     public static GameAction Assist { get; } = new(92, 0x35);
+
+    /// <summary>The Archetype Tree's Details and the details page's Archetype Explanation: action 11, F, pad Y, the same
+    /// action as the name entry's change-name (docs/findings/archetype-screens-prompt-sets-static.md).</summary>
+    public static GameAction Details { get; } = new(11, 0x46);
+
+    /// <summary>The Archetype Tree's Skill Inheritance: action 16, H, pad X (the same finding).</summary>
+    public static GameAction SkillInheritance { get; } = new(16, 0x48);
+
+    /// <summary>The details page's Rotate: action 98, which no key holds by default and whose default pad value is the
+    /// right stick (the same finding).</summary>
+    public static GameAction Rotate { get; } = new(98, ActionBindings.Unbound);
 }
 
 /// <summary>The key a game action is bound to now, as words (#1504, #1506): read from the game's live binding map
@@ -220,6 +231,16 @@ public sealed class BoundKeys
             _ => null,
         };
         return name is { Length: > 0 } and not KeyWords.Unassigned ? name : null;
+    }
+
+    /// <summary>The stick <paramref name="action"/> is bound to on the pad now ("the right stick"), as the live map holds
+    /// it (#1029); null while the map or the action is unread, or when it holds buttons or nothing.</summary>
+    public string? LiveStick(GameAction action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return bindings() is { } live && live.TryGetValue(action.Id, out var binding)
+            ? binding.Pad switch { LeftStick => "the left stick", RightStick => "the right stick", _ => null }
+            : null;
     }
 
     /// <summary>The words for what moves the player left and right on <paramref name="device"/> as the live map holds

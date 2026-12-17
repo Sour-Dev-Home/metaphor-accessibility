@@ -83,7 +83,7 @@ public sealed class GamePromptsTests
     {
         Assert.All(GamePrompts.ChapterOne, screen => Assert.NotEmpty(screen.Prompts));
         Assert.Equal(
-            ["Field", "Battle", "Dialogue", "Menu", "MainMenu", "Settings", "Points", "TravelMap", "NameEntryTyping",
+            ["Field", "Battle", "Dialogue", "Menu", "MainMenu", "Settings", "Points", "ArchetypeTree", "ArchetypeDetails", "TravelMap", "NameEntryTyping",
                 "NameEntryConfirm"],
             GamePrompts.ChapterOne.Select(screen => screen.Id));
     }
@@ -139,4 +139,60 @@ public sealed class GamePromptsTests
             "Game keys on the name entry screen. Finish typing the name: Enter.",
             GamePrompts.NameEntryTyping.Line(stick, InputDevice.Keyboard));
     }
+
+    // #1029: the tree said only Choose and Back; the game's set 82 also has Details and Skill Inheritance.
+    [Fact]
+    public void TheArchetypeTreeSaysStudyDetailsAndSkillInheritanceInTheDevicesNames()
+    {
+        Assert.Equal(
+            "Game keys on the Archetype Tree. Study Archetype, or Channel Archetype once studied: Space. Back: C. " +
+            "Details: F. Skill Inheritance: H.",
+            GamePrompts.ArchetypeTree.Line(BoundKeys.Defaults));
+        Assert.Equal(
+            "Game keys on the Archetype Tree. Study Archetype, or Channel Archetype once studied: A. Back: B. " +
+            "Details: Y. Skill Inheritance: X.",
+            GamePrompts.ArchetypeTree.Line(PadsFor(), InputDevice.Controller));
+    }
+
+    [Fact]
+    public void TheArchetypeTreesDetailsFollowARebinding()
+    {
+        var line = GamePrompts.ArchetypeTree.Line(PadsFor(details: 0x8000, inheritance: 0x1000), InputDevice.Controller);
+
+        Assert.Contains("Details: X. Skill Inheritance: Y.", line);
+    }
+
+    // The page's Rotate is the right stick, a stick the keyboard has no key for, so only the pad says it.
+    [Fact]
+    public void TheDetailsPageSaysRotateOnThePadOnly()
+    {
+        Assert.Equal(
+            "Game keys on the archetype details page. Archetype Explanation: Y. Rotate: the right stick. Back: B.",
+            GamePrompts.ArchetypeDetails.Line(PadsFor(), InputDevice.Controller));
+        Assert.Equal(
+            "Game keys on the archetype details page. Archetype Explanation: F. Back: C.",
+            GamePrompts.ArchetypeDetails.Line(PadsFor(), InputDevice.Keyboard));
+        Assert.Equal(
+            "Game keys on the archetype details page. Archetype Explanation: F. Back: C.",
+            GamePrompts.ArchetypeDetails.Line(PadsFor()));
+    }
+
+    [Fact]
+    public void RotateIsLeftOutOnThePadOnceItIsNoLongerAStick()
+    {
+        var line = GamePrompts.ArchetypeDetails.Line(PadsFor(rotate: 0x0400), InputDevice.Controller);
+
+        Assert.DoesNotContain("Rotate", line);
+    }
+
+    private static BoundKeys PadsFor(int details = 0x1000, int inheritance = 0x8000, int rotate = -3) => new(
+        () => new Dictionary<int, ActionBinding>
+        {
+            [GameActions.Confirm.Id] = new(0x4000, 0, 0x20),
+            [GameActions.Cancel.Id] = new(0x2000, 0, 0x43),
+            [GameActions.Details.Id] = new(details, 0, 0x46),
+            [GameActions.SkillInheritance.Id] = new(inheritance, 0, 0x48),
+            [GameActions.Rotate.Id] = new(rotate, 0, ActionBindings.Unbound),
+        },
+        _ => null);
 }
