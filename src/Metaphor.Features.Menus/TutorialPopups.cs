@@ -50,6 +50,8 @@ public sealed class TutorialPopups : ITutorialPopups
     // and when the window last updated.
     private readonly Dictionary<long, Shown> shown = [];
     private long spoken;
+    // Whether the key hint has been said this sitting (#2134): four tutorials in a row said it four times.
+    private bool hinted;
 
     /// <param name="messages">The compiled messages, by label hash.</param>
     /// <param name="announcer">Where the pop-up is spoken.</param>
@@ -164,7 +166,8 @@ public sealed class TutorialPopups : ITutorialPopups
     private readonly record struct Shown(int Number, long Model, int? Page, string? Said, long Spoken, long Updated);
 
     /// <summary>The help key's bindings, said after a pop-up's last page (#806), since a tutorial may ask for a button
-    /// the mod takes or a menu the player needs the mod's keys for; null, the default, says nothing.</summary>
+    /// the mod takes or a menu the player needs the mod's keys for; null, the default, says nothing. Said on the first
+    /// last page of a sitting only (#2134).</summary>
     public Func<string?> KeyHint { get; init; } = () => null;
 
     /// <summary>The mod's own guidance for a tutorial number, said after its last page and before the key hint
@@ -192,7 +195,7 @@ public sealed class TutorialPopups : ITutorialPopups
     }
 
     // The last page ends with the mod's guidance, then the hint, when there are any: "From the mod: ... For the mod's
-    // keys here, press F1, or ...".
+    // keys here, press F1, or ...". The hint only until it has been said once; called inside the lock.
     private string WithHint(string said, int number, TutorialEntry entry, int page)
     {
         if (page != entry.PageHashes.Count - 1)
@@ -203,7 +206,12 @@ public sealed class TutorialPopups : ITutorialPopups
         {
             said = $"{said}{Stop(said)} From the mod: {guidance}";
         }
-        return KeyHint() is { Length: > 0 } keys ? $"{said}{Stop(said)} For the mod's keys here, press {keys}." : said;
+        if (hinted || KeyHint() is not { Length: > 0 } keys)
+        {
+            return said;
+        }
+        hinted = true;
+        return $"{said}{Stop(said)} For the mod's keys here, press {keys}.";
     }
 
     private static string Stop(string said) =>

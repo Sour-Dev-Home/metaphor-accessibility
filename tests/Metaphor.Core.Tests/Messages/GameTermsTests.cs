@@ -229,7 +229,6 @@ public sealed class GameTermsTests
     [InlineData("If you press <PAD_ICON 8> when", "If you press LB when")]
     [InlineData("press <PAD_ICON 13> to attack", "press X to attack")]
     [InlineData("use <PAD_ICON 14> to see", "use View to see")]
-    [InlineData("in the <PAD_ICON 15> Main Menu", "in the Menu Main Menu")]
     public void OnAControllerAPinnedButtonIconSaysTheButtonTheScreenDraws(string text, string spoken)
     {
         var missing = new List<string>();
@@ -238,6 +237,20 @@ public sealed class GameTermsTests
 
         Assert.Equal(spoken, new TextCleaner(GameTerms.Rules, terms.Placeholder).Clean(text));
         Assert.Empty(missing);
+    }
+
+    // #2134: the Menu button's icon labels the "Main Menu" after it, so saying both doubled the word.
+    [Theory]
+    [InlineData("Some functions of the <PAD_ICON 15> Main Menu are", "Some functions of the Main Menu are")]
+    [InlineData("in the <PAD_ICON 15> Main Menu", "in the Main Menu")]
+    [InlineData("open the <PAD_ICON 15> to", "open the Menu to")]
+    [InlineData("Press <PAD_ICON 15> to open Menu", "Press Menu to open Menu")]
+    [InlineData("use <PAD_ICON 14> to see the View", "use View to see the View")]
+    public void AButtonIconThatTheNextWordsNameIsSaidOnce(string text, string spoken)
+    {
+        var terms = new GameTerms(new MessageFilePositions(Shapes), buttons: () => InputDevice.Controller);
+
+        Assert.Equal(spoken, new TextCleaner(GameTerms.Rules, terms.Placeholder).Clean(text));
     }
 
     [Theory]

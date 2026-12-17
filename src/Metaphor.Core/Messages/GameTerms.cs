@@ -191,6 +191,8 @@ public sealed partial class GameTerms
         Unsaid = [AmountAfterBy()],
         Reworded =
         [
+            (ButtonBeforeItsName(), ""),
+            (ButtonMarks(), ""),
             (ValueAfterArticle(), ""),
             (ValueAsAmount(), "some"),
             (AnyValue(), "something"),
@@ -203,6 +205,19 @@ public sealed partial class GameTerms
     // Rules.Reworded replaces them; DescriptionText has its own.
     private const string ValueMark = "\uE1F0";
     private const string ArchetypeMark = "\uE1F1";
+
+    // Around a button icon's name, so Rules.Reworded can drop one the next words name ("the <PAD_ICON 15> Main Menu",
+    // the Menu button's icon before its menu, #2134), then the marks.
+    private const string ButtonStart = "\uE1F2";
+    private const string ButtonEnd = "\uE1F3";
+
+    // "the Menu Main Menu": the button's name again as the next word or the one after; not further on, where it may be
+    // the action ("press Menu to open Menu")
+    [GeneratedRegex(ButtonStart + "(?<name>[^" + ButtonEnd + "]+)" + ButtonEnd + @"\s+(?=(?:\S+\s+)?\k<name>\b)")]
+    private static partial Regex ButtonBeforeItsName();
+
+    [GeneratedRegex("[" + ButtonStart + ButtonEnd + "]")]
+    private static partial Regex ButtonMarks();
 
     // "the <V 0> inn", "another <V 0>, making 12"
     [GeneratedRegex(@"(?<=\b(?:the|another))\s+" + ValueMark, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -265,7 +280,7 @@ public sealed partial class GameTerms
         if (device == InputDevice.Controller && XboxButtons.TryGetValue(arguments, out var defaultMask))
         {
             var mask = PadIconButtons.Current(defaultMask, bindings());
-            return $" {BindingNames.SpokenButtons(mask)} ";
+            return $" {ButtonStart}{BindingNames.SpokenButtons(mask)}{ButtonEnd} ";
         }
         missing?.Invoke(tag, arguments);
         var icon = Icons.Contains(tag);
