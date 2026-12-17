@@ -12,7 +12,8 @@ namespace Metaphor.Features.Menus;
 internal static class UnseenScreensWiring
 {
     internal static void Register(
-        FeatureContext context, IReaderSwitch reader, IAnnouncer menuSpeech, Func<string?> protagonist)
+        FeatureContext context, IReaderSwitch reader, IAnnouncer menuSpeech, Func<string?> protagonist,
+        FocusedRowMemory focusedRow)
     {
         var settings = context.Settings;
         var screens = context.Screens;
@@ -20,6 +21,10 @@ internal static class UnseenScreensWiring
         ArchiveTableSource<T> Table<T>(string path, int maxSize, Func<byte[], T?> parse) where T : class =>
             new(path, maxSize, parse, context.OpenArchive, line => context.Log?.Requested("ScreenTables", line),
                 context.Background);
+        // Each says its current line again on the repeat key, behind its own setting and the repeat setting (#2138).
+        IAnnouncer Repeated(Enum feature, string? screenClass = null) =>
+            focusedRow.Tap(context.Output(feature).Through(reader),
+                () => settings.Current.IsOn(CampMenusFeature.RepeatMoreScreens) && settings.Current.IsOn(feature), screenClass);
         string? Clean(string text) => cleaner.Clean(text) is { Length: > 0 } cleaned ? cleaned : null;
         string? ItemName(int id) => context.ItemName(id) is { } name ? Clean(name) : null;
 
@@ -29,7 +34,7 @@ internal static class UnseenScreensWiring
             context.OpenArchive, line => context.Log?.Requested("InheritSkills", line), context.Background);
         context.AddControls(settings.Input(CampMenusFeature.SkillInheritance, new StartOnFirstInput(costs.Start)));
         context.AddControls(settings.Input(CampMenusFeature.SkillInheritance, new StartOnFirstInput(skills.Start)));
-        screens.Observe(new SkillInheritFocus(context.Output(CampMenusFeature.SkillInheritance).Through(reader))
+        screens.Observe(new SkillInheritFocus(Repeated(CampMenusFeature.SkillInheritance))
         {
             ProtagonistName = protagonist,
             MemberName = context.Names.Character,
@@ -43,14 +48,14 @@ internal static class UnseenScreensWiring
 
         var purify = Table(PurifyTable.ArchivePath, PurifyTable.MaxSize, PurifyTable.Parse);
         context.AddControls(settings.Input(MenusFeature.ShopPurify, new StartOnFirstInput(purify.Start)));
-        screens.Observe(new ShopPurifyFocus(context.Output(MenusFeature.ShopPurify).Through(reader))
+        screens.Observe(new ShopPurifyFocus(Repeated(MenusFeature.ShopPurify))
         {
             ItemName = ItemName,
             Table = () => purify.Table,
         });
         screens.Observe(new TestedScreensFallback(
             [ShopPurifyFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopPurify), menuSpeech));
-        screens.Observe(new ShopResultsFocus(context.Output(MenusFeature.ShopResults).Through(reader))
+        screens.Observe(new ShopResultsFocus(Repeated(MenusFeature.ShopResults))
         {
             ItemName = ItemName,
         });
@@ -60,7 +65,7 @@ internal static class UnseenScreensWiring
         // The quantity step's presses come from its hook, through the port.
         var dishes = Table(DishTable.ArchivePath, DishTable.MaxSize, DishTable.Parse);
         context.AddControls(settings.Input(CampMenusFeature.CookingQuantity, new StartOnFirstInput(dishes.Start)));
-        var quantity = new CookingQuantityFocus(context.Output(CampMenusFeature.CookingQuantity).Through(reader))
+        var quantity = new CookingQuantityFocus(Repeated(CampMenusFeature.CookingQuantity, CookingQuantity.ScreenClass))
         {
             ItemName = ItemName,
             Dishes = () => dishes.Table,
