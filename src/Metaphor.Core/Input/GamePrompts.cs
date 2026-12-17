@@ -186,7 +186,7 @@ public static class GamePrompts
 
     /// <summary>The name entry's confirm step: change-name and Menu (the same finding, #1566).</summary>
     public static ScreenPrompts NameEntryConfirm { get; } = new("NameEntryConfirm", "on the name entry screen",
-        [new("Change the name", GameActions.ChangeName), new("Confirm the name", GameActions.Menu)]);
+        [new("Change the name", GameActions.Details), new("Confirm the name", GameActions.Menu)]);
 
     /// <summary>Every screen above, places before the menus within them.</summary>
     public static IReadOnlyList<ScreenPrompts> ChapterOne { get; } =

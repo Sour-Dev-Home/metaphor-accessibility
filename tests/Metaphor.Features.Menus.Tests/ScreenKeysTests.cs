@@ -159,23 +159,75 @@ public sealed class ScreenKeysTests
         Assert.StartsWith(expected, screenKeys.Line());
     }
 
-    // #1029: the tree has no cursor, so its list being up tells it; its details page is told by its class, first.
+    private bool treeTakesInput;
+    private string? currentClass;
+
+    private ScreenKeys WithTree() => new(
+        Help(),
+        ScreenKeys.ChapterOne(() => null, () => null, () => currentClass, onTree: () => treeTakesInput), bound, said,
+        () => F11);
+
+    // #1029: the tree has no cursor, so the class stays the details page's after Back; the tree taking input tells it.
     [Fact]
-    public void TheArchetypeTreeAndItsDetailsPageSayTheirOwnKeys()
+    public void BackFromTheDetailsPageTheTreeSaysItsOwnKeysAgain()
     {
         places = KeyPlaces.Menu;
-        var treeUp = true;
-        var current = Items.ScreenClass;
-        var screenKeys = new ScreenKeys(
-            Help(), ScreenKeys.ChapterOne(() => null, () => null, () => current, onTree: () => treeUp), bound, said,
-            () => F11);
+        var screenKeys = WithTree();
+        currentClass = CursorScreens.AcademiaDetailsClass;
 
-        Assert.StartsWith("Game keys on the Archetype Tree. Study Archetype, or Channel Archetype once studied: Space.", screenKeys.Line());
-        current = CursorScreens.AcademiaDetailsClass;
         Assert.StartsWith("Game keys on the archetype details page. Archetype Explanation: F.", screenKeys.Line());
-        current = Items.ScreenClass;
-        treeUp = false;
+        treeTakesInput = true;
+        Assert.StartsWith(
+            "Game keys on the Archetype Tree. Study Archetype, or Channel Archetype once studied: Space.",
+            screenKeys.Line());
+        treeTakesInput = false;
+        currentClass = Items.ScreenClass;
         Assert.StartsWith("Game keys in menus.", screenKeys.Line());
+    }
+
+    // The study confirm and the class change have cursors of their own, and the tree may read as taking input behind.
+    [Theory]
+    [InlineData("AcademiaClassDetailLearnChoice@ope@ui@app")]
+    [InlineData("AcademiaClassChangeConfirm@ope@ui@app")]
+    public void TheTreesOverlaysNeverGetTheTreesKeys(string overlay)
+    {
+        places = KeyPlaces.Menu;
+        treeTakesInput = true;
+        currentClass = overlay;
+
+        Assert.StartsWith("Game keys in menus.", WithTree().Line());
+    }
+
+    // The tip says each screen's keys as it opens: the page's own, and never the tree's from its last frame.
+    [Fact]
+    public void OnOpenThePageSaysItsOwnKeysAndNoOverlayTheTrees()
+    {
+        places = KeyPlaces.Menu;
+        treeTakesInput = true;
+        bound = new BoundKeys(
+            () => new Dictionary<int, ActionBinding>
+            {
+                [GameActions.Confirm.Id] = new(0x4000, 0, 0x20),
+                [GameActions.Cancel.Id] = new(0x2000, 0, 0x43),
+                [GameActions.Details.Id] = new(0x1000, 0, 0x46),
+            },
+            _ => null);
+        var screenKeys = WithTree();
+        var onOpen = new ScreenKeysOnOpen(
+            () => screenKeys.GameTip(InputDevice.Keyboard), said, () => open, TitleMenuFocus.Screen, Tips());
+
+        currentClass = CursorScreens.AcademiaDetailsClass;
+        onOpen.Observe(new ScreenEvent(
+            ScreenChange.Entered, new("Archetype details", currentClass), currentClass, Index: 0));
+        currentClass = "AcademiaClassDetailLearnChoice@ope@ui@app";
+        onOpen.Observe(new ScreenEvent(ScreenChange.Entered, new("Study", currentClass), currentClass, Index: 0));
+        currentClass = "AcademiaClassChangeConfirm@ope@ui@app";
+        onOpen.Observe(new ScreenEvent(ScreenChange.Entered, new("Change", currentClass), currentClass, Index: 0));
+
+        Assert.Equal(
+            ["Game keys on the archetype details page. Archetype Explanation: F. Back: C.",
+                "Game keys in menus. Choose: Space. Back: C."],
+            said.Said.Select(line => line.Text));
     }
 
     [Fact]
