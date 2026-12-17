@@ -46,7 +46,15 @@ public sealed class ShopRowsTests
         Assert.Equal("120 money, owned 3", new ShopRow(0x1002, 3, 120).Spoken);
 
     [Fact]
-    public void TheSellAllRowSaysNoPrice() => Assert.Null(new ShopRow(ShopRows.NoItem, 0, 900).Spoken);
+    public void TheSellAllRowSaysItsTotal() =>
+        Assert.Equal("total 900 money", new ShopRow(ShopRows.NoItem, 0, 900).Spoken);
+
+    [Fact]
+    public void OnlyTheSellAllRowHasATotalForTheDetailsKey()
+    {
+        Assert.Equal("Total 900 money", new ShopRow(ShopRows.NoItem, 0, 900).SellAllTotal);
+        Assert.Null(new ShopRow(0x1002, 3, 120).SellAllTotal);
+    }
 
     [Fact]
     public void TheQuantityStepSaysTheCountAndTheTotal() =>

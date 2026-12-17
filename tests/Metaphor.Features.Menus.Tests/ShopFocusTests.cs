@@ -343,6 +343,21 @@ public sealed class ShopFocusTests
     }
 
     [Fact]
+    public void SellAllsDetailsAreItsTotalWhileValuesAreOn()
+    {
+        var sellAll = new ScreenEvent(ScreenChange.FocusMoved, ShopFocus.List, ListClass, 0, 5)
+        {
+            ShopRow = new ShopRow(ShopRows.NoItem, 0, 535),
+        };
+
+        Assert.Equal("Total 535 money", focus.Details(sellAll));
+        descriptionsOn = false;
+        Assert.Equal("Total 535 money", focus.Details(sellAll));
+        valuesOn = false;
+        Assert.Null(focus.Details(sellAll));
+    }
+
+    [Fact]
     public void DetailsAreNullOffTheListAndWhenTheSettingIsOff()
     {
         Row(ItemFirst, ItemDescriptionFirst);
@@ -377,7 +392,7 @@ public sealed class ShopFocusTests
     }
 
     [Fact]
-    public void ASellTabSwitchOnTheSameRowSaysTheNewTabsRowValuesAndSellAllSaysNone()
+    public void ASellTabSwitchOnTheSameRowSaysTheNewTabsRowValuesAndSellAllItsTotal()
     {
         Cursor(TopClass, 1, count: 4);
         SellBatch(1412, Nugget);
@@ -387,7 +402,7 @@ public sealed class ShopFocusTests
         ShopCursor(0, new ShopRow(0x1000, 2, 60), count: 5);
 
         Assert.Equal(
-            ["Shop, Text 1492, 2 of 4", "Text 1371, Text 1412, 1 of 2", "Text 1369, Tonic, 60 money, owned 2, 1 of 5"],
+            ["Shop, Text 1492, 2 of 4", "Text 1371, Text 1412, total 900 money, 1 of 2", "Text 1369, Tonic, 60 money, owned 2, 1 of 5"],
             Said());
     }
 

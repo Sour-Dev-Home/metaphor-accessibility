@@ -6,10 +6,17 @@ namespace Metaphor.Core.Menus;
 /// <summary>A shop list row's record (#197): its item, the count the row shows (taken as owned) and its price.</summary>
 public sealed record ShopRow(int ItemId, int Owned, int Price)
 {
-    /// <summary>"120 money, owned 3"; null for the Exchange tab's "Sell All" row, which has no item.</summary>
-    public string? Spoken => ItemId == ShopRows.NoItem
-        ? null
+    /// <summary>"120 money, owned 3"; on the Exchange tab's "Sell All" row, which has no item, its total:
+    /// "total 535 money" (#2133).</summary>
+    public string Spoken => ItemId == ShopRows.NoItem
+        ? string.Create(CultureInfo.InvariantCulture, $"total {Price} money")
         : string.Create(CultureInfo.InvariantCulture, $"{Price} money, owned {Owned}");
+
+    /// <summary>The "Sell All" row's total for the details key, "Total 535 money" (#2133); null on an item's row.
+    /// </summary>
+    public string? SellAllTotal => ItemId == ShopRows.NoItem
+        ? string.Create(CultureInfo.InvariantCulture, $"Total {Price} money")
+        : null;
 }
 
 /// <summary>The shop's quantity box's count and unit price (#197), as its choice holds them, either -1 when unreadable.
@@ -64,7 +71,10 @@ public static class ShopRows
     /// <summary>How many bytes of a record <see cref="Parse"/> reads.</summary>
     public const int ReadLength = 0xc;
 
-    /// <summary>The item ID of the "Sell All" row the sell builder adds (<c>0xe77110</c>).</summary>
+    /// <summary>The item ID of the "Sell All" row the sell builder adds (<c>0xe77110</c>). Its price is the total
+    /// <c>0xe85ff0</c> returns: the sum of each category-6 item's count × its sell price (<c>0xf31740</c>, the Sell
+    /// rows' price helper), clamped to 0 to 9999999 (docs/findings/shop-row-price-and-owned-static.md, #2133). That it
+    /// is the total the screen draws is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
     public const int NoItem = 0xffff;
 
     /// <summary>Where row <paramref name="row"/>'s record is, from the choice, when the array's

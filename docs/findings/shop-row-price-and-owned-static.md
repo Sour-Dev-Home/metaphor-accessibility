@@ -25,7 +25,7 @@ row's price. The mod reads them as `ShopRows` (`src/Metaphor.Core/Menus/ShopRows
 | Count, `+0x4` | buy: `0xf2d350(item, 0)`, the byte result zero-extended (`movzx eax, al`); sell: `0xf2d350(item, 1)`. `0xf2d350` is a jump stub into `.text1`, not followed. That it is the owned count the "Have" column shows is the earlier note's lead | Stored value high; meaning `[NEEDS VERIFICATION]` |
 | Price, `+0x8` | buy: `0xf31100(item, choice + 0x64c4)`, the shop's price helper; sell: `0xf31740(item)`, the helper the quantity step's sell mode prices with | High on Buy; that `0xf31740` is the sell price, medium |
 | Stock, `+0x10` | buy: `0xf323c0`'s count, with a flag byte at `+0x14` set to 1 unless the count is 99 (unlimited) | Medium; not spoken |
-| "Sell All" | the sell row builder first pushes a record with item `0xffff` and a price from `0xe85ff0` | High that the item is `0xffff`; the price unread |
+| "Sell All" | the sell row builder first pushes a record with item `0xffff` and a price from `0xe85ff0`, which fills a `StaticArray<datItemContents_tag,1536>` for category 6, sums each entry's count (byte at `+0x4`) × `0xf31740(entry)` where `0xf342d0(entry)` is true, and returns it clamped to 0 to 9999999. The mod says it as the row's total (#2133) | High in code; that it is the total the screen draws `[NEEDS VERIFICATION]` |
 
 The shop layout's total multiplies the count by a row record's `+0xc` (the earlier note); in these records `+0xc` is
 never written by the buy builder, so the layout's row record is either another copy or the earlier reading is off by
@@ -47,6 +47,8 @@ Ghidra 12.2, the project `scripts/dev/ghidra.ps1 build` makes for this build, on
    `0xe77370` when it is.
 4. `ghidra.ps1 disasm 0xe77110`: the `0xffff` record, then each row's `0xf2d350(item, 1)` at `0xe772a0` and
    `0xf31740(item)` at `0xe772d1`, copied to `[rbp−0x70]` and pushed at `0xe77344`.
+5. `ghidra.ps1 decompile 0xe85ff0` (2026-12-17, #2133): the category-6 array, the loop summing count × `0xf31740`
+   over entries `0xf342d0` accepts, and the clamp to 9999999.
 
 **To check live** (Debug build, `shopMenu` and `shopValues` on): at a shop, Buy, move over three rows and note each
 spoken price and owned count against the screen's price and "Have"; Sell, the Exchange and Use tabs, the same,
