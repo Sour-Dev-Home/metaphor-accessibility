@@ -49,8 +49,6 @@ public sealed class MemberTurnLineTests
             PanelShown = () => order.Add("shown"),
         };
 
-        told.Frame(MemberTurnLine.OpenState, Rowan);
-        Assert.Empty(order);
         Show(told, Rowan);
         Show(told, Rowan);
 
@@ -91,17 +89,33 @@ public sealed class MemberTurnLineTests
         public void Announce(Announcement announcement) => order.Add(announcement.Text);
     }
 
+    // #2157, the 2026-12-17 log: the panel went 27 to 1 as the member's turn started and stayed at 1 for 58 s, until
+    // the player's first press; the line, made as it left 1, came after that press. It is said as the panel opens.
     [Fact]
-    public void NothingIsSaidWhileThePanelWaitsForItsLayout()
+    public void TheLineIsSaidAsThePanelOpensBeforeAnyPress()
     {
-        line.Frame(MemberTurnLine.OpenState, Rowan);
-        line.Frame(MemberTurnLine.OpenState, Rowan);
+        line.Frame(27, Strohl);
+        line.Frame(MemberTurnLine.OpenState, Strohl);
 
-        Assert.Empty(announcer.Said);
+        Assert.Equal("Strohl's turn, 320 of 480 HP", Assert.Single(announcer.Said).Text);
+        line.Frame(MemberTurnLine.OpenState, Strohl);
+        line.Frame(Shown, Strohl);
+        Assert.Single(announcer.Said);
     }
 
     [Fact]
-    public void TheMemberReadAsTheStateLeavesOpenIsTheOneSaid()
+    public void AMemberReadLaterInTheOpenStateIsTheOneSaid()
+    {
+        line.Frame(MemberTurnLine.OpenState, 0);
+        Assert.Empty(announcer.Said);
+        line.Frame(MemberTurnLine.OpenState, Strohl);
+        line.Frame(Shown, Strohl);
+
+        Assert.Equal("Strohl's turn, 320 of 480 HP", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void AMemberReadOnlyAsTheStateLeavesOpenIsStillSaid()
     {
         line.Frame(MemberTurnLine.OpenState, 0);
         line.Frame(Shown, Strohl);

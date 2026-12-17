@@ -16,19 +16,22 @@ namespace Metaphor.Features.Battle;
 /// again for the same member with the turn icons unchanged since, as backing out of a command's screen may do, says
 /// nothing again; any icon change in between (polled on each input read) lets the same member be said again. Safe to
 /// call from any of the game's threads.</summary>
-/// <remarks>Build 548ddc95… (Steam build 18330018), static only: the panel's <c>+0x128</c> is the member whose turn it
-/// is and <c>+0x50</c> at <see cref="OpenState"/> is the panel waiting for its layout before its show, both leads from
-/// docs/findings/battle-command-panel-static.md; the show reads <c>+0x128</c>, a unit record (the one
-/// <see cref="IBattleParty.Find"/> matches), so the line is made as the state leaves <see cref="OpenState"/>
-/// (docs/findings/battle-command-panel-member-record-static.md). All <c>[NEEDS VERIFICATION]</c> by ear, as is whether
-/// this line comes after the turn line's "Your turn" rather than being cut off by it. Unit <c>n</c> goes by character
+/// <remarks>Build 548ddc95… (Steam build 18330018): the panel's <c>+0x128</c> is the member whose turn it is and
+/// <c>+0x50</c> is its state, leads from docs/findings/battle-command-panel-static.md; <c>+0x128</c> is a unit record
+/// (the one <see cref="IBattleParty.Find"/> matches, docs/findings/battle-command-panel-member-record-static.md). The
+/// state goes to <see cref="OpenState"/> as the member's turn starts and stays there until the player's first press
+/// (docs/findings/battle-command-panel-returns-after-an-action-logged.md; on 2026-12-17 for 58 s, #2157), with the
+/// member already in place in all 58 entries logged that day, so the line is made as the state enters
+/// <see cref="OpenState"/> with a member, or as it leaves it if none was read until then. Whether this line comes after
+/// the turn line's "Your turn" rather than being cut off by it is <c>[NEEDS VERIFICATION]</c> by ear. Unit <c>n</c>
+/// goes by character
 /// <c>n</c>'s name (docs/findings/menu-values-party-unit-static.md). A party member's condition word read <c>0x0</c>
 /// before an enemy skill set a bit (docs/findings/battle-condition-bits-on-hits-logged.md); a bit's name is
 /// <c>[NEEDS VERIFICATION]</c> (see <see cref="NewConditions"/>).</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleMemberTurn)]
 public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
 {
-    /// <summary>The panel's state as it opens for a member, waiting for its layout.</summary>
+    /// <summary>The panel's state as it opens for a member, held until the player's first press.</summary>
     public const int OpenState = 1;
 
     /// <summary>The panel's state while an action plays: on 2026-12-04 it went to 0 as each chosen command ran and from
@@ -47,6 +50,8 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     private readonly Lock gate = new();
     private readonly TimeProvider time;
     private int lastState;
+    // The panel entered the open state and its member hasn't been said or skipped yet.
+    private bool opening;
     private int actingUnit = -1;
     private long iconsRead = long.MinValue / 2;
     // The member and turn icons last said, and whether the icons have changed since, so a reopening for the same
@@ -162,8 +167,11 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
         {
             returned = lastState == ClosedState && state != ClosedState && member != 0;
             ran = lastState != ClosedState && state == ClosedState && member != 0;
-            // Leaving the open state means its show ran, with the member in place (the record note's evidence).
-            shown = lastState == OpenState && state != OpenState && member != 0;
+            // The member's turn starts as the panel enters the open state (#2157: leaving it waited for a press); a
+            // member read only as it leaves is said then.
+            opening |= state == OpenState && lastState != OpenState;
+            shown = opening && member != 0 && (state == OpenState || lastState == OpenState);
+            opening &= !shown && state == OpenState;
             if (state != lastState)
             {
                 Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
