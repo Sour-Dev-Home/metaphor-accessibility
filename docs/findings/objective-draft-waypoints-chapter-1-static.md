@@ -108,6 +108,17 @@ waypoint is now its volume, `before` `0x3c12`, in place of an `F9` spot about 1,
   from (0, 0, 0) fails on map 139 with the old spot after 40 presses, and reaches map 140 with the volume after one. No
   other row or flag changes.
 
+**Rows 16 and 17 in town (#2110, 2026-12-16).** `O` followed a story guess to `Col_Action04` on map 1 in row 16, a side
+event that sets no flag, and had no target on maps 2 and 3. The dungeon's way in is `Col_InnToDungeon04` on map 3, at
+(-15592, 24, 38100), to map 157. Its script lets the player in while `0x117b` is on and `0x1184` off, unless `0x1c2a`
+(night: `common_yoru` in `schedule_01_06` sets it, `common_asa` clears it) is on; then it refuses with a message. So
+each town map has a draft for rows 16 and 17: the exit to map 3 on maps 1 and 2, as for row 23, and that volume on map 3.
+
+- **Route check** (`--objective-routes 16-17 f_0001_001 f_0001_002 f_0001_003`): routed from 47 of 51, 30 of 37 and 55 of
+  56 arrivals.
+- At night the drafts still lead to the shut way in, where the game says so (#2111). Not walked: `[NEEDS VERIFICATION]`
+  by ear.
+
 ## Verify by walking
 
 For each, load a save on the field, press `O`, and walk where it leads. If it leads wrong, press `F9` at the right
