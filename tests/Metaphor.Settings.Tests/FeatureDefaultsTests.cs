@@ -299,6 +299,7 @@ public sealed class FeatureDefaultsTests
     [InlineData(DialogueFeature.RestMenu)]
     [InlineData(CampMenusFeature.ArchetypeDetails)]
     [InlineData(CampMenusFeature.ArchetypeChange)]
+    [InlineData(BattleFeature.BattleWearOffs)]
     public void ChapterOneFeaturesThatPassedByEarOn20261217AreOnByDefault(Enum feature)
     {
         Assert.False(SettingKey.Of(feature).Testing);
