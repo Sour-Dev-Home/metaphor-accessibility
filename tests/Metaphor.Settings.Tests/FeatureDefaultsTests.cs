@@ -275,6 +275,22 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(feature));
     }
 
+    // By ear 2026-12-15 (dev mode, build 548ddc95): "sounds good" on the boost line (#1165).
+    [Fact]
+    public void BattleStatChangesPassedByEarOn20261215AndIsOnByDefault()
+    {
+        Assert.False(SettingKey.Of(BattleFeature.BattleStatChanges).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(BattleFeature.BattleStatChanges));
+    }
+
+    [Fact]
+    public void APlayerWhoTurnedBattleStatChangesOffKeepsItOff()
+    {
+        var settings = ModSettings.Parse("""{"speech":{"battleStatChanges":false}}""", Features, logged.Add);
+
+        Assert.False(settings.IsOn(BattleFeature.BattleStatChanges));
+    }
+
     [Fact]
     public void DoorDestinationsPassedByEarOn20261205AndIsOnByDefault()
     {
