@@ -79,7 +79,8 @@ public sealed partial class BattleBanners : IBattleBanners
     /// (<c>BattleMessageRequestShow</c>, 922020 and 930488 ms), about 30 ms after its command ran and 0.9 s before its
     /// hit; the skill record getter keeps a fixed record for id 0
     /// (docs/findings/battle-affinity-discovery-from-move-banner.md). Whether every basic attack shows it is
-    /// <c>[NEEDS VERIFICATION]</c>: the guest's in #2131's fight showed none.</summary>
+    /// <c>[NEEDS VERIFICATION]</c>: the guest's in #2131's fight showed none. The log lines are excerpted on
+    /// #2146.</summary>
     public const int BasicAttackSkill = 0;
 
     /// <summary>Told each situation banner's subject serial (#164); none when null.</summary>

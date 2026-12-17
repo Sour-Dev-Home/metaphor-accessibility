@@ -6,8 +6,9 @@ namespace Metaphor.Features.Battle.Tests;
 /// <summary>A party member's basic attack is named (#2131): the game shows no move banner for it, so before this only
 /// its target and damage were said. Replays the 2026-12-17 chapter 1 boss fight (game build 548ddc95…): a member's
 /// command panel closes as its command runs, a skill's banner follows about 50 ms later, its hit about 0.8 s after
-/// that; a basic attack's hit comes with no banner; the guest, who has no command panel, hits once more after the last
-/// member's action, with no banner. Made-up records and names; numbers are the log's.</summary>
+/// that; a basic attack's hit comes with no banner, or (the mine boss fight, #2146) after a banner of skill 0; the guest,
+/// who has no command panel, hits once more after the last member's action, with no banner. Made-up records and names;
+/// numbers are the log's.</summary>
 [Trait("Category", "Unit")]
 public sealed class PartyAttackNameTests
 {
@@ -132,6 +133,23 @@ public sealed class PartyAttackNameTests
         At(924000);
 
         Assert.Equal(["Attack", "Enemy, 26"], Said());
+    }
+
+    [Fact]
+    public void TheGuestsAttackAfterASkillZeroBannerIsNamedWithTheGuest()
+    {
+        Turn(612137, Strohl);
+        Banner(614258, "Diagonal Slash");
+        Hit(615635, Spear, -138, 82);
+        Turn(616355, Rowan);
+        Banner(622064, "Cyc");
+        Hit(623702, Spear, -109, 0);
+        At(625500);
+        lines.ActionStarted(basicAttack: true);
+        Hit(625547, Sword, -49, 171);
+        At(627000);
+
+        Assert.Equal("Grius: Attack", Said()[^2]);
     }
 
     [Fact]
