@@ -89,6 +89,26 @@ public enum CursorScreenId
     /// <summary>The yes/no dialog's screen, which also shows the game's other system choices, such as the one after a
     /// lost battle (<see cref="ChoiceIdRows.SystemChoice"/>, #2098): each row's line in the choice's message.</summary>
     SystemChoice,
+
+    /// <summary>Skill inheritance's member pick (<see cref="SkillInherit.Characters"/>, #2124): each row's character.
+    /// </summary>
+    InheritCharacters,
+
+    /// <summary>Skill inheritance's slot pick (<see cref="SkillInherit.SlotClass"/>, #2124): each row's skill.</summary>
+    InheritSlots,
+
+    /// <summary>Skill inheritance's skill pick (<see cref="SkillInherit.SkillClass"/>, #2124): each row's skill as its
+    /// number, and whether the archetype has it in the item ID's place.</summary>
+    InheritSkills,
+
+    /// <summary>The shop's Purify list (<see cref="ShopPurify.ScreenClass"/>, #2124): each row's fee and item.</summary>
+    ShopPurify,
+
+    /// <summary>The results after an appraisal (<see cref="ShopPurify.ResultClass"/>, #2124): each row's item.</summary>
+    ShopResults,
+
+    /// <summary>The cooking quantity step (<see cref="Menus.CookingQuantity"/>, #2124): the dish and the count.</summary>
+    CookingQuantity,
 }
 
 /// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
@@ -291,6 +311,21 @@ public static class CursorScreens
         new(CursorScreenId.Prep, [PrepClass], OwnerStates: Menus.OwnerStates.Prep),
         new(CursorScreenId.Recruitment, [RecruitmentClass], OwnerStates: Menus.OwnerStates.Recruitment),
         new(CursorScreenId.Cooking, [CookingClass], OwnerStates: Menus.OwnerStates.Cooking),
+        // #2124: screens no session has opened yet, read from static reading only.
+        new(CursorScreenId.InheritCharacters, [SkillInherit.Characters.ScreenClass],
+            RowId: SkillInherit.Characters.RowRead, OwnerStates: Menus.OwnerStates.InheritCharacters),
+        new(CursorScreenId.InheritSlots, [SkillInherit.SlotClass],
+            RowId: SkillInherit.SlotSkill, OwnerStates: Menus.OwnerStates.InheritSlots),
+        new(CursorScreenId.InheritSkills, [SkillInherit.SkillClass],
+            RowId: SkillInherit.SkillId, RowItemId: SkillInherit.SkillHeld,
+            OwnerStates: Menus.OwnerStates.InheritSkills),
+        new(CursorScreenId.ShopPurify, [ShopPurify.ScreenClass],
+            RowId: ShopPurify.Fee, RowItemId: ShopPurify.Item, OwnerStates: Menus.OwnerStates.ShopPurify),
+        new(CursorScreenId.ShopResults, [ShopPurify.ResultClass],
+            RowItemId: ShopPurify.ResultItem, OwnerStates: Menus.OwnerStates.ShopResults),
+        new(CursorScreenId.CookingQuantity, [CookingQuantity.ScreenClass],
+            RowItemId: CookingQuantity.Dish, OwnerStates: Menus.OwnerStates.CookingQuantity,
+            ShownOffset: CookingQuantity.CountOffset),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),

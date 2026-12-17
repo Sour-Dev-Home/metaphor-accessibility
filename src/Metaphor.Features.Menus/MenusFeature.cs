@@ -201,6 +201,17 @@ public enum MenusFeature
         "(\"Strohl, Attack up 20, 2 of 3\").")]
     ShopEquipPick,
 
+    /// <summary>The church shop's Purify list (#2124), while tested: no session has opened it yet.</summary>
+    [SettingKey("speech", "shopPurify", "Shop purify list", Testing = true, Order = 1145, Description = "The church " +
+        "shop's Purify list: each item, what it becomes, the fee and the items used (\"Cursed Sword, becomes Holy " +
+        "Sword, 1600 money, uses 1 Incense, 1 of 2\").")]
+    ShopPurify,
+
+    /// <summary>The results after an appraisal (#2124), while tested: no session has opened them yet.</summary>
+    [SettingKey("speech", "shopResults", "Shop appraisal results", Testing = true, Order = 1146, Description = "The " +
+        "items an appraisal gives (\"Items received, Old Sword, 1 of 2\").")]
+    ShopResults,
+
     /// <summary>The place name the field shows on arriving (#586).</summary>
     [SettingKey("speech", "placeNames", "Place names", Order = 1150, Description = "The place name the game shows as " +
         "you arrive somewhere.")]

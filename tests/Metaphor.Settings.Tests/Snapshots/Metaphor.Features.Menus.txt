@@ -28,6 +28,7 @@ speech.calendarEvents | Calendar events | on | done
 speech.calendarMonth | Calendar month | on | done
 speech.cookingConfirm | Cooking confirm | off | testing
 speech.cookingList | Cooking list | off | testing
+speech.cookingQuantity | Cooking quantity | off | testing
 speech.difficultyDescriptions | Difficulty descriptions | on | done
 speech.equipmentArchetypes | Equipment archetype list | off | testing
 speech.equipmentChanges | Equipment changes | off | testing
@@ -92,7 +93,10 @@ speech.shopAppraisal | Shop appraisal list | off | testing
 speech.shopDescriptions | Shop item descriptions | on | done
 speech.shopEquipPick | Shop equip pick | off | testing
 speech.shopMenu | Shop menu | on | done
+speech.shopPurify | Shop purify list | off | testing
+speech.shopResults | Shop appraisal results | off | testing
 speech.shopValues | Shop prices and quantities | on | done
+speech.skillInheritance | Skill inheritance | off | testing
 speech.skillMenu | Skill menu | on | done
 speech.skillMenuBattleOnly | Skill menu battle only | off | testing
 speech.skillMenuCosts | Skill menu costs | on | done

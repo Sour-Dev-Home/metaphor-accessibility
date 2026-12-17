@@ -15,7 +15,7 @@
 For #1917. Three cooking classes were unhandled in the [screen census](../contributors/reference/screen-census.md);
 no session folder names them, but the 2026-11-17 capture logged the list and its confirm at the party's travelling base
 (choose a dish, pick a quantity, confirm). This note covers the list and the confirm; the quantity step,
-`CookingNumberSelectChoice`, stays unhandled.
+`CookingNumberSelectChoice`, is in [the unnamed screens note](fourteen-unnamed-screens-static.md).
 
 The mod says each screen's name and positions, behind the testing settings `cookingList` and `cookingConfirm`, and dev
 mode logs the list's rows (`OwnerStates.Cooking`). The hook layer is unchanged.

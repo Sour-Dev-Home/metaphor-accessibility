@@ -35,7 +35,7 @@ voice different screens merge without a conflict (#1953); the tool prints the to
 
 ## Screens
 
-Sessions counted: 28 play sessions whose logs name a screen class; each entry's last field says how many named it.
+Sessions counted: 29 play sessions whose logs name a screen class; each entry's last field says how many named it.
 
 Each entry is the class | its status | the mod's evidence | its type information | sessions.
 
@@ -51,23 +51,23 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app` | voiced | `SettingsFocus.List (Settings)` | choice, vtable 0x1825cb0 | 22
 
-- `AcademiaClassChangeConfirm@ope@ui@app` | voiced | `ArchetypeChangeFocus.Screen (Archetype change)` | choice, vtable 0x21f6860 | 0
+- `AcademiaClassChangeConfirm@ope@ui@app` | voiced | `ArchetypeChangeFocus.Screen (Archetype change)` | choice, vtable 0x21f6860 | 1
 
 - `AcademiaClassDetailChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21f42f8 | 0
 
 - `AcademiaClassDetailLearnChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21f4fd8 | 0
 
-- `AcademiaClassGetCharaSel@ope@ui@app` | voiced | `ArchetypeTreeFocus.CharacterPick (Archetype Tree)` | choice, vtable 0x21eac68 | 7
+- `AcademiaClassGetCharaSel@ope@ui@app` | voiced | `ArchetypeTreeFocus.CharacterPick (Archetype Tree)` | choice, vtable 0x21eac68 | 8
 
 - `AcademiaClassSelectChoice@ope@ui@app` | partly | `named in Metaphor.Features.Menus/ArchetypeTreeFocus.cs` | choice, vtable 0x21f7130 | 0
 
-- `AcademiaCustomSkillCharaSel@ope@ui@app` | unhandled | none | choice, vtable 0x21ea398 | 0
+- `AcademiaCustomSkillCharaSel@ope@ui@app` | voiced | `SkillInheritFocus.Characters (Inherit skills)` | choice, vtable 0x21ea398 | 0
 
-- `AcademiaCustomSkillChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f3710 | 0
+- `AcademiaCustomSkillChoice@ope@ui@app` | voiced | `SkillInheritFocus.Skills (Skill to inherit)` | choice, vtable 0x21f3710 | 0
 
 - `AcademiaPurchaseNumSelectChoicePersona@ope@ui@app` | unhandled | none | choice, vtable 0x21fc330 | 0
 
-- `AcademiaSelectCustomSlot@ope@ui@app` | unhandled | none | choice, vtable 0x21f4008 | 0
+- `AcademiaSelectCustomSlot@ope@ui@app` | voiced | `SkillInheritFocus.Slots (Skill slot)` | choice, vtable 0x21f4008 | 0
 
 - `AcademiaShopChoicePersona@ope@ui@app` | unhandled | none | choice, vtable 0x21f8bf8 | 0
 
@@ -105,7 +105,7 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `BTL_RewindComfirm@ope@ui@app` | voiced | `BattleConfirmFocus.Retry (Retry)` | choice, vtable 0x21c69f8 | 1
 
-- `BTL_SkillSelect@ope@ui@app` | voiced | `BattleListFocus.SkillList (Skills)` | choice, vtable 0x21c9fe8 | 21
+- `BTL_SkillSelect@ope@ui@app` | voiced | `BattleListFocus.SkillList (Skills)` | choice, vtable 0x21c9fe8 | 22
 
 - `BTL_SyentesisSkillList@ope@ui@app` | voiced | `BattleListFocus.SynthesisList (Synthesis)` | choice, vtable 0x21cfea0 | 8
 
@@ -113,11 +113,11 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `CalendarChoice@ope@ui@app` | voiced | `CalendarFocus.Screen (Calendar)` | choice, vtable 0x21d4228 | 6
 
-- `CampQuestChoice@ope@ui@app` | voiced | `QuestFocus.List (Quests)` | choice, vtable 0x21e1150 | 6
+- `CampQuestChoice@ope@ui@app` | voiced | `QuestFocus.List (Quests)` | choice, vtable 0x21e1150 | 7
 
 - `CampQuestDetailChoice@ope@ui@app` | voiced | `QuestFocus.Detail (Quest detail)` | choice, vtable 0x21e1a58 | 4
 
-- `CommonTalkChoice@ope@ui@app` | voiced | `UnknownScreenFocus.DialogueChoice (Dialogue choice)` | choice, vtable 0x21c60e8 | 27
+- `CommonTalkChoice@ope@ui@app` | voiced | `UnknownScreenFocus.DialogueChoice (Dialogue choice)` | choice, vtable 0x21c60e8 | 28
 
 - `CommonWarningChoiceWithLayout@ope@ui@app` | voiced | `WarningBoxFocus.Screen (Warning)` | choice, vtable 0x21c57f0 | 2
 
@@ -129,11 +129,11 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `CookingComfirmChoice@ope@ui@app` | voiced | `CookingConfirmFocus.Screen (Cook this?)` | choice, vtable 0x21ff908 | 0
 
-- `CookingNumberSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21ff038 | 0
+- `CookingNumberSelectChoice@ope@ui@app` | voiced | `CookingQuantityFocus.Screen (How many to cook)` | choice, vtable 0x21ff038 | 0
 
 - `CooperationDetailChoice@ope@ui@app` | voiced | `FollowerDetailFocus.Screen (Follower details)` | choice, vtable 0x21d70e0 | 0
 
-- `CooperationMenuChoice@ope@ui@app` | voiced | `FollowerFocus.List (Followers)` | choice, vtable 0x21d6810 | 7
+- `CooperationMenuChoice@ope@ui@app` | voiced | `FollowerFocus.List (Followers)` | choice, vtable 0x21d6810 | 8
 
 - `CooperationSkillMenuChoice@ope@ui@app` | voiced | `FollowerAbilityFocus.Screen (Abilities)` | choice, vtable 0x21d7cf0 | 0
 
@@ -157,7 +157,7 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `HumanParamChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21e53b0 | 0
 
-- `InstantMenuChoice@ope@ui@app` | voiced | `QuickMenuFocus.Screen (Quick menu)` | choice, vtable 0x21e6b88 | 24
+- `InstantMenuChoice@ope@ui@app` | voiced | `QuickMenuFocus.Screen (Quick menu)` | choice, vtable 0x21e6b88 | 25
 
 - `InstantStoryChoice@ope@ui@app` | voiced | `StoryListFocus.QuickScreen (Story)` | choice, vtable 0x21e8fe0 | 3
 
@@ -171,13 +171,13 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `ItemShopAppraisalChoice@ope@ui@app` | voiced | `ShopAppraisalFocus.Screen (Appraisal)` | choice, vtable 0x2201ea8 | 1
 
-- `ItemShopChoice@ope@ui@app` | voiced | `ShopFocus.List (Shop items)` | choice, vtable 0x2200938 | 7
+- `ItemShopChoice@ope@ui@app` | voiced | `ShopFocus.List (Shop items)` | choice, vtable 0x2200938 | 8
 
-- `ItemShopConfirmChoice@ope@ui@app` | voiced | `ShopFocus.Confirm (Shop confirm)` | choice, vtable 0x2202ad0 | 7
+- `ItemShopConfirmChoice@ope@ui@app` | voiced | `ShopFocus.Confirm (Shop confirm)` | choice, vtable 0x2202ad0 | 8
 
-- `ItemShopDispelChoice@ope@ui@app` | unhandled | none | choice, vtable 0x22021e8 | 0
+- `ItemShopDispelChoice@ope@ui@app` | voiced | `ShopPurifyFocus.Screen (Purify)` | choice, vtable 0x22021e8 | 0
 
-- `ItemShopMenuChoice@ope@ui@app` | voiced | `ShopFocus.Top (Shop)` | choice, vtable 0x2201270 | 7
+- `ItemShopMenuChoice@ope@ui@app` | voiced | `ShopFocus.Top (Shop)` | choice, vtable 0x2201270 | 8
 
 - `PurchaseNumSelectChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/ShopRows.cs` | choice, vtable 0x2201b90 | 3
 
@@ -185,13 +185,13 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `ResultClassDetail@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21d32c8 | 0
 
-- `ResultDistributionPointChoice@ope@ui@app` | voiced | `LevelUpFocus.Screen (Level up)` | choice, vtable 0x21d9540 | 3
+- `ResultDistributionPointChoice@ope@ui@app` | voiced | `LevelUpFocus.Screen (Level up)` | choice, vtable 0x21d9540 | 4
 
-- `RootMenuChoice@ope@ui@app` | voiced | `MainMenuFocus.Screen (Menu)` | choice, vtable 0x21e2830 | 24
+- `RootMenuChoice@ope@ui@app` | voiced | `MainMenuFocus.Screen (Menu)` | choice, vtable 0x21e2830 | 25
 
 - `ShopCharaSelChoice@ope@ui@app` | voiced | `ShopEquipPickFocus.Screen (Who equips it)` | choice, vtable 0x21edc98 | 0
 
-- `ShopItemShopResultAppr@ope@ui@app` | unhandled | none | choice, vtable 0x2202dc0 | 0
+- `ShopItemShopResultAppr@ope@ui@app` | voiced | `ShopResultsFocus.Screen (Items received)` | choice, vtable 0x2202dc0 | 0
 
 - `SkillCharaSelChoice@ope@ui@app` | voiced | `SkillFocus.Characters (Skill)` | choice, vtable 0x21eeae8 | 6
 
@@ -209,7 +209,7 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `StatusMenuClassDetailChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21e3e68 | 0
 
-- `SystemMenuChoice@ope@ui@app` | voiced | `SystemMenuFocus.Screen (System)` | choice, vtable 0x21e6268 | 23
+- `SystemMenuChoice@ope@ui@app` | voiced | `SystemMenuFocus.Screen (System)` | choice, vtable 0x21e6268 | 24
 
 - `SystemStoryChoice@ope@ui@app` | voiced | `StoryListFocus.Screen (Story)` | choice, vtable 0x21e8710 | 3
 
@@ -217,7 +217,7 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `TacticalChangeChoice@ope@ui@app` | voiced | `PartyFocus.Tactics (Tactics)` | choice, vtable 0x21e47f0 | 3
 
-- `TitleChoice@ope@ui@app` | voiced | `TitleMenuFocus.Screen (Title menu)` | choice, vtable 0x21f16b8 | 28
+- `TitleChoice@ope@ui@app` | voiced | `TitleMenuFocus.Screen (Title menu)` | choice, vtable 0x21f16b8 | 29
 
 - `TitleConfigBrightnessChoice@ope@ui@app` | voiced | `SettingsFocus.TitleBrightness (Screen brightness)` | choice, vtable 0x21d5968 | 0
 
@@ -229,4 +229,4 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `UUIC_Common_DifficultySelect@ui@app` | voiced | `DifficultyFocus.Screen (Difficulty)` | other, vtable 0x2251798 | 18
 
-- `YesNoChoiceSample@ope@ui@app` | voiced | `YesNoDialogFocus.Screen (Yes or no)` | choice, vtable 0x21c4918 | 28
+- `YesNoChoiceSample@ope@ui@app` | voiced | `YesNoDialogFocus.Screen (Yes or no)` | choice, vtable 0x21c4918 | 29

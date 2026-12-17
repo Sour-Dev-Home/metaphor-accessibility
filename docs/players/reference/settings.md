@@ -181,11 +181,15 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `royalVirtues` | The Royal Virtues screen opened from the field: "Royal Virtues", then each virtue with its rank, and "max" at the top rank. The repeat key says it again while the screen is up. Still being tested. | testing, off |
 | `archetypeDetails` | An archetype's details where it has one tab, as from the Archetype Tree early in the game: "Archetype details", the archetype, the character and each skill. Each archetype's details also say its rank for the character and its affinities as they open, such as "Rank 2, weak to Fire". The Akademeia's study page names every skill as it opens, and the details key (F3, or R3 on the pad) reads all their descriptions. Needs `newSkillView`. Still being tested. | testing, off |
 | `archetypeChange` | When the Akademeia changes a character's archetype: the question with Yes or No, or the notice that the equipment changed, with the archetype and the new equipment. Still being tested. | testing, off |
+| `cookingQuantity` | How many of a dish to cook: the dish as it opens, then each count, the most you can make and the ingredients that many use ("2, up to 5, uses 4 Flour, 2 Egg"). Still being tested. | testing, off |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
 | `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the pad). Needs `shopMenu`. | `true` |
 | `shopValues` | Each Buy and Sell row's price and how many you own ("Tonic, 120 money, owned 3, 2 of 14"), and on the quantity step the count and the total as they change ("3, total 360 money"), and after a purchase or sale the total and the money left ("Total 360 money, 1140 money left"). Needs `shopMenu`. | `true` |
 | `shopAppraisal` | The shop's Appraise list: each row's item and its fee ("Old Sword, 300 money, 1 of 2"). Still being tested. | testing, off |
 | `shopEquipPick` | The shop's list of who can wear the gear: each member's name and what the gear changes against what they wear ("Strohl, Attack up 20, 2 of 3"). Still being tested. | testing, off |
+| `shopPurify` | The church shop's Purify list: each item, what it becomes, the fee and the items used ("Cursed Sword, becomes Holy Sword, 1600 money, uses 1 Incense, 1 of 2"). Still being tested. | testing, off |
+| `shopResults` | The items an appraisal gives ("Items received, Old Sword, 1 of 2"). Still being tested. | testing, off |
+| `skillInheritance` | The Akademeia's skill inheritance: who inherits, the slot, and each skill with its MAG cost ("Skill, 500 MAG, 1 of 12"), or "already on this archetype". Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
 | `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
@@ -488,6 +492,8 @@ read as one list, without its group names.
   - `speech.shopValues`
   - `speech.shopAppraisal`
   - `speech.shopEquipPick`
+  - `speech.shopPurify`
+  - `speech.shopResults`
   - `speech.calendarMonth`
   - `speech.calendarEvents`
   - `speech.levelUpPoints`
@@ -525,6 +531,8 @@ read as one list, without its group names.
   - `speech.recruitmentMenu`
   - `speech.cookingList`
   - `speech.cookingConfirm`
+  - `speech.cookingQuantity`
+  - `speech.skillInheritance`
   - `speech.partyLevel`
   - `speech.statusPage`
   - `speech.statusExpToNext`
