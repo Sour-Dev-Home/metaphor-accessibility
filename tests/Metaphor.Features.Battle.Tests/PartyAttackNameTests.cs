@@ -113,6 +113,27 @@ public sealed class PartyAttackNameTests
         Assert.Equal("Attack on Spear Foe", Said()[0]);
     }
 
+    // #2146: in the 2026-12-17 mine boss fight each basic attack showed a move banner of skill 0 about 30 ms after its
+    // command ran; it counted as a skill's banner, so the hit was never named.
+    [Fact]
+    public void ABasicAttacksSkillZeroBannerStillNamesItsHit()
+    {
+        At(919481);
+        panel.Frame(27, Guest);
+        At(919891);
+        panel.Frame(MemberTurnLine.OpenState, Guest);
+        At(921981);
+        panel.Frame(26, Guest);
+        At(921993);
+        panel.Frame(MemberTurnLine.ClosedState, Guest);
+        At(922020);
+        lines.ActionStarted(basicAttack: true);
+        Hit(922920, Spear, -26, 194);
+        At(924000);
+
+        Assert.Equal(["Attack", "Enemy, 26"], Said());
+    }
+
     [Fact]
     public void ASkillWithItsNameUnsaidIsNotCalledAnAttack()
     {

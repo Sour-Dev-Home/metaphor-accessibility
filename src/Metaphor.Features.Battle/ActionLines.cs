@@ -311,10 +311,16 @@ public sealed class ActionLines : ILayoutAnimationObserver
         }
     }
 
-    /// <summary>A new action started (its move or item banner): the one before it is said.</summary>
-    public void Next()
+    /// <summary>A new action started (its move or item banner): the one before it is said. A basic attack's banner
+    /// (<paramref name="basicAttack"/>, <see cref="BattleBanners.BasicAttackSkill"/>) names no move, so its first hit is
+    /// still named as one with no banner is (#2146).</summary>
+    public void Next(bool basicAttack = false)
     {
         Ended();
+        if (basicAttack)
+        {
+            return;
+        }
         lock (gate)
         {
             bannered = true;

@@ -338,13 +338,13 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// <summary>A new action started (#1385): the hits that follow are a new set, so their lines replace the earlier
     /// actions' hit lines still waiting, and a long fight's lines don't pile up. Told by each move or item banner. With
     /// <see cref="ActionsOn"/>, the action before it is said as one line (#1449).</summary>
-    public void ActionStarted()
+    public void ActionStarted(bool basicAttack = false)
     {
         lock (gate)
         {
             hits = null;
         }
-        Actions.Next();
+        Actions.Next(basicAttack);
     }
 
     /// <summary>A party member's name followed by <paramref name="rest"/> (a number): <c>memberName</c>'s, or "First

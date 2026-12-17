@@ -136,7 +136,7 @@ public sealed class BattleBannersTests
         var actions = 0;
         var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => false)
         {
-            ActionStarted = () => actions++,
+            ActionStarted = _ => actions++,
         };
 
         heard.Shown(BattleBanners.MoveKind, 0);
@@ -146,6 +146,23 @@ public sealed class BattleBannersTests
         Assert.Equal(2, actions);
     }
 
+    // #2146: a basic attack's move banner is skill 0 (the 2026-12-17 mine boss fight), told apart from a skill's.
+    [Fact]
+    public void AMoveBannerOfSkillZeroIsABasicAttack()
+    {
+        var started = new List<bool>();
+        var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => false)
+        {
+            ActionStarted = started.Add,
+        };
+
+        heard.Shown(BattleBanners.MoveKind, BattleBanners.BasicAttackSkill);
+        heard.Shown(BattleBanners.MoveKind, 0x1f);
+        heard.Shown(ItemBanners.ItemKind, 0x405d);
+
+        Assert.Equal([true, false, false], started);
+    }
+
     // An item use shows its banner twice (ItemBanners, the 2026-11-22 log): one action, so its hits stay one set.
     [Fact]
     public void TheSameBannerShownAgainSoonIsTheSameAction()
@@ -153,7 +170,7 @@ public sealed class BattleBannersTests
         var actions = 0;
         var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => false)
         {
-            ActionStarted = () => actions++,
+            ActionStarted = _ => actions++,
         };
 
         heard.Shown(ItemBanners.ItemKind, 0x405d);
