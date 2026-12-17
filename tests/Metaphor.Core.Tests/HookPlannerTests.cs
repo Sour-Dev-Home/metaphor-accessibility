@@ -118,6 +118,26 @@ public sealed class HookPlannerTests
         Assert.Equal(installs ? 0x5e6a50 : null, setter);
     }
 
+    // #1483: the crowd step's hook, from the real signatures file, goes in only on the pinned build and only where its
+    // signature matches once.
+    [Theory]
+    [InlineData(Build, 1, true)]
+    [InlineData(Build, 0, false)]
+    [InlineData(Build, 2, false)]
+    [InlineData(OtherBuild, 1, false)]
+    public void TheCrowdStepIsHookedOnlyOnThePinnedBuildWhereItMatchesOnce(string running, int matches, bool installs)
+    {
+        var hook = new HookSpec("FieldCrowdStepHook", [Build], "FieldCrowdStep");
+
+        var decision = Assert.Single(HookPlanner.Plan(running, [hook], HookSignatures.All, _ =>
+            new(new Dictionary<string, IReadOnlyList<long>>
+            {
+                ["FieldCrowdStep"] = [.. Enumerable.Range(0, matches).Select(i => 0x13f6990L + i)],
+            }, true)));
+
+        Assert.Equal(installs, decision.Install);
+    }
+
     // #2055, ADR 0036: the map request is looked for only with the dev-mode jump and its setting on. Any other field pause
     // installs without it even where it matches nowhere; with the jump, an unmatched request keeps the whole hook out.
     [Theory]

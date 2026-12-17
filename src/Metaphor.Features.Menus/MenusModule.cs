@@ -193,7 +193,7 @@ public sealed class MenusModule : IFeatureModule
         // Where X is the game's own button, the repeat binding leaves the screen out (#1761).
         focusedRow.TakenByGame = screenClass =>
             RepeatMore() && RepeatButtonUses.IsTaken(screenClass, camp.Shop.Selling);
-        bool RepeatMore() => settings.Current.IsOn(MenusFeature.RepeatMoreScreens);
+        bool RepeatMore() => settings.Current.IsOn(CampMenusFeature.RepeatMoreScreens);
         screens.Observe(new TestedScreensFallback(
             SettingsFocus.SubListScreens, () => settings.Current.IsOn(MenusFeature.SettingsSubLists), menuSpeech));
         // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).

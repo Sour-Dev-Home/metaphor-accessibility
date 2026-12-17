@@ -261,12 +261,15 @@ public sealed class FeatureModulesTests
         // Loaded after opening, as above.
         context.Settings.Load($$"""{ "field": { "pauseInSettings": {{(settingOn ? "true" : "false")}} } }""");
         pause.FieldFrame(Record);
+        // The passers-by's crowd step (#1483) gets no time exactly while the field is paused.
+        Assert.Equal(expected.Length > 0 ? 0.0 : 1.0, pause.CrowdStepSeconds(1.0));
         menu.Keys([F2]);
         menu.Keys([]);
         pause.FieldFrame(Record);
 
         Assert.False(menu.IsOpen);
         Assert.Equal(expected, rates);
+        Assert.Equal(1.0, pause.CrowdStepSeconds(1.0));
     }
 
     // #1018: the dialogue wiring provides the cue pause the movie playing step's hook finds; with movieCuePauses on, a

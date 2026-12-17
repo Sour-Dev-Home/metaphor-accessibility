@@ -46,7 +46,7 @@ internal static class CampScreensWiring
         // The screens the repeat binding says again behind its testing setting (#1761), only while their own is on.
         IAnnouncer Repeated(Enum feature, string? screenClass = null) =>
             focusedRow.Tap(context.Output(feature).Through(reader),
-                () => settings.Current.IsOn(MenusFeature.RepeatMoreScreens) && settings.Current.IsOn(feature), screenClass);
+                () => settings.Current.IsOn(CampMenusFeature.RepeatMoreScreens) && settings.Current.IsOn(feature), screenClass);
         // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
         var positions = new PositionSpeech(() => settings.Current);
         // The shop's R3 says a weapon's or armour's stats by item ID from the Equipment tables (#197), so `shopValues`

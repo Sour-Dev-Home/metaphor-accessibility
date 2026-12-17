@@ -322,4 +322,13 @@ public enum CampMenusFeature
         "travel map, keys that jump the pin from place to place, nearest first, saying each one's name, quests and " +
         "position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`.")]
     TravelMapList,
+
+    /// <summary>The repeat binding on the screens that speak through their own output (#1761): Item, the Equipment lists,
+    /// Tactics, Calendar, the save and load lists, the shop and the travel map. Testing until heard by ear.</summary>
+    [SettingKey("speech", "repeatMoreScreens", "Repeat on more screens", Testing = true, Order = 1253,
+        Description = "The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar " +
+        "screens, the Equipment item lists, the save and load lists, the shop and the travel map too. Not where X is " +
+        "the game's own button: Party, Status, the Equipment members and slots, and the shop's Sell list. Needs " +
+        "`repeatRow`.")]
+    RepeatMoreScreens,
 }
