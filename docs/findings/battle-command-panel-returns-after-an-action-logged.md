@@ -28,6 +28,10 @@ The maintainer's Debug message log of 2026-12-04 (Debug main `8b59548b`, Forsake
 - The Opening Volley's player turn icons (`side=0 full=4`) came at 1721442, between its banner and its hits. Ended at
   the icons, its name was said alone (speech timing: queued 1721442 as `action-2`) and its numbers without a name when
   the panel left 1 at 1738443.
+- For #2157, the maintainer's message log of 2026-12-17 (main `416221a8`, mine boss and earlier fights): the panel
+  entered 1 58 times, each with the same member record as the frame before, and a new member's record was already in
+  place at `0->27`. It stayed at 1 until the first press, once for 58 s (1 at 932457, left at 990104), and the member's
+  turn line made on leaving 1 was said then, after the press. So `MemberTurnLine` now says it on entering 1.
 - `[NEEDS VERIFICATION]`: what state 27 is in the panel's own code, whether an enemy's turn or an action that ends the
   player's turn shows 27, and the gap on longer animations (4 samples).
 
@@ -36,3 +40,4 @@ The maintainer's Debug message log of 2026-12-04 (Debug main `8b59548b`, Forsake
 1. Debug build, `speech.battleActionLines` on; play a battle with a first strike and a player skill on all enemies.
 2. In the session's `message-log.txt`, filter `via=BattleHitResult`, `via=BattleMessageShow`, `via=BattleTurnIcons`
    and `via=BattleMemberTurn` lines and line each `panel state=27 was=0` up with the hits before it.
+3. For the member record: filter `panel state=` lines and compare each `state=1` line's `member=` with the line before.

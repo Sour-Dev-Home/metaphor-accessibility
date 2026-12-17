@@ -21,9 +21,10 @@ namespace Metaphor.Features.Battle;
 /// (the one <see cref="IBattleParty.Find"/> matches, docs/findings/battle-command-panel-member-record-static.md). The
 /// state goes to <see cref="OpenState"/> as the member's turn starts and stays there until the player's first press
 /// (docs/findings/battle-command-panel-returns-after-an-action-logged.md; on 2026-12-17 for 58 s, #2157), with the
-/// member already in place, so the line is made as the state enters <see cref="OpenState"/> with a member, or as it
-/// leaves it if none was read until then. Whether this line comes after the turn line's "Your turn" rather than being
-/// cut off by it is <c>[NEEDS VERIFICATION]</c> by ear. Unit <c>n</c> goes by character
+/// member already in place in all 58 entries logged that day, so the line is made as the state enters
+/// <see cref="OpenState"/> with a member, or as it leaves it if none was read until then. Whether this line comes after
+/// the turn line's "Your turn" rather than being cut off by it is <c>[NEEDS VERIFICATION]</c> by ear. Unit <c>n</c>
+/// goes by character
 /// <c>n</c>'s name (docs/findings/menu-values-party-unit-static.md). A party member's condition word read <c>0x0</c>
 /// before an enemy skill set a bit (docs/findings/battle-condition-bits-on-hits-logged.md); a bit's name is
 /// <c>[NEEDS VERIFICATION]</c> (see <see cref="NewConditions"/>).</remarks>
