@@ -348,6 +348,9 @@ supports that, and to speech alone where it doesn't.
 
 ## What works and what doesn't, by chapter
 
+The game has no chapters: "chapter" is the mod's own word for one of the game's main missions. Chapter 1 runs from a
+new game to the end of the first main mission, when you arrive in Grand Trad.
+
 The mod is not tied to a chapter yet. In any part of the game, with `v0.1.0` or the code on `main`:
 
 Works:
