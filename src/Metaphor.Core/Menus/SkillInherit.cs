@@ -41,7 +41,7 @@ public static class SkillInherit
     private const int SkillIdAt = 4;
     private const int MaxSkillRows = 400;
 
-    /// <summary>The slot pick's row's skill ID: <see cref="NoSkill"/> or 0 in an empty one.</summary>
+    /// <summary>The slot pick's row's skill ID: <see cref="NoSkill"/> in an empty one (<c>0xe41850</c>'s padding).</summary>
     public static RowIntRead SlotSkill { get; } = new(SlotCountOffset, (row, count) => At(row, count, MaxSlotRows, SlotsOffset, SlotSize));
 
     /// <summary>The skill pick's row's skill ID.</summary>

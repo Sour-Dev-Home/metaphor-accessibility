@@ -83,7 +83,7 @@ public sealed class SkillInheritFocus : IScreenObserver
     // A row of the archetype's own skills by its place in the whole list, a slot by its place among the slots.
     private string Slot(ScreenEvent change)
     {
-        var name = change.RowId is SkillInherit.NoSkill or 0 ? EmptySlot
+        var name = change.RowId is SkillInherit.NoSkill ? EmptySlot
             : change.RowId is { } skill ? SkillName?.Invoke(skill) : null;
         if (change.Total is not { } total || change.Index < SkillInherit.OwnSkillRows)
         {

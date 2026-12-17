@@ -42,10 +42,10 @@ public interface ICookingQuantityObserver
 /// <summary>A dish and what one of it uses: its recipe's item ID, its own, and the ingredients.</summary>
 public sealed record Dish(int Recipe, int Item, IReadOnlyList<NeededItem> Uses);
 
-/// <summary>The game's dishes, <c>Cooking.bin</c> (#2124). On build 548ddc95… it is the 16-byte name <c>COOKINGC</c>, a
-/// record count, then from <c>+0x18</c> that many 34-byte records: the recipe's item (<c>u16</c>), a 16-byte hash, a
-/// <c>u16</c>, the dish's item (<c>u16</c>), then three ingredients, each an item and a count (<c>u16</c>s)
-/// (docs/findings/fourteen-unnamed-screens-static.md).</summary>
+/// <summary>The game's dishes, <c>Cooking.bin</c> (#2124). On build 548ddc95… it is the 8-byte name <c>COOKINGC</c>,
+/// 8 zero bytes, a record count, then from <c>+0x18</c> that many 34-byte records: the recipe's item (<c>u16</c>), 16
+/// bytes not read, a <c>u16</c>, the dish's item (<c>u16</c>), then three ingredients, each an item and a count
+/// (<c>u16</c>s) (docs/findings/fourteen-unnamed-screens-static.md).</summary>
 public sealed class DishTable
 {
     /// <summary>The table's path in <c>base.cpk</c>.</summary>

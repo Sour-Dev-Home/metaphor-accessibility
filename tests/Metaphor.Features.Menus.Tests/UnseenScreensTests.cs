@@ -132,9 +132,11 @@ public sealed class UnseenScreensTests
         Cursor(SlotClass, 14, 17, rowId: 0xffff);
         Cursor(SlotClass, 15, 17, rowId: 12345);
         Cursor(SlotClass, 12, 17, rowId: 11);
+        Cursor(SlotClass, 16, 17, rowId: 0); // Zeroed memory, not the game's empty slot.
 
         Assert.Equal(
-            ["Skill slot, Spark, slot 1 of 4", "empty, slot 2 of 4", "slot 3 of 4", "Gust, 13 of 17"], Said());
+            ["Skill slot, Spark, slot 1 of 4", "empty, slot 2 of 4", "slot 3 of 4", "Gust, 13 of 17", "slot 4 of 4"],
+            Said());
     }
 
     [Fact]

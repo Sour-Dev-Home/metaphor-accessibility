@@ -16,6 +16,11 @@
   - unnamed, at 0xe41850 | 0xe41850 | .ecode | Menus | known only | Fills `AcademiaSelectCustomSlot`'s rows: the archetype's own skills padded to 13, then its slots. | finding
   - unnamed, at 0x50e820 | 0x50e820 | .ecode | Menus | known only | Fills `AcademiaCustomSkillChoice`'s rows: whether the archetype has the skill, and the skill ID. | finding
   - unnamed, at 0xf2b0b0 | 0xf2b0b0 | .ecode | Menus | known only | A skill's inheritance cost, from a table of ID and cost pairs. | finding
+  - unnamed, at 0x897cb0 | 0x897cb0 | .ecode | Menus | known only | Finds a skill's pair in the inheritance cost table, the first whose ID matches. | finding
+  - unnamed, at 0x3d4600 | 0x3d4600 | .ecode | Menus | known only | Whether a skill is in the inheritance cost table; the skill pick's fill (`0xe849b0`) keeps only those. | finding
+  - unnamed, at 0x3b0c10 | 0x3b0c10 | .ecode | Menus | known only | Returns the party's MAG, which the skill pick compares with the cost. | finding
+  - unnamed, at 0xe75570 | 0xe75570 | .ecode | Menus | known only | Lists the Purify list's purify records (sets 0 to 0x5b), one row each. | finding
+  - unnamed, at 0xe69960 | 0xe69960 | .ecode | Menus | known only | `CookingNumberSelectChoice`'s event lambda, the only caller of `0xe667d0`, passing the slot holding the choice. | finding
   - unnamed, at 0xe76870 | 0xe76870 | .ecode | Menus | known only | Fills `ItemShopDispelChoice`'s rows. | finding
 
 For #2124. The [screen census](../contributors/reference/screen-census.md) listed 14 classes nothing in the mod named.
@@ -29,8 +34,8 @@ labels. None of the 14 is in any session's message log up to 2026-12-16; the ses
 |---|---|---|
 | `AcademiaCustomSkillCharaSel`, `AcademiaSelectCustomSlot`, `AcademiaCustomSkillChoice` | Skill inheritance: who, which slot, which skill | **Chapter 1**, from June 11 with More's first quest taken |
 | `ItemShopDispelChoice` | The church shop's Purify list | **Chapter 1**, from June 12 with a Royal Virtue at rank 2 |
-| `ShopItemShopResultAppr` | The items an appraisal gives | **Chapter 1** if anything appraisable is owned |
-| `CookingNumberSelectChoice` | How many of a dish to cook | **Chapter 1**, late, at a kitchen |
+| `ShopItemShopResultAppr` | The items an appraisal gives | Not settled: chapter 1 at the earliest, if appraising opens it and anything appraisable is owned |
+| `CookingNumberSelectChoice` | How many of a dish to cook | **Chapter 1**, from about June 24, at the runner's kitchen |
 | `AcademiaShopTopChoice`, `AcademiaShopChoicePersona`, `AcademiaShopChoiceSummon`, `AcademiaShopConfirmChoicePersona`, `AcademiaShopConfirmChoiceSummon`, `AcademiaPurchaseNumSelectChoicePersona` | Special Experiments: making masks and vessels | Later chapters |
 | `HumanParamChoice` | A Royal Virtues camp layout with no rows | Not seen to open |
 | `TitleMenuChoice` | A title menu with empty row functions | Not seen to open; a likely leftover |
@@ -49,7 +54,9 @@ labels. None of the 14 is in any session's message log up to 2026-12-16; the ses
   appraising opens it, whether purifying does too, and whether chapter 1 holds anything to appraise are
   `[NEEDS VERIFICATION]`.
 - **Cooking quantity.** The 2026-11-17 capture recorded a quantity being picked after a dish at the travelling base; the
-  class was not logged then. Scripts offer cooking on map 30 (the runner) and at the Grand Trad inn.
+  class was not logged then. Scripts offer cooking on map 30 (the runner: `f_0030_001`'s cooking object) and at the Grand
+  Trad inn (`fini_0011_001`). Map 30's script gates on story flags up to `0x1193`, within chapter 1's `0x1166` to
+  `0x1193`; that it opens about June 24 is read from the schedule scripts, `[NEEDS VERIFICATION]` in play.
 - **`HumanParamChoice`.** Its `vf14`, `vf16` and `vf17` are empty, so it has no rows to say. The Royal Virtues screen a
   player opens is [field scene 4](royal-virtues-screen-is-field-scene-4-static.md), voiced by `royalVirtues`. That this
   class is what draws it is `[NEEDS VERIFICATION]`.
@@ -91,8 +98,8 @@ its step function and not the cursor hook. So `CookingQuantityListener` hooks `0
 
 1. Ghidra 12.2 shared project (`pwsh scripts/dev/ghidra.ps1 batch <file>`), JDK 25.0.5+8, 2026-12-16: `decompile`
    `0xd5c6b0`, `0xe42aa0`, `0xf33560`, `0xe12c20`, `0xe41850`, `0xe44580`, `0x50e820`, `0xf2b0b0`, `0xe40b40`,
-   `0xe76870`, `0xe84210`, `0xe841d0`, `0xf2b5d0`, `0xe84480`, `0xe667d0`, `0xe68250`, `0xe6afd0`; `disasm 0xe667d0`;
-   `callers 0xd5c6b0`.
+   `0xe76870`, `0xe75570`, `0xe84210`, `0xe841d0`, `0xf2b5d0`, `0xe84480`, `0x897cb0`, `0x3d4600`, `0x3b0c10`,
+   `0xe849b0`, `0xe667d0`, `0xe69960`, `0xe68250`, `0xe6afd0`; `disasm 0xe667d0`; `callers 0xd5c6b0`, `callers 0xe667d0`.
 2. `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --bytes <exe> 0xe667d0 0x70`: the signature's bytes.
 3. `tools/Metaphor.CpkExtract` (`extract base.cpk <path>`): the three tables above, `COMMON/init/data/QuestID.bin`, the
    `.cnut` scripts named above and the English message files, whose labels name the features.
