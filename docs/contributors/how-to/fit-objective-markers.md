@@ -109,6 +109,15 @@ leads on from there. Log the route with `F9` at each turn, in walking order, and
 (`f_0150_002`, row 5) has two routes split by the door's scene: up the stairs to the door while `0x3c0f` is the top
 flag, then from past the door to the objective once `0x3c10` is set.
 
+### Lead through rooms no ground joins
+
+Where the game moves the player between rooms of one map, as in the inn (`f_0011_001`), being near a point says nothing
+about the room. So a waypoint may name the part of the map it serves, `"within": [least x, least z, greatest x,
+greatest z]`, and is open only while the player is there (#2109). Give every room its own waypoint: the way on from it,
+and last in the file the objective itself. `O` leads to the point of the player's room and, when the player gets to
+another, on to that room's. A way on is walked through, so nothing is said there; only the last is reached. Put a way on
+a little beyond the door or volume, in line with it, and the objective more than 150 units from where the player lands.
+
 ### Gate a target by the story's step
 
 One row can need several targets on one map, one per step: on the burning fort (`f_0150_002`, row 5) the game's door

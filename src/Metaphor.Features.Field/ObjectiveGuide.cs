@@ -200,8 +200,10 @@ public sealed class ObjectiveGuide
         var field = MapIconPoints.FieldName(a, b);
         // The targets valid for the story's step (#1582): the open waypoints' route's next point (WaypointRoute; a height
         // is the floor routes aim for), and the row's markers here while no gate on them is shut.
-        var open = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
+        var steps = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
                 (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
+        // Of those, the ones that serve the room the player is in (#2109).
+        var open = steps.Where(waypoint => waypoint.Room?.Holds(pose) != false).ToList();
         var places = new List<(float X, float? Y, float Z, bool OnGround, FloorSpan? Floor)>();
         var next = progress.Next(open, pose);
         if (next is not null)
@@ -255,7 +257,10 @@ public sealed class ObjectiveGuide
                 : loaded is { Points.Count: 0 } ? NoPointsText : NoMarkerText);
         }
         var (x, y, z, onGround, floor) = places.MinBy(place => Ground(pose, place.X, place.Z));
-        if (WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
+        var room = next is { Room: { } served } && (x, y, z) == (next.X, next.Y, next.Z)
+            ? new RoomTarget(at => served.Holds(at) ? null : Find(map, at, route: false).Target, !ReferenceEquals(next, steps[^1]))
+            : null;
+        if (room is not { WayOn: true } && WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
         {
             return new(null, ArrivedText);
         }
@@ -263,7 +268,7 @@ public sealed class ObjectiveGuide
         // to the point after, asked again from where the player stands.
         Func<FieldPose, BeaconTarget?>? then = next is not null && (x, y, z) == (next.X, next.Y, next.Z) &&
             !ReferenceEquals(next, open[^1]) ? at => Find(map, at, route: false).Target : null;
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround, floor), null);
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround, floor, room), null);
     }
 
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door

@@ -86,6 +86,68 @@ public sealed class WaypointRouteBeaconTests
         Assert.Empty(cues.Played);
     }
 
+    // #2109: two rooms of one map that no ground joins, z below 2000 and above 5000; the game moves the player between.
+    private static ObjectiveGuide Rooms() => Guide(
+        new("f_0001_002", 1, 0, 1000, Room: new(-100, -100, 100, 2000)),
+        new("f_0001_002", 1, 0, 9000, Room: new(-100, 5000, 100, 10000)));
+
+    [Fact]
+    public void MovedToAnotherRoomTheBeepLeadsOnThereSayingNothing()
+    {
+        Lead(Rooms());
+
+        WalkTo(5100);
+
+        Assert.Equal(9000, beacon.Target!.Unit.Z);
+        Assert.Equal([$"Guiding to {ObjectiveGuide.TargetName}"], Said());
+        Assert.Equal([Cue.Mark], cues.Played);
+
+        WalkTo(8900);
+
+        Assert.False(beacon.Active);
+        Assert.Equal($"Reached {ObjectiveGuide.TargetName}", Said().Last());
+    }
+
+    [Fact]
+    public void TheWayToTheNextRoomIsNeverArrivedAt()
+    {
+        var guide = Rooms();
+        Lead(guide);
+
+        WalkTo(1000);
+        WalkTo(1100);
+
+        Assert.True(beacon.Active);
+        Assert.Equal(1000, beacon.Target!.Unit.Z);
+        Assert.Empty(cues.Played);
+        Assert.Null(guide.Find(Map, new FieldPose(0, 10, 1000, 0)).Text);
+    }
+
+    [Fact]
+    public void ARoomWithTheSameTargetIsNoStep()
+    {
+        Lead(Guide(
+            new("f_0001_002", 1, 0, 9000, Room: new(-100, -100, 100, 2000)),
+            new("f_0001_002", 1, 0, 9000, Room: new(-100, 2000, 100, 10000))));
+
+        WalkTo(2500);
+        Assert.Empty(cues.Played);
+
+        // The new room's target has taken over: it is the last, so it is arrived at.
+        WalkTo(8900);
+        Assert.Equal($"Reached {ObjectiveGuide.TargetName}", Said().Last());
+    }
+
+    [Fact]
+    public void InNoRoomTheBeepKeepsItsTarget()
+    {
+        Lead(Rooms());
+
+        WalkTo(3000);
+
+        Assert.Equal(1000, beacon.Target!.Unit.Z);
+    }
+
     private sealed class Standing : IFieldReads
     {
         public FieldPose? Pose { get; set; }
