@@ -37,9 +37,10 @@ public static class GameActions
     /// </summary>
     public static GameAction Menu { get; } = new(6, 0x09);
 
-    /// <summary>The name entry's change-name action, which the confirm step takes back to typing
-    /// (docs/findings/name-entry-enter-is-a-window-character.md): F, pad Y.</summary>
-    public static GameAction ChangeName { get; } = new(11, 0x46);
+    /// <summary>Action 11, F, pad Y: the name entry's change-name, which the confirm step takes back to typing
+    /// (docs/findings/name-entry-enter-is-a-window-character.md), and the Archetype Tree's Details and the details
+    /// page's Archetype Explanation (docs/findings/archetype-screens-prompt-sets-static.md).</summary>
+    public static GameAction Details { get; } = new(11, 0x46);
 
     /// <summary>The message window's Log, also the field bar's: B (docs/findings/prompt-bar-sets-from-guide-tables.md,
     /// as are the actions below up to Archetype).</summary>
@@ -139,10 +140,6 @@ public static class GameActions
 
     /// <summary>Battle's Assist: 5.</summary>
     public static GameAction Assist { get; } = new(92, 0x35);
-
-    /// <summary>The Archetype Tree's Details and the details page's Archetype Explanation: action 11, F, pad Y, the same
-    /// action as the name entry's change-name (docs/findings/archetype-screens-prompt-sets-static.md).</summary>
-    public static GameAction Details { get; } = new(11, 0x46);
 
     /// <summary>The Archetype Tree's Skill Inheritance: action 16, H, pad X (the same finding).</summary>
     public static GameAction SkillInheritance { get; } = new(16, 0x48);

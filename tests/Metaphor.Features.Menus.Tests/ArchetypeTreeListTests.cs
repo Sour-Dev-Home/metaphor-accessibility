@@ -24,6 +24,20 @@ public sealed class ArchetypeTreeListTests
         view.Nodes = [new(9, 1), new(2, 0), new(5, 3), new(40, 0)];
     }
 
+    // #1029: the screen keys ask whether the tree takes input; that must not wait on the list setting.
+    [Fact]
+    public void TheTreeTakingInputIsKnownWithTheListSettingOff()
+    {
+        on = false;
+
+        list.Frame(view);
+
+        Assert.True(list.TakesInput);
+        view.TakesInput = false;
+        list.Frame(view);
+        Assert.False(list.TakesInput);
+    }
+
     private sealed class FakeSpeech : IArchetypeNodeSpeech
     {
         // Two lines: Alpha (2 its base, 5) and Beta (9 its base, 7, 12).

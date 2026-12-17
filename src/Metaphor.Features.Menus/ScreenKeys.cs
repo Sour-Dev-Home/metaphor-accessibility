@@ -6,8 +6,10 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>A screen's game keys and where they are said (#1029): in <see cref="Place"/>, or only while
-/// <see cref="Here"/> says the player is on that screen.</summary>
-public sealed record ScreenKeysEntry(KeyPlaces Place, ScreenPrompts Prompts, Func<bool>? Here = null);
+/// <see cref="Here"/> says the player is on that screen. <see cref="TipHere"/> says it for the first-time tip as the
+/// screen opens, where the last screen's state may still be read: it defaults to <see cref="Here"/>.</summary>
+public sealed record ScreenKeysEntry(
+    KeyPlaces Place, ScreenPrompts Prompts, Func<bool>? Here = null, Func<bool>? TipHere = null);
 
 /// <summary>The screen keys key (#1029): F11 says the game's keys for the screen the player is on, with the player's
 /// bindings (<see cref="GamePrompts"/>), then the mod's keys for that screen
@@ -28,6 +30,8 @@ public sealed class ScreenKeys : IInputControls
     private static readonly KeyPlaces[] Order =
         [KeyPlaces.Dialogue, KeyPlaces.Battle, KeyPlaces.Menu, KeyPlaces.Field];
 
+    private const string LearnChoiceClass = "AcademiaClassDetailLearnChoice@ope@ui@app";
+
     private static readonly HashSet<string> SettingsClasses =
         SettingsFocus.Screens.Select(screen => screen.ScreenClass).ToHashSet(StringComparer.Ordinal);
 
@@ -36,8 +40,7 @@ public sealed class ScreenKeys : IInputControls
     /// name entry's confirm step reads as on screen only for a second after typing ends (NameEntrySpeech), so later
     /// presses there fall back to the place. Nothing leaves the level-up points, so they count only while
     /// <paramref name="shown"/> says their cursor is still called. The Archetype Tree has no cursor to tell it, so it counts
-    /// while <paramref name="onTree"/> says its list is up; its details page is told by its class, and comes first, as
-    /// the tree can read as up behind it.</summary>
+    /// while <paramref name="onTree"/> says it takes input; its details page is told by its class while the tree does not.</summary>
     public static IReadOnlyList<ScreenKeysEntry> ChapterOne(
         Func<NameEntrySpeech?> nameEntry, Func<TravelMapList?> travelMap, Func<string?> currentClass,
         Func<string, bool>? shown = null, Func<bool>? onTree = null)
@@ -51,8 +54,16 @@ public sealed class ScreenKeys : IInputControls
             new(KeyPlaces.Menu, GamePrompts.NameEntryConfirm,
                 () => nameEntry() is { } entry && entry.OnScreen() && !entry.Typing()),
             new(KeyPlaces.Menu, GamePrompts.TravelMap, () => travelMap()?.IsUp == true),
-            new(KeyPlaces.Menu, GamePrompts.ArchetypeDetails, () => currentClass() == CursorScreens.AcademiaDetailsClass),
-            new(KeyPlaces.Menu, GamePrompts.ArchetypeTree, () => onTree?.Invoke() == true),
+            // The tree has no cursor, so the class stays the details page's after Back: the page counts only while the
+            // tree takes no input (that it takes none behind the page is [NEEDS VERIFICATION] by ear). The tree's own overlays have cursors of their own and never get its keys. As the
+            // tree is no screen that opens with a cursor, it has no first-time tip, and a page's tip can't wait on
+            // the tree's last frame (#1029).
+            new(KeyPlaces.Menu, GamePrompts.ArchetypeDetails,
+                () => currentClass() == CursorScreens.AcademiaDetailsClass && onTree?.Invoke() != true,
+                () => currentClass() == CursorScreens.AcademiaDetailsClass),
+            new(KeyPlaces.Menu, GamePrompts.ArchetypeTree,
+                () => onTree?.Invoke() == true && !IsTreeOverlay(currentClass()),
+                () => false),
             new(KeyPlaces.Menu, GamePrompts.Settings, () => currentClass() is { } now && SettingsClasses.Contains(now)),
             new(KeyPlaces.Menu, GamePrompts.MainMenu, () => currentClass() == MainMenuFocus.Screen.ScreenClass),
             new(KeyPlaces.Menu, GamePrompts.Points,
@@ -64,6 +75,10 @@ public sealed class ScreenKeys : IInputControls
             new(KeyPlaces.Field, GamePrompts.Field),
         ];
     }
+
+    private static bool IsTreeOverlay(string? screenClass) =>
+        screenClass is not null
+        && (screenClass == LearnChoiceClass || screenClass == ArchetypeChangeFocus.Screen.ScreenClass);
 
     private readonly KeyHelp help;
     private readonly IReadOnlyList<ScreenKeysEntry> screens;
@@ -123,12 +138,12 @@ public sealed class ScreenKeys : IInputControls
         {
             return help.KeysIn(KeyPlaces.SettingsMenu) is { } own ? ("screen-keys:SettingsMenu", own) : null;
         }
-        var screen = Current(where);
+        var screen = Current(where, forTip: true);
         return screen?.Prompts.Line(bound, device) is { } line ? ($"screen-keys:{screen.Prompts.Id}:{kind}", line) : null;
     }
 
-    private ScreenKeysEntry? Current(KeyPlaces where) =>
-        screens.FirstOrDefault(entry => entry.Here?.Invoke() == true)
+    private ScreenKeysEntry? Current(KeyPlaces where, bool forTip = false) =>
+        screens.FirstOrDefault(entry => (forTip ? entry.TipHere ?? entry.Here : entry.Here)?.Invoke() == true)
         ?? Order.Where(place => where.HasFlag(place))
             .Select(place => screens.FirstOrDefault(entry => entry.Here is null && entry.Place == place))
             .FirstOrDefault(entry => entry is not null);

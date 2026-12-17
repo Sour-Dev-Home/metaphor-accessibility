@@ -33,6 +33,12 @@ evening session's message log fetched (local, not committed).
 - **`[NEEDS VERIFICATION]`** by ear: that the tree draws set 82 and the details page set 143 or 146 (no set is named,
   as in the note above), and that Skill Inheritance and Details show on the tree in chapter 1.
 
+- **Screen keys' choice of screen** `[NEEDS VERIFICATION]` by ear: the tree has no cursor, so after Back from the
+  details page the class is still the page's; the mod tells the tree by it taking input (`ArchetypeTreeView.TakesInput`),
+  assuming it takes none behind the page or the study and class-change confirms. The tree has no first-time tip (nothing
+  enters on it); the page has one. "Details and Skill Inheritance only in a late save" is the triage's reading of the
+  recordings, not saved here.
+
 ## Steps
 
 1. `dotnet run --project tools/Metaphor.CpkExtract -c Release -v q -- extract base.cpk
