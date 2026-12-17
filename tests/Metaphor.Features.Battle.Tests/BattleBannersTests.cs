@@ -307,6 +307,38 @@ public sealed class BattleBannersTests
         Assert.Equal([0xa7, 0x97], heard);
     }
 
+    // #2145: the stance banner after a row move names no one; the formation line just said who moved where.
+    [Fact]
+    public void TheStanceBannerIsLeftToARowLineJustSaid()
+    {
+        var stance = new MessageFilePositions([new(BattleBanners.SituationFile, 2)]);
+        stance.Observe(new MessageFileCompiled($"EN/{BattleBanners.SituationFile}", 10, """
+            @jyokyo_helpText_TAIRETSU_FRONT
+            {
+            Test front!
+            <WAIT>
+            }
+
+            @jyokyo_helpText_ATK_UP
+            {
+            Test up!
+            <WAIT>
+            }
+            """));
+        var rowSaid = true;
+        var heard = new BattleBanners(stance, announcer, new TextCleaner(TextCleanerRules.None), () => now)
+        {
+            RowSaid = () => rowSaid,
+        };
+
+        Assert.Null(heard.Shown(Situation, 0));
+        Assert.Equal("Test up!", heard.Shown(Situation, 1));
+        now += BattleBanners.RepeatMilliseconds;
+        rowSaid = false;
+        Assert.Equal("Test front!", heard.Shown(Situation, 0));
+        Assert.Equal(["Test up!", "Test front!"], Said());
+    }
+
     [Fact]
     public void BannersOffSaysNothing()
     {

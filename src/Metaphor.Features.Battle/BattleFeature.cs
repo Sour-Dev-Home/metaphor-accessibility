@@ -223,11 +223,11 @@ public enum BattleFeature
         "`battlePartyScreen`.")]
     BattleReserveHealth,
 
-    /// <summary>"Row changed" when a party member's Formation row changes in battle (#259), and who came in for whom on a
-    /// swap with the reserve (#258).</summary>
+    /// <summary>The new row when the player moves a party member between rows in battle (#259, #2145), and who came in
+    /// for whom on a swap with the reserve (#258).</summary>
     [SettingKey("speech", "battleFormation", "Formation", Order = 1078, Description =
-        "In a battle, says \"row changed\" with the member when a party member moves between the front and back " +
-        "row, and \"Strohl, in for Hulkenberg\" when a reserve ally is swapped in.")]
+        "In a battle, says \"Strohl, back row\" when you move a party member between the front and back row, and " +
+        "\"Strohl, in for Hulkenberg\" when a reserve ally is swapped in.")]
     BattleFormation,
 
     /// <summary>The skill a move banner shows, by name (#954), from the game's skill tables.</summary>

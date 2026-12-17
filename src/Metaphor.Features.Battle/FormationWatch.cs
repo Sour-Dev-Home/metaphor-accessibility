@@ -7,9 +7,10 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Battle;
 
 /// <summary>Formation in battle (#259): watches the four party members' Formation bit (unit <c>+0x0</c> bit 22,
-/// <see cref="PartyMember.BackRowBit"/>) and says "Junah, row changed" when one flips, interrupting. Which value is the
-/// back row is <c>[NEEDS VERIFICATION]</c> by ear, so the line doesn't say which row
-/// (docs/findings/battle-party-swap-and-formation-static.md, build 548ddc95…). Only read; takes each input read only
+/// <see cref="PartyMember.BackRowBit"/>) and says "Junah, back row" when one flips within
+/// <see cref="PressMilliseconds"/> of a press of the game's Formation up or down (<see cref="GameKeys"/>), interrupting.
+/// A flip with no such press, as the game clears the bits when a battle ends, is only logged (#2145,
+/// docs/findings/battle-formation-press-and-stance-banner-logged.md, build 548ddc95…). Only read; takes each input read
 /// as a clock, as <see cref="TurnLine"/> does: it asks <see cref="IBattleScene"/> at most once every
 /// <see cref="AskSceneEveryMilliseconds"/>, and while that says battle reads the party at most once every
 /// <see cref="ReadEveryMilliseconds"/>. A battle's first read sets what later reads compare with and says nothing; a
@@ -26,6 +27,14 @@ public sealed class FormationWatch : IInputControls
     /// <summary>The least time between two reads of the party in a battle.</summary>
     public const long ReadEveryMilliseconds = 200;
 
+    /// <summary>How long after a Formation press a flip read is the player's: the 2026-12-17 log's flips came 50 to 491 ms
+    /// after one, a battle's end clearing the bits 3160 ms after the last.</summary>
+    public const long PressMilliseconds = 1000;
+
+    /// <summary>How long a row line said counts for <see cref="RowSaidRecently"/>: past the 402 ms the game's stance
+    /// banner came after a flip in the 2026-12-17 log.</summary>
+    public const long RecentMilliseconds = 1000;
+
     private readonly IBattleParty party;
     private readonly IBattleScene scene;
     private readonly IAnnouncer announcer;
@@ -37,6 +46,8 @@ public sealed class FormationWatch : IInputControls
     private long sceneAsked = long.MinValue / 2;
     private long partyRead = long.MinValue / 2;
     private bool inBattle;
+    private long pressedAt = long.MinValue / 2;
+    private long rowSaidAt = long.MinValue / 2;
 
     /// <summary>Lines said through <paramref name="announcer"/>, timed by <paramref name="time"/>;
     /// <paramref name="memberSays"/> makes the line about a member from its slot, its character and what is said after
@@ -68,16 +79,54 @@ public sealed class FormationWatch : IInputControls
     /// <see cref="RowToggleLine"/>), so "row changed" isn't said over it; never when unset.</summary>
     public Func<int, bool> RowSaidElsewhere { get; init; } = _ => false;
 
+    /// <summary>The game's bindings, for its Formation up and down (actions 89 and 90); the defaults when unset.</summary>
+    public BoundKeys GameKeys { get; init; } = BoundKeys.Defaults;
+
+    /// <summary>Whether a row line was said in the last <see cref="RecentMilliseconds"/>: the game's stance banner that
+    /// follows it names no one (#2145), and the row line has said who moved where.</summary>
+    public bool RowSaidRecently()
+    {
+        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        lock (gate)
+        {
+            return now - rowSaidAt < RecentMilliseconds;
+        }
+    }
+
     public int Pad(int pad, int buttons, bool made)
     {
+        if ((buttons & (GameKeys.Pad(GameActions.FormationUp) | GameKeys.Pad(GameActions.FormationDown))) != 0)
+        {
+            Pressed();
+        }
         Tick();
         return buttons;
     }
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (keys.Count > 0)
+        {
+            var up = GameKeys.Key(GameActions.FormationUp);
+            var down = GameKeys.Key(GameActions.FormationDown);
+            if (keys.Any(key => key == up || key == down))
+            {
+                Pressed();
+            }
+        }
         Tick();
         return keys;
+    }
+
+    // Each read that holds a Formation button or key: a flip within PressMilliseconds of the last is the player's.
+    private void Pressed()
+    {
+        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        lock (gate)
+        {
+            pressedAt = now;
+        }
     }
 
     private void Tick()
@@ -122,11 +171,13 @@ public sealed class FormationWatch : IInputControls
                 }
                 else if (was.Bit != bit)
                 {
+                    var pressed = now - pressedAt <= PressMilliseconds;
                     logged.Add(string.Create(CultureInfo.InvariantCulture,
-                        $"slot={member.Slot} unit={member.Unit} bit {was.Bit} -> {bit}"));
-                    if (!RowSaidElsewhere(member.Unit))
+                        $"slot={member.Slot} unit={member.Unit} bit {was.Bit} -> {bit}{(pressed ? "" : " unpressed")}"));
+                    if (pressed && !RowSaidElsewhere(member.Unit))
                     {
-                        said.Add(memberSays(member.Slot, member.Unit, "row changed"));
+                        said.Add(memberSays(member.Slot, member.Unit, PartyMember.RowSays(bit)!));
+                        rowSaidAt = now;
                     }
                 }
                 rows[member.Slot] = (member.Unit, bit);

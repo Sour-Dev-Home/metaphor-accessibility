@@ -92,20 +92,26 @@ internal static class BattleListsWiring
             context.BattleParty, context.Output(BattleFeature.BattlePartyScreen).Reader,
             context.Clock, () => partyScreen.FocusedUnit ?? reserveScreen.FocusedUnit);
         context.AddControls(settings.Input(BattleFeature.BattlePartyScreen, rowToggles));
-        context.AddControls(settings.Input(
-            BattleFeature.BattleFormation,
-            new FormationWatch(
-                context.BattleParty, context.BattleScene,
-                context.Output(BattleFeature.BattleFormation).Reader, context.Time,
-                (slot, unit, rest) => partyScreen.NameOf(unit) is { } name
-                    ? $"{name}, {rest}"
-                    : hitLines.MemberSays(slot, unit, rest))
-            {
-                Log = log is null ? null : text => log.Requested("BattleFormation", text),
-                // The member a swap took out, by the name the Party screen last fetched for them (#258).
-                NameOf = partyScreen.NameOf,
-                // The Party screen's toggle line said the row itself (#1669).
-                RowSaidElsewhere = rowToggles.SaidRecently,
-            }));
+        var formation = new FormationWatch(
+            context.BattleParty, context.BattleScene,
+            context.Output(BattleFeature.BattleFormation).Reader, context.Time,
+            (slot, unit, rest) => partyScreen.NameOf(unit) is { } name
+                ? $"{name}, {rest}"
+                : hitLines.MemberSays(slot, unit, rest))
+        {
+            Log = log is null ? null : text => log.Requested("BattleFormation", text),
+            // The member a swap took out, by the name the Party screen last fetched for them (#258).
+            NameOf = partyScreen.NameOf,
+            // The Party screen's toggle line said the row itself (#1669).
+            RowSaidElsewhere = rowToggles.SaidRecently,
+            // Only a flip after the player's Formation press is said (#2145).
+            GameKeys = context.BoundKeys,
+        };
+        // The banners leave the stance banner after a row line to it (#2145).
+        if (context.Find<BattleBanners>() is { } banners)
+        {
+            banners.RowSaid = formation.RowSaidRecently;
+        }
+        context.AddControls(settings.Input(BattleFeature.BattleFormation, formation));
     }
 }
