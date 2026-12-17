@@ -291,6 +291,28 @@ public sealed class FeatureDefaultsTests
         Assert.False(settings.IsOn(BattleFeature.BattleStatChanges));
     }
 
+    // By ear 2026-12-17 (main a46f2960 and 416221a8, build 548ddc95), chapter 1 to Grand Trad (#2149, #1165).
+    [Theory]
+    [InlineData(FieldFeature.GuidanceResume)]
+    [InlineData(FieldFeature.RouteCrossings)]
+    [InlineData(ExamineFeature.ShutDoors)]
+    [InlineData(DialogueFeature.RestMenu)]
+    [InlineData(CampMenusFeature.ArchetypeDetails)]
+    [InlineData(CampMenusFeature.ArchetypeChange)]
+    public void ChapterOneFeaturesThatPassedByEarOn20261217AreOnByDefault(Enum feature)
+    {
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    [Fact]
+    public void APlayerWhoTurnedGuidanceResumeOffKeepsItOff()
+    {
+        var settings = ModSettings.Parse("""{"field":{"guidanceResume":false}}""", Features, logged.Add);
+
+        Assert.False(settings.IsOn(FieldFeature.GuidanceResume));
+    }
+
     [Fact]
     public void DoorDestinationsPassedByEarOn20261205AndIsOnByDefault()
     {

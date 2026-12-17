@@ -125,8 +125,8 @@ public enum DialogueFeature
     MovieCuePauses,
 
     /// <summary>A dungeon's rest area menu said as "Rest menu", and its row that goes back to the dungeon said to leave
-    /// (#2041, <see cref="Dialogue.RestMenu"/>). Testing until heard in the game.</summary>
-    [SettingKey("speech", "restMenu", "Rest menu", Testing = true, Order = 1251, Description = "A dungeon's rest area " +
+    /// (#2041, <see cref="Dialogue.RestMenu"/>). Passed by ear 2026-12-17.</summary>
+    [SettingKey("speech", "restMenu", "Rest menu", Order = 1251, Description = "A dungeon's rest area " +
         "menu saying \"Rest menu\" when it opens, and \"leaves the rest area\" on the row that goes back to the dungeon. " +
         "Off, its rows are said as any choice's. Needs `dialogue`.")]
     RestMenu,

@@ -270,8 +270,8 @@ public enum CampMenusFeature
     NewSkillView,
 
     /// <summary>An archetype's details with one tab, as the Archetype Tree opens in chapter 1, and the rank and
-    /// affinities every details view opens with (#1973), while tested.</summary>
-    [SettingKey("speech", "archetypeDetails", "Archetype details", Testing = true, Order = 1137, Description =
+    /// affinities every details view opens with (#1973). Passed by ear 2026-12-17.</summary>
+    [SettingKey("speech", "archetypeDetails", "Archetype details", Order = 1137, Description =
         "An archetype's details where it has one tab, as from the Archetype Tree early in the game: \"Archetype " +
         "details\", the archetype, the character and each skill. Each archetype's details also say its rank for the " +
         "character and its affinities as they open, such as \"Rank 2, weak to Fire\". The Akademeia's study page " +
@@ -279,8 +279,8 @@ public enum CampMenusFeature
         "Needs `newSkillView`.")]
     ArchetypeDetails,
 
-    /// <summary>The Akademeia's screen that changes a character's archetype (#1973), while tested.</summary>
-    [SettingKey("speech", "archetypeChange", "Archetype change", Testing = true, Order = 1138, Description =
+    /// <summary>The Akademeia's screen that changes a character's archetype (#1973). Passed by ear 2026-12-17.</summary>
+    [SettingKey("speech", "archetypeChange", "Archetype change", Order = 1138, Description =
         "When the Akademeia changes a character's archetype: the question with Yes or No, or the notice that the " +
         "equipment changed, with the archetype and the new equipment.")]
     ArchetypeChange,

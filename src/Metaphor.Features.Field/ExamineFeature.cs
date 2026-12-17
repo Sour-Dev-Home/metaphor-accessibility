@@ -67,7 +67,7 @@ public enum ExamineFeature
 
     /// <summary>The next door on the guidance's route said when the game holds it shut (#2056, <see cref="DoorAhead"/>).
     /// </summary>
-    [SettingKey("field", "shutDoors", "Shut doors on the way", Testing = true, Order = 2477,
+    [SettingKey("field", "shutDoors", "Shut doors on the way", Order = 2477,
         Description = "While the guidance leads you, says \"Shut door ahead\" when the next door on the way is shut, with " +
         "\"marked locked\" when the game shows it as locked. The way still leads to the door, where you open it. Nothing is " +
         "said about a door the mod can't read.")]

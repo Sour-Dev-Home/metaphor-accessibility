@@ -13,7 +13,7 @@ speech.nameStandIn | Name stand-in | on | done
 speech.narration | Narration | on | done
 speech.repeatLoot | Repeat loot description | on | done
 speech.repeatRow | Repeat focused row | on | done
-speech.restMenu | Rest menu | off | testing
+speech.restMenu | Rest menu | on | done
 speech.sceneDescriptions | Scene descriptions | on | done
 speech.speakerOncePerScene | Speaker once per scene | on | done
 speech.termNames | Term names | on | done
