@@ -41,10 +41,18 @@ All times are the message log's milliseconds since the mod loaded; ids are the m
   (`SkipSceneQuestion`), and the menu isn't shown for a mod pause. Which of the step's buttons A is stays
   `[NEEDS VERIFICATION]`.
 
+- **The boot movie is the title's.** In the message logs of 2026-11-29, 2026-12-01c, 2026-12-09 and 2026-12-17,
+  `e01_001_001`'s file compiled before the first PRESS ANY BUTTON, and in 2026-11-29 and in 2026-11-29b (no new game) once more while
+  the title sat idle, followed by `e00_001_002`. After NEW GAME the next event file was `e00_002_001` in all four, then
+  `e01_002_001`; `e01_001_001` never compiled after a NEW GAME. Whether the story plays it later is
+  `[NEEDS VERIFICATION]`. The mod describes its title showing once ever (#2160, `BootMovieOnce`).
+
 ## Steps
 
 Installed build of main at `416221a8`, launched from Reloaded-II with dev mode on, on the game build above; scene
 descriptions, description flags and movie cue pauses on; the 8 chapter 1 scene cards in the mod's `data/scene-cards`.
 A new game from the title screen, through the opening movie and the second movie. The mod's `message-log.txt` and
 `report-log.txt` from that sitting were read with `grep` for `movie`, `capture scene-card`, `compile` and `input`
-lines between the times above. The logs and recordings stay local (rule 4).
+lines between the times above. For the boot movie, the other sessions' `message-log.txt` and `transcript.txt` (the
+mod's own logs) were searched for `event/e01_001_001.msg`, the other `event/` compiles, `NEW GAME` and
+`PRESS ANY BUTTON`. The logs and recordings stay local (rule 4).

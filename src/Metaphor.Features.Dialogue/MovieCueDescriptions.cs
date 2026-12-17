@@ -33,6 +33,10 @@ public sealed class MovieCueDescriptions : IMessageFileObserver
         this.say = say;
     }
 
+    /// <summary>Whether the file compiled plays as if its scene had no card (#2160: the boot movie once described,
+    /// <see cref="BootMovieOnce"/>); no when unset.</summary>
+    public Func<MessageFileCompiled, bool> Untouched { get; init; } = _ => false;
+
     /// <summary>An event file arms its movie's cues, or drops the last ones; any other file changes nothing.</summary>
     public void Observe(MessageFileCompiled file)
     {
@@ -41,7 +45,8 @@ public sealed class MovieCueDescriptions : IMessageFileObserver
         {
             return;
         }
-        if (!cards.TryGetValue(Path.GetFileNameWithoutExtension(file.Path), out var card) || card.Cues.Count == 0)
+        var name = Path.GetFileNameWithoutExtension(file.Path);
+        if (!cards.TryGetValue(name, out var card) || card.Cues.Count == 0 || Untouched(file))
         {
             pause.Disarm();
             return;

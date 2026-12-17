@@ -85,7 +85,8 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     public void Observe(MessageFileCompiled file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        if (!cards.TryGetValue(Path.GetFileNameWithoutExtension(file.Path), out var card))
+        var name = Path.GetFileNameWithoutExtension(file.Path);
+        if (!cards.TryGetValue(name, out var card) || Untouched(file))
         {
             var eventFile = file.Path.Replace('\\', '/').Contains("event/", StringComparison.OrdinalIgnoreCase);
             lock (gate)
@@ -116,6 +117,10 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             Say(automatic, card.Scene, [movieCard], interrupt: false);
         }
     }
+
+    /// <summary>Whether the file compiled plays as if its scene had no card (#2160: the boot movie once described,
+    /// <see cref="BootMovieOnce"/>); no when unset.</summary>
+    public Func<MessageFileCompiled, bool> Untouched { get; init; } = _ => false;
 
     /// <summary>Whether a movie's card is said by the hold on its first frame rather than here as its file compiles
     /// (#2160, <see cref="MovieCueDescriptions.StartHeld"/>); no when unset.</summary>
