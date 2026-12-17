@@ -24,7 +24,7 @@ flags it sets just before):
 | 10 | night, map 20 position 6, the bedroom | wrong: the shut front door | Maria, in the bar |
 | 12, 13 | never shown: `door_0153_004`'s `door_0004` sets `0x117a` to `0x117c` together | - | - |
 | 15 | night, map 20 position 7, the bedroom | wrong: the shut front door | the bed |
-| 16, 17 | by day, map 2 position 4 | a guess to a side event on map 1; nothing on maps 2 and 3 | open, #2110 |
+| 16, 17 | by day, map 2 position 4 | a guess to a side event on map 1; nothing on maps 2 and 3 | [drafts to the dungeon](objective-draft-waypoints-chapter-1-static.md) (#2110) |
 | 18 | never shown: the calendar sets `0x1184` and `0x1185` together | - | - |
 | 19 | the free days, map 20 or the town | a guess toward map 2; nothing on map 2 | open, below |
 | 20 | by day, map 2 position 4 | the nearer of two game markers | open, below |
