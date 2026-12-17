@@ -10,11 +10,13 @@ public sealed record DialogueSpeech(DialogueLines Lines, DialogueChoices Choices
     public static DialogueSpeech Shown(
         IMessageLookup messages, GameNames names, DialogueAnnouncer dialogue, Func<bool>? narrationOn = null,
         Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null,
-        ISpeechProgress? progress = null)
+        ISpeechProgress? progress = null, Func<bool>? waitForShow = null)
     {
         var shown = new ShownSpeakers(messages, names);
         return new(
-            new DialogueLines(shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn, fill: fill, progress: progress),
+            new DialogueLines(
+                shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn, fill: fill, progress: progress,
+                waitForShow: waitForShow),
             new DialogueChoices(shown, dialogue, fill));
     }
 }

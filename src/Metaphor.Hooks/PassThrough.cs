@@ -21,6 +21,7 @@ internal abstract class PassThrough
     public static PassThrough? For(IGameHook hook) => hook switch
     {
         IObserves3 observer => new Adapter3(hook, observer),
+        IObserves3Around observer => new Adapter3Around(hook, observer),
         IObserves4 observer => new Adapter4(hook, observer),
         IObserves5 observer => new Adapter5(hook, observer),
         IObserves6 observer => new Adapter6(hook, observer),
@@ -83,6 +84,49 @@ internal abstract class PassThrough
             {
             }
             return hook!.OriginalFunction(first, second, third);
+        }
+    }
+
+    private sealed class Adapter3Around : PassThrough
+    {
+        private delegate nint Function(nint first, nint second, nint third);
+
+        private readonly IObserves3Around observer;
+        private readonly Function callback;
+        private IHook<Function>? hook;
+
+        public Adapter3Around(IGameHook hook, IObserves3Around observer)
+            : base(hook)
+        {
+            this.observer = observer;
+            callback = OnCall;
+        }
+
+        private protected override void Activate(IReloadedHooks hooks, nint address)
+        {
+            hook = hooks.CreateHook(callback, address);
+            hook.Activate();
+        }
+
+        private nint OnCall(nint first, nint second, nint third)
+        {
+            Action? after = null;
+            try
+            {
+                after = observer.Observe(first, second, third);
+            }
+            catch (Exception)
+            {
+            }
+            var result = hook!.OriginalFunction(first, second, third);
+            try
+            {
+                after?.Invoke();
+            }
+            catch (Exception)
+            {
+            }
+            return result;
         }
     }
 

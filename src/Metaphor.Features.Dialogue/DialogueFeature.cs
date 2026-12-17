@@ -131,6 +131,13 @@ public enum DialogueFeature
         "Off, its rows are said as any choice's. Needs `dialogue`.")]
     RestMenu,
 
+    /// <summary>A line the game asks for while the one before it is still up, said when it shows rather than at the request
+    /// (#1759, <see cref="EarlyLine"/>). Testing until heard in the game.</summary>
+    [SettingKey("speech", "lineWhenShown", "Line when shown", Testing = true, Order = 1252, Description = "A dialogue " +
+        "line the game prepares early, while the line before it is still up, said when it appears and not seconds " +
+        "before. Needs `dialogue`.")]
+    LineWhenShown,
+
     /// <summary>The flag key for scene descriptions (#1021, <see cref="DescriptionFlags"/>): a press during or right
     /// after a description logs a flag on it to the report log. Testing, for testers' feedback.</summary>
     [SettingKey("speech", "descriptionFlags", "Description flags", Order = 1247,

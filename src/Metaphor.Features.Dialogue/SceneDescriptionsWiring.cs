@@ -37,6 +37,7 @@ internal static class SceneDescriptionsWiring
             cards, context.Library, text, speech.Through(output.Reader), speech.Through(output.Now), context.History)
         {
             On = () => output.IsOn,
+            LinesWait = () => settings.Current.IsOn(DialogueFeature.LineWhenShown),
             // The capture probe (#1019): the message log is there in dev mode only.
             Probe = log is null ? null : log.Capture,
             Said = (scene, entries) =>

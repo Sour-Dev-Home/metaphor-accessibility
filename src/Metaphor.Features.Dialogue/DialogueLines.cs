@@ -39,6 +39,8 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     private long lastSaidAt;
     private long lastSaidCuts;
     private long lastSaidBreaks;
+    // It was said before its show, after waiting in vain (#1759), so its show is a repeat however late it comes.
+    private bool lastSaidUnshown;
 
     // Kind 2 is read only while this says so (the narration setting, #908); off, it stays silent as before.
     private readonly Func<bool> narrationOn;
@@ -53,9 +55,14 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     // Puts a line's values in, read as it is asked for or shown (#1974, MessageValues).
     private readonly Func<string, string> fill;
 
+    // A line asked for while the one before it is still up is kept until it shows (#1759) while this says so.
+    private readonly Func<bool> waitForShow;
+    private readonly EarlyLine early;
+
     public DialogueLines(
         IMessageLookup messages, DialogueAnnouncer dialogue, TimeProvider? time = null, Func<bool>? narrationOn = null,
-        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null, ISpeechProgress? progress = null)
+        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null, ISpeechProgress? progress = null,
+        Func<bool>? waitForShow = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(dialogue);
@@ -66,9 +73,12 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         this.virtueRiseOn = virtueRiseOn ?? (() => false);
         this.fill = fill ?? (text => text);
         this.progress = progress;
+        this.waitForShow = waitForShow ?? (() => false);
+        early = new EarlyLine(this.time, SayUnshown);
     }
 
-    /// <summary>Speaks the message with the line's label; says nothing when there is none.</summary>
+    /// <summary>Speaks the message with the line's label; says nothing when there is none. A line asked for while the one
+    /// before it is still up waits for its show (#1759).</summary>
     public void Observe(LineRequested line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -77,11 +87,17 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         // unverified.
         if (line.Kind == 0 && messages.Find(line.Label) is { } message)
         {
+            if (line.LineStillUp && waitForShow())
+            {
+                KeepUntilShown(message, answered: false);
+                return;
+            }
+            var (_, displaced) = TakeEarly(message.Label);
             lock (gate)
             {
                 requested = message.Label;
             }
-            dialogue.Show(message.Speaker, Filled(message));
+            dialogue.Show(message.Speaker, Filled(message), interrupt: !displaced);
             lock (gate)
             {
                 NoteSaid(message.Label);
@@ -89,10 +105,47 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         }
     }
 
+    private void KeepUntilShown(GameMessage message, bool answered)
+    {
+        if (early.Keep(message, answered) is { } displaced)
+        {
+            SayUnshown(displaced);
+        }
+    }
+
+    // Another line is coming while one is kept: the game has one place for a waiting line, so the kept one may never
+    // show. It is said rather than lost, and the coming line follows it. Returns whether the kept line is the coming one,
+    // and whether another was said.
+    private (bool Same, bool Displaced) TakeEarly(string coming)
+    {
+        if (early.Take() is not { } kept)
+        {
+            return (false, false);
+        }
+        if (kept.Label == coming)
+        {
+            return (true, false);
+        }
+        SayUnshown(kept);
+        return (false, true);
+    }
+
+    // A kept line whose show never came, behind what is being said.
+    private void SayUnshown(GameMessage message)
+    {
+        dialogue.Show(message.Speaker, Filled(message), interrupt: false);
+        lock (gate)
+        {
+            NoteSaid(message.Label);
+            lastSaidUnshown = true;
+        }
+    }
+
     // Notes the line just said, and the cuts and breaks so far, after the saying itself, which is one of the cuts.
     private void NoteSaid(string label)
     {
         lastSaid = label;
+        lastSaidUnshown = false;
         lastSaidAt = time.GetTimestamp();
         lastSaidCuts = progress?.Cuts ?? -1;
         lastSaidBreaks = dialogue.Breaks;
@@ -102,7 +155,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     // when the speech can't count its cuts.
     private bool LateRepeat(string label, long now) =>
         lastSaid == label && progress is not null && lastSaidCuts >= 0
-        && time.GetElapsedTime(lastSaidAt, now) < LateRepeatWindow
+        && (lastSaidUnshown || time.GetElapsedTime(lastSaidAt, now) < LateRepeatWindow)
         && progress.Cuts == lastSaidCuts && dialogue.Breaks == lastSaidBreaks;
 
     /// <summary>Notes the prompt of a choice that opened, when it has a message, as spoken.</summary>
@@ -111,6 +164,9 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         ArgumentNullException.ThrowIfNull(choice);
         if (choice.PromptLabel is { } label && messages.Find(label) is { } message)
         {
+            // The choice says it now. Another line kept stays kept: the prompt would cut it off, and it follows the
+            // prompt's own show instead.
+            early.Drop(message.Label);
             lock (gate)
             {
                 requested = message.Label;
@@ -124,7 +180,8 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     /// with no request (#622, docs/raw-sources/save-complete-popup-session-2026-11-22.md). Kind 2, the day count and
     /// the arrival narration (#908, docs/findings/chapter1-silent-text-audit-logged.md), is spoken with no speaker, queued
     /// behind what is being said, when the narration setting is on; the game-over lines in it are left to
-    /// <see cref="GameOverScreen"/>. A Royal Virtue rise names its virtue and amount when that setting is on (#1720).
+    /// <see cref="GameOverScreen"/>. A line the window keeps for later (<see cref="LineShown.Deferred"/>) waits for its
+    /// show (#1759, docs/findings/early-line-request-is-deferred-static.md). A Royal Virtue rise names its virtue and amount when that setting is on (#1720).
     /// </summary>
     public void Observe(LineShown line)
     {
@@ -135,6 +192,14 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         {
             return;
         }
+        // Not a line already spoken as it was asked for or as a choice's prompt: that one isn't said again at its show.
+        if (line.Kind == 0 && line.Deferred && waitForShow() && !Requested(message.Label))
+        {
+            KeepUntilShown(message, answered: true);
+            return;
+        }
+        // A pop-up (kind 1) or narration (kind 2) says nothing about the line kept, so it stays kept.
+        var (waited, displaced) = line.Kind == 0 ? TakeEarly(message.Label) : (false, false);
         lock (gate)
         {
             var already = requested == message.Label;
@@ -144,7 +209,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
                 || (line.Kind == 0 && LateRepeat(message.Label, now));
             lastShown = message.Label;
             lastShownAt = now;
-            if (already || repeat)
+            if (!waited && (already || repeat))
             {
                 return;
             }
@@ -156,8 +221,16 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
             return;
         }
         var rise = virtueRiseOn() ? VirtueRise.Fill(message, line.Numbers, messages) : null;
-        dialogue.Show(message.Speaker, rise ?? Filled(message));
+        dialogue.Show(message.Speaker, rise ?? Filled(message), interrupt: !displaced);
         NoteSaidLocked(message.Label);
+    }
+
+    private bool Requested(string label)
+    {
+        lock (gate)
+        {
+            return requested == label;
+        }
     }
 
     private void NoteSaidLocked(string label)

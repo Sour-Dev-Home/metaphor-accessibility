@@ -406,6 +406,20 @@ public sealed class MessageLogTests
             text.ToString());
     }
 
+    [Fact]
+    public void RecordsWhatTheWindowWasDoingWhenALineReachedIt()
+    {
+        var (log, text) = NewLog(now: 9);
+
+        log.LineWindow("AB12", 0, new WindowLine(1, 0, -1), 1);
+        log.LineWindow("AB12", null, null, null);
+
+        Assert.Equal(
+            $"9 ms line-window hash=AB12 type=0 state=1 choice=0 closing=-1 up=1 pending=1{Environment.NewLine}" +
+            $"9 ms line-window hash=AB12 type=? none pending=?{Environment.NewLine}",
+            text.ToString());
+    }
+
     // #809: the skip menu's request, its byte or ? when it held none or was unreadable.
     [Fact]
     public void RecordsAUiRequestWithItsValue()

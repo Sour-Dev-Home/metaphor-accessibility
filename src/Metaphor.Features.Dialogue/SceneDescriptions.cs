@@ -116,10 +116,14 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         }
     }
 
+    /// <summary>Whether a line the window keeps for later is said at its show (#1759), so the summary that follows it waits
+    /// for that too; no when unset.</summary>
+    public Func<bool> LinesWait { get; init; } = () => false;
+
     public void Observe(LineRequested line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (line.Kind == 0 && messages.Find(line.Label) is { } message)
+        if (line.Kind == 0 && !(line.LineStillUp && LinesWait()) && messages.Find(line.Label) is { } message)
         {
             Line(message, shown: false);
         }
@@ -128,7 +132,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     public void Observe(LineShown line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (line.Kind == 0 && messages.FindByLabelHash(line.LabelHash) is { } message)
+        if (line.Kind == 0 && !(line.Deferred && LinesWait()) && messages.FindByLabelHash(line.LabelHash) is { } message)
         {
             Line(message, shown: true);
         }
