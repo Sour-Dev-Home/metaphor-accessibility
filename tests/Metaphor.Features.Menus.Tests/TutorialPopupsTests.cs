@@ -349,6 +349,65 @@ public sealed class TutorialPopupsTests
             Said());
     }
 
+    // #2134: four tutorials in a row said the help key four times; it is said once a sitting.
+    [Fact]
+    public void TheHelpKeyIsSaidOnlyOnTheFirstLastPageOfASitting()
+    {
+        Compiled();
+        var hinted = Hinted("F1");
+
+        hinted.WindowUpdated(Window, 1, Model, page: 0, ended: false);
+        hinted.WindowUpdated(Window, 1, Model, page: 0, ended: true);
+        hinted.WindowUpdated(Window, 0, Model + 1, page: 0, ended: false);
+        hinted.WindowUpdated(Window, 0, Model + 1, page: 2, ended: false);
+        hinted.WindowUpdated(Window, 0, Model + 1, page: 1, ended: false);
+        hinted.WindowUpdated(Window, 0, Model + 1, page: 2, ended: false);
+
+        Assert.Equal(
+            ["One Thing, 1 page. Only page. For the mod's keys here, press F1.",
+                "Walking About, 3 pages. Press to walk. More here.", "Page 3 of 3", "Page 2 of 3. Second.",
+                "Page 3 of 3"],
+            Said());
+    }
+
+    [Fact]
+    public void AHelpKeyNotYetReadableIsSaidOnTheNextLastPage()
+    {
+        Compiled();
+        string? keys = null;
+        var hinted = new TutorialPopups(library, announcer, new TextCleaner(TextCleanerRules.None), () => table, () => now)
+        {
+            KeyHint = () => keys,
+        };
+
+        hinted.WindowUpdated(Window, 1, Model, page: 0, ended: false);
+        hinted.WindowUpdated(Window, 1, Model, page: 0, ended: true);
+        keys = "F1";
+        hinted.WindowUpdated(Window, 1, Model + 1, page: 0, ended: false);
+
+        Assert.Equal(["One Thing, 1 page. Only page.", "One Thing, 1 page. Only page. For the mod's keys here, press F1."], Said());
+    }
+
+    [Fact]
+    public void GuidanceIsStillSaidOnEveryTutorialAfterTheHelpKey()
+    {
+        Compiled();
+        var guided = Guided("F1");
+
+        guided.WindowUpdated(Window, 0, Model, page: 0, ended: false);
+        guided.WindowUpdated(Window, 0, Model, page: 2, ended: false);
+        guided.WindowUpdated(Window, 0, Model, page: 2, ended: true);
+        guided.WindowUpdated(Window, 0, Model + 1, page: 0, ended: false);
+        guided.WindowUpdated(Window, 0, Model + 1, page: 2, ended: false);
+
+        Assert.Equal(
+            ["Walking About, 3 pages. Press to walk. More here.",
+                "Page 3 of 3. From the mod: The mod says where you are. For the mod's keys here, press F1.",
+                "Walking About, 3 pages. Press to walk. More here.",
+                "Page 3 of 3. From the mod: The mod says where you are"],
+            Said());
+    }
+
     [Fact]
     public void WithNoHintTheLastPageEndsWithItsText()
     {
