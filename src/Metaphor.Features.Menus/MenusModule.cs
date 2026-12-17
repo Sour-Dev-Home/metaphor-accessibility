@@ -122,8 +122,6 @@ public sealed class MenusModule : IFeatureModule
         {
             TypedName = typedName.Name,
         };
-        // On a yes/no, the repeat binding says its question before the row (#1578).
-        context.Provide(new FocusedRowOnScreen(() => yesNo.Repeat(focusedRow.Said), focusedRow.Forget));
         screens.Observe(yesNo);
         screens.Observe(settingsQuestion);
         screens.Observe(titleQuestion);
@@ -192,6 +190,10 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop, Item, quest, follower, Archetype Tree, level-up, Calendar, Equipment, Skill, Party and Status screens.
         var camp = CampScreensWiring.Register(context, reader, menuSpeech, focusedRow);
+        // Where X is the game's own button, the repeat binding leaves the screen out (#1761).
+        focusedRow.TakenByGame = screenClass =>
+            RepeatMore() && RepeatButtonUses.IsTaken(screenClass, camp.Shop.Selling);
+        bool RepeatMore() => settings.Current.IsOn(CampMenusFeature.RepeatMoreScreens);
         screens.Observe(new TestedScreensFallback(
             SettingsFocus.SubListScreens, () => settings.Current.IsOn(MenusFeature.SettingsSubLists), menuSpeech));
         // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).
@@ -239,7 +241,8 @@ public sealed class MenusModule : IFeatureModule
         var saveSlotRows = new SaveSlotRows();
         context.Provide(saveSlotRows);
         var saveSlots = new SaveSlotFocus(
-            library, context.Output(MenusFeature.SaveSlots).Through(reader), cleaner,
+            library, focusedRow.Tap(context.Output(MenusFeature.SaveSlots).Through(reader),
+                () => RepeatMore() && settings.Current.IsOn(MenusFeature.SaveSlots)), cleaner,
             context.Find<ISaveSlotHeaders>() ?? SaveSlotFiles.FromEnvironment(),
             () => settings.Current.IsOn(MenusFeature.SaveSlots) && settings.Current.IsOn(MenusFeature.SaveSlotDetails),
             log is null ? null : log.MenuNote, saveSlotRows.Place);
@@ -278,7 +281,15 @@ public sealed class MenusModule : IFeatureModule
         PopupsAndMapsWiring.RegisterTutorials(context, reader, menuSpeech);
         context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, camp.Status, camp.Party));
         PopupsAndMapsWiring.RegisterMaps(context, reader, tips, focusedRow);
-        TravelMapWiring.Register(context, reader, tips, help);
+        var travelMap = TravelMapWiring.Register(context, reader, tips, help);
+        // The repeat binding says the menus' row, on a yes/no its question before it (#1578), or the travel map's
+        // destination while the map is up with no menu screen over it (#1761).
+        context.Provide(new FocusedRowOnScreen(
+            TravelMapWiring.Repeat(
+                travelMap, context.Find<TravelMapDestination>()!,
+                () => focusedRow.Current is { } over && context.Cursors.CalledRecently(over),
+                () => RepeatMore() && settings.Current.IsOn(CampMenusFeature.TravelMap), () => yesNo.Repeat(focusedRow.Said)),
+            focusedRow.Forget));
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)

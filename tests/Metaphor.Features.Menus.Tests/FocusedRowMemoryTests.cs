@@ -108,6 +108,47 @@ public sealed class FocusedRowMemoryTests
         Assert.Null(memory.Said);
     }
 
+    // #1761: the shop's quantity box says its first line before the menu screens enter it.
+    [Fact]
+    public void ARowOfANamedScreenOutlivesTheScreenBeforeItButNotItsOwn()
+    {
+        var box = memory.Tap(inner, screenClass: "Box@test");
+        memory.Observe(Event(ScreenChange.Entered));
+        box.Announce(new Announcement("1, total 120 money", Interrupt: true));
+
+        memory.Observe(Event(ScreenChange.Left));
+        memory.Observe(new ScreenEvent(ScreenChange.Entered, null, "Box@test", 0));
+        Assert.Equal("1, total 120 money", memory.Said);
+
+        memory.Observe(new ScreenEvent(ScreenChange.Left, null, "Box@test", 0));
+        Assert.Null(memory.Said);
+
+        box.Announce(new Announcement("1, total 120 money", Interrupt: true));
+        memory.Observe(Event(ScreenChange.Entered));
+        Assert.Null(memory.Said);
+    }
+
+    [Fact]
+    public void ATapThatIsOffRemembersNothingAndStillSaysTheLine()
+    {
+        memory.Tap(inner, () => false).Announce(new Announcement("Row", Interrupt: true));
+
+        Assert.Null(memory.Said);
+        Assert.Single(inner.Said);
+    }
+
+    // #1761: the Status page has no cursor record, so its own line ends the row of the screen behind it.
+    [Fact]
+    public void AnEndingLineForgetsTheRow()
+    {
+        tap.Announce(new Announcement("Row", Interrupt: true));
+
+        memory.Ending(inner).Announce(new Announcement("Status, Someone", Interrupt: true));
+
+        Assert.Null(memory.Said);
+        Assert.Equal(2, inner.Said.Count);
+    }
+
     [Fact]
     public void ARowOnAMenuScreenIsKeptWhateverShownSays()
     {

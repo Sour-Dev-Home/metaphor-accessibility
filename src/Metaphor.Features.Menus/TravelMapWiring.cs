@@ -11,7 +11,15 @@ namespace Metaphor.Features.Menus;
 /// layer hands each map frame, its keys, and its line in the help.</summary>
 internal static class TravelMapWiring
 {
-    internal static void Register(FeatureContext context, IReaderSwitch reader, TipStore tips, KeyHelp help)
+    /// <summary>What the repeat binding says with the travel map up (#1761): the destination its pin is on, and nothing
+    /// with the pin between places, so no closed menu's row is said over the map. With the map down, or under a menu
+    /// screen whose cursor is still called (a question about the place, say), <paramref name="row"/>'s line. X is not in
+    /// the map's guide set (docs/findings/guide-set-by-screen-class-static.md).</summary>
+    internal static Func<string?> Repeat(
+        TravelMapList list, TravelMapDestination destination, Func<bool> covered, Func<bool> on, Func<string?> row) =>
+        () => !on() || !list.IsShown || covered() ? row() : list.PinOnPlace ? destination.Current : null;
+
+    internal static TravelMapList Register(FeatureContext context, IReaderSwitch reader, TipStore tips, KeyHelp help)
     {
         var settings = context.Settings;
         var destination = context.Find<TravelMapDestination>()
@@ -41,5 +49,6 @@ internal static class TravelMapWiring
         context.AddControls(settings.Input(
             CampMenusFeature.TravelMapList, new TravelMapKeys(list, () => TravelMapBindings.From(settings.Current))));
         help.AddExtra(list.HelpLine);
+        return list;
     }
 }
