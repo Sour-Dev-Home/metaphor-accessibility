@@ -155,8 +155,9 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     }
 
     /// <summary>The focused Buy or Sell row's description for the details key (#197): the one the list fetched with the
-    /// row's name's label (<see cref="RowDescriptions"/>). Null on another shop screen, for a row with none, or while <see cref="DescriptionsOn"/> is
-    /// off.</summary>
+    /// row's name's label (<see cref="RowDescriptions"/>), or on "Sell All" its total (<see cref="ShopRow.SellAllTotal"/>,
+    /// #2133) while <see cref="ValuesOn"/>, whatever <see cref="DescriptionsOn"/> says. Otherwise null on another shop
+    /// screen, for a row with none, or while <see cref="DescriptionsOn"/> is off.</summary>
     /// <remarks>On build 548ddc95 (Steam build 18330018) each row fetched its name (flags 8), an optional serial, then the
     /// name's serial + 1206 (flags 7), or its item text for a consumable
     /// (docs/raw-sources/shop-buy-sell-resolves-session-c-2026-11-22.md). That the + 1206 serial is the row's description
@@ -165,6 +166,10 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
+        if (focus.Screen == List && ValuesOn() && focus.ShopRow?.SellAllTotal is { } total)
+        {
+            return total;
+        }
         if (focus.Screen != List || !DescriptionsOn())
         {
             return null;
