@@ -102,8 +102,9 @@ public sealed partial class BattleBanners : IBattleBanners
     public const string StanceLabelPrefix = "jyokyo_helpText_TAIRETSU_";
 
     /// <summary>Whether a row line was just said (<see cref="FormationWatch.RowSaidRecently"/>): a stance banner then says
-    /// nothing, as it names no one and the row line said who moved where (#2145). Never, when not set.</summary>
-    public Func<bool> RowSaid { get; init; } = () => false;
+    /// nothing, as it names no one and the row line said who moved where (#2145). Set while wiring, as the watch comes
+    /// later; never, when not set.</summary>
+    public Func<bool> RowSaid { get; set; } = () => false;
 
     /// <summary>Whether the subject's name is said (#739, testing). Off, when not set.</summary>
     public Func<bool> NamesOn { get; init; } = () => false;

@@ -108,7 +108,10 @@ internal static class BattleListsWiring
             GameKeys = context.BoundKeys,
         };
         // The banners leave the stance banner after a row line to it (#2145).
-        context.Provide(formation);
+        if (context.Find<BattleBanners>() is { } banners)
+        {
+            banners.RowSaid = formation.RowSaidRecently;
+        }
         context.AddControls(settings.Input(BattleFeature.BattleFormation, formation));
     }
 }
