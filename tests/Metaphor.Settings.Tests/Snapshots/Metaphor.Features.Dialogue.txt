@@ -4,6 +4,7 @@ speech.choiceDelay | Choice delay | on | done
 speech.descriptionFlags | Description flags | on | done
 speech.dialogue | Dialogue | on | done
 speech.dialogueKeys | Dialogue keys | on | done
+speech.lineWhenShown | Line when shown | off | testing
 speech.messageLog | Message log | on | done
 speech.moreTermNames | More term names | on | done
 speech.movieCuePauses | Movie description pauses | off | testing

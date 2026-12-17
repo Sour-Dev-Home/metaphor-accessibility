@@ -46,11 +46,13 @@ internal sealed class MessageFileHook : IGameHook, IObserves5
 internal sealed class DialogueLineHook : IGameHook, IObserves3
 {
     private readonly MessageEvents events;
+    private readonly DialogueWindowPointer dialogueWindow;
 
     public DialogueLineHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         events = services.Messages;
+        dialogueWindow = services.DialogueWindow;
     }
 
     public string SignatureName => "MsgRequestByName";
@@ -60,7 +62,7 @@ internal sealed class DialogueLineHook : IGameHook, IObserves3
         // A label that can't be read is skipped.
         if (ModuleMemoryReader.ReadAnsiString(label) is { } name)
         {
-            events.Requested(new LineRequested((int)kind, name));
+            events.Requested(new LineRequested((int)kind, name, dialogueWindow.ReadLine() is { StillUp: true }));
         }
     }
 }
@@ -71,10 +73,13 @@ internal sealed class DialogueLineHook : IGameHook, IObserves3
 /// line's label at <c>+0x98</c>. The function, the block and the name (ours) are in
 /// docs/raw-sources/msg-window-show-line-2026-11-20.md, game build 548ddc95… (Steam build 18330018). Only those 20
 /// bytes and the five message variables' slots (#1720, <see cref="DialogueWindowPointer.ReadMessageVariable"/>) are
-/// read; in dev mode each call is logged as a <c>request</c> record with the kind, hash and non-empty slots, no
-/// text.</summary>
+/// read, with the state of the line the window holds and whether it keeps this one for later (#1759,
+/// docs/findings/early-line-request-is-deferred-static.md); in dev mode each call is logged as a <c>request</c> record
+/// with the kind, hash and non-empty slots, and a <c>line-window</c> record with those states, no text. A line asked for
+/// while the one before it is still up is reported once the game has decided, right after the call; any other line
+/// before it, as ever.</summary>
 [GameHook(GameBuilds.Steam18330018)]
-internal sealed class DialogueShownLineHook : IGameHook, IObserves3
+internal sealed class DialogueShownLineHook : IGameHook, IObserves3Around
 {
     private const int KindOffset = 4;
     private const int LabelHashOffset = 0x98;
@@ -94,19 +99,33 @@ internal sealed class DialogueShownLineHook : IGameHook, IObserves3
 
     public string SignatureName => "MsgWindowShowLine";
 
-    public void Observe(nint window, nint request, nint flag)
+    public Action? Observe(nint window, nint request, nint flag)
     {
         var hash = new byte[LabelHashLength];
         // A block that can't be read is skipped.
-        if (ModuleMemoryReader.ReadInt32(request + KindOffset) is { } kind
-            && ModuleMemoryReader.ReadBytes(request + LabelHashOffset, hash))
+        if (ModuleMemoryReader.ReadInt32(request + KindOffset) is not { } kind
+            || !ModuleMemoryReader.ReadBytes(request + LabelHashOffset, hash))
         {
-            var (numbers, slots) = ReadVariables();
-            var line = new LineShown(kind, Convert.ToHexString(hash), numbers);
-            log?.Requested(SignatureName,
-                string.Create(CultureInfo.InvariantCulture, $"kind={kind} hash={line.LabelHash}{slots}"));
-            events.Shown(line);
+            return null;
         }
+        var (numbers, slots) = ReadVariables();
+        var line = new LineShown(kind, Convert.ToHexString(hash), numbers);
+        log?.Requested(SignatureName,
+            string.Create(CultureInfo.InvariantCulture, $"kind={kind} hash={line.LabelHash}{slots}"));
+        // Read before the original runs, which resets the count-down to the close.
+        var before = dialogueWindow.ReadLine();
+        var type = log is null ? null : dialogueWindow.ReadBoxType();
+        if (before is { StillUp: true })
+        {
+            return () =>
+            {
+                var pending = dialogueWindow.ReadPending();
+                log?.LineWindow(line.LabelHash, type, before, pending);
+                events.Shown(line with { Deferred = pending is not null and not 0 });
+            };
+        }
+        events.Shown(line);
+        return log is null ? null : () => log.LineWindow(line.LabelHash, type, before, dialogueWindow.ReadPending());
     }
 
     // The message variables as the line is shown, for a Royal Virtue rise's amount (#1720): each slot's int under tag

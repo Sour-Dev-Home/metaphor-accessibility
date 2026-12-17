@@ -19,6 +19,14 @@ internal interface IObserves3
     void Observe(nint first, nint second, nint third);
 }
 
+/// <summary>A hook on a function of three pointer-sized arguments that looks at the game both before and after the
+/// original runs (#1759): <see cref="Observe"/> runs before it and hands back what to run once it has returned, or null.
+/// </summary>
+internal interface IObserves3Around
+{
+    Action? Observe(nint first, nint second, nint third);
+}
+
 /// <summary>A hook on a function of four pointer-sized arguments.</summary>
 internal interface IObserves4
 {

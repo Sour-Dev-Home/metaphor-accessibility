@@ -69,6 +69,20 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void Requested(string function, string arguments) =>
         Write(() => Line($"{millisecondsSinceStart()} ms request via={function} {arguments}"));
 
+    /// <summary>What the message window was doing when a line reached it (#1759): the box type and the state of the line it
+    /// held before the call, and whether it kept the new line for later after it. Set beside the <c>request</c> records,
+    /// it tells an early request from a show. Null is unread, or no line held. Numbers and a label's hash, no text.
+    /// </summary>
+    public void LineWindow(string labelHash, int? boxType, WindowLine? before, int? pending) => Write(() => Line(
+        $"{millisecondsSinceStart()} ms line-window hash={labelHash} type={Number(boxType)} {Held(before)} pending={Number(pending)}"));
+
+    private static string Held(WindowLine? line) => line is { } held
+        ? string.Create(CultureInfo.InvariantCulture,
+            $"state={held.State} choice={held.Choice} closing={held.Closing} up={(held.StillUp ? 1 : 0)}")
+        : "none";
+
+    private static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
+
     /// <summary>A choice the game's scripts opened (#82): the select request's kind, the prompt's label as
     /// <c>first</c> and the choice's label as <c>second</c> (docs/raw-sources/spike-session-1-2026-11-16.md).</summary>
     public void Observe(ChoiceRequested choice) => Write(() => Line(

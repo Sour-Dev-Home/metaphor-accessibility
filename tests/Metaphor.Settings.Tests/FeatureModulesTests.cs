@@ -748,6 +748,25 @@ public sealed class FeatureModulesTests
         Assert.Equal(said.Split('|'), ((RecordingAnnouncer)context.Announcer).Said.Select(line => line.Text));
     }
 
+    // #1759: the setting reaches the lines through the composed modules.
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void AnEarlyLineWaitsForItsShowOnlyWithItsSettingOn(bool on, int saidEarly)
+    {
+        var context = Registered(withReport: false).Context;
+        context.Settings.Load($$"""{ "speech": { "lineWhenShown": {{(on ? "true" : "false")}} } }""");
+        context.Library.Compiled("@MES_a\n{\nWe wait.\n}");
+        var said = ((RecordingAnnouncer)context.Announcer).Said;
+
+        context.Events.Requested(new LineRequested(0, "MES_a", LineStillUp: true));
+        context.Events.Shown(new LineShown(0, MessageLibrary.LabelHash("MES_a"), Deferred: true));
+        Assert.Equal(saidEarly, said.Count);
+
+        context.Events.Shown(new LineShown(0, MessageLibrary.LabelHash("MES_a")));
+        Assert.Single(said);
+    }
+
     private static string RepoRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

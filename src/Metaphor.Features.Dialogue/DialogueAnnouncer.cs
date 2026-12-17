@@ -182,7 +182,7 @@ public sealed class DialogueAnnouncer
                 // to attach the name to, and saying it alone on every line repeats it over the voice (#1090, #1091).
                 if (named && changed && name.Length > 0)
                 {
-                    announcer.Announce(new Announcement(name, Interrupt: true) { Kind = SpeechKind.Dialogue });
+                    announcer.Announce(new Announcement(name, Interrupt: interrupt) { Kind = SpeechKind.Dialogue });
                 }
                 return;
             default:

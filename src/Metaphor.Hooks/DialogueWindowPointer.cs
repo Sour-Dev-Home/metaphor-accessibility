@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Messages;
 
 namespace Metaphor.Hooks;
 
@@ -48,6 +49,32 @@ internal sealed class DialogueWindowPointer : IReadsGlobal
         }
         return ModuleMemoryReader.ReadPointer(window + CurrentMessage);
     }
+
+    // The window's box type, and what it keeps for later: non-zero while a request waits for the line before it to close
+    // (docs/findings/early-line-request-is-deferred-static.md). Build 548ddc95… (Steam 18330018).
+    private const int BoxType = 0x560;
+    private const int Pending = 0x1f8;
+
+    /// <summary>The line the window holds now, or null when it holds none or a read failed (#1759).</summary>
+    public WindowLine? ReadLine()
+    {
+        var line = new byte[WindowLine.Length];
+        return Read() is { } message && message != 0 && ModuleMemoryReader.ReadBytes((nint)message, line)
+            ? WindowLine.From(line)
+            : null;
+    }
+
+    /// <summary>Whether the window keeps a request for later: non-zero when it does, or null when the global is unknown or
+    /// a read failed (#1759).</summary>
+    public int? ReadPending() => ReadInt(Pending);
+
+    /// <summary>The window's box type, for the dev log (#1759), or null as <see cref="ReadPending"/>.</summary>
+    public int? ReadBoxType() => ReadInt(BoxType);
+
+    private int? ReadInt(int offset) =>
+        windowGlobal != 0 && ModuleMemoryReader.ReadPointer(windowGlobal) is { } window && window != 0
+            ? ModuleMemoryReader.ReadInt32(window + offset)
+            : null;
 
     // W is the message manager, app::msg::Manager: its five message variables, the <V n> tags, are 0x28-byte slots
     // from +0x220, each with its tag byte at +0x20 (docs/findings/battle-banner-name-variable-static.md; the array's
