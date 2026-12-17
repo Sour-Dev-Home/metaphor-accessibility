@@ -269,7 +269,18 @@ public sealed class AutoWalkTests
         Start();
         Start();
 
-        Assert.Equal(["auto-walk off: stick pushed", "auto-walk off: free roam ended", "auto-walk off: walk key"], notes);
+        Assert.Equal(["auto-walk off: right stick pushed (200, 128)", "auto-walk off: free roam ended", "auto-walk off: walk key"],
+            notes);
+    }
+
+    // #2147: the log said "stick pushed" alone, so a camera push read as the walking stick's spring-back.
+    [Fact]
+    public void AStickStopIsNotedWithWhichStickAndItsValues()
+    {
+        Start();
+        walk.Sticks(0, 0, PadSticks.Rest with { LeftX = 157, LeftY = 135 });
+
+        Assert.Equal(["auto-walk off: left stick pushed (157, 135)"], notes);
     }
 
     [Fact]
