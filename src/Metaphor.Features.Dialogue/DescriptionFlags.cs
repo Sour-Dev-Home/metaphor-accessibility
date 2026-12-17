@@ -108,13 +108,20 @@ public sealed class DescriptionFlags
         announcer.Announce(new Announcement(said, Interrupt: true));
     }
 
-    /// <summary>The tip said with the first description while flags are on, naming <paramref name="key"/>; null when
-    /// it is unbound.</summary>
-    public static string? TipText(int key) =>
-        BindingNames.SpokenKey(key) is { } name
-            ? $"Press {name} during a description, or up to 30 seconds after, to flag it: once for too long, twice for " +
-              "wrong, three times for missing something, four times to clear."
-            : null;
+    /// <summary>The tip said with the first description while flags are on, naming <paramref name="key"/>, or on a
+    /// controller <paramref name="chord"/>, the pad chord as "LT and RT, then A" (#2162); null when what the device in
+    /// use presses is unbound.</summary>
+    public static string? TipText(int key, int chord = 0, InputDevice device = InputDevice.Keyboard)
+    {
+        var name = device == InputDevice.Controller
+            ? BindingNames.SpokenButtons(chord & ShoulderTaps.Triggers) is { } held &&
+                BindingNames.SpokenButtons(chord & ~ShoulderTaps.Triggers) is { } last ? $"{held}, then {last}," : null
+            : BindingNames.SpokenKey(key);
+        return name is null
+            ? null
+            : $"Press {name} during a description, or up to 30 seconds after, to flag it: once for too long, twice for " +
+              "wrong, three times for missing something, four times to clear.";
+    }
 }
 
 /// <summary>The flag key's binding (#1021): <c>8</c> (<c>0x38</c>), anywhere in the game, with a pad chord since #1787

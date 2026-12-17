@@ -85,6 +85,16 @@ public sealed class NameEntryKeyboardTests
     }
 
     [Fact]
+    public void TheOpeningSaysEachKeyAsItsOwnSentenceAndNamesTheMenuButton()
+    {
+        Assert.Equal(
+            "On-screen keyboard. Ready name, Alex. Press A to use it. " +
+            "D-pad moves. A types. B deletes. Y capitals. X reads. Menu finishes.",
+            NameEntryKeyboard.OpeningFor(playerName: true));
+        Assert.DoesNotContain("Start", NameEntryKeyboard.OpeningFor(playerName: false), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AtTheProtagonistsPromptTheOpeningNamesWill()
     {
         screen.Player = false;

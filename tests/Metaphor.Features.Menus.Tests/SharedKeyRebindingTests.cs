@@ -127,7 +127,7 @@ public sealed class SharedKeyRebindingTests
 
         load.Observe(new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0));
 
-        Assert.Equal(["Pick a target is F, also the game's Melee in a battle."], said.Said.Select(line => line.Text));
+        Assert.Equal(["Pick a target is saved as F. That is also the game's Melee in a battle."], said.Said.Select(line => line.Text));
     }
 
     // The game's bindings as read live, all at their defaults.
