@@ -20,6 +20,7 @@ public sealed class BattleObjectiveLineTests
     private readonly BattleObjective objective;
     private int? kind = BattleObjective.BattleKind;
     private int? unread;
+    private long? window = 0;
 
     public BattleObjectiveLineTests()
     {
@@ -42,6 +43,7 @@ public sealed class BattleObjectiveLineTests
         for (var at = 0L; at < milliseconds; at += 50)
         {
             time.Advance(50);
+            line.WindowRead(window);
             line.Keys([]);
             line.Pad(0, 0, made: true);
         }
@@ -166,13 +168,119 @@ public sealed class BattleObjectiveLineTests
     {
         set.Add(FourthFlag);
         var line = Line();
-        Frames(line, 4000);
+        Frames(line, 5000);
         scene.On = false;
-        Frames(line, 1000);
+        Frames(line, BattleObjectiveLine.NewFightAfterMilliseconds + 500);
         scene.On = true;
-        Frames(line, 4000);
+        Frames(line, 5000);
 
         Assert.Equal(["Objective: Beat the leader", "Objective: Beat the leader"], Said());
+    }
+
+    // #2130: the logged boss fight read "not in battle" for about 200 ms before each of its player turns, and each one
+    // said the objective again. Longer here, so a look surely sees it.
+    [Fact]
+    public void ItIsNotSaidAgainOnLaterTurnsOfTheSameFight()
+    {
+        set.Add(FourthFlag);
+        var line = Line();
+        Frames(line, 5000);
+        for (var turn = 0; turn < 3; turn++)
+        {
+            icons.Now = new TurnIcons(1, 3, 0);
+            scene.On = false;
+            Frames(line, BattleObjectiveLine.LookEveryMilliseconds + 100);
+            scene.On = true;
+            Frames(line, 5000);
+            icons.Now = new TurnIcons(0, 3, 0);
+            Frames(line, 10000);
+        }
+
+        Assert.Equal(["Objective: Beat the leader"], Said());
+    }
+
+    // #2130: the logged boss fight's scripted line (MES_BE_*) opened the dialogue window 2.6 s after "Your turn" and
+    // held it a minute; the objective waits for it to close.
+    [Fact]
+    public void AScriptedLineInTheFirstTurnGoesFirst()
+    {
+        set.Add(FourthFlag);
+        var line = Line();
+        Frames(line, 2600);
+        window = 0x1234;
+        Frames(line, 60000);
+        Assert.Empty(Said());
+
+        window = 0;
+        Frames(line, BattleObjectiveLine.QuietAfterLineMilliseconds - 100);
+        Assert.Empty(Said());
+        Frames(line, 600);
+        Assert.Equal(["Objective: Beat the leader"], Said());
+        Frames(line, 20000);
+
+        Assert.Single(Said());
+    }
+
+    // An unknown window can't hold the objective back, or a failed read would silence it.
+    [Fact]
+    public void AnUnknownWindowDoesNotHoldItBack()
+    {
+        set.Add(FourthFlag);
+        window = null;
+
+        Frames(Line(), 5000);
+
+        Assert.Equal(["Objective: Beat the leader"], Said());
+    }
+
+    // A scripted line later than the wait still cuts the objective (logged 0.6 s after it); it comes back once, after
+    // the line, and a line cutting that one too doesn't bring it back again.
+    [Fact]
+    public void AScriptedLineThatCutsItBringsItBackOnce()
+    {
+        set.Add(FourthFlag);
+        var line = Line();
+        UntilSaid(line, 1);
+        Frames(line, 600);
+        window = 0x1234;
+        Frames(line, 3000);
+        window = 0;
+        UntilSaid(line, 2);
+        Assert.Equal(["Objective: Beat the leader", "Objective: Beat the leader"], Said());
+
+        Frames(line, 600);
+        window = 0x1234;
+        Frames(line, 3000);
+        window = 0;
+        Frames(line, 20000);
+
+        Assert.Equal(2, Said().Count);
+    }
+
+    private void UntilSaid(BattleObjectiveLine line, int count)
+    {
+        for (var at = 0; at < 30000 && Said().Count < count; at += 50)
+        {
+            Frames(line, 50);
+        }
+    }
+
+    // A line that opens once the objective was heard in full doesn't bring it back.
+    [Fact]
+    public void ALineAfterTheObjectiveWasHeardDoesNotBringItBack()
+    {
+        set.Add(FourthFlag);
+        var line = Line();
+        UntilSaid(line, 1);
+
+        // About as long as "Objective: Beat the leader" takes to say.
+        Frames(line, 2000);
+        window = 0x1234;
+        Frames(line, 3000);
+        window = 0;
+        Frames(line, 5000);
+
+        Assert.Single(Said());
     }
 
     // #1486: the Opening Volley keeps "Your turn" until its hits are in; the objective stays behind both.
@@ -190,7 +298,7 @@ public sealed class BattleObjectiveLineTests
         var line = Line(hits.Actions.HoldBehind);
         hits.ActionStarted();
         hits.Actions.Named("Opening Volley");
-        for (var at = 0; at < 2000; at += 50)
+        for (var at = 0; at < BattleObjectiveLine.AfterTurnMilliseconds + 500; at += 50)
         {
             time.Advance(50);
             turn.Keys([]);
