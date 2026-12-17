@@ -299,6 +299,10 @@ public static class ModComposition
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
         // The results screen's spoils are named by the same tables (#166).
         context.AddControls(settings.Input(BattleFeature.BattleResultsScreen, new StartOnFirstInput(itemTables.Start)));
+        // So are the items of the Purify list, the appraisal results and the cooking quantity step (#2124).
+        context.AddControls(settings.Input(MenusFeature.ShopPurify, new StartOnFirstInput(itemTables.Start)));
+        context.AddControls(settings.Input(MenusFeature.ShopResults, new StartOnFirstInput(itemTables.Start)));
+        context.AddControls(settings.Input(CampMenusFeature.CookingQuantity, new StartOnFirstInput(itemTables.Start)));
         // Each module builds its features, in the list's order: their observers hear each event, and their controls
         // take each input read, in that order (#784, ADR 0022).
         foreach (var module in modules)

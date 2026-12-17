@@ -165,6 +165,7 @@ public sealed class DevOnlyHookTests
     [InlineData("Metaphor.Hooks.EventItemGetOpenListener", "EventItemGetOpen")]
     [InlineData("Metaphor.Hooks.SaveSlotRowHook", "SaveSlotRowBuild")]
     [InlineData("Metaphor.Hooks.ShopQuantityListener", "PurchaseCountStep")]
+    [InlineData("Metaphor.Hooks.CookingQuantityListener", "CookingCountStep")]
     [InlineData("Metaphor.Hooks.LearnClassListener", "LearnClass")]
     [InlineData("Metaphor.Hooks.FieldRewardGrantListener", "FieldRewardGrant")]
     [InlineData("Metaphor.Hooks.CampLanguageSelectOwnerHook", "CampLanguageSelectUpdate")]

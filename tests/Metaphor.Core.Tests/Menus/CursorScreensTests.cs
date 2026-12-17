@@ -148,6 +148,12 @@ public sealed class CursorScreensTests
     [InlineData("RecruitmentPlaceChoice@ope@ui@app", CursorScreenId.Recruitment)]
     [InlineData("CookingChoice@ope@ui@app", CursorScreenId.Cooking)]
     [InlineData("CookingComfirmChoice@ope@ui@app", CursorScreenId.Other)]
+    [InlineData("AcademiaCustomSkillCharaSel@ope@ui@app", CursorScreenId.InheritCharacters)]
+    [InlineData("AcademiaSelectCustomSlot@ope@ui@app", CursorScreenId.InheritSlots)]
+    [InlineData("AcademiaCustomSkillChoice@ope@ui@app", CursorScreenId.InheritSkills)]
+    [InlineData("ItemShopDispelChoice@ope@ui@app", CursorScreenId.ShopPurify)]
+    [InlineData("ShopItemShopResultAppr@ope@ui@app", CursorScreenId.ShopResults)]
+    [InlineData("CookingNumberSelectChoice@ope@ui@app", CursorScreenId.CookingQuantity)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
@@ -164,6 +170,7 @@ public sealed class CursorScreensTests
     [InlineData("YesNoChoiceSample@ope@ui@app", 0x4f8, 0x500, 15, null)]
     [InlineData("BTL_OrderPartyChgSynthesis@ope@ui@app", 0xa30, 0xa38, 196, 0xd48)]
     [InlineData("ItemMenuClassSelectChoice@ope@ui@app", 0x7a8, 0x7b0, 58, 0x3e4)]
+    [InlineData("AcademiaCustomSkillCharaSel@ope@ui@app", 0x448, 0x450, 19, null)]
     public void AnIdArrayChoiceReadsEachRowsIdUpToItsCount(
         string screenClass, int countOffset, int idsOffset, int maxRows, int? shownOffset)
     {

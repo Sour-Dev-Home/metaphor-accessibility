@@ -130,6 +130,18 @@ public enum CampMenusFeature
         "(\"Cook this?, 1 of 2\").")]
     CookingConfirm,
 
+    /// <summary>The cooking quantity step (#2124), while tested: no session has opened it yet.</summary>
+    [SettingKey("speech", "cookingQuantity", "Cooking quantity", Testing = true, Order = 1139, Description =
+        "How many of a dish to cook: the dish as it opens, then each count, the most you can make and the " +
+        "ingredients that many use (\"2, up to 5, uses 4 Flour, 2 Egg\").")]
+    CookingQuantity,
+
+    /// <summary>The Akademeia's skill inheritance screens (#2124), while tested: no session has opened them yet.</summary>
+    [SettingKey("speech", "skillInheritance", "Skill inheritance", Testing = true, Order = 1147, Description =
+        "The Akademeia's skill inheritance: who inherits, the slot, and each skill with its MAG cost (\"Skill, 500 " +
+        "MAG, 1 of 12\"), or \"already on this archetype\".")]
+    SkillInheritance,
+
     /// <summary>A follower's detail screen (#1917), while tested: that it opens on the list's focused follower is not
     /// known yet.</summary>
     [SettingKey("speech", "followerDetail", "Follower details", Testing = true, Order = 1135, Description =

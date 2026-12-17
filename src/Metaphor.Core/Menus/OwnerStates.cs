@@ -110,4 +110,30 @@ public static class OwnerStates
     /// <summary>The bounty counter's page (+0x6a0, five rows a page) and its row array's pointer (+0x6b0), with 8 bytes
     /// before in case <c>this</c> is 8 bytes in (docs/findings/bounty-counter-rows-and-tables-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> BountyCounter { get; } = [new(0x698, 0x28)];
+
+    // The screens of #2124 (docs/findings/fourteen-unnamed-screens-static.md).
+
+    /// <summary>Skill inheritance's members: the second ID list (+0x3e0, count +0x3e8) and the rows' (+0x440, count
+    /// +0x448, IDs from +0x450).</summary>
+    public static IReadOnlyList<OwnerStateSpan> InheritCharacters { get; } = [new(0x3e0, 0xc0)];
+
+    /// <summary>Skill inheritance's slots: the character and archetype (+0x500, +0x504), then the 16-byte rows (+0x510,
+    /// count +0x518, from +0x520).</summary>
+    public static IReadOnlyList<OwnerStateSpan> InheritSlots { get; } = [new(0x500, 0x120), new(0x620, 0x10)];
+
+    /// <summary>Skill inheritance's skills: the character and archetype (+0x61a8, +0x61ac), then the 8-byte rows
+    /// (+0x61c8, count +0x61d0, the first 28 from +0x61d8), and the shown tab (+0x6ea8) with the fields after it.
+    /// </summary>
+    public static IReadOnlyList<OwnerStateSpan> InheritSkills { get; } = [new(0x61a8, 0x110), new(0x6ea8, 0x10)];
+
+    /// <summary>The Purify list's row array (+0x4b8, count +0x4c0) and its first records' item, fee, state, purified item
+    /// and needed items (from +0x4c8, 0x68 bytes each).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ShopPurify { get; } = [new(0x4b8, 0x120)];
+
+    /// <summary>The appraisal results' items (+0x3e0, count +0x3e8, 5 8-byte entries from +0x3f0) and the array after
+    /// them.</summary>
+    public static IReadOnlyList<OwnerStateSpan> ShopResults { get; } = [new(0x3e0, 0x60)];
+
+    /// <summary>The cooking quantity step's dish, counts and limits (+0x3e0 to +0x40c).</summary>
+    public static IReadOnlyList<OwnerStateSpan> CookingQuantity { get; } = [new(0x3e0, 0x30)];
 }

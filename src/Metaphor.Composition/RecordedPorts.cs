@@ -47,6 +47,7 @@ public static class RecordedPorts
             BattleResults = ports.BattleResults is { } results ? new Results(results, r) : null,
             ArchetypeLearns = ports.ArchetypeLearns is { } learns ? new Learns(learns, r) : null,
             ShopQuantity = ports.ShopQuantity is { } quantity ? new Quantity(quantity, r) : null,
+            CookingQuantity = ports.CookingQuantity is { } cooking ? new Cooking(cooking, r) : null,
             NameEntry = ports.NameEntry is { } entry ? new NameEntry(entry, r) : null,
             Layouts = new Layouts(ports.Layouts, r),
             MoviePause = new MoviePause(ports.MoviePause, r),
@@ -173,6 +174,15 @@ public static class RecordedPorts
         {
             Call(r, "ShopQuantity.Stepped", count, unitPrice);
             inner.Stepped(count, unitPrice);
+        }
+    }
+
+    private sealed class Cooking(ICookingQuantityObserver inner, IRecorder r) : ICookingQuantityObserver
+    {
+        public void Stepped(int dish, int count, int most)
+        {
+            Call(r, "CookingQuantity.Stepped", dish, count, most);
+            inner.Stepped(dish, count, most);
         }
     }
 

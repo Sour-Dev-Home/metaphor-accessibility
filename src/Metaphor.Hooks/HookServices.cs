@@ -281,6 +281,10 @@ internal sealed record HookServices
     /// for none.</summary>
     public IShopQuantityObserver? ShopQuantity { get; init; }
 
+    /// <summary>Hears the cooking quantity step (#2124): the step hook hands it each press's dish, count and limit; null
+    /// for none.</summary>
+    public ICookingQuantityObserver? CookingQuantity { get; init; }
+
     /// <summary>Pauses the field while the settings menu is open (#955): the field frame hook runs it each frame; null
     /// for none.</summary>
     public ISettingsFieldPause? FieldPause { get; init; }

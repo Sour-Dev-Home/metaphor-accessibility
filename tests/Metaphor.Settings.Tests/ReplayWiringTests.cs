@@ -41,7 +41,7 @@ public sealed class ReplayWiringTests
             },
         }, testing: true);
 
-        Assert.Equal((10, 0), (here, elsewhere));
+        Assert.Equal((14, 0), (here, elsewhere));
     }
 
     // Timed by the system's clock, these would answer by how fast the replay runs.

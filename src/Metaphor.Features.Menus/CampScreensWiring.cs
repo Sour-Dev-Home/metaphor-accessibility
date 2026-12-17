@@ -202,6 +202,7 @@ internal static class CampScreensWiring
         screens.Observe(new CookingConfirmFocus(context.Output(CampMenusFeature.CookingConfirm).Through(reader)));
         screens.Observe(new TestedScreensFallback(
             [CookingConfirmFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.CookingConfirm), menuSpeech));
+        UnseenScreensWiring.Register(context, reader, menuSpeech, Protagonist);
         // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
         // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
         var archetypeTables = new ArchetypeTableSource(
