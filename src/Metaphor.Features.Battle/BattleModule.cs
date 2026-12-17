@@ -193,6 +193,8 @@ public sealed class BattleModule : IFeatureModule
             StunLine = serial => affinities.StunLine(serial, hitLines.AllEnemies()),
             WearOff = (label, said) => wearOffs?.Banner(label, said) == true,
             StatChange = (label, said) => statChanges?.Banner(label, said) == true,
+            // #2145: the row line said who moved where; the formation watch is provided after this, by the lists.
+            RowSaid = () => context.Find<FormationWatch>()?.RowSaidRecently() == true,
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
         // (#626) and the battle's end (#166) from the layouts' animations, each its own testing setting.

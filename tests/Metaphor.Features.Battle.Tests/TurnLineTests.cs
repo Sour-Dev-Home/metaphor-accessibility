@@ -160,6 +160,21 @@ public sealed class TurnLineTests
         Assert.Equal([false, true, false], announcer.Said.Select(said => said.Interrupt));
     }
 
+    // #2145, 2026-12-17: the scene read out of battle for one question as the mine boss's intro resumed, and the first
+    // turn was said again.
+    [Fact]
+    public void TheSceneReadOutOfBattleForOneQuestionIsTheSameBattle()
+    {
+        icons.Now = new TurnIcons(0, 3, 0);
+        Frames(TurnLine.AskSceneEveryMilliseconds);
+        scene.On = false;
+        Frames(TurnLine.AskSceneEveryMilliseconds);
+        scene.On = true;
+        Frames(2000);
+
+        Assert.Equal(["Your turn, 3 actions"], Said());
+    }
+
     [Fact]
     public void ANewBattleWithTheSameIconsAsTheLastOneStillSaysItsFirstTurnQueued()
     {

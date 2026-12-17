@@ -31,6 +31,12 @@ public sealed class TurnLine : IInputControls
     /// <summary>The least time between two reads of the icons in a battle.</summary>
     public const long ReadEveryMilliseconds = 100;
 
+    /// <summary>How soon after the scene read as leaving a battle a read in battle again is the same battle (#2145): on
+    /// 2026-12-17 (main 416221a8, game build 548ddc95…) the scene read out of battle once as the mine boss's intro
+    /// resumed, 212 ms in the game's own log, so the next question a second later found it back and "Your turn" was
+    /// said twice. A new battle comes after the last one's results, well past this.</summary>
+    public const long BlipMilliseconds = 1500;
+
     /// <summary>How long a mid-turn count holds before it is said: a guess to check by ear.</summary>
     public const long SettleMilliseconds = 400;
 
@@ -52,6 +58,9 @@ public sealed class TurnLine : IInputControls
     // The last ambush wipe, and a first enemy turn waiting to hear whether one comes (#1449).
     private long ambushAt = long.MinValue / 2;
     private long? firstEnemyTurnAt;
+    // When the scene last read as leaving a battle, and the icons read and said then.
+    private long leftAt = long.MinValue / 2;
+    private (TurnIcons? Last, TurnIcons? Spoken)? leftWith;
 
     /// <summary>Turn lines said through <paramref name="announcer"/>, timed by <paramref name="time"/>.</summary>
     public TurnLine(IBattleTurnIcons icons, IBattleScene scene, IAnnouncer announcer, TimeProvider time)
@@ -118,6 +127,21 @@ public sealed class TurnLine : IInputControls
                 sceneAsked = now;
                 var was = inBattle;
                 inBattle = scene.InBattle();
+                if (was && !inBattle)
+                {
+                    leftAt = now;
+                    leftWith = (last, spoken);
+                }
+                else if (inBattle && !was && now - leftAt <= BlipMilliseconds
+                    && leftWith is (var lastRead, var lastSaid))
+                {
+                    // The scene read out of battle for one question and back (#2145, the mine boss's intro on
+                    // 2026-12-17): the same battle, whose turn was said.
+                    last = lastRead;
+                    spoken = lastSaid;
+                    leftWith = null;
+                    was = true;
+                }
                 firstTurnPending |= inBattle && !was;
                 if (!inBattle)
                 {

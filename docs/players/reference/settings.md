@@ -123,7 +123,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleStartStun` | As a battle starts, says how many enemies are stunned: "All 3 enemies stunned" or "1 of 3 enemies stunned". | `true` |
 | `battleEnd` | Says "Victory", "Escaped" or "Defeated" as a battle ends. | `true` |
 | `battleRewards` | After a won battle, says the money and MAG it gained: "Gained 30 MAG and 240 money". | `true` |
-| `battleFormation` | In a battle, says "row changed" with the member when a party member moves between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. | `true` |
+| `battleFormation` | In a battle, says "Strohl, back row" when you move a party member between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. | `true` |
 | `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money". Needs `battleRewards`. | `true` |
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. | `true` |

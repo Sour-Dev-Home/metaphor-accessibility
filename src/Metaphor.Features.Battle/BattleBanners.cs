@@ -97,6 +97,14 @@ public sealed partial class BattleBanners : IBattleBanners
     /// </summary>
     public Func<string, string, bool> StatChange { get; init; } = (_, _) => false;
 
+    /// <summary>The label of the stance banners a row move shows, "...TAIRETSU_FRONT" and "...TAIRETSU_BACK" (#2145,
+    /// docs/findings/battle-formation-press-and-stance-banner-logged.md, build 548ddc95…).</summary>
+    public const string StanceLabelPrefix = "jyokyo_helpText_TAIRETSU_";
+
+    /// <summary>Whether a row line was just said (<see cref="FormationWatch.RowSaidRecently"/>): a stance banner then says
+    /// nothing, as it names no one and the row line said who moved where (#2145). Never, when not set.</summary>
+    public Func<bool> RowSaid { get; init; } = () => false;
+
     /// <summary>Whether the subject's name is said (#739, testing). Off, when not set.</summary>
     public Func<bool> NamesOn { get; init; } = () => false;
 
@@ -199,7 +207,8 @@ public sealed partial class BattleBanners : IBattleBanners
         {
             return null;
         }
-        if (WearOff(message.Label, said))
+        if (WearOff(message.Label, said)
+            || (message.Label.StartsWith(StanceLabelPrefix, StringComparison.Ordinal) && RowSaid()))
         {
             return null;
         }
