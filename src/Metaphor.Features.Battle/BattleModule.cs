@@ -224,7 +224,11 @@ public sealed class BattleModule : IFeatureModule
                     Name = new ConditionNames(context.FilePositions).Name,
                     PanelShown = hitLines.Actions.MemberTurn, // #1709: and forgets a target aimed before it.
                     PanelReturned = hitLines.Actions.Ended, // #1486: said before the player's menu.
+                    CommandRan = hitLines.Actions.CommandRan, // #2131: an attack with no banner is this member's.
                 };
+                // Its panels are polled only while it's on, so its guess of the guest is too.
+                hitLines.Actions.Unpanelled = () =>
+                    settings.Current.IsOn(BattleFeature.BattleMemberTurn) ? memberTurn.Unpanelled() : null;
                 context.Provide<IBattleCommandPanelObserver>(memberTurn);
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
             }

@@ -79,7 +79,7 @@ public sealed partial class HitLines
     /// first. The last action's line is said first, while its enemies are still named.</summary>
     public void BattleOver()
     {
-        Actions.Ended();
+        Actions.BattleOver();
         lock (gate)
         {
             enemies.Clear();
