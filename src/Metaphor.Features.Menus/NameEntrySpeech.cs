@@ -34,7 +34,7 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
     /// words are the mod's: the drawn hint's message is not resolved.</summary>
     public string PadConfirmHint()
     {
-        var change = KeyNames.PadName(GameActions.ChangeName);
+        var change = KeyNames.PadName(GameActions.Details);
         var confirm = KeyNames.PadName(GameActions.Menu);
         return change is KeyWords.Unassigned || confirm is KeyWords.Unassigned
             ? NeutralConfirmHint
@@ -45,7 +45,7 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
     /// </summary>
     public string KeyboardConfirmHint()
     {
-        var change = KeyNames.Name(GameActions.ChangeName);
+        var change = KeyNames.Name(GameActions.Details);
         var confirm = KeyNames.Name(GameActions.Menu);
         return change is KeyWords.Unassigned or "" || confirm is KeyWords.Unassigned or ""
             ? NeutralConfirmHint
