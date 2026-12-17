@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
@@ -59,6 +60,10 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private readonly Func<WalkStart> start;
     private readonly Func<bool> guiding;
     private readonly Func<int> interruptions;
+    private readonly Action<string>? note;
+    private string? stopReason;
+    private bool stickMoved;
+    private bool stickHeld;
     private int startedAfter;
     private readonly Action<Vector3>? avoid;
     private readonly WalkStall stall;
@@ -84,8 +89,10 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
         Func<long> clock, Func<MoveKeys?>? moveKeys = null, Func<WalkStart>? start = null,
-        Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null)
+        Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null,
+        Action<string>? note = null)
     {
+        this.note = note;
         this.interruptions = interruptions ?? (() => 0);
         ArgumentNullException.ThrowIfNull(clock);
         this.avoid = avoid;
@@ -139,7 +146,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             previousButtons = buttons;
             if (walking && !pressed && (buttons & ~heldButtons) != 0)
             {
-                walking = false;
+                Stop(string.Create(CultureInfo.InvariantCulture, $"button 0x{buttons & ~heldButtons:x4}"));
                 say = "Auto-walk off";
             }
             heldButtons &= buttons;
@@ -148,6 +155,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             say = Toggle(buttons, null);
         }
+        NoteStop();
         Say(say);
         return chord && on() && roam.Open() ? buttons & ~b.WalkButton : buttons;
     }
@@ -167,13 +175,14 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             keyWasDown = down;
             if (walking && keys.Any(k => k != key && !heldKeys.Contains(k)))
             {
-                walking = false;
+                Stop("key pressed");
                 say = "Auto-walk off";
             }
             heldKeys.IntersectWith(keys);
         }
         if (!down || !on() || !roam.Open())
         {
+            NoteStop();
             Say(say);
             return keys;
         }
@@ -181,12 +190,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             say = Toggle(0, keys);
         }
+        NoteStop();
         Say(say);
         return [.. keys.Where(k => k != key)];
     }
 
     /// <summary>Takes one made read of the sticks: while walking, hands the game the left stick pushed fully toward the
-    /// beep's aim; stops on a stick the player pushes, the beep ending, free roam ending or a new map.</summary>
+    /// beep's aim; stops on a stick the player pushes, the beep ending, free roam ending or a new map. A stick already
+    /// pushed when it starts is the player handing over (#2132), not a push: it stops only on a push after that stick
+    /// has been let go.</summary>
     public PadSticks Sticks(int pad, int buttons, PadSticks sticks)
     {
         string? say = null;
@@ -195,13 +207,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             // The frame hands the sticks of made pad reads alone.
             padRead = clock();
+            stickMoved = sticks.Moved;
+            stickHeld &= sticks.Moved;
             if (!walking)
             {
                 return sticks;
             }
-            if (sticks.Moved)
+            if (sticks.Moved && !stickHeld)
             {
-                walking = false;
+                Stop("stick pushed");
                 say = "Auto-walk off";
             }
             else
@@ -210,6 +224,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             }
         }
         say ??= TakeStuck();
+        NoteStop();
         Say(say);
         // Bearings are left positive and up on the stick is ahead (docs/findings/pad-sticks-in-pad-state-static.md).
         return toward is { } way ? sticks.WithLeft(-Math.Sin(way), Math.Cos(way)) : sticks;
@@ -232,7 +247,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             if (keys is null)
             {
                 // The pad went while walking with keyboard walk off: nothing can walk it on.
-                walking = false;
+                Stop("pad gone, keyboard walk off");
                 toward = null;
             }
             else
@@ -240,6 +255,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
                 toward = Steer();
             }
         }
+        NoteStop();
         if (TakeStuck() is { } stuck)
         {
             Say(stuck);
@@ -260,10 +276,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     // bearing yet, standing still. Called under the gate.
     private double? Steer()
     {
-        if (!on() || !roam.Open() || field.MapId() != map || !guiding() ||
-            interruptions() != startedAfter)
+        var reason = !on() ? "setting off"
+            : !roam.Open() ? "free roam ended"
+            : field.MapId() != map ? "map changed"
+            : !guiding() ? "guidance ended"
+            : interruptions() != startedAfter ? "guidance interrupted"
+            : null;
+        if (reason is not null)
         {
-            walking = false;
+            Stop(reason);
             return null;
         }
         var bearing = aim();
@@ -273,7 +294,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             var (stuck, around) = stall.Check(way);
             if (stuck)
             {
-                walking = false;
+                Stop("stuck");
                 stuckLine = StuckText;
             }
             avoidSpot = around ?? avoidSpot;
@@ -311,7 +332,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             if (walking)
             {
-                walking = false;
+                Stop(keys is null ? "walk chord" : "walk key");
                 return "Auto-walk off";
             }
             if (!PadSeen() && moveKeys() is null)
@@ -334,7 +355,29 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             map = field.MapId();
             heldButtons = buttons;
             heldKeys = keys is null ? [] : [.. keys];
+            stickHeld = stickMoved;
             return guided.Line;
+        }
+    }
+
+    // Stops it, keeping why for NoteStop. Called under the gate.
+    private void Stop(string reason)
+    {
+        walking = false;
+        stopReason = reason;
+    }
+
+    // Notes why it last stopped (#2132), outside the gate, so a session's report log names what stopped the walk.
+    private void NoteStop()
+    {
+        string? reason;
+        lock (gate)
+        {
+            (reason, stopReason) = (stopReason, null);
+        }
+        if (reason is not null)
+        {
+            note?.Invoke("auto-walk off: " + reason);
         }
     }
 
