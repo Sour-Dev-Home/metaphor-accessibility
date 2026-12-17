@@ -174,10 +174,6 @@ public sealed class MenusModule : IFeatureModule
         context.AddControls(new WatchedKeys(keyPrompt));
         // The press that binds a key is not the repeat binding's to take (#1305).
         focusedRow.Blocked = () => keyPrompt.Waiting;
-        // A battle screen's row is forgotten once its cursor goes quiet: back on the command wheel, X is Wield Arms (#1761).
-        focusedRow.Shown = screenClass =>
-            !screenClass.StartsWith(ShoulderTaps.BattleMenuPrefix, StringComparison.Ordinal)
-            || context.Cursors.CalledRecently(screenClass);
         screens.Observe(new QuickMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new SystemMenuFocus(serials, context.Output(MenusFeature.SystemMenu).Through(reader), cleaner));
         screens.Observe(
@@ -190,9 +186,17 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop, Item, quest, follower, Archetype Tree, level-up, Calendar, Equipment, Skill, Party and Status screens.
         var camp = CampScreensWiring.Register(context, reader, menuSpeech, focusedRow);
-        // Where X is the game's own button, the repeat binding leaves the screen out (#1761).
-        focusedRow.TakenByGame = screenClass =>
-            RepeatMore() && RepeatButtonUses.IsTaken(screenClass, camp.Shop.Selling);
+        // A battle screen's row is forgotten once its cursor goes quiet: back on the command wheel, X is Wield Arms. The
+        // Status page and Royal Virtues have no cursor, so each says itself whether it is still up (#1761).
+        focusedRow.Shown = screenClass =>
+            screenClass == PartyFocus.Status.ScreenClass ? screens.MenusOpen && camp.Status.Open
+            : screenClass == RoyalVirtuesScreen.RowClass ? context.Find<IRoyalVirtues>()?.ScreenOpen() == true
+            : !screenClass.StartsWith(ShoulderTaps.BattleMenuPrefix, StringComparison.Ordinal)
+                || context.Cursors.CalledRecently(screenClass);
+        // A press the game acts on is not repeated (#1761): on an opened quest always, elsewhere with its testing setting.
+        focusedRow.TakenByGame = (screenClass, press) =>
+            (RepeatMore() || screenClass == QuestFocus.Detail.ScreenClass)
+            && RepeatButtonUses.IsTaken(screenClass, press, camp.Shop.Selling, context.BoundKeys);
         bool RepeatMore() => settings.Current.IsOn(CampMenusFeature.RepeatMoreScreens);
         screens.Observe(new TestedScreensFallback(
             SettingsFocus.SubListScreens, () => settings.Current.IsOn(MenusFeature.SettingsSubLists), menuSpeech));
@@ -283,13 +287,14 @@ public sealed class MenusModule : IFeatureModule
         PopupsAndMapsWiring.RegisterMaps(context, reader, tips, focusedRow);
         var travelMap = TravelMapWiring.Register(context, reader, tips, help);
         // The repeat binding says the menus' row, on a yes/no its question before it (#1578), or the travel map's
-        // destination while the map is up with no menu screen over it (#1761).
+        // destination while the map is up with no menu screen over it, where no row's screen takes the press (#1761).
+        bool OnTravelMap() => RepeatMore() && settings.Current.IsOn(CampMenusFeature.TravelMap) && travelMap.IsShown
+            && !(focusedRow.Current is { } over && context.Cursors.CalledRecently(over));
         context.Provide(new FocusedRowOnScreen(
             TravelMapWiring.Repeat(
-                travelMap, context.Find<TravelMapDestination>()!,
-                () => focusedRow.Current is { } over && context.Cursors.CalledRecently(over),
-                () => RepeatMore() && settings.Current.IsOn(CampMenusFeature.TravelMap), () => yesNo.Repeat(focusedRow.Said)),
-            focusedRow.Forget));
+                travelMap, context.Find<TravelMapDestination>()!, OnTravelMap, () => yesNo.Repeat(focusedRow.Said)),
+            focusedRow.Forget,
+            press => !OnTravelMap() && focusedRow.IsTaken(press)));
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)

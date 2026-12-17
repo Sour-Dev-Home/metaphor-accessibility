@@ -12,12 +12,12 @@ namespace Metaphor.Features.Menus;
 internal static class TravelMapWiring
 {
     /// <summary>What the repeat binding says with the travel map up (#1761): the destination its pin is on, and nothing
-    /// with the pin between places, so no closed menu's row is said over the map. With the map down, or under a menu
-    /// screen whose cursor is still called (a question about the place, say), <paramref name="row"/>'s line. X is not in
+    /// with the pin between places, so no closed menu's row is said over the map. Off the map (<paramref name="onMap"/>: it is down, or under a menu
+    /// screen whose cursor is still called, a question about the place, say), <paramref name="row"/>'s line. X is not in
     /// the map's guide set (docs/findings/guide-set-by-screen-class-static.md).</summary>
     internal static Func<string?> Repeat(
-        TravelMapList list, TravelMapDestination destination, Func<bool> covered, Func<bool> on, Func<string?> row) =>
-        () => !on() || !list.IsShown || covered() ? row() : list.PinOnPlace ? destination.Current : null;
+        TravelMapList list, TravelMapDestination destination, Func<bool> onMap, Func<string?> row) =>
+        () => !onMap() ? row() : list.PinOnPlace ? destination.Current : null;
 
     internal static TravelMapList Register(FeatureContext context, IReaderSwitch reader, TipStore tips, KeyHelp help)
     {

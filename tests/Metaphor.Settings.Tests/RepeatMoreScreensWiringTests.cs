@@ -1,35 +1,48 @@
 using Metaphor.Composition;
+using Metaphor.Core.Settings;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Cues;
 using Metaphor.Features.Menus;
 
 namespace Metaphor.Settings.Tests;
 
 /// <summary>The repeat binding on the screens that speak through their own output (#1761), composed as the mod composes
-/// them: the focused row said again, nothing once the screen closes, and nothing on a screen where X is the game's own
-/// button (docs/findings/guide-set-by-screen-class-static.md). The game gets the press either way.</summary>
+/// them: the focused row said again, nothing once the screen closes, and nothing for a press the game acts on there
+/// (docs/findings/guide-set-by-screen-class-static.md). The game gets the press either way.</summary>
 [Trait("Category", "Unit")]
 public sealed class RepeatMoreScreensWiringTests
 {
     private const int X = 0x8000;
+    private const int Y = 0x1000;
+    private const int L3 = 0x0002;
+    private const int R = 0x52;
+    private const int Q = 0x51;
     private const string AllOn =
         "\"repeatRow\": true, \"repeatMoreScreens\": true, \"itemMenu\": true, \"equipmentMenu\": true, " +
         "\"partyMenu\": true, \"statusPage\": true, \"calendar\": true, \"saveSlots\": true, \"shopMenu\": true, " +
         "\"shopValues\": true, \"shopAppraisal\": true, \"shopEquipPick\": true, \"travelMap\": true, " +
-        "\"travelMapList\": true";
+        "\"travelMapList\": true, \"questList\": true, \"royalVirtues\": true";
 
     private readonly RecordingAnnouncer announcer = new();
+    private readonly Game game = new();
 
     // The tips are heard already: saying one writes the settings file, which these tests have none of.
-    private (ComposedMod Composed, InputFrame Frame) Compose(string speech)
+    private (ComposedMod Composed, InputFrame Frame) Compose(string speech, string keys = "", GameReads? reads = null)
     {
         var tips = string.Join(", ", new[] { "menu-keys", TravelMapList.TipId, WorldMapTip.Id }.Select(id => $"\"{id}\""));
-        var composed = ModCompositionTests.Compose(
-            announcer, settingsFile: "{ \"tipsHeard\": [" + tips + "], \"speech\": { " + speech + " } }");
+        var file = "{ \"tipsHeard\": [" + tips + "], \"speech\": { " + speech + " }" + keys + " }";
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(file);
+        var composed = ModComposition.Compose(
+            modules, reads ?? FakeReads.Make(), new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(),
+            settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
         composed.Screens.MenusRead(open: true);
-        return (composed, new InputFrame(new Game(), composed.Screens, [.. composed.Context.Controls], null, null, null));
+        return (composed, new InputFrame(game, composed.Screens, [.. composed.Context.Controls], null, null, null));
     }
 
     private static void Row(ComposedMod composed, string screenClass, int index, int count = 4, long manager = 0xa0) =>
@@ -42,6 +55,15 @@ public sealed class RepeatMoreScreensWiringTests
         var before = announcer.Said.Count;
         Assert.Equal(X, frame.Pad(0, X, made: true).Buttons);
         frame.Pad(0, 0, made: true);
+        return [.. announcer.Said.Skip(before).Select(line => line.Text)];
+    }
+
+    // Presses the keyboard's repeat, which the game must get, and returns what was said for it.
+    private string[] SaidForKey(InputFrame frame, int key = R)
+    {
+        var before = announcer.Said.Count;
+        Assert.Equal([key], frame.Keys([key]).Keys);
+        frame.Keys([]);
         return [.. announcer.Said.Skip(before).Select(line => line.Text)];
     }
 
@@ -110,19 +132,78 @@ public sealed class RepeatMoreScreensWiringTests
 
     [Theory]
     [InlineData("StatusCharaSelChoice@ope@ui@app")]
-    [InlineData("StatusMenuChoice@ope@ui@app")]
     [InlineData("EquipCharaSelChoice@ope@ui@app")]
     [InlineData("EquipPartsChoice@ope@ui@app")]
-    public void WhereXIsTheGamesItGetsThePressAndNothingIsSaid(string screenClass)
+    public void WhereXIsTheGamesItSaysNothingAndTheKeyboardStillRepeats(string screenClass)
     {
         var (composed, frame) = Compose(AllOn);
         Row(composed, "TacticalChangeChoice@ope@ui@app", 1);
         Row(composed, screenClass, 1, manager: 0xb0);
+        var row = announcer.Said[^1].Text;
 
         Assert.Empty(SaidForX(frame));
+        Assert.Equal([row], SaidForKey(frame));
 
         Row(composed, "TacticalChangeChoice@ope@ui@app", 2);
         Assert.Equal([announcer.Said[^1].Text], SaidForX(frame));
+
+        Row(composed, screenClass, 2, manager: 0xb0);
+        composed.Screens.MenusRead(open: false);
+        Assert.Empty(SaidForKey(frame));
+    }
+
+    // Released behaviour, so with the testing setting off too: X there is the game's Jump to Map.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnAnOpenedQuestXSaysNothingAndTheKeyboardRepeatsTheQuest(bool testing)
+    {
+        var (composed, frame) = Compose(testing ? AllOn : "\"repeatRow\": true, \"questList\": true");
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/" + MessageSerials.QuestNames, 1, Made(136, i => $"Made_Quest_{i}")));
+        Row(composed, QuestFocus.List.ScreenClass, 0);
+        composed.Events.Resolved(new SerialResolved(9508, QuestFocus.TitleFlags));
+        Row(composed, QuestFocus.Detail.ScreenClass, 0, manager: 0xb0);
+        Assert.Equal("Made 0.", announcer.Said[^1].Text);
+
+        Assert.Empty(SaidForX(frame));
+        Assert.Equal(["Made 0."], SaidForKey(frame));
+
+        Row(composed, QuestFocus.List.ScreenClass, 1);
+        Assert.Equal([announcer.Said[^1].Text], SaidForX(frame));
+        Assert.NotEqual("Made 0.", announcer.Said[^1].Text);
+    }
+
+    // The player's own bindings count: repeat moved to a button the screen doesn't take repeats there, one it takes
+    // doesn't.
+    [Theory]
+    [InlineData("LS", L3, true)]
+    [InlineData("Y", Y, false)]
+    public void RepeatMovedToAnotherPadButtonGoesByThatButton(string name, int button, bool repeats)
+    {
+        var (composed, frame) = Compose(AllOn, ", \"keys\": { \"dialogue\": { \"repeatButtons\": \"" + name + "\" } }");
+        frame.Pad(0, 0, made: true);
+        Row(composed, "StatusCharaSelChoice@ope@ui@app", 1);
+        var before = announcer.Said.Count;
+        var row = announcer.Said[^1].Text;
+
+        frame.Pad(0, button, made: true);
+
+        Assert.Equal(repeats ? [row] : [], announcer.Said.Skip(before).Select(line => line.Text));
+    }
+
+    // The game's Tactics moved from X and H to View and R in Key Configuration: X repeats and R is the game's.
+    [Fact]
+    public void TheGamesOwnReboundButtonIsTheOneLeftToIt()
+    {
+        var (composed, frame) = Compose(AllOn, reads: FakeReads.Make() with
+        {
+            ActionBindings = () => new Dictionary<int, ActionBinding> { [17] = new(L3, 0, R) },
+        });
+        Row(composed, "StatusCharaSelChoice@ope@ui@app", 1);
+
+        Assert.Equal([announcer.Said[^1].Text], SaidForX(frame));
+        Assert.Empty(SaidForKey(frame));
     }
 
     [Fact]
@@ -132,6 +213,7 @@ public sealed class RepeatMoreScreensWiringTests
         Row(composed, CursorScreens.ShopMenuClass, 1);
         Row(composed, ShopRows.ScreenClass, 0, manager: 0xb0);
         Assert.Empty(SaidForX(frame));
+        Assert.Equal([announcer.Said[^1].Text], SaidForKey(frame));
 
         Row(composed, CursorScreens.ShopMenuClass, 0);
         Row(composed, ShopRows.ScreenClass, 0, manager: 0xc0);
@@ -199,7 +281,7 @@ public sealed class RepeatMoreScreensWiringTests
 
     // The Status page opened with no Party list before it: no cursor tells it, and X there opens Royal Virtues.
     [Fact]
-    public void OnAStatusPageOpenedDirectlyTheRowBehindItIsNotRepeated()
+    public void OnAStatusPageXSaysNothingAndTheKeyboardRepeatsThePageUntilItCloses()
     {
         const int FirstStat = 1484; // System_General_05, System_Message.msg's message 342.
         var (composed, frame) = Compose(AllOn + ", \"statusPageDirect\": true");
@@ -212,13 +294,48 @@ public sealed class RepeatMoreScreensWiringTests
             composed.Events.Resolved(new SerialResolved(serial, StatusPage.StatNameFlags));
         }
         composed.Events.Resolved(new SerialResolved(1, 9));
-        Assert.StartsWith("Status, ", announcer.Said[^1].Text, StringComparison.Ordinal);
+        var page = announcer.Said[^1].Text;
+        Assert.StartsWith("Status, ", page, StringComparison.Ordinal);
 
         Assert.Empty(SaidForX(frame));
+        Assert.Equal([page], SaidForKey(frame));
+
+        game.Open = false;
+        Assert.Empty(SaidForKey(frame));
     }
 
     private static string Made(int count, Func<int, string> label) =>
         string.Join("\n\n", Enumerable.Range(0, count).Select(i => $"//--------\n@{label(i)}\n{{\nMade {i}\n}}"));
+
+    // Royal Virtues has no cursor: its line is kept while its scene is up, X included, and forgotten once it closes.
+    [Fact]
+    public void RoyalVirtuesIsRepeatedWhileUpAndNotOnceClosedOverPartyEither()
+    {
+        var virtues = new Virtues();
+        var (composed, frame) = Compose(AllOn, reads: FakeReads.Make() with { RoyalVirtues = virtues });
+        Row(composed, "StatusCharaSelChoice@ope@ui@app", 1);
+        virtues.Open = true;
+        frame.Keys([]);
+        var line = announcer.Said[^1].Text;
+        Assert.StartsWith("Royal Virtues", line, StringComparison.Ordinal);
+
+        Assert.Equal([line], SaidForX(frame));
+
+        virtues.Open = false;
+        Assert.Empty(SaidForKey(frame));
+        Assert.Empty(SaidForX(frame));
+    }
+
+    private sealed class Virtues : IRoyalVirtues
+    {
+        public bool Open { get; set; }
+
+        public bool ScreenOpen() => Open;
+
+        public int? Points(int virtue) => 12;
+
+        public int? Threshold(int virtue, int stage) => 10 * (stage + 1);
+    }
 
     private sealed class MapView : ITravelMapView
     {
@@ -239,6 +356,8 @@ public sealed class RepeatMoreScreensWiringTests
     {
         public long? DialogueWindow() => null;
 
-        public bool MenusOpen() => true;
+        public bool Open { get; set; } = true;
+
+        public bool MenusOpen() => Open;
     }
 }

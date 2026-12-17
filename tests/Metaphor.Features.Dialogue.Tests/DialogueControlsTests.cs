@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Features;
+using Metaphor.Core.Input;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -526,6 +527,30 @@ public sealed class DialogueControlsTests
 
         Assert.Equal([Said("Kept row.")], announcer.Said);
         Assert.Null(kept);
+    }
+
+    // #1761: a press the game acts on gets no lingering line, a kept loot description included; the key still reaches the
+    // game, and the other device's binding still repeats.
+    [Fact]
+    public void APressTheGameActsOnGetsNoLingeringLine()
+    {
+        var asked = new List<RepeatPress>();
+        var controls = new DialogueControls(DialogueBindings.Default, history, reader, announcer)
+        {
+            Lingering = () => "A restorative herb.",
+            TakenByGame = press =>
+            {
+                asked.Add(press);
+                return !press.Keyboard;
+            },
+        };
+
+        Assert.Equal(X, controls.Pad(0, X));
+        controls.Pad(0, 0);
+        Assert.Equal([R], controls.Keys([R]));
+
+        Assert.Equal([Said("A restorative herb.")], announcer.Said);
+        Assert.Equal([new RepeatPress(false, X), new RepeatPress(true, R)], asked);
     }
 
     [Fact]

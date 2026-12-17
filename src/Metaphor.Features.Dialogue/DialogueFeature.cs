@@ -156,7 +156,8 @@ public enum DialogueFeature
     /// <summary>The repeat binding says a menu's focused row again (#1305). Its own setting while it is tested.</summary>
     [SettingKey("speech", "repeatRow", "Repeat focused row", Order = 1249,
         Description = "The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration " +
-        "included, but not while Key Configuration waits for a key to bind. The game still gets the key, so where " +
-        "it acts on the same button, it acts too. Needs `dialogue`.")]
+        "included, but not while Key Configuration waits for a key to bind. The game still gets the key. On an " +
+        "opened quest, where the game's Jump to Map is on the same button, it says nothing; R, or the key you set, " +
+        "still repeats there. Needs `dialogue`.")]
     RepeatRow,
 }

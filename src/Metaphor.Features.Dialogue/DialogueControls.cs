@@ -123,6 +123,10 @@ public sealed class DialogueControls : IWindowInputControls, IKeyConfigPadContro
     /// binding from the game: nothing here says the game has no use for it on that screen.</summary>
     public Func<string?>? Lingering { get; init; }
 
+    /// <summary>Whether a press of the repeat binding is the game's own action on the menu screen shown (#1761): no
+    /// lingering line answers it then. Asked only when a held binding has a lingering line to say; null, never.</summary>
+    public Func<RepeatPress, bool>? TakenByGame { get; init; }
+
     /// <summary>The lingering lines in order of priority: the first one that has something to say.</summary>
     public static Func<string?> LingeringOf(params Func<string?>[] sources) =>
         () =>
@@ -217,15 +221,18 @@ public sealed class DialogueControls : IWindowInputControls, IKeyConfigPadContro
         var bindings = liveBindings();
         var repeatHeld = repeat.Holds(buttons, bindings.RepeatButtons);
         var toggleHeld = toggle.Holds(buttons, bindings.ReaderButtons);
-        var (repeatHidden, toggleHidden) = Read(pad, repeatHeld, toggleHeld);
+        var (repeatHidden, toggleHidden) = Read(pad, bindings.RepeatButtons, repeatHeld, toggleHeld);
         return buttons & ~((repeatHidden ? bindings.RepeatButtons : 0) | (toggleHidden ? bindings.ReaderButtons : 0));
     }
 
     /// <summary>Hears one read of <paramref name="pad"/>'s buttons on Key Configuration (#1756), where the game gets every
     /// button as read: only the repeat binding acts, with a lingering line (the focused row; silent while the page
     /// waits for a key, which the press is the binding of). Nothing is held back.</summary>
-    public void KeyConfigPad(int pad, int buttons) =>
-        Read(pad, repeat.Holds(buttons, liveBindings().RepeatButtons), toggleHeld: false);
+    public void KeyConfigPad(int pad, int buttons)
+    {
+        var binding = liveBindings().RepeatButtons;
+        Read(pad, binding, repeat.Holds(buttons, binding), toggleHeld: false);
+    }
 
     /// <summary>Takes one read of the keys held down, acts on a press, and returns the keys to hand the game: without the
     /// bound ones while the window is open.</summary>
@@ -233,8 +240,9 @@ public sealed class DialogueControls : IWindowInputControls, IKeyConfigPadContro
     {
         ArgumentNullException.ThrowIfNull(keys);
         var bindings = liveBindings();
-        var (repeatHidden, toggleHidden) =
-            Read(KeyPress.KeyboardSource, repeat.Holds(keys, bindings.RepeatKey), toggle.Holds(keys, bindings.ReaderKey));
+        var (repeatHidden, toggleHidden) = Read(
+            KeyPress.KeyboardSource, bindings.RepeatKey,
+            repeat.Holds(keys, bindings.RepeatKey), toggle.Holds(keys, bindings.ReaderKey));
         return repeatHidden || toggleHidden
             ? [.. keys.Where(key => !(repeatHidden && key == bindings.RepeatKey) && !(toggleHidden && key == bindings.ReaderKey))]
             : keys;
@@ -242,11 +250,16 @@ public sealed class DialogueControls : IWindowInputControls, IKeyConfigPadContro
 
     /// <summary>Records what <paramref name="source"/> holds, acts on each press, and says whether each binding is
     /// hidden from the game.</summary>
-    private (bool Repeat, bool Toggle) Read(int source, bool repeatHeld, bool toggleHeld)
+    private (bool Repeat, bool Toggle) Read(int source, int repeatBinding, bool repeatHeld, bool toggleHeld)
     {
         // Asked outside the lock: it takes the pop-ups' own.
         var popUp = onScreen?.Invoke();
         var lingering = popUp is null ? Lingering?.Invoke() : null;
+        if (repeatHeld && lingering is not null
+            && TakenByGame?.Invoke(new RepeatPress(source == KeyPress.KeyboardSource, repeatBinding)) == true)
+        {
+            lingering = null;
+        }
         bool repeatPressed;
         bool togglePressed;
         bool repeating;

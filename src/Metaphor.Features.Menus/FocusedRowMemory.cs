@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
@@ -8,8 +9,8 @@ namespace Metaphor.Features.Menus;
 /// binding to say again. It keeps an interrupting line of kind Navigation, or of none (the settings pages' and Key
 /// Configuration's rows), never a help, key or private line; a screen left forgets it, and so does a screen shown
 /// outside the menus that <see cref="Shown"/> says is gone (#1761); while <see cref="Blocked"/> says Key Configuration
-/// is waiting for a key, or <see cref="TakenByGame"/> the button acts in the game, it says nothing. Safe to call from
-/// several threads.</summary>
+/// is waiting for a key it says nothing, and <see cref="IsTaken"/> tells a press the game acts on. Safe to call from several
+/// threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.Menus)]
 public sealed class FocusedRowMemory : IScreenObserver
 {
@@ -28,16 +29,15 @@ public sealed class FocusedRowMemory : IScreenObserver
     /// is the binding, so repeat says nothing. Not blocked when null.</summary>
     public Func<bool>? Blocked { get; set; }
 
-    /// <summary>Whether a screen shown outside the menus, by its class, is still on screen: its cursor still called
-    /// (<see cref="CursorEvents.CalledRecently"/>). Nothing leaves such a screen (<see cref="MenuScreens"/>), so battle's
+    /// <summary>Whether a screen shown outside the menus, or one a line named (<see cref="Tap"/>), by its class, is still
+    /// on screen: its cursor still called (<see cref="CursorEvents.CalledRecently"/>), or its own word for it. Nothing leaves such a screen (<see cref="MenuScreens"/>), so battle's
     /// skill list closing back to the command wheel tells no <see cref="ScreenChange.Left"/>; without this its row would
     /// be said by X on the wheel, which is Wield Arms (#1761). Null, always shown.</summary>
     public Func<string, bool>? Shown { get; set; }
 
-    /// <summary>Whether the repeat's button is the game's own action on a screen, by its class
-    /// (<see cref="RepeatButtonUses"/>, #1761): repeat says nothing there, so it never talks over what the press opens.
-    /// Null, never.</summary>
-    public Func<string, bool>? TakenByGame { get; set; }
+    /// <summary>Whether a press of the repeat binding is the game's own action on a screen, by its class
+    /// (<see cref="RepeatButtonUses"/>, #1761). Null, never.</summary>
+    public Func<string, RepeatPress, bool>? TakenByGame { get; set; }
 
     /// <summary>The class of the screen last entered or moved on, or null once it is left.</summary>
     public string? Current
@@ -51,14 +51,25 @@ public sealed class FocusedRowMemory : IScreenObserver
         }
     }
 
-    /// <summary>The focused row's last line, or null when none, while <see cref="Blocked"/> or on a screen
-    /// <see cref="TakenByGame"/>, or once its screen outside the menus is no longer <see cref="Shown"/> (which forgets
-    /// it).</summary>
+    /// <summary>Whether <paramref name="press"/> is the game's own (<see cref="TakenByGame"/>) on the screen the row
+    /// belongs to, or with none named the one last entered or moved on.</summary>
+    public bool IsTaken(RepeatPress press)
+    {
+        string? screenClass;
+        lock (gate)
+        {
+            screenClass = owner ?? current;
+        }
+        return screenClass is not null && TakenByGame?.Invoke(screenClass, press) == true;
+    }
+
+    /// <summary>The focused row's last line, or null when none, while <see cref="Blocked"/>, or once its screen is no
+    /// longer <see cref="Shown"/> (which forgets it).</summary>
     public string? Said
     {
         get
         {
-            if (Blocked?.Invoke() == true || (Current is { } now && TakenByGame?.Invoke(now) == true))
+            if (Blocked?.Invoke() == true)
             {
                 return null;
             }
@@ -66,7 +77,7 @@ public sealed class FocusedRowMemory : IScreenObserver
             long seen;
             lock (gate)
             {
-                screenClass = outside;
+                screenClass = owner ?? outside;
                 seen = lines;
             }
             // Asked outside the gate: it takes the cursor events' own lock. A line told meanwhile (the screen shown
@@ -78,6 +89,7 @@ public sealed class FocusedRowMemory : IScreenObserver
                     if (lines == seen)
                     {
                         row = null;
+                        owner = null;
                     }
                 }
             }
@@ -98,8 +110,8 @@ public sealed class FocusedRowMemory : IScreenObserver
         return new Tapped(this, inner, on, screenClass);
     }
 
-    /// <summary><paramref name="inner"/> with each line it is handed forgetting the row: for a page the repeat leaves out
-    /// that no cursor record tells, so the row of the screen behind it isn't said over it (#1761).</summary>
+    /// <summary><paramref name="inner"/> with each line it is handed forgetting the row first: for a page that no cursor
+    /// record tells, so the row of the screen behind it isn't said over it, its own line kept or not (#1761).</summary>
     public IAnnouncer Ending(IAnnouncer inner)
     {
         ArgumentNullException.ThrowIfNull(inner);
