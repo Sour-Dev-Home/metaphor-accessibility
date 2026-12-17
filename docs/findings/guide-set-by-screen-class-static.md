@@ -52,6 +52,21 @@ local) each hold one X press on `StatusCharaSelChoice` handed to the game, follo
 | Main menu (`RootMenuChoice`) | `0xdf0c20` | 2 | none |
 | Quest list and an opened quest (`CampQuestChoice`, `CampQuestDetailChoice`) | `0xdeb140`, `0xdeb160` | 1 or 18, 19 | none; Jump to Map (16) |
 
+Every row of the sets with an X row, by its label and input action (two actions for a pair of buttons, as in
+8 and 9):
+
+| Set | Rows |
+|---|---|
+| 8 | Confirm (4), Back (5), no label (94), Archetype Details (11), Change Party (16), Formation (8, 9) |
+| 9 | Confirm (4), Back (5), no label (94), no label (8, 9), Strongest (16), Archetype Details (11) |
+| 12 | Details (11), Back (5), no label (94), Change Party (4), Formation (8, 9), Tactics (17) |
+| 13 | Archetype Details (11), Back (5), Switch Character (8, 9), Allocate Stats (4), Royal Virtues (56) |
+| 19 | Back (5), Jump to Map (16), To Prep Screen (4), To Strategy Room (4), Travellers' Voices (57) |
+| 102 | Confirm (4), Back (5), Cancel (5), no label (94), Switch Tabs (8, 9), Select (16), Available Archetypes (40), Party Display (40) |
+
+None holds 48 or 82, the two actions whose default key is R (the default-keys source). Action 94 is in neither
+default-binding source, so its button is unknown.
+
 The shop list's getter tests its `+0x64b8`, the buy-or-sell mode (1 is sell, from the second base:
 [`money-follower-rank-and-shop-static.md`](money-follower-rank-and-shop-static.md)), and `ItemShopChoice::vf17`
 (`0xe7e3f0`) binds guide ID 4, set 102's Select.

@@ -27,6 +27,10 @@ public sealed class RoyalVirtuesScreen : IInputControls
     /// <summary>The words said for the screen.</summary>
     public const string Title = "Royal Virtues";
 
+    /// <summary>The name its line is kept under for the repeat binding (<see cref="FocusedRowMemory.Tap"/>): the screen
+    /// has no cursor record to take a class from.</summary>
+    public const string RowClass = "RoyalVirtues";
+
     private readonly IRoyalVirtues virtues;
     private readonly IMessageLookup messages;
     private readonly IAnnouncer announcer;

@@ -171,7 +171,9 @@ internal static class CampScreensWiring
         {
             context.AddControls(settings.Input(CampMenusFeature.RoyalVirtues, new RoyalVirtuesScreen(
                 virtues, library,
-                focusedRow.Tap(context.Output(CampMenusFeature.RoyalVirtues).Through(reader)), cleaner)));
+                focusedRow.Tap(
+                    context.Output(CampMenusFeature.RoyalVirtues).Through(reader), screenClass: RoyalVirtuesScreen.RowClass),
+                cleaner)));
         }
         // A follower's ability list by the follower's ability labels, and the Akademeia's menu, each while tested
         // (#1917); off, each says its position as an unknown screen would.
@@ -363,9 +365,9 @@ internal static class CampScreensWiring
             context.OpenArchive, line => log?.Requested("LevelExp", line), context.Background);
         context.AddControls(settings.Input(CampMenusFeature.StatusExpToNext, new StartOnFirstInput(levelExp.Start)));
         var conditionNames = new ConditionNames(context.FilePositions);
-        // X there opens Royal Virtues, so the repeat leaves the page out, and no cursor record says it opened (#1761).
+        // No cursor record says the page opened, so its line ends the row behind it (#1761).
         statusPage = new StatusPage(
-            serials, focusedRow.Ending(context.Output(CampMenusFeature.StatusPage).Through(reader)), cleaner, partyFocus)
+            serials, focusedRow.Ending(Repeated(CampMenusFeature.StatusPage, PartyFocus.Status.ScreenClass)), cleaner, partyFocus)
         {
             MenusOpen = () => screens.MenusOpen,
             Equipment = () => equipmentTables.Tables,

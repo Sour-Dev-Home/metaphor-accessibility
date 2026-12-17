@@ -92,6 +92,7 @@ public sealed class DialogueModule : IFeatureModule
                 DialogueControls.LingeringOf(
                     () => settings.Current.IsOn(DialogueFeature.RepeatRow) ? row?.Said : null,
                     () => settings.Current.IsOn(DialogueFeature.RepeatLoot) ? loot?.Said : null)),
+            TakenByGame = press => row?.IsTaken(press) == true,
         };
         // Lines and choices name each speaker as the screen shows it (#81).
         var (lines, choices) = DialogueSpeech.Shown(
