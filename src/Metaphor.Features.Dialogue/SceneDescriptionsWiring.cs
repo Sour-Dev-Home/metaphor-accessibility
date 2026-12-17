@@ -38,12 +38,22 @@ internal static class SceneDescriptionsWiring
         {
             Note = report is null ? null : report.Note,
         };
+        // The boot movie is described once ever (#2160).
+        var bootMovie = new BootMovieOnce(
+            () => output.IsOn, () => cards.ContainsKey(BootMovieOnce.Scene),
+            () => settings.Current.HasHeardTip(BootMovieOnce.MarkerId),
+            () => tips.Remember(BootMovieOnce.MarkerId));
+        context.Events.ObserveFiles(bootMovie);
+        context.Layouts.Observe(bootMovie);
         SceneDescriptions? descriptions = null;
         var cueCards = new MovieCueDescriptions(cards, cuePause, (scene, entry) =>
         {
             descriptions!.Cue(scene, entry);
             tips.Say(MovieHoldKeys.TipId, MovieHoldKeys.TipText, cueOutput.Now);
-        });
+        })
+        {
+            Untouched = bootMovie.Untouched,
+        };
         descriptions = new SceneDescriptions(
             cards, context.Library, text, speech.Through(output.Reader), speech.Through(output.Now), context.History)
         {
@@ -52,6 +62,7 @@ internal static class SceneDescriptionsWiring
             // The capture probe (#1019): the message log is there in dev mode only.
             Probe = log is null ? null : log.Capture,
             MovieCardHeld = cueCards.StartHeld,
+            Untouched = bootMovie.Untouched,
             Said = (scene, entries) =>
             {
                 flags.Said(scene, entries);
