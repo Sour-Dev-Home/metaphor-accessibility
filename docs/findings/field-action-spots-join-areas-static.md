@@ -101,21 +101,21 @@ player's own area, (-395, 1, -716), right under the upper floor's, (-395, 3250, 
 Given the marker's floor, the route from the arrival (436, 0, -710) goes down `down_12`, `down_003` and `down_001`, then up
 `up_011`, and on to that upper edge. It is the fewest spots by our data; the game may have a shorter way that isn't in it.
 
-**The way on passes a mini-boss's door.** Beside `down_12` the volume `r_2` (`DNG_G_talk1`, `MES_D04_12_r05_001`) has
-Gallica say "Look, we can jump down there!": the game's own pointer to the first spot. The upper floor's cells reach
+**The way on passes a mini-boss's door.** Beside `down_12` the volume `r_2` (`DNG_G_talk1`, `MES_D04_12_r05_001`) has a
+party member point out the jump below: the game's own pointer to the first spot. The upper floor's cells reach
 `door_0006` from the east only through `door_0003` (10895, 3248, -1810), which has no link and no label: with the cells
 within 150 or 250 units of it left out, the cell east of it (11056, -1767) no longer reaches `door_0006`'s, while one
 west of it (10500, -1810) still does (one pair of cells tried, not every cell of the floor). All 26 spots stand east of
-x 11500, so none goes round it. `door_0153_012.cnut`'s `door_0003` is an event, not a plain door: Hulkenberg asks "He
-should be up ahead. Are you all prepared?" with "Of course" and "Wait a moment" (`MsgRequestSelect_Ex`,
-`MES_D04_04_Warehouse_boss_2_01`/`_02` in `dng_D04_04.msg`). "Wait a moment" runs the player back from the door
-(`FldPlayerRunToBackByDoor`). "Of course" saves, opens the door, makes five enemies, has a Whiteclad Soldier speak and
-starts a battle (`DNG_G_callbattle`); after it the party stands at (10218, 3246, -1582), the field's arrival 3 is
-(10373, 3248, -1552), and the function sets `0x2b2f` and `0x2aff`. Nothing in map 167's door, volume or
-`fini_0153_012.cnut` scripts tests either flag, nor does `door_0003` test any flag but `0x2900` (through
-`DNG_G_EventStartNearEnemyStart_Swordout`), so what keeps the fight from coming again is outside these scripts `[NEEDS
-VERIFICATION]`. `fini_0153_012.cnut`'s `init` sets `0x3c1d` itself. By `MapName.msg`'s labels, `door_0006` is "Reception
-Chamber" (`MapName_Dungeon04_13`) and `door_0001` "Servants' Chamber" (`MapName_Dungeon04_10`).
+x 11500, so none goes round it. `door_0153_012.cnut`'s `door_0003` is an event, not a plain door: a party member asks
+whether the party is ready, with two choices, go and wait (`MsgRequestSelect_Ex`, the question
+`MES_D04_04_Warehouse_boss_2_01` and the choices `_2_02` in `dng_D04_04.msg`; choice 0 is go). Wait runs the player back
+from the door (`FldPlayerRunToBackByDoor`). Go saves, opens the door, makes five enemies, has a Whiteclad Soldier speak
+(`MES_D04_04_warehouse_test_boss_01` on) and starts a battle (`DNG_G_callbattle`); after it the party stands at (10218,
+3246, -1582), the field's arrival 3 is (10373, 3248, -1552), and the function sets `0x2b2f` and `0x2aff`. Nothing in map
+167's door, volume or `fini_0153_012.cnut` scripts tests either flag, nor does `door_0003` test any flag but `0x2900`
+(through `DNG_G_EventStartNearEnemyStart_Swordout`), so what keeps the fight from coming again is outside these scripts
+`[NEEDS VERIFICATION]`. `fini_0153_012.cnut`'s `init` sets `0x3c1d` itself. By `MapName.msg`'s labels, `door_0006` is
+"Reception Chamber" (`MapName_Dungeon04_13`) and `door_0001` "Servants' Chamber" (`MapName_Dungeon04_10`).
 
 **Not established:** the volume's shape. The test at `0x13eb690` compares the distance along each axis with one number
 an axis, which would be half an extent; whether the record's 100 times its scale is that number or twice it isn't
