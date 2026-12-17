@@ -30,4 +30,11 @@ Battle and field basics move forward if chapter 1 needs them. PR #294's battle b
 it, not before. Milestones "Chapter 1: playable blind" and onward hold the work. The chapter list is unverified until
 played ([NEEDS VERIFICATION], see the raw source).
 
+## Note, 2026-12-17: what a chapter is
+
+Decided by the maintainer (#2149). The game has no chapters; "chapter" is the mod's own word. A chapter is one of the
+game's main missions, as the mod says them ("Mission: ..."). Chapter 1 runs from a new game to the end of the first
+main mission, arriving in Grand Trad. Chapter 2 is the next main mission, until the one after it starts. Release and
+patch notes say that the word is ours. Where this ADR says "the game's chapters" above, read the main missions.
+
 The per-chapter routine is in [plan a chapter](../contributors/how-to/plan-a-chapter.md).
