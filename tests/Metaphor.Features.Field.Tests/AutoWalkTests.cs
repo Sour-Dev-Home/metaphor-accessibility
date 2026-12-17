@@ -21,10 +21,13 @@ public sealed class AutoWalkTests
     private double? aim = 0;
     private bool enabled = true;
     private readonly AutoWalk walk;
+    private readonly List<string> notes = [];
 
     public AutoWalkTests()
     {
-        walk = new AutoWalk(field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y), () => Environment.TickCount64);
+        walk = new AutoWalk(
+            field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y), () => Environment.TickCount64,
+            note: notes.Add);
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
@@ -207,6 +210,66 @@ public sealed class AutoWalkTests
 
         Assert.False(walk.Walking);
         Assert.Equal("Auto-walk off", Said()[^1]);
+    }
+
+    // #2132, by ear 2026-12-17 (recording-mark-2): after a scene line stopped it the player walked on with the stick,
+    // and the chord pressed with the stick still pushed started it and the same frame's stick read stopped it again.
+    [Fact]
+    public void TheChordPressedWithTheStickAlreadyPushedWalksOn()
+    {
+        var held = PadSticks.Rest with { LeftX = 104, LeftY = 1 };
+        walk.Pad(0, LB, made: true);
+        walk.Sticks(0, LB, held);
+
+        walk.Pad(0, LB | Y, made: true);
+        var handed = walk.Sticks(0, LB | Y, held);
+
+        Assert.True(walk.Walking);
+        Assert.Equal(["Auto-walk on"], Said());
+        Assert.Equal(held with { LeftX = 128 }, handed);
+    }
+
+    [Fact]
+    public void AStickHeldAtTheStartLetGoAndPushedAgainStopsIt()
+    {
+        var held = PadSticks.Rest with { LeftX = 104, LeftY = 1 };
+        walk.Sticks(0, LB, held);
+        walk.Pad(0, LB | Y, made: true);
+        walk.Sticks(0, LB | Y, held);
+        walk.Sticks(0, 0, PadSticks.Rest);
+
+        walk.Sticks(0, 0, held);
+
+        Assert.False(walk.Walking);
+        Assert.Equal(["Auto-walk on", "Auto-walk off"], Said());
+    }
+
+    [Fact]
+    public void TheRightStickPushedWhileTheLeftIsHeldOverStillStopsIt()
+    {
+        var held = PadSticks.Rest with { LeftX = 104, LeftY = 1 };
+        walk.Sticks(0, LB, held);
+        walk.Pad(0, LB | Y, made: true);
+        walk.Sticks(0, LB | Y, held);
+
+        walk.Sticks(0, 0, held with { RightX = 200 });
+
+        Assert.False(walk.Walking);
+    }
+
+    [Fact]
+    public void EachStopIsNotedWithItsReason()
+    {
+        Start();
+        walk.Sticks(0, 0, PadSticks.Rest with { RightX = 200 });
+        Start();
+        field.Roaming = false;
+        Read();
+        field.Roaming = true;
+        Start();
+        Start();
+
+        Assert.Equal(["auto-walk off: stick pushed", "auto-walk off: free roam ended", "auto-walk off: walk key"], notes);
     }
 
     [Fact]

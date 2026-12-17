@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
@@ -59,11 +60,13 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private readonly Func<WalkStart> start;
     private readonly Func<bool> guiding;
     private readonly Func<int> interruptions;
+    private readonly Action<string>? note;
+    private string? stopReason;
+    private bool stickMoved;
+    private bool stickHeld;
     private int startedAfter;
     private readonly Action<Vector3>? avoid;
-    private Vector2? anchor;
-    private long anchorAt;
-    private bool replanned;
+    private readonly WalkStall stall;
     private Vector3? avoidSpot;
     private string? stuckLine;
     private bool walking;
@@ -86,8 +89,10 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
         Func<long> clock, Func<MoveKeys?>? moveKeys = null, Func<WalkStart>? start = null,
-        Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null)
+        Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null,
+        Action<string>? note = null)
     {
+        this.note = note;
         this.interruptions = interruptions ?? (() => 0);
         ArgumentNullException.ThrowIfNull(clock);
         this.avoid = avoid;
@@ -106,6 +111,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         this.on = on;
         this.bindings = bindings;
         roam = new FreeRoamGate(field);
+        stall = new WalkStall(field, clock);
     }
 
     /// <summary>Whether it is walking.</summary>
@@ -140,7 +146,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             previousButtons = buttons;
             if (walking && !pressed && (buttons & ~heldButtons) != 0)
             {
-                walking = false;
+                Stop(string.Create(CultureInfo.InvariantCulture, $"button 0x{buttons & ~heldButtons:x4}"));
                 say = "Auto-walk off";
             }
             heldButtons &= buttons;
@@ -149,6 +155,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             say = Toggle(buttons, null);
         }
+        NoteStop();
         Say(say);
         return chord && on() && roam.Open() ? buttons & ~b.WalkButton : buttons;
     }
@@ -168,13 +175,14 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             keyWasDown = down;
             if (walking && keys.Any(k => k != key && !heldKeys.Contains(k)))
             {
-                walking = false;
+                Stop("key pressed");
                 say = "Auto-walk off";
             }
             heldKeys.IntersectWith(keys);
         }
         if (!down || !on() || !roam.Open())
         {
+            NoteStop();
             Say(say);
             return keys;
         }
@@ -182,12 +190,15 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             say = Toggle(0, keys);
         }
+        NoteStop();
         Say(say);
         return [.. keys.Where(k => k != key)];
     }
 
     /// <summary>Takes one made read of the sticks: while walking, hands the game the left stick pushed fully toward the
-    /// beep's aim; stops on a stick the player pushes, the beep ending, free roam ending or a new map.</summary>
+    /// beep's aim; stops on a stick the player pushes, the beep ending, free roam ending or a new map. A stick already
+    /// pushed when it starts is the player handing over (#2132), not a push: it stops only on a push after that stick
+    /// has been let go.</summary>
     public PadSticks Sticks(int pad, int buttons, PadSticks sticks)
     {
         string? say = null;
@@ -196,13 +207,17 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             // The frame hands the sticks of made pad reads alone.
             padRead = clock();
+            // Only the left stick walks, so only it can be held over at the start; the right turns the camera.
+            var left = sticks with { RightX = PadSticks.Rest.RightX, RightY = PadSticks.Rest.RightY };
+            stickMoved = left.Moved;
+            stickHeld &= left.Moved;
             if (!walking)
             {
                 return sticks;
             }
-            if (sticks.Moved)
+            if (sticks.RightAtRest() != sticks || (left.Moved && !stickHeld))
             {
-                walking = false;
+                Stop("stick pushed");
                 say = "Auto-walk off";
             }
             else
@@ -211,6 +226,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             }
         }
         say ??= TakeStuck();
+        NoteStop();
         Say(say);
         // Bearings are left positive and up on the stick is ahead (docs/findings/pad-sticks-in-pad-state-static.md).
         return toward is { } way ? sticks.WithLeft(-Math.Sin(way), Math.Cos(way)) : sticks;
@@ -233,7 +249,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             if (keys is null)
             {
                 // The pad went while walking with keyboard walk off: nothing can walk it on.
-                walking = false;
+                Stop("pad gone, keyboard walk off");
                 toward = null;
             }
             else
@@ -241,6 +257,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
                 toward = Steer();
             }
         }
+        NoteStop();
         if (TakeStuck() is { } stuck)
         {
             Say(stuck);
@@ -261,61 +278,37 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     // bearing yet, standing still. Called under the gate.
     private double? Steer()
     {
-        if (!on() || !roam.Open() || field.MapId() != map || !guiding() ||
-            interruptions() != startedAfter)
+        var reason = !on() ? "setting off"
+            : !roam.Open() ? "free roam ended"
+            : field.MapId() != map ? "map changed"
+            : !guiding() ? "guidance ended"
+            : interruptions() != startedAfter ? "guidance interrupted"
+            : null;
+        if (reason is not null)
         {
-            walking = false;
+            Stop(reason);
             return null;
         }
         var bearing = aim();
         if (bearing is { } way)
         {
-            CheckProgress(way);
+            // Stalled (#1755): the first time it plans the route again around the spot ahead, the second it stops.
+            var (stuck, around) = stall.Check(way);
+            if (stuck)
+            {
+                Stop("stuck");
+                stuckLine = StuckText;
+            }
+            avoidSpot = around ?? avoidSpot;
         }
         else
         {
-            // Standing still with no bearing yet is no stall; the count starts again once there is one.
-            anchor = null;
+            stall.Restart();
         }
         return walking ? bearing : null;
     }
 
-    // The player standing still while it walks (#1755, by ear 2026-12-08: it pushed into an object, the beacon's route
-    // asked again and found the same way): after StuckMilliseconds with less than ProgressDistance moved, the first
-    // time it plans the route again around the spot ahead, and the second time, still stuck, it stops and says so.
-    // Both are the route follower's own stuck test (RouteFollower.StuckMilliseconds, ProgressDistance). Called under
-    // the gate; what it wants done outside it is left in stuckLine and avoidSpot.
-    private void CheckProgress(double bearing)
-    {
-        if (field.ReadPose() is not { } pose)
-        {
-            return;
-        }
-        var here = new Vector2(pose.X, pose.Z);
-        var now = clock();
-        if (anchor is not { } at || Vector2.Distance(at, here) >= RouteFollower.ProgressDistance)
-        {
-            (anchor, anchorAt, replanned) = (here, now, false);
-            return;
-        }
-        if (now - anchorAt < RouteFollower.StuckMilliseconds)
-        {
-            return;
-        }
-        anchorAt = now;
-        if (replanned)
-        {
-            walking = false;
-            stuckLine = StuckText;
-            return;
-        }
-        replanned = true;
-        var heading = CameraFrame.Ahead(pose) + bearing;
-        avoidSpot = new Vector3(
-            pose.X + (float)(Math.Sin(heading) * AvoidAheadUnits), pose.Y, pose.Z + (float)(Math.Cos(heading) * AvoidAheadUnits));
-    }
-
-    // Does what CheckProgress left for outside the gate: asks the route again, or the line to say.
+    // Does what the stall check left for outside the gate: asks the route again, or the line to say.
     private string? TakeStuck()
     {
         Vector3? spot;
@@ -341,7 +334,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             if (walking)
             {
-                walking = false;
+                Stop(keys is null ? "walk chord" : "walk key");
                 return "Auto-walk off";
             }
             if (!PadSeen() && moveKeys() is null)
@@ -360,11 +353,33 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             walking = true;
             startedAfter = before;
-            (anchor, replanned) = (null, false);
+            stall.Restart();
             map = field.MapId();
             heldButtons = buttons;
             heldKeys = keys is null ? [] : [.. keys];
+            stickHeld = stickMoved && PadSeen();
             return guided.Line;
+        }
+    }
+
+    // Stops it, keeping why for NoteStop. Called under the gate.
+    private void Stop(string reason)
+    {
+        walking = false;
+        stopReason = reason;
+    }
+
+    // Notes why it last stopped (#2132), outside the gate, so a session's report log names what stopped the walk.
+    private void NoteStop()
+    {
+        string? reason;
+        lock (gate)
+        {
+            (reason, stopReason) = (stopReason, null);
+        }
+        if (reason is not null)
+        {
+            note?.Invoke("auto-walk off: " + reason);
         }
     }
 
@@ -374,50 +389,5 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         {
             announcer.Announce(new Announcement(text, Interrupt: true));
         }
-    }
-}
-
-/// <summary>What auto-walk's start found (#184): whether guidance now guides, and the line to say, or null when the
-/// beep said its own "Guiding to".</summary>
-/// <param name="Guiding">Whether the beep guides, so it may walk.</param>
-/// <param name="Line">What to say, or null.</param>
-public sealed record WalkStart(bool Guiding, string? Line);
-
-/// <summary>Auto-walk's keys (#184): the key, and the pad's chord of the field's hold button with the walk button.
-/// </summary>
-/// <param name="WalkKey">The key that starts or stops it.</param>
-/// <param name="HoldButtons">The button held for the chord: the field's (<see cref="FieldBindings.HoldButtons"/>).</param>
-/// <param name="WalkButton">With <paramref name="HoldButtons"/>: starts or stops it, or 0 for none.</param>
-public sealed record WalkBindings(int WalkKey, int HoldButtons, int WalkButton);
-
-/// <summary>The keys of the stick features (#701, #184), in the settings file's <c>keys.field</c>. Buttons are bits of
-/// the game's 16-bit pad mask; keys are Windows virtual-key codes.</summary>
-/// <param name="ScanKey">The key that says the nearest thing ahead, left, right and behind (#701).</param>
-/// <param name="WalkKey">The key that starts or stops auto-walk (#184).</param>
-/// <param name="WalkButton">With the field's hold button (<see cref="FieldBindings.HoldButtons"/>): as
-/// <paramref name="WalkKey"/>, or 0 for none.</param>
-/// <param name="ScanButtons">The pad chord for <paramref name="ScanKey"/>, or 0 for none: RB with R3 (<c>0x0800</c>
-/// and <c>0x0004</c>, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95, Steam 18330018), a click
-/// of the stick the RB scan layer pushes (#1787). RB is held back in free roam (FieldShoulderHold), and R3 is no
-/// single-button mod binding in the field; R3 is hidden from the game while the chord is held.</param>
-public sealed record StickBindings(int ScanKey, int WalkKey, int WalkButton, int ScanButtons = 0x0800 | 0x0004)
-{
-    /// <summary>U (<c>0x55</c>) to scan, H (<c>0x48</c>) to walk, and Y on the pad (<c>0x1000</c>) with the field's LB:
-    /// proposed, the mod's own choices, free among the mod's field keys and within the game's keyboard read of 8 to
-    /// <c>0xEF</c> (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, which also maps Y to <c>0x1000</c>, game build
-    /// 548ddc95…, Steam build 18330018). Whether the game's own keyboard map uses U or H is [NEEDS VERIFICATION], as
-    /// for J and K; Y under the held LB never reaches the game (#811's chord rule).</summary>
-    public static StickBindings Default { get; } = new(0x55, 0x48, 0x1000);
-
-    /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the
-    /// default.</summary>
-    public static StickBindings From(ModSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        return new(
-            settings.Binding("field", "scanKey", Default.ScanKey),
-            settings.Binding("field", "walkKey", Default.WalkKey),
-            settings.Binding("field", "walkButton", Default.WalkButton),
-            settings.Binding("field", "scanButtons", Default.ScanButtons));
     }
 }
