@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 
@@ -16,6 +15,8 @@ public sealed class MapBookmarks
 {
     /// <summary>The file's name in the config folder.</summary>
     public const string FileName = "map-bookmarks.json";
+
+    private const string What = "map bookmarks";
 
     /// <summary>The most bookmarks one map keeps.</summary>
     public const int MaxPerMap = 99;
@@ -43,7 +44,6 @@ public sealed class MapBookmarks
 
     /// <summary>The store in <paramref name="folder"/>'s <see cref="FileName"/>, read once now and written off the
     /// caller's thread after each change; with no folder, a store kept for this session only.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A file that can't be read or written must never stop the game.")]
     public static MapBookmarks Load(string? folder, Action<string> problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
@@ -52,56 +52,9 @@ public sealed class MapBookmarks
             return new MapBookmarks(null, _ => { });
         }
         var path = Path.Combine(folder, FileName);
-        string? text = null;
-        var unreadable = false;
-        try
-        {
-            if (File.Exists(path))
-            {
-                if (new FileInfo(path).Length <= MaxSize)
-                {
-                    text = File.ReadAllText(path);
-                }
-                else
-                {
-                    unreadable = true;
-                    problem("map bookmarks: the file is too big, so it was left unread");
-                }
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            unreadable = true;
-            problem("map bookmarks: couldn't read the file: " + exception.GetType().Name);
-        }
+        var (text, unreadable) = ConfigFile.Read(path, MaxSize, What, problem);
         MapBookmarks? store = null;
-        var keptOld = false;
-        var writer = new LatestWriter(json =>
-        {
-            try
-            {
-                if ((unreadable || store!.LeftUnread) && !keptOld)
-                {
-                    if (File.Exists(path))
-                    {
-                        File.Move(path, path + ".bad", overwrite: true);
-                        keptOld = true;
-                        problem("map bookmarks: the unreadable file was kept as " + FileName + ".bad");
-                    }
-                    else
-                    {
-                        keptOld = true;
-                    }
-                }
-                var temporary = path + ".tmp";
-                File.WriteAllText(temporary, json);
-                File.Move(temporary, path, overwrite: true);
-            }
-            catch (Exception exception)
-            {
-                problem("map bookmarks: couldn't save the file: " + exception.GetType().Name);
-            }
-        });
+        var writer = ConfigFile.Writer(path, What, () => unreadable || store!.LeftUnread, problem);
         store = new MapBookmarks(text, writer.Save, problem) { saved = writer.WhenIdle };
         return store;
     }

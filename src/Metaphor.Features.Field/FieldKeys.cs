@@ -4,7 +4,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The field project's keys, for the help key and the settings menu's key list (#868, #754). Every binding
 /// <see cref="FieldBindings.From"/>, <see cref="StickBindings.From"/>, <see cref="CursorBindings.From"/> and
-/// <see cref="SonarBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
+/// <see cref="SonarBindings.From"/> and <see cref="OverviewBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
 public static class FieldKeys
 {
     private static readonly FieldBindings Defaults = FieldBindings.Default;
@@ -14,6 +14,8 @@ public static class FieldKeys
     private static readonly CursorBindings Cursor = CursorBindings.Default;
 
     private static readonly SonarBindings SonarKeys = SonarBindings.Default;
+
+    private static readonly OverviewBindings Overview = OverviewBindings.Default;
 
     private static readonly BoundKey Hold = new("field", "holdButtons", Defaults.HoldButtons);
 
@@ -43,6 +45,12 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.AreaDescription, new(
             "Describe the area", new("field", "areaKey", Defaults.AreaKey),
             new("field", "areaButton", Defaults.AreaButton), Hold)),
+        new(KeyPlaces.Field, FieldFeature.AreaOverview, new(
+            "Say an overview of the whole area", new("field", "overviewKey", Overview.Key),
+            new("field", "overviewButtons", Overview.Buttons))),
+        new(KeyPlaces.Field, FieldFeature.AreaOverview, new(
+            "Say the area's doors and exits", new("field", "overviewDetailsKey", Overview.DetailsKey),
+            new("field", "overviewDetailsButtons", Overview.DetailsButtons))),
         new(KeyPlaces.Field, FieldFeature.Guidance, new(
             "Start or stop the guidance beep", new("field", "guideKey", Defaults.GuideKey),
             new("field", "guideButton", Defaults.GuideButton), Hold)),

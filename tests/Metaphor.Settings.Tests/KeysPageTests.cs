@@ -39,6 +39,8 @@ public sealed class KeysPageTests
         ("Step to the previous thing", ["Thing before"], true),
         ("Say where you are", ["Where am I"], true),
         ("Describe the area", ["Describe the area"], true),
+        ("Say what the whole area holds", ["Say an overview of the whole area"], true),
+        ("Say the area's doors and exits", ["Say the area's doors and exits"], true),
         ("Guide you to a nearby thing", ["Start or stop the guidance beep"], true),
         ("Walk you to the thing you picked", ["Start or stop auto-walk toward the guidance beep"], true),
         ("Next or previous nearby category", ["Next nearby category", "Category before"], true),
