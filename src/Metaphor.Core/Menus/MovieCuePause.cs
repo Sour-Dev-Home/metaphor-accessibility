@@ -41,7 +41,9 @@ public enum MovieCueAction
 /// turns off; the game's own resume of it (its window getting the focus back) is undone on the next frame, with the
 /// limit counted afresh. While it holds, the game gets no pad buttons, no keys and no mouse button presses
 /// (<see cref="IInputBlock"/>): a press on a paused movie answers the game's unseen Skip? question and skipped it in the
-/// 2026-12-17 session, and a left click resumed one in the 2026-12-18 session. A hold whose
+/// 2026-12-17 session, and a left click resumed one in the 2026-12-18 session. Once the key
+/// has asked to continue, input is blocked for <see cref="ContinueGraceMilliseconds"/> more, for the movie's next frame to
+/// resume it, then no longer (#2172); the hold itself ends on the movie's next frame. A hold whose
 /// movie stops calling its step (skipped, say) lapses at the hold limit, once another movie's frame or a new arming
 /// comes, so it never blocks later cues, the keys or the details key for longer. No cue fires while the game holds the
 /// movie paused itself (the Skip? menu, the window in the background). That the time is seconds of movie time is our
@@ -52,6 +54,11 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     /// <summary>How long before an arming a movie's play still counts as that movie's (#2160): the play came 10 ms
     /// before its file's compile both times in the 2026-12-17 session.</summary>
     public const long PlayBeforeArmMilliseconds = 2000;
+
+    /// <summary>How long input stays blocked after <see cref="Continue"/> while the movie hasn't resumed (#2172): its
+    /// next frame resumes it at once, so a movie silent for this long has stopped stepping, and the player's presses
+    /// reach the game again instead of being swallowed up to the hold limit.</summary>
+    public const long ContinueGraceMilliseconds = 500;
 
     private readonly Func<bool> on;
     private readonly Func<long> now;
@@ -66,6 +73,7 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     private int? held;
     private long heldSince;
     private bool continueAsked;
+    private long continueAskedAt;
     private bool pauseAgain;
     private int? gamePaused;
     private int? lastPlay;
@@ -114,7 +122,7 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
         {
             lock (gate)
             {
-                return held is not null && !Lapsed();
+                return IsHolding();
             }
         }
     }
@@ -133,6 +141,11 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     /// through the game's own step in the 2026-12-18 session (docs/findings/movie-hold-mouse-click-session.md).
     /// </summary>
     public bool BlocksMouse => Holding;
+
+    // Whether input is blocked: a movie is held, not past its limit, and either not yet continued or continued within the
+    // grace period (called under the gate).
+    private bool IsHolding() =>
+        held is not null && !Lapsed() && (!continueAsked || now() - continueAskedAt < ContinueGraceMilliseconds);
 
     // Whether the hold has reached its limit; a movie still calling its step is resumed then, so a hold past it belongs
     // to a movie that stopped (called under the gate).
@@ -238,11 +251,15 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     {
         lock (gate)
         {
-            if (held is null || Lapsed())
+            if (!IsHolding())
             {
                 return false;
             }
-            continueAsked = true;
+            if (!continueAsked)
+            {
+                continueAsked = true;
+                continueAskedAt = now();
+            }
             return true;
         }
     }
