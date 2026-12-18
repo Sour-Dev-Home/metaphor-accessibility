@@ -33,7 +33,8 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider, SightZoneWarning.Height,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider,
+        EnemyCloseWarning.RangeSlider, SightZoneWarning.Height,
         .. SonarLimits.Sliders,
     ];
 
@@ -390,16 +391,23 @@ public sealed class FieldModule : IFeatureModule
         var overviewKeys = settings.Live(OverviewBindings.From);
         AreaOverviewControl.AddTo(context, field, nearbyNames, overviewKeys);
         var guide = controls;
+        EnemyCloseWarning? enemyClose = null;
         autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys, clock,
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
             start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan,
             interruptions: () => guide.Interruptions, note: report is null ? null : report.Note,
-            route: () => settings.Current.IsOn(FieldFeature.AutoWalkRoute) ? guide.GuideRoute : []);
+            route: () => settings.Current.IsOn(FieldFeature.AutoWalkRoute) ? guide.GuideRoute : [],
+            hold: () => enemyClose?.Close == true);
         context.AddControls(autoWalk);
-        // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
-        enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;
+        // The enemy awareness, strike-in-reach and Squad Battle cues, the sight-zone pulse the sonar asks about and the
+        // enemy-close warning auto-walk pauses for (#2144).
+        var walker = autoWalk;
+        var enemyCues = EnemyCuesWiring.Register(
+            context, field, samples, edges, () => walker.Walking, report is null ? null : report.Note);
+        enemyPulse = enemyCues.Pulse;
+        enemyClose = enemyCues.Close;
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing. Through the timed run too (#2042), where the reader's chord still works.

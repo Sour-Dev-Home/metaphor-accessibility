@@ -228,6 +228,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   "Pick something from the nearby list first". Any button, key or left stick push stops it: "Auto-walk off" (#184).
   The left stick already held when you start it doesn't; let it go and push it again to take over (#2132). The right
   stick turns the camera and the walk goes on, steering by the beep as the view turns (#2147).
+- With no key, with `enemyClose` on (testing): a field enemy that isn't stunned coming within 8 steps
+  (`limits.field.enemyCloseRange`), or about to see you, says "Enemy close", then its side, such as "Enemy close,
+  left", once; "Clear" once every enemy has moved away. While auto-walk walks it says "Auto-walk paused, enemy close"
+  and its side instead, and auto-walk stands still until the enemy has gone, then says "Clear, auto-walk on" and walks
+  on. An enemy that stays near keeps it waiting: the walk key or chord stops it as usual, and you walk on yourself. It
+  works on every field with enemies, since the mod can't yet tell a sneaking section from others (#2144).
+  `[NEEDS VERIFICATION]` By ear.
 - With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
