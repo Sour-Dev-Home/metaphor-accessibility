@@ -58,6 +58,37 @@ public sealed class SonarVoicesTests
         Assert.Equal(["sonar-Objects"], Voiced());
     }
 
+    private static FieldUnit Chest(float z, bool opened) => new(FieldKind.Chest, 0, 0, z, Id: "chest", Opened: opened);
+
+    [Fact]
+    public void AnUnopenedChestSoundsAsAPickup()
+    {
+        // Maintainer decision 2026-12-18 (#2148).
+        field.Units = [Chest(120, opened: false)];
+        sonar.Tick();
+
+        Assert.Equal(["sonar-Pickups"], Voiced());
+    }
+
+    [Fact]
+    public void AnOpenedChestSoundsAsAnObject()
+    {
+        field.Units = [Chest(120, opened: true)];
+        sonar.Tick();
+
+        Assert.Equal(["sonar-Objects"], Voiced());
+    }
+
+    [Fact]
+    public void AnUnopenedChestSoundsAsAnObjectWithThePickupVoiceOff()
+    {
+        limits = TestLimits.Baseline with { PickupVoice = false };
+        field.Units = [Chest(120, opened: false)];
+        sonar.Tick();
+
+        Assert.Equal(["sonar-Objects"], Voiced());
+    }
+
     [Fact]
     public void EnemiesSoundByDefaultSinceTheFirstStableRelease()
     {

@@ -365,7 +365,7 @@ public enum FieldFeature
     /// <summary>Pickups' own sonar voice (#1584), so one beside people isn't masked.</summary>
     [SettingKey("field", "pickupVoice", "Pickup sonar voice", Order = 2351, Description = "The sonar (`sonar`) " +
         "sounds things to pick up (`pickups`) with a bright two-note chime of their own, unlike people and " +
-        "objects. Off, they sound as objects. The volume is in `limits`.")]
+        "objects, and so do chests not yet opened. Off, they sound as objects. The volume is in `limits`.")]
     PickupVoice,
 
     /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>

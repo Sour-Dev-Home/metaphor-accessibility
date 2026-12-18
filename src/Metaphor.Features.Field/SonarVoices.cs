@@ -5,14 +5,15 @@ namespace Metaphor.Features.Field;
 public sealed partial class Sonar
 {
     /// <summary>The sonar's kind for a thing the nearby list calls <paramref name="kind"/>, or null for one it never
-    /// sounds. Pickups (<see cref="NearbyKind.Item"/>) have their own voice (#1584) and enemies theirs (#1583); whether
+    /// sounds. Pickups (<see cref="NearbyKind.Item"/>) and unopened chests (<see cref="NearbyKind.Chest"/>, #2148; an opened one says
+    /// <see cref="NearbyKind.Obstacle"/>, and with <c>field.openedChests</c> off the mod can't tell, so every chest sounds as a pickup) have their own voice (#1584) and enemies theirs (#1583); whether
     /// those play, and how, is <see cref="VoiceOf"/>'s.</summary>
     public static SonarKind? KindOf(NearbyKind kind) => kind switch
     {
         NearbyKind.Person => SonarKind.People,
-        NearbyKind.Item => SonarKind.Pickups,
+        NearbyKind.Item or NearbyKind.Chest => SonarKind.Pickups,
         NearbyKind.Enemy => SonarKind.Enemies,
-        NearbyKind.Chest or NearbyKind.Examine or NearbyKind.Obstacle => SonarKind.Objects,
+        NearbyKind.Examine or NearbyKind.Obstacle => SonarKind.Objects,
         NearbyKind.Door or NearbyKind.Exit => SonarKind.Exits,
         _ => null,
     };

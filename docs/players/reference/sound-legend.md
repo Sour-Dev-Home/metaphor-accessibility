@@ -59,9 +59,10 @@ Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every 
 semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then Y.
 Someone you have talked to stops sounding, which frees their place for the next nearest person. They sound again when
 the objective changes or you enter the area again, loading a save included. Shopkeepers keep sounding, and everyone
-stays in the nearby list. Objects include chests and things to examine. Things to pick up (`field.pickups`)
-have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
-under them; with it off they sound as objects. Field enemies have a low voice of their own while
+stays in the nearby list. Objects include things to examine and chests you have opened. Things to pick up (`field.pickups`) and chests not yet
+opened have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
+under them; with it off they sound as objects. With `field.openedChests` off the mod can't tell which chests are opened, so
+every chest sounds as a pickup. Field enemies have a low voice of their own while
 `field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (30 steps by default) and while alive, and not
 for an enemy the enemy pulse (`field.sightZones`, 20 steps, the 3 nearest) is sounding right then; it is for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
 
