@@ -48,13 +48,16 @@ public sealed partial class Sonar
     /// Measured on the shipped files (<c>data/sounds</c>, RMS of the whole stereo file, 2026-12-17): set 3 people
     /// -21.6 dBFS, exits -25.0, pickups -23.5, enemies -27.3; set 1 people -22.3, exits -26.6, pickups -24.3,
     /// enemies -27.3; set 2 pickups -17.0 and enemies -18.8 against exits -21.0. A held tone's amplitude goes with the
-    /// square of its volume (<c>CueMixer.Gain</c>), so a trim of t percent is 40 * log10(t / 100) dB: 115 is +2.4 dB
-    /// (pickups to about -21 dBFS, level with the people, above the exits) and 150 is +7.0 dB (enemies to about -20.3,
-    /// a little over the people, as the music masked the hiss by ear, 2026-12-17). The mod's choice from those numbers.
+    /// square of its volume (<c>CueMixer.Gain</c>), so a trim of t percent is 40 * log10(t / 100) dB: 141 is +6.0 dB
+    /// (pickups to about -17.5 dBFS, over the people, as the +2.4 dB of 115 was not yet clear under the music; 2026-12-17
+    /// by-ear report, #2148) and 150 is +7.0 dB (enemies to about -20.3, a little over the people, as the music masked
+    /// the hiss by ear, 2026-12-17). The mod's choice from those numbers. A voice never passes volume 100 (the cap in
+    /// <c>Sonar.Tick</c>), so one voice stays under <c>CueMixer.LimiterKnee</c> and several overlapping ones go
+    /// through <c>CueMixer.Limit</c>'s soft curve, never clipping.
     /// </summary>
     public static int LevelTrim(SonarKind kind, int soundSet) => soundSet == 2 ? 100 : kind switch
     {
-        SonarKind.Pickups => 115,
+        SonarKind.Pickups => 141,
         SonarKind.Enemies => 150,
         _ => 100,
     };

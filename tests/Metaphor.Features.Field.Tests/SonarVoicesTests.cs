@@ -193,7 +193,9 @@ public sealed class SonarVoicesTests
     [Fact]
     public void TheTrimIsMeasuredNotGuessedAndSkipsSetTwo()
     {
-        Assert.Equal(115, Sonar.LevelTrim(SonarKind.Pickups, 3));
+        Assert.Equal(141, Sonar.LevelTrim(SonarKind.Pickups, 3));
+        Assert.True(40 * Math.Log10(Sonar.LevelTrim(SonarKind.Pickups, 3) / 100.0) >= 5.9);
+        Assert.True(40 * Math.Log10(Sonar.LevelTrim(SonarKind.Enemies, 1) / 100.0) >= 5.9);
         Assert.Equal(150, Sonar.LevelTrim(SonarKind.Enemies, 1));
         Assert.Equal(100, Sonar.LevelTrim(SonarKind.Enemies, 2));
         Assert.Equal(100, Sonar.LevelTrim(SonarKind.People, 3));
