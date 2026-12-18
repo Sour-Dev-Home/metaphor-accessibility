@@ -275,6 +275,7 @@ the game.
 | `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; someone you have talked to goes quiet until the story moves on or you enter the area again, except shopkeepers, and stays in the nearby list; the tip names the keys to pick and guide to them), a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). | `true` |
 | `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. | `true` |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
+| `sidePaths` | While you walk along a corridor, says "Opening on the left" or "Opening on the right" where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead, once per spot until you leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead. Still being tested. | testing, off |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. | `true` |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
 | `sampledSounds` | In sound set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people and exits (the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change. | `true` |
@@ -290,6 +291,7 @@ the game.
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
 | `squadBattleCue` | A low call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved away. The distance is in `limits`; its sound has its own key in `sounds`. Still being tested. | testing, off |
 | `enemyVoice` | The sonar (`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse (`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest. | `true` |
+| `enemyClose` | Says "Enemy close, left" when a field enemy that isn't stunned comes within the range in `limits`, or is about to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then "Clear" when every one has moved away. Auto-walk pauses while it lasts ("Auto-walk paused, enemy close") and walks on by itself after ("Clear, auto-walk on"); the walk key or chord still stops it. Works on every field with enemies. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
 | `behindMuffle` | The sonar, route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind the screen's facing, so front and back differ. The angle is in `limits`. | `true` |
 | `turnPings` | When you turn the camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or behind. The angle is in `limits`. | `true` |
@@ -335,6 +337,7 @@ the game.
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. | `true` |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
 | `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
+| `sidePathSound` | How the side paths (`sidePaths`) are told: words, such as "Opening on the left"; or cue, a short soft sound from the opening's side, in the middle for a fork, and a low falling one for a dead end. Testing. | `"words"` |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 | `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
 
@@ -367,6 +370,8 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `enemyGaveUp` | A field enemy gave up the search, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
 | `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Needs `field.strikeReach`. | on, volume 100 |
 | `squadBattleInReach` | A field enemy is close enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`. | on, volume 100 |
+| `sidePath` | An opening on the left or right, from its side, or a fork, in the middle. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
+| `deadEnd` | The floor ends a few steps ahead with no way on. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
 
 ## Limits
 
@@ -406,6 +411,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.enemyVoiceVolume` | How loud the sonar's enemy voice (`enemyVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
 | `field.enemyVoiceRange` | How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the sonar's own range. 3 to 40, in steps of 1. | `30` |
 | `field.squadBattleReach` | How near, in game units (100 is a step), a field enemy must be for the Squad Battle cue (`squadBattleCue`). The game's own distance isn't known yet; 400 is inside every engage logged so far. 100 to 1000, in steps of 50. | `400` |
+| `field.enemyCloseRange` | How near, in game units (100 is a step), a field enemy must be for the enemy close warning (`enemyClose`). 200 to 2000, in steps of 100. | `800` |
 | `cues.otherVolume` | How loud the one-shot sounds are (hits and the mark sound), as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
@@ -685,6 +691,8 @@ read as one list, without its group names.
   - `limits.field.sonarLength`
   - `field.sonarGrid`
   - `field.bumpRumble`
+  - `field.sidePaths`
+  - `field.sidePathSound`
 - Exploring › Enemies
   - `field.stunCallouts`
   - `field.fieldStrikes`
@@ -697,6 +705,8 @@ read as one list, without its group names.
   - `field.enemyVoice`
   - `limits.field.enemyVoiceRange`
   - `limits.field.enemyVoiceVolume`
+  - `field.enemyClose`
+  - `limits.field.enemyCloseRange`
   - `field.sightZones`
   - `field.sightZoneSound`
   - `limits.field.sightZoneHeight`
@@ -738,6 +748,10 @@ read as one list, without its group names.
   - `sounds.strikeInReach.volume`
   - `sounds.squadBattleInReach.on`
   - `sounds.squadBattleInReach.volume`
+  - `sounds.sidePath.on`
+  - `sounds.sidePath.volume`
+  - `sounds.deadEnd.on`
+  - `sounds.deadEnd.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`

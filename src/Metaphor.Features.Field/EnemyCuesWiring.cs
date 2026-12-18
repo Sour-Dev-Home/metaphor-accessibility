@@ -3,15 +3,17 @@ using Metaphor.Core.Features;
 namespace Metaphor.Features.Field;
 
 /// <summary>The enemy sight-zone pulse <see cref="EnemyCuesWiring.Register"/> made, which the sonar asks whether an enemy
-/// is pulsing (#1762, #1769).</summary>
-internal sealed record EnemyCues(SightZoneWarning Pulse);
+/// is pulsing (#1762, #1769), and the enemy-close warning auto-walk pauses for (#2144).</summary>
+internal sealed record EnemyCues(SightZoneWarning Pulse, EnemyCloseWarning Close);
 
 /// <summary>Adds the field enemy cues' controls for <see cref="FieldModule"/> (#1858, split from it): enemy awareness,
-/// the strike-in-reach cue, the Squad Battle cue and the sight-zone warning, in the order the module had them.</summary>
+/// the strike-in-reach cue, the Squad Battle cue and the sight-zone warning, in the order the module had them, then the
+/// enemy-close warning (#2144).</summary>
 internal static class EnemyCuesWiring
 {
     internal static EnemyCues Register(
-        FeatureContext context, IFieldReads field, NavSamples samples, MapEdges edges)
+        FeatureContext context, IFieldReads field, NavSamples samples, MapEdges edges, Func<bool> walking,
+        Action<string>? note)
     {
         var settings = context.Settings;
         var log = context.Log;
@@ -42,6 +44,13 @@ internal static class EnemyCuesWiring
             map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
             () => SightZoneWarning.Height.From(settings.Current));
         context.AddControls(enemyPulse);
-        return new EnemyCues(enemyPulse);
+        // The enemy-close warning (#2144), testing: a line with the side, which pauses auto-walk while it lasts.
+        var close = new EnemyCloseWarning(
+            field, context.Output(FieldFeature.EnemyClose).Now, context.Clock,
+            () => settings.Current.IsOn(FieldFeature.EnemyClose), walking,
+            () => EnemyCloseWarning.RangeSlider.From(settings.Current),
+            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null, note);
+        context.AddControls(close);
+        return new EnemyCues(enemyPulse, close);
     }
 }

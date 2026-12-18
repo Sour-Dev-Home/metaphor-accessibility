@@ -89,6 +89,14 @@ public enum FieldFeature
         "the mod has no walking map for, which it says once. The range and volume are in `limits`.")]
     WallTones,
 
+    /// <summary>The openings, forks and dead ends said while walking (#2170, <see cref="SidePaths"/>).</summary>
+    [SettingKey("field", "sidePaths", "Side paths", Testing = true, Order = 2102, Description = "While you walk " +
+        "along a corridor, says \"Opening on the left\" or \"Opening on the right\" where a way leads off it, \"Path " +
+        "forks\" at a junction and \"Dead end ahead\" where the floor ends a few steps ahead, once per spot until you " +
+        "leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the " +
+        "area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead.")]
+    SidePaths,
+
     /// <summary>The route ping toward the place the nearby list steps to (#831).</summary>
     [SettingKey("field", "routePings", "Route pings", Order = 2110, Description = "A ping from the " +
         "direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes " +
@@ -190,6 +198,15 @@ public enum FieldFeature
         "isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse " +
         "(`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest.")]
     EnemyVoice,
+
+    /// <summary>"Enemy close" with its side, pausing auto-walk while it lasts (#2144).</summary>
+    [SettingKey("field", "enemyClose", "Enemy close warning", Testing = true, Order = 2158, Description = "Says " +
+        "\"Enemy close, left\" when a field enemy that isn't stunned comes within the range in `limits`, or is about " +
+        "to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then \"Clear\" " +
+        "when every one has moved away. Auto-walk pauses while it lasts (\"Auto-walk paused, enemy close\") and " +
+        "walks on by itself after (\"Clear, auto-walk on\"); the walk key or chord still stops it. Works on every " +
+        "field with enemies.")]
+    EnemyClose,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
     [SettingKey("field", "cornerAdvice", "Corner advice", Order = 2160, Description = "The advice " +

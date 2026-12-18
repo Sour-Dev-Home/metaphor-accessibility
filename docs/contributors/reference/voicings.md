@@ -75,6 +75,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Field | Field | "Defeated" / "Chain hit, defeated" | A field enemy's HP reaches 0 | Callout | queue | no | no | Metaphor.Features.Field/FieldStrikes.cs:247 |
 | Field | Field | "Door, in reach" / chest | A door or chest comes into reach | Callout | queue | yes | no | Metaphor.Features.Field/ReachCallouts.cs:89 |
 | Field | Field | "Camera looking down/up" | The camera tilts past its limit | Callout | queue | no | no | Metaphor.Features.Field/TiltWarning.cs:136 |
+| Field | Field | "Opening on the left/right", "Path forks", "Dead end ahead" | Walking a corridor toward a side path, junction or dead end (testing, #2170) | Callout | queue | no | no | Metaphor.Features.Field/SidePaths.cs:222 |
 | Field | Field | "No wall tones on this map" | Wall tones on a map with no navmesh | Callout | queue | no | no | Metaphor.Features.Field/WallTones.cs:226 |
 | Field | Field | Corner advice, with the speaker | The game opens a corner advice line | Callout | queue | no | no | Metaphor.Features.Field/CornerAdvice.cs:197 |
 | Field | Field | The main mission's title (or objective) | The mission or objective changes | Status | queue | no | no | Metaphor.Features.Field/MissionLine.cs (#1485) |

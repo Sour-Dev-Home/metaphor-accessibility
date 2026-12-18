@@ -236,10 +236,23 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   "Pick something from the nearby list first". Any button, key or left stick push stops it: "Auto-walk off" (#184).
   The left stick already held when you start it doesn't; let it go and push it again to take over (#2132). The right
   stick turns the camera and the walk goes on, steering by the beep as the view turns (#2147).
+- With no key, with `enemyClose` on (testing): a field enemy that isn't stunned coming within 8 steps
+  (`limits.field.enemyCloseRange`), or about to see you, says "Enemy close", then its side, such as "Enemy close,
+  left", once; "Clear" once every enemy has moved away. While auto-walk walks it says "Auto-walk paused, enemy close"
+  and its side instead, and auto-walk stands still until the enemy has gone, then says "Clear, auto-walk on" and walks
+  on. An enemy that stays near keeps it waiting: the walk key or chord stops it as usual, and you walk on yourself. It
+  works on every field with enemies, since the mod can't yet tell a sneaking section from others (#2144).
+  `[NEEDS VERIFICATION]` By ear.
 - With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
   reach", or "Person, in reach" without a name.
+- With no key, testing (`sidePaths`): walking along a corridor says "Opening on the left" or "Opening on the right"
+  where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead,
+  once per spot until you move well away from it. Open rooms and bends stay quiet, and so does it while anything is
+  being said. It reads the area's walking map, which leaves out some boxes and props, so a box in the way is not a
+  dead end. `sidePathSound` set to cue plays a short sound instead ([sound cues](sound-cues.md)).
+  `[NEEDS VERIFICATION]` By ear, in the Nord Mines and a town street.
 - Distances are rough steps: treat them as near or far.
 - With `mapCursor` on (the default): holding `V` says "Map cursor" and puts a cursor on you. Each arrow key moves it 5
   steps, up being ahead on screen, and says what is there, such as "Door, open, 5 steps ahead" or "Wall, 10 steps

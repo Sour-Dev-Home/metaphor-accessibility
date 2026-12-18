@@ -41,6 +41,18 @@ public enum Cue
     [SettingKey("sounds", "squadBattleInReach", "Squad Battle cue sound", Description = "A field enemy is close " +
         "enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`.")]
     SquadBattleInReach,
+
+    /// <summary>A walkable branch leaves the corridor ahead (#2170): two soft notes rising a fourth, from the branch's
+    /// side, in the middle for a fork.</summary>
+    [SettingKey("sounds", "sidePath", "Side path sound", Description = "An opening on the left or right, from its " +
+        "side, or a fork, in the middle. Needs `field.sidePaths` with `field.sidePathSound` set to cue.")]
+    SidePath,
+
+    /// <summary>The corridor's floor ends a few steps ahead with no way on (#2170): two low notes falling a fifth.
+    /// </summary>
+    [SettingKey("sounds", "deadEnd", "Dead end sound", Description = "The floor ends a few steps ahead with no way " +
+        "on. Needs `field.sidePaths` with `field.sidePathSound` set to cue.")]
+    DeadEnd,
 }
 
 /// <summary>One note of a cue: a sine at <paramref name="Hertz"/> for <paramref name="Milliseconds"/>.</summary>
@@ -81,6 +93,12 @@ public static class CueCatalogue
     private static readonly CueTone SquadBattleInReach = new(
         [new ToneStep(262, 35), new ToneStep(0, 15), new ToneStep(262, 35), new ToneStep(392, 65)]);
 
+    // C5 then F5, a rising fourth, 80 ms: mid-register and short, so it sits under the speech as a hint (#2170).
+    private static readonly CueTone SidePath = new([new ToneStep(523, 40), new ToneStep(698, 40)]);
+
+    // F4 then B-flat 3, a falling fifth, 120 ms: low and falling, "no way on" (#2170).
+    private static readonly CueTone DeadEnd = new([new ToneStep(349, 50), new ToneStep(233, 70)]);
+
     /// <summary>The notes <paramref name="cue"/> plays.</summary>
     public static CueTone For(Cue cue) => cue switch
     {
@@ -91,6 +109,8 @@ public static class CueCatalogue
         Cue.EnemyGaveUp => EnemyGaveUp,
         Cue.StrikeInReach => StrikeInReach,
         Cue.SquadBattleInReach => SquadBattleInReach,
+        Cue.SidePath => SidePath,
+        Cue.DeadEnd => DeadEnd,
         _ => throw new ArgumentOutOfRangeException(nameof(cue)),
     };
 }

@@ -33,12 +33,13 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider, SightZoneWarning.Height,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider,
+        EnemyCloseWarning.RangeSlider, SightZoneWarning.Height,
         .. SonarLimits.Sliders,
     ];
 
-    // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693).
-    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice, SightZoneSounds.Choice];
+    // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693); the side paths' (#2170).
+    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice, SightZoneSounds.Choice, SidePaths.Choice];
 
     public void Register(FeatureContext context)
     {
@@ -141,6 +142,13 @@ public sealed class FieldModule : IFeatureModule
             clock, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
             placement, listener, () => WallNoise.From(settings.Current));
+        // The openings, forks and dead ends ahead (#2170), testing, from the same cells as the walls, on each keyboard read.
+        var sidePaths = new SidePaths(
+            field, context.Output(FieldFeature.SidePaths).Now, context.Output(FieldFeature.SidePaths).Cues, clock,
+            () => settings.Current.IsOn(FieldFeature.SidePaths), edges.For,
+            () => context.SpeechProgress.IsSpeaking() is true, () => SidePaths.SoundFrom(settings.Current),
+            log is null ? null : log.FieldRead);
+        context.AddControls(sidePaths);
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         var routePings = new RoutePings(
@@ -388,16 +396,23 @@ public sealed class FieldModule : IFeatureModule
             field, nearbyNames.Apply, context.Output(FieldFeature.Collectables).Now, feature => settings.Current.IsOn(feature),
             collectKeys, controls.GuideTo));
         var guide = controls;
+        EnemyCloseWarning? enemyClose = null;
         autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys, clock,
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
             start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan,
             interruptions: () => guide.Interruptions, note: report is null ? null : report.Note,
-            route: () => settings.Current.IsOn(FieldFeature.AutoWalkRoute) ? guide.GuideRoute : []);
+            route: () => settings.Current.IsOn(FieldFeature.AutoWalkRoute) ? guide.GuideRoute : [],
+            hold: () => enemyClose?.Close == true);
         context.AddControls(autoWalk);
-        // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
-        enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;
+        // The enemy awareness, strike-in-reach and Squad Battle cues, the sight-zone pulse the sonar asks about and the
+        // enemy-close warning auto-walk pauses for (#2144).
+        var walker = autoWalk;
+        var enemyCues = EnemyCuesWiring.Register(
+            context, field, samples, edges, () => walker.Walking, report is null ? null : report.Note);
+        enemyPulse = enemyCues.Pulse;
+        enemyClose = enemyCues.Close;
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing. Through the timed run too (#2042), where the reader's chord still works.
