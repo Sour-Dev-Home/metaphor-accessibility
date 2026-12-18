@@ -340,6 +340,10 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <summary>Where the beacon points, as <see cref="Beacon.Bearing"/>: what auto-walk steers by (#184).</summary>
     public double? GuideBearing => beacon.Bearing;
 
+    /// <summary>The guidance route's corners still to walk (<see cref="Beacon.RouteAhead"/>): what auto-walk steers
+    /// along (#2143).</summary>
+    internal IReadOnlyList<Vector3> GuideRoute => beacon.RouteAhead;
+
     /// <summary>Auto-walk's start (#184): guidance toward the thing picked on the nearby list, what it already guides
     /// to, or the objective (<see cref="GuideControl.Walk"/>); with guidance off, says so. Right after
     /// <see cref="GuideTo"/> (the map cursor's walk on the same press) it walks there and says nothing more, the beep

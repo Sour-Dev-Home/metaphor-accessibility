@@ -239,6 +239,14 @@ public enum FieldFeature
         "stick stops it, as do arriving, a line, a menu, a battle or a new area. No pad: needs `keyboardWalk`.")]
     AutoWalk,
 
+    /// <summary>Auto-walk along the guidance route's corners, recovering when stuck (#2143).</summary>
+    [SettingKey("field", "autoWalkRoute", "Auto-walk follows the route", Testing = true, Order = 2232,
+        Description = "Auto-walk steers along the guidance route, turning at each corner instead of cutting toward " +
+        "the next one, and when it stops making progress (a box the walking map leaves out) it backs off, steps " +
+        "aside and plans the route around the spot, three tries before it says \"Auto-walk stuck\". Off, or with no " +
+        "route, it heads where the beep points.")]
+    AutoWalkRoute,
+
     /// <summary>Auto-walk with no controller sending the game's movement keys (#1502).</summary>
     [SettingKey("field", "keyboardWalk", "Auto-walk by keyboard", Order = 2235, Description = "With " +
         "no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless " +
