@@ -388,7 +388,8 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys, clock,
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
             start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan,
-            interruptions: () => guide.Interruptions, note: report is null ? null : report.Note);
+            interruptions: () => guide.Interruptions, note: report is null ? null : report.Note,
+            route: () => settings.Current.IsOn(FieldFeature.AutoWalkRoute) ? guide.GuideRoute : []);
         context.AddControls(autoWalk);
         // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
         enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;

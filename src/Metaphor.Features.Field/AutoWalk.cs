@@ -21,7 +21,7 @@ namespace Metaphor.Features.Field;
 /// (#1502, <see cref="MoveKeys"/>) through the keyboard read the mod already hooks, a movement key the player holds
 /// winning; with that off (keyboard walk) it says <see cref="NeedsControllerText"/> and doesn't start. That the field
 /// walks on keys added to that read is [NEEDS VERIFICATION] (#1503).</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.AutoWalk, FieldFeature.KeyboardWalk)]
+[FeatureSetting<FieldFeature>(FieldFeature.AutoWalk, FieldFeature.KeyboardWalk, FieldFeature.AutoWalkRoute)]
 public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
 {
     /// <summary>What is said when the player starts it with nothing picked, nothing guided to and no objective.</summary>
@@ -67,6 +67,9 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private int startedAfter;
     private readonly Action<Vector3>? avoid;
     private readonly WalkStall stall;
+    private readonly Func<IReadOnlyList<Vector3>> route;
+    private readonly RouteSteer steer = new();
+    private readonly List<string> steerNotes = [];
     private Vector3? avoidSpot;
     private string? stuckLine;
     private bool walking;
@@ -85,14 +88,17 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// beep toward what the player picked), and it walks while <paramref name="guiding"/> holds, standing still while the
     /// beep has no bearing yet; without them, it walks only while the beep already has a bearing. It stops for good when
     /// <paramref name="interruptions"/> changes (<see cref="Beacon.Interruptions"/>, #2073): guidance carries on by
-    /// itself, the walk doesn't.</summary>
+    /// itself, the walk doesn't. With <paramref name="route"/> giving the guidance route's corners still to walk
+    /// (<see cref="Beacon.RouteAhead"/>, none with <see cref="FieldFeature.AutoWalkRoute"/> off), it steers along them
+    /// and recovers when stuck (<see cref="RouteSteer"/>, #2143); with none, by the beep's bearing as before.</summary>
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
         Func<long> clock, Func<MoveKeys?>? moveKeys = null, Func<WalkStart>? start = null,
         Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null,
-        Action<string>? note = null)
+        Action<string>? note = null, Func<IReadOnlyList<Vector3>>? route = null)
     {
         this.note = note;
+        this.route = route ?? (() => []);
         this.interruptions = interruptions ?? (() => 0);
         ArgumentNullException.ThrowIfNull(clock);
         this.avoid = avoid;
@@ -291,6 +297,23 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             return null;
         }
         var bearing = aim();
+        if (bearing is { } beep && field.ReadPose() is { } pose &&
+            steer.Step(pose, route(), beep, clock()) is { Following: true } step)
+        {
+            // Along the route (#2143): its own stuck test and recovery stand in for the stall test below.
+            stall.Restart();
+            avoidSpot = step.Avoid ?? avoidSpot;
+            if (step.Note is { } line)
+            {
+                steerNotes.Add(line);
+            }
+            if (step.Stuck)
+            {
+                Stop("stuck");
+                stuckLine = StuckText;
+            }
+            return walking ? step.Bearing : null;
+        }
         if (bearing is { } way)
         {
             // Stalled (#1755): the first time it plans the route again around the spot ahead, the second it stops.
@@ -355,6 +378,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             walking = true;
             startedAfter = before;
             stall.Restart();
+            steer.Restart();
             map = field.MapId();
             heldButtons = buttons;
             heldKeys = keys is null ? [] : [.. keys];
@@ -370,13 +394,21 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         stopReason = reason;
     }
 
-    // Notes why it last stopped (#2132), outside the gate, so a session's report log names what stopped the walk.
+    // Notes why it last stopped (#2132), outside the gate, so a session's report log names what stopped the walk; and
+    // before that what the route steering did when stuck (#2143).
     private void NoteStop()
     {
         string? reason;
+        string[] steered;
         lock (gate)
         {
             (reason, stopReason) = (stopReason, null);
+            steered = [.. steerNotes];
+            steerNotes.Clear();
+        }
+        foreach (var line in steered)
+        {
+            note?.Invoke(line);
         }
         if (reason is not null)
         {

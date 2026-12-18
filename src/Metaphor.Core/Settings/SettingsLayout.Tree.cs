@@ -73,7 +73,7 @@ public static partial class SettingsLayout
             ["field.nearbyHeight", "field.musicSync"]),
         new(Exploring, "Guidance",
             ["field.guidance", "field.objectiveGuidance", "field.guidancePause", "field.cornerAdvice", "field.timedRun",
-                "field.routePings", "field.autoWalk", "field.keyboardWalk"],
+                "field.routePings", "field.autoWalk", "field.autoWalkRoute", "field.keyboardWalk"],
             ["field.guidanceResume", "field.shutDoors", "field.objectiveExits", "field.objectiveStoryTriggers", "field.routeGapBridges", "field.routeCrossings", "field.lockPause", "field.turnPings", "limits.field.turnPingDegrees"]),
         new(Exploring, "Walls and sonar",
             ["field.wallTones", "limits.field.wallRange", "field.wallSound", "field.sonar", "field.sonarToggle",
