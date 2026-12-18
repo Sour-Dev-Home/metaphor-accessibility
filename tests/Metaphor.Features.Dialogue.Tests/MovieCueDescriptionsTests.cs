@@ -65,32 +65,38 @@ public sealed class MovieCueDescriptionsTests
         Assert.Equal(MovieCueAction.None, pause.Frame(3, 500));
     }
 
-    // #2160: once a play is heard the movie waits on its first frame while its card is said, then its cues follow.
+    // #2160, the maintainer's decision of 2026-12-18: a movie with cues has no card before it and no hold at its start;
+    // it plays, and the first hold is its first cue.
     [Fact]
-    public void AfterAPlayTheMovieWaitsOnItsFirstFrameForItsCard()
+    public void AMovieWithCuesPlaysFromItsStartAndFirstWaitsAtItsFirstCue()
     {
         pause.Played(8);
         Compile($"event/{Movie}.msg");
 
-        Assert.True(cues.StartHeld(SceneCards.Parse(MovieCard, "folder")!));
-        Assert.Equal(MovieCueAction.None, pause.Frame(1, 30.0));
-        Assert.Equal(MovieCueAction.Pause, pause.Frame(8, 0.0));
-        Assert.Equal([(Movie, "A cliff over a grey sea.")], said);
-        pause.Continue();
-        Assert.Equal(MovieCueAction.Resume, pause.Frame(8, 0.0));
+        Assert.True(cues.CardSkipped(SceneCards.Parse(MovieCard, "folder")!));
+        Assert.Equal(MovieCueAction.None, pause.Frame(8, 0.0));
+        Assert.Equal(MovieCueAction.None, pause.Frame(8, 11.9));
+        Assert.Empty(said);
         Assert.Equal(MovieCueAction.Pause, pause.Frame(8, 12.0));
-        Assert.Equal((Movie, "A ship turns."), said[^1]);
+        Assert.Equal([(Movie, "A ship turns.")], said);
     }
 
     [Fact]
-    public void WithNoPlayHeardTheCardIsNotHeldAtTheStart()
+    public void WithTheCuePausesOffTheCardIsNotSkipped()
     {
-        Compile($"event/{Movie}.msg");
+        var on = true;
+        var cards = new Dictionary<string, SceneCard> { [Movie] = SceneCards.Parse(MovieCard, "folder")! };
+        var offCues = new MovieCueDescriptions(cards, new MovieCuePause(() => on, () => 0, 60_000), (_, _) => { });
 
-        Assert.False(cues.StartHeld(SceneCards.Parse(MovieCard, "folder")!));
-        Assert.Equal(MovieCueAction.None, pause.Frame(3, 0.0));
-        Assert.Empty(said);
+        on = false;
+
+        Assert.False(offCues.CardSkipped(cards[Movie]));
     }
+
+    [Fact]
+    public void AMovieWithNoCuesKeepsItsCard() =>
+        Assert.False(cues.CardSkipped(SceneCards.Parse(
+            """{"scene": "e90_004_001", "kind": "movie", "entries": [{"type": "card", "brief": "A road."}]}""", "x")!));
 
     [Fact]
     public void AnotherEventFileDropsTheCues()

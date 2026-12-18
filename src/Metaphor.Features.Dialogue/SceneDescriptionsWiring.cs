@@ -61,7 +61,7 @@ internal static class SceneDescriptionsWiring
             LinesWait = () => settings.Current.IsOn(DialogueFeature.LineWhenShown),
             // The capture probe (#1019): the message log is there in dev mode only.
             Probe = log is null ? null : log.Capture,
-            MovieCardHeld = cueCards.StartHeld,
+            MovieCardSkipped = cueCards.CardSkipped,
             Untouched = bootMovie.Untouched,
             Said = (scene, entries) =>
             {

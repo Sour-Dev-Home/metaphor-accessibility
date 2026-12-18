@@ -271,7 +271,9 @@ public sealed class InputFrame
     /// the game as character messages, not through the keyboard read (docs/findings/window-proc-typed-text.md), so
     /// while the block keeps the keys a character message is kept too. Only the message's low 32 bits are its code. A
     /// mouse button going down (<see cref="MouseButtons.Down"/>) is handed to the controls that take one
-    /// (<see cref="IMouseControls"/>, #1154) and always reaches the game.</summary>
+    /// (<see cref="IMouseControls"/>, #1154) and reaches the game unless the block keeps the mouse
+    /// (<see cref="IInputBlock.BlocksMouse"/>, #2160: a click resumed a held movie); a button going up always does, so
+    /// a press made before the block is let go.</summary>
     public bool PassesWindowMessage(long message)
     {
         var code = (uint)(message & 0xFFFF_FFFF);
@@ -291,7 +293,10 @@ public sealed class InputFrame
             {
                 control.MouseDown(button);
             }
-            return true;
+        }
+        if (MouseButtons.IsPress(code))
+        {
+            return block?.BlocksMouse != true;
         }
         // The message first: it is cheap, and the block may take a lock, which no other message should wait on.
         return !CarriesACharacter(code) || block?.BlocksKeys != true;

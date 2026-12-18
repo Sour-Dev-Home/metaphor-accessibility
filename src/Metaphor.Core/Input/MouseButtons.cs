@@ -31,4 +31,8 @@ public static class MouseButtons
         0x207 or 0x209 => MouseButton.Middle,
         _ => null,
     };
+
+    /// <summary>Whether <paramref name="message"/> is any mouse button going down: <see cref="Down"/>'s, and
+    /// WM_XBUTTONDOWN and WM_XBUTTONDBLCLK (0x20B, 0x20D) for the side buttons (WinUser.h, Windows SDK).</summary>
+    public static bool IsPress(uint message) => Down(message) is not null || message is 0x20B or 0x20D;
 }

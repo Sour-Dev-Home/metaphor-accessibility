@@ -7,11 +7,10 @@ namespace Metaphor.Features.Dialogue;
 /// <summary>Arms a movie's described moments (#1018, #822's design: pause at a cue, read, resume). When an event file
 /// compiles whose card is a movie with <c>cue</c> entries, the movie just played pauses at each cue's time
 /// (<see cref="MovieCuePause"/>, through the movie playing step's hook) and the cue's description is said; any other
-/// event file drops the cues, so they never land in a movie they don't describe. Once a movie's play has been heard
-/// (#2160), its <c>card</c> is a cue at 0 s too: the movie waits on its first frame while the card is said, at the
-/// player's pace (ADR 0027), instead of the card being said over the movie's start (<see cref="StartHeld"/>). That the
-/// movie's file compiles just after its play, in the 2026-12-17 session both times, is
-/// docs/findings/movie-start-order-and-focus-pause-session.md.</summary>
+/// event file drops the cues, so they never land in a movie they don't describe. A movie with cues has no card said
+/// before it and no hold at its start (<see cref="CardSkipped"/>, #2160, the maintainer's decision of 2026-12-18): the
+/// card summed up the whole movie, ending included; it plays and waits at its first cue, and the recap stays on the
+/// details key once it is over.</summary>
 [FeatureSetting<DialogueFeature>(DialogueFeature.MovieCuePauses)]
 public sealed class MovieCueDescriptions : IMessageFileObserver
 {
@@ -51,20 +50,16 @@ public sealed class MovieCueDescriptions : IMessageFileObserver
             pause.Disarm();
             return;
         }
-        var held = StartHeld(card);
-        var cues = held ? [card.Card!, .. card.Cues] : card.Cues;
-        pause.Arm(
-            [.. held ? [0.0] : Array.Empty<double>(), .. card.Cues.Select(cue => cue.At!.Value)],
-            index => say(card.Scene, cues[index]),
-            card.Scene);
+        var cues = card.Cues;
+        pause.Arm([.. cues.Select(cue => cue.At!.Value)], index => say(card.Scene, cues[index]), card.Scene);
     }
 
-    /// <summary>Whether <paramref name="card"/>'s movie waits on its first frame for its card (#2160): the card has
-    /// text and the cue pause can hold the start; <see cref="SceneDescriptions"/> then leaves the card to the hold.
-    /// </summary>
-    public bool StartHeld(SceneCard card)
+    /// <summary>Whether <paramref name="card"/>'s card goes unsaid before its movie (#2160): a movie with cues, while the
+    /// cue pauses are on, is described at its cues instead; <see cref="SceneDescriptions"/> then says no card and keeps
+    /// the details key to the cue reached last. Off, the card is said as for a movie with no cues.</summary>
+    public bool CardSkipped(SceneCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card.Kind == SceneKind.Movie && card.Card is not null && card.Cues.Count > 0 && pause.HoldsMovieStart;
+        return card.Kind == SceneKind.Movie && card.Cues.Count > 0 && pause.IsOn;
     }
 }
