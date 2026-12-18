@@ -1,6 +1,6 @@
 # Player docs
 
-For people installing and using the mods. The newest download is the stable release `v0.1.0` on the
+For people installing and using the mods. The newest download is the stable release `v0.1.1` on the
 [releases page](https://github.com/Sour-Dev-Home/metaphor-accessibility/releases). The mod is still early, so pages
 here are drafts that testers are still checking by ear. Start with [Install the mod](how-to/install-the-mod.md).
 [`../README.md`](../README.md) says which type of page goes in which folder.

@@ -11,6 +11,404 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-18
+
+### Added
+
+- **Objective guidance says when it can't get closer.** When the objective's point lies inside a building or past the
+  edge of the walkable ground, guidance now says "Nearest walkable point to the objective" once you get as close as
+  the ground goes, such as the inn's door, and the beep carries on. Try the door there. #1871
+- **Objective key for the kidnapper's bounty.** In chapter 1, when the objective is to accept the kidnapper's bounty,
+  the objective key now leads through the capital's districts to the barracks door, then inside to the counter
+  facing the clerk, instead of to a spot far off the walkable ground. #1871 [NEEDS VERIFICATION by ear]
+- **Buffs and ailments wearing off.** With the testing `battleWearOffs` on, a buff, debuff or ailment that runs out
+  at the start of a turn is said with who lost it, in one line for the whole turn: "Wore off: Strohl attack up; Second
+  enemy, Poison", in place of the game's banners, which name no one. #164 [NEEDS VERIFICATION by ear]
+- **The enemy keys and the look key say an enemy's conditions, testing.** With "Enemy conditions and buffs" on, a
+  step to an enemy says its buffs, debuffs and ailments after its HP, and the look key after its description:
+  "Second enemy, about 4 eighths left, Defence down, 2 turns, Poison". #164 [NEEDS VERIFICATION by ear]
+- **Six more screens named.** Skill inheritance says the member, the slot and each skill with its MAG cost; the church
+  shop's Purify list says what each item becomes, the fee and the items used; the appraisal results say each item; and
+  the cooking quantity step says the count and the ingredients. Still being tested, so they're off unless you turn on
+  `skillInheritance`, `shopPurify`, `shopResults` and `cookingQuantity`. #2124 [NEEDS VERIFICATION by ear]
+- **After an update, the mod says what's new.** At the first title screen of a new version it says one or two sentences
+  on what you'd notice, once, naming your own buttons; a fresh install hears the welcome instead. "Hear what's new" in F2
+  says it again. Still being tested, so it's off unless you turn on `whatsNew`.
+  [#2078](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2078) [NEEDS VERIFICATION by ear]
+- **The help key opens a list you step through, testing.** With `keyHelpList` on, F1, or LT and RT with Y, opens a list
+  of what works where you are, the most useful first, with the keys of the device you last used. Up and Down, or the
+  D-pad, move one action at a time; Escape, your cancel button or the help key closes it. The game gets none of those
+  presses, but it isn't paused. The list closes by itself when a battle or scene starts or the map or screen changes.
+  #2074 [NEEDS VERIFICATION by ear]
+- **Guidance carries on by itself, testing.** With `guidanceResume` on, after a battle, menu, scene or way to another
+  map the mod says "Guiding to the objective again" once you can walk, and leads on from where you stand, so you needn't
+  press guide again. It carries on past an exit that leads on toward the objective, and waits quietly through an area
+  with no objective after saying so once; loading a save or going to the title screen ends it. A guide key pressed while
+  guidance is still coming back keeps it on rather than turning it off, and pressing
+  again while it finds the way doesn't put the answer off. A thing you picked
+  carries on only on the same map and while it's still there; otherwise it says "Guidance off". Guidance you turned off
+  stays off, and auto-walk never starts again by itself. #2073 [NEEDS VERIFICATION by ear]
+- **Put any setting back to its default.** In the settings menu (F2), Delete or X on any setting with a value sets it
+  to the default, saves it and says so. The details key now says each setting by its name in the menu, not its name in
+  the settings file.
+  [#2068](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2068) [NEEDS VERIFICATION by ear]
+- **Routes over the gap at a dungeon stair's head, testing.** With `routeCrossings` on, the beep on map 169, a floor the
+  lift goes to, leads up the long stair and straight on over the narrow gap at its top, then to the way out. It used to
+  find no way past the stair. There is nothing to press. #1580 [NEEDS VERIFICATION by ear]
+- **Shut doors on the way, testing.** With `field.shutDoors` on, the guidance says "Shut door ahead" when the next door on
+  your way is shut, with "marked locked" when the game shows it as locked. It still leads you to the door. Nothing is said
+  when the mod can't read the door. #2056 [NEEDS VERIFICATION by ear]
+- **Routes across breaks in a dungeon's floor, testing.** With `routeCrossings` on, when a break in the floor is the only
+  thing between you and the objective, the beep leads to the spot where the game lets you cross and the mod says
+  "Crossing here. Face the beep and interact to go across". The beep then plays from the other side, and guidance carries
+  on from there. It covers the floors of chapter 1's dungeons that have such spots, the mine's among them, where the beep
+  used to stop at the break. #2054 [NEEDS VERIFICATION by ear]
+- **The timed run says what it is.** As the run starts, and on each retry, the mod says that you run on your own, that
+  obstacles slow you down, and that steering only moves you sideways, naming your own stick or keys. The other field
+  sounds keep quiet until it ends. Still being tested, so it's off unless you turn on `timedRun`. #2042
+  [NEEDS VERIFICATION by ear]
+- **The rest area's menu.** A dungeon's rest area, such as the mine's, says "Rest menu" as its menu opens, and the row
+  that goes back to the dungeon says it leaves the rest area (testing: `restMenu`). #2041 [NEEDS VERIFICATION by ear]
+- **The area map says it is open.** Opening the map in a town says "Map", the area's name and the button that closes
+  it, as you have it bound. Off by default (`speech.areaMap`) while it is tested. Places on the map aren't said yet.
+  ([#2025](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2025)) [NEEDS VERIFICATION by ear]
+- **Battle objective.** With the testing `battleObjective` on, a battle with an objective of its own, such as beating
+  one enemy, says it once on your first turn, after any scripted battle lines, and again only if it changes. The
+  battle status key (`B`, or `L3` held) repeats it after the HP. #2024 #2130 [NEEDS VERIFICATION by ear]
+- **Archetype Tree, how to unlock an Unknown archetype:** the details key on an archetype shown as "Unknown" now starts
+  with the follower and the rank that unlock it, as the screen shows them ("Unlock Condition, Maria rank 5"). (#2016)
+  `[NEEDS VERIFICATION by ear]`
+- **Archetype details and the archetype change speak.** An archetype's details, opened from the Archetype Tree early in
+  the game, say the archetype, the character and each skill, and every archetype's details add its rank and affinities.
+  When the Akademeia changes a character's archetype, its question, or the notice that the equipment changed, is said
+  with the archetype and the new equipment. Still being tested, so they're off unless you turn on `archetypeDetails` and
+  `archetypeChange`. #1973 [NEEDS VERIFICATION by ear]
+- **Who a boost or drop landed on.** With the testing `battleStatChanges` on, a skill or item that raises or lowers
+  attack, defence, hit or evasion is said with everyone it landed on, in one line: "Strohl attack up; Second enemy,
+  defence down", in place of the game's banner, which names no one. #1971 [NEEDS VERIFICATION by ear]
+- **The shop's Appraise list and its pick of who wears new gear speak their rows.** An Appraise row says its item and
+  fee, such as "300 money"; the pick says each member and what the gear changes against what they wear, such as
+  "Attack up 20". Both are still being tested, so they're off unless you turn on `shopAppraisal` or `shopEquipPick`.
+  #1917 [NEEDS VERIFICATION by ear]
+- **O says to use the rest menu.** On the rest area, where the story moves on through the safe-room menu and there is
+  no place to walk to, `O` now says "Use the rest menu" instead of "No marker here". It follows the Objective story
+  triggers setting (testing). #1863 [NEEDS VERIFICATION by ear]
+- **The repeat key says the focused skill again in battle's skill list.** R, or X on the pad, repeats the skill, its
+  cost and its position. Once the list closes back to the battle commands, X is Wield Arms again and repeats nothing.
+  #1761 [NEEDS VERIFICATION by ear]
+- **The party member keys say buffs and debuffs, testing.** With "Party buffs and debuffs" on, a member's attack,
+  defence, and hit and evasion ups and downs come before their ailments, with the turns left: "Strohl Attack up, 2
+  turns, Poison". #1734 [NEEDS VERIFICATION by ear]
+- **The landmark chime can follow the music, testing.** With `musicSync` on, the landmark chime lands on a beat of the
+  music playing, for the 11 tracks whose tempo the game's own files give; other tracks, and every warning, keep their
+  own timing. #1615 [NEEDS VERIFICATION by ear]
+- **Routes to a ledge past other areas, testing.** With `routeGapBridges` on, a route to a target on a ledge or floor
+  reached only by stairs or a drop the walking map leaves out also works from further away, through the areas between,
+  instead of saying "no path found" until you're next to it. In the mine's tunnel (`f_0151_003`) the objective's route
+  now starts from every way in. #1580 [NEEDS VERIFICATION by ear]
+- **Conditions ending.** With the testing `battleConditions` on, a condition that ends is said with whom it was on:
+  "Poison ends, on Second enemy". #1273 [NEEDS VERIFICATION by ear]
+- **O leads out of shops and to camp rests.** Where the game shows no marker, `O` now guides to a spot read from the
+  game's own data: the door out of the capital's shops, the inn, the barracks and the Novelist's Study, the campfire
+  at the Mountain Forest Camp, the bed at the mine's camp, and the way on from Tradia Desert Entrance, Nord Forest
+  Trail and the Southern Entrance. They're drafts, to be corrected by ear. #1097 [NEEDS VERIFICATION by ear]
+- **Archetype Tree keys.** The screen keys key now says the Archetype Tree's keys (study or channel, details, skill inheritance) and its details page's (archetype explanation, and rotate on the pad). [NEEDS VERIFICATION by ear]
+- **Animated cutscenes pause for their descriptions, testing.** With `movieCuePauses` and `sceneDescriptions` on, a
+  movie with described moments pauses at each one while its description is read, then goes on when you press Confirm
+  (Enter, or A on the pad); the details key (F3, or R3 on the pad) works too, and it goes on by itself after a minute.
+  No movie has described moments yet; they come with the scene cards. #1018 [NEEDS VERIFICATION by ear]
+- **Blocked bump rumble.** With the testing `bumpRumble` on, pushing against something in the field also gives a short
+  low rumble on the controller, at the same moment as the blocked bump sound. #915 [NEEDS VERIFICATION by ear]
+- **P describes chapter 1's areas.** Each of the ten chapter 1 areas up to the first boss now has a short description:
+  its size and shape, where you come in, its exits and doors, and what's worth finding. They're drafts from the map
+  data, to be corrected by ear. #698 [NEEDS VERIFICATION by ear]
+- **The field Result line can say the items a field defeat gave.** With the testing setting `field.fieldResultItems`
+  on, "Items: Healing Herb, 2 Copper Ore" follows the Result numbers. #696 [NEEDS VERIFICATION by ear]
+- **Graphics revert question.** With the testing `revertQuestion` on, the yes/no the game asks after you save a
+  Graphics or Display change, keep it or it goes back after a countdown, says its question before Yes and No. #562
+  [NEEDS VERIFICATION by ear]
+- **Settings sub-screens.** The text-language and audio-device lists now say your position as you move. With the
+  testing `settingsSubLists` on, each says its heading as it opens, and Screen Brightness its instruction; the items'
+  names aren't read yet. #561 [NEEDS VERIFICATION by ear]
+- **A retry says the turn it went back to.** After you retry a battle, "Retried to turn 2" as that turn begins, then the
+  turn line. Testing, so off unless you turn on `battleRetry`. #262 [NEEDS VERIFICATION by ear]
+- **Auto Battle says when it starts and stops.** "Auto battle on" when you start it, "Auto battle off" when you stop it
+  or the battle ends with it on. Testing, so off unless you turn on `battleAutoBattle`. #257 [NEEDS VERIFICATION by ear]
+- **The Archetype Tree's details key says needed ranks, MAG cost and affinities.** Each archetype a node needs comes
+  with the rank it must reach ("Mage rank 20"), then, if you haven't studied it, the MAG it costs ("8000 MAG"), then
+  the node's affinities ("weak to Fire, resists Wind"), which the screen shows only as icons. It's still being tested,
+  so it's off unless you turn on `archetypeTreeValues`. #160, #933 [NEEDS VERIFICATION by ear]
+- **Battle-only, passive and too-costly skills say so in the camp Skill list, testing.** With `speech.skillMenuBattleOnly`
+  on, a skill that can only be used in battle, such as an attack spell, says "battle only" after its cost, such as
+  "4 MP, battle only", and a passive says "passive". With `speech.skillMenuNotEnoughMp` on, a skill the member has too
+  little MP for says "not enough MP". #159 [NEEDS VERIFICATION by ear]
+- **Using an item says each member's HP and MP.** When you choose who to use an item on, each member's HP and MP
+  follow their name ("Strohl, 120 of 410 HP, 12 MP"), so you can find who needs healing. It's still being tested, so
+  it's off unless you turn on `itemTargetVitals`. #158 [NEEDS VERIFICATION by ear]
+- **The Equipment item list says what an item changes, and who wears it.** Each item says its stat changes against
+  the one worn, such as "Attack up 20, Hit down 5", and "worn by Strohl" when someone else wears it. It's still being
+  tested, so it's off unless you turn on `equipmentChanges`. #157 [NEEDS VERIFICATION by ear]
+- **Two more menu screens speak, while tested.** The Status menu's screen for spending stat points says each stat's
+  value now and after the points put in, and the points left; the Equipment menu's archetype list says each
+  archetype's name, the character's rank in it and which is worn. Both are off until heard: turn on `statusPoints`
+  and `equipmentArchetypes`. #1917 [NEEDS VERIFICATION by ear]
+- **The Royal Virtues screen reads itself out.** Opening it from the field says "Royal Virtues", then each virtue with
+  its rank and the points to the next rank, or "max". The repeat key (X on the pad, R on the keyboard) says it again
+  while the screen is up. Still being tested, so it's off unless you turn on `royalVirtues`. #1917
+  [NEEDS VERIFICATION by ear]
+- **The repeat key on more screens, still being tested.** With `repeatMoreScreens` on, R, or X on the pad, says the
+  focused row again on the Item, Tactics and Calendar screens, the Equipment item lists, the save and load lists and the
+  shop, and the destination on the travel map. Where X is the game's own button, such as Party, X says nothing and R still repeats. #1761
+  [NEEDS VERIFICATION by ear]
+- **The recruitment menu names itself.** A two-row menu the game calls recruitment says "Recruitment menu" as it opens,
+  then each row's position. Still being tested, so it's off unless you turn on `recruitmentMenu`. #1917
+  [NEEDS VERIFICATION by ear]
+- **Quest row state.** With the testing `questRowState` on, each quest on the quest list says its state, such as
+  Accepted, and "No Deadline" when it has none, after its name; the details key says its type. Said only when every row
+  gave its state. [NEEDS VERIFICATION by ear] (#194)
+- **The prep screen names itself.** The screen a quest's details open before setting out says "Prep screen" as it
+  opens, then each row's position. Still being tested, so it's off unless you turn on `prepScreen`. #1917
+  [NEEDS VERIFICATION by ear]
+- **The Item menu's archetype pick speaks.** When an item asks which of a character's archetypes to use it on, each row
+  says the archetype's name, the character's rank in it and "current" on the one worn, as the Equipment archetype list
+  does. Still being tested, so it's off unless you turn on `itemArchetypes`. #1917 [NEEDS VERIFICATION by ear]
+- **A follower's rank-up splash is said.** As it opens, the splash says "New bond" (or "Rank up"), the follower and
+  rank, then each new ability and its description; the repeat key says it again (with `speech.repeatRow` on). On by
+  default, `speech.followerRankUp`. A rank-up that brings no new ability is not said yet. #199
+  [NEEDS VERIFICATION by ear]
+- **Follower details name their follower.** A follower's detail screen, opened from the Followers list, says
+  "Follower details" and the follower as the list says it: name, archetype and rank. Still being tested, so it's off
+  unless you turn on `followerDetail`. #1917 [NEEDS VERIFICATION by ear]
+- **A follower's ability list, the Akademeia's menu and battle's Party Synthesis list speak.** An ability row says its
+  name, the rank that brings it and "locked" until the bond reaches it; the Akademeia says its name as it opens; the
+  Party screen's Synthesis list names each Synthesis as the Synthesis list does. All three are still being tested, so
+  they're off unless you turn on `followerAbilities`, `akademeiaMenu` or `battlePartySynthesis`. #1917
+  [NEEDS VERIFICATION by ear]
+- **The first-launch brightness screen is voiced.** On opening it says its name, level and instruction, then that the
+  default is fine to keep and which key or pad button finishes (then answer Yes). Testing, with
+  `speech.settingsSubLists`; which button finishes it is [NEEDS VERIFICATION by ear].
+- **Cooking names its screens.** The base's cooking list says "Cooking" as it opens, then each dish's position, or
+  "nothing to cook"; its confirm says "Cook this?" and positions. Still being tested, so they're off unless you turn on
+  `cookingList` and `cookingConfirm`. #1917 [NEEDS VERIFICATION by ear]
+- **Bounty counter.** The barracks' bounty counter says "Bounty counter" as it opens and each row's position, and with
+  the testing `bountyCounter` on, each bounty's name and money reward before it. [NEEDS VERIFICATION by ear]
+- **Battle's Move screen and archetype switches, being tested.** The battle Move screen says "Move" and each row's
+  position, and an archetype's skill list says the archetype's name when it moves to another one, such as on the
+  Archetype screen in a battle. Both are off until heard (`battleMoveScreen`, `archetypeSwitch`). #1917
+  [NEEDS VERIFICATION by ear]
+
+### Changed
+
+- **Timed run and stat points are on.** The timed run's spoken start (`timedRun`) and the Status menu's stat points
+  screen (`statusPoints`) both passed by ear on 2026-12-17. If you switched either off, it stays off. #1165
+- **Objective key's story guess.** When the objective key guesses from the story and an area has more than one
+  trigger, it now goes for the one that moves the story on, not the nearest one. In two chapter 1 areas, one of them
+  in the mine, the nearest could be a side event. #652 [NEEDS VERIFICATION by ear]
+- **The boot movie is described once.** The movie that plays before the title, and again while the title sits idle, is
+  described the first time only; after that it plays untouched, with no summary, pause or held keys. #2160
+  [NEEDS VERIFICATION by ear]
+- **Six chapter 1 features are on.** They passed by ear on 2026-12-17, playing to Grand Trad: guidance carries on by
+  itself after a battle, menu or scene (`guidanceResume`); routes lead across breaks in a dungeon floor to the spot
+  where you cross (`routeCrossings`); "Shut door ahead" on the way (`shutDoors`); the rest area's menu and its way out
+  (`restMenu`); an archetype's details page (`archetypeDetails`); and the question when the Akademeia changes an
+  archetype (`archetypeChange`). If you switched one off, it stays off. #2149
+- **Auto-walk goes on while you turn the camera.** The right stick no longer stops it; the left stick, a button or a key
+  still does. #2147 [NEEDS VERIFICATION by ear]
+- **Archetype Tree ranks:** moving onto an archetype, or jumping to it, says its name and the rank that character has
+  earned in it, or "not studied". Its line and its place in the line are no longer said. (#1995)
+  `[NEEDS VERIFICATION by ear]`
+- **The sonar goes quiet for people you have talked to.** Their place goes to the next nearest person. They sound again
+  when the objective changes or you enter the area again. Shopkeepers keep sounding, and everyone stays in the nearby
+  list. #1969 [NEEDS VERIFICATION by ear]
+- **The settings reference's "Where each setting is in F2" lists one setting per line** under its group. The settings in each section keep their order. #1953
+- **Shop doors know where they lead, testing.** With `field.doorDestinations` on, the doors out of chapter 1's shops
+  and inn are now called by where they lead too, as our map data now covers those rooms. #1867 [NEEDS VERIFICATION by
+  ear]
+- **More doors know where they lead, testing.** With `field.doorDestinations` on, the fort's door down to the camp,
+  the barracks' door out and the Novelist's Study's door out are now called by where they lead too, as our map data
+  reads more of the game's own layouts and door scripts. #1862 [NEEDS VERIFICATION by ear]
+- **Movie subtitles follow the game's text language.** The animated cutscenes' subtitles are read when the voice
+  language differs from the text language set in the game, not only with Japanese voices: English voices with Japanese
+  or French text now read them too. If the text language can't be read, English is assumed. #1178
+  [NEEDS VERIFICATION by ear]
+- **Wearing off is on.** When a buff, debuff or ailment runs out at the start of a unit's turn, one line says who lost
+  what (`battleWearOffs`), in place of the game's banners that name no one. It passed by ear on 2026-12-17. If you
+  switched it off, it stays off. #1165
+- **Battle and story lines name the item or attribute the game fills in.** With "More term names" on, "Obtained item!"
+  and "Now weak to attribute!" say the item or attribute, such as "Now weak to Fire!"; an attribute icon says nothing.
+  #108 [NEEDS VERIFICATION by ear]
+- **Who a boost or drop landed on is on.** A skill or item that raises or lowers attack, defence, hit or evasion is now said with everyone it landed on, in one line ("Strohl attack up; Second enemy, defence down"), in place of the game's nameless banner. It passed by ear on 2026-12-15 and needs `battleBanners`. If you switched `battleStatChanges` off, it stays off. #1165
+- **Battle pad chords swapped.** In a battle, `LB` with D-pad `Up` is now the previous enemy, as in the field, and `LB`
+  with D-pad `Left` says the command wheel (`R3` held still does). A chord you changed stays; one you never changed
+  moves, also when your settings file has the old default written out (for example by "Reset all keys"). #2075
+  [NEEDS VERIFICATION by ear]
+
+### Fixed
+
+- **Objective key in dungeons.** The objective key now finds the game's markers kept in a field's other marker files,
+  as the game loads them all. In some dungeon areas it said there was no marker when the game had one.
+  #652 [NEEDS VERIFICATION by ear]
+- **On the road to the royal capital, guide to objective leads through the exit.** It aimed at a spot beside the walkable
+  ground, where the beep could hold you against an edge; now it aims where a recorded playthrough left the map. #1871
+  [NEEDS VERIFICATION by ear]
+- **Objective key on maps with two minimap floors.** Where a map's minimap shows two parts of it at the same height,
+  the objective key now leads to the marker in the part you're in, instead of to the same spot in the other part,
+  which ended in "No path found". #1871
+- **Battle conditions replaced.** With the testing `battleConditions` on, a condition a hit gives in place of another
+  (Poison over Malady, say) says the old one ends on that hit, not on the unit's next hit. A knocked-out unit is never
+  said to get a new condition, and the conditions a knock-out clears aren't said ending when the unit is revived. #164
+  [NEEDS VERIFICATION by ear]
+- **Map bookmarks keep every save.** A bookmark added quickly after another is no longer lost after a restart, and a
+  bookmarks file the mod can't read is kept as `map-bookmarks.json.bad` instead of being overwritten. #2173
+- **Described movies wait for you (testing).** With movie cue pauses on, a described movie now waits at each described
+  moment; `A`, `Enter` or `Space` lets it go on. A movie described at its moments has no summary read before it, since
+  the summary gave away its ending; the recap stays on the details key once it is over. While it waits no press or
+  mouse click reaches the game, so a press no longer skips the movie or lets it run on; to skip on purpose, let it go
+  on, then press `Menu` or `Escape`. Switching away from the game and back no longer lets a waiting movie run on. #2160
+  [NEEDS VERIFICATION by ear]
+- **Battle, a party member's turn:** "Name's turn" and their HP are now said as their turn starts, not after your
+  first button press on their command menu. #2157 [NEEDS VERIFICATION by ear]
+- **A party member's basic attack is now named in more fights.** Where the game shows a basic attack's own banner,
+  as in the Nord Mines boss fight, its hit is now said after "Attack" (or the guest's "Grius: Attack"), as #2131
+  meant. #2146 [NEEDS VERIFICATION by ear]
+- **Battle says a row move only when you make one, with the row: "Strohl, back row".** D-pad up or down on a member's
+  turn moves them between rows; the line now names the new row, and the game's unnamed stance line after it is no
+  longer said. Rows the game resets as a battle ends say nothing. "Your turn" is no longer said twice when a boss's
+  intro ends. #2145 [NEEDS VERIFICATION by ear]
+- **The repeat key works on the four newest screens.** With `repeatMoreScreens` on, R (or X on the pad) says skill
+  inheritance, the Purify list, the appraisal results and the cooking count again. #2138 [NEEDS VERIFICATION by ear]
+- **Tutorials name the mod's keys once, and say "the Main Menu" without a doubled "Menu".** The "For the mod's keys
+  here" tip now ends only the first tutorial of a sitting, not every one. A button icon right before the menu it opens
+  is no longer said as an extra word. #2134 [NEEDS VERIFICATION by ear]
+- **A shop's Sell All row says the total.** On the Sell list, Sell All now says the money you'd get for selling
+  everything ("Sell All, total 535 money, 1 of 5"), and the details key says it too instead of "No more details".
+  Behind `shopValues`. #2133 [NEEDS VERIFICATION by ear]
+- **Auto-walk starts while you hold the stick.** Pressing the walk chord while still walking with the left stick, as
+  after a scene line or a battle stops auto-walk, no longer turns it straight back off; let go of the stick and push it
+  again to take over. #2132 [NEEDS VERIFICATION by ear]
+- **Party members' basic attacks are named.** The game shows no name for a basic attack, so only its target and damage
+  were said. It now says "Attack", or "Attack on" the target you chose, and a guest who acts on their own says who,
+  "Grius: Attack" (with `battleMemberTurn` on). #2131 [NEEDS VERIFICATION by ear]
+- **On days the story leaves to you, guide to objective says "Your time is free; no set place to go".** In the capital
+  before the 22nd and on the gauntlet runner it led to a guessed place or said "No objective marker in this area". #2111
+  [NEEDS VERIFICATION by ear]
+- **At night, while the necromancer is the objective, it leads to your bed at the inn.** It led to the dungeon, which is
+  shut at night. #2111 [NEEDS VERIFICATION by ear]
+- **While you look for Maria, it leads from the inn's district to the cathedral's.** It could stop at someone to ask on the
+  way. #2111 [NEEDS VERIFICATION by ear]
+- **Guide to objective answers when guidance has nowhere to lead.** With guidance carrying on by itself, in an area with
+  no objective or on a free day, the key said "Guidance off" instead of answering. Now it says why each time, and guidance
+  carries on at the next place to go; the guide key turns it off. #2111 [NEEDS VERIFICATION by ear]
+- **In town, guide to objective leads to the dungeon while the necromancer is the objective.** It led to a side event or
+  said "No objective marker in this area". #2110
+  [NEEDS VERIFICATION by ear]
+- **At night in the inns, guide to objective leads to the person or bed the story waits for.** It led to the front door,
+  which the game keeps shut then, or said "No marker here; explore to continue". #2109 [NEEDS VERIFICATION by ear]
+- **Routes across breaks in a dungeon's floor, testing.** With `routeCrossings` on, an objective past the edge of another
+  floor is now led to on its own floor, over the spots where the game lets you jump. On map 167 of the first big dungeon
+  the beep used to end on the lower floor, right under the door on. At such a spot the mod says "Jump up here" or "Jump
+  down here" and "Face the beep and interact". #2102 [NEEDS VERIFICATION by ear]
+- **Level-up points:** the level-up screen says "Stats increased." while it only shows a member's stats, and "Distribute
+  Remaining Points" when there are points to put in, as the game does; it said the second both times. The first time,
+  and on the screen keys key, you hear how to put a point in, take one out and reset them (#2101)
+  [NEEDS VERIFICATION by ear].
+- **The menu after a lost battle.** On the easiest difficulty it could be read as "Yes" and "No", with the last row
+  silent. The mod now says its question and each row by its own words. Not yet heard in the game.
+- **At an exit on the way, guide to objective no longer says you're at the objective.** Pressed at the exit that leads
+  on toward it, it said "Already at the objective"; now it says "Already at the exit that leads on". #2073
+  [NEEDS VERIFICATION by ear]
+- **Hear the sounds plays the sounds you hear in the game.** In the settings menu (F2), Sounds and volume, Hear the
+  sounds, each row now plays the file your sound set, sampled sounds and wall sound settings use, and follows a change
+  made while the menu is open. The enemy pulse, the landmark chime and the blocked bump have rows, and the sonar's
+  first-time tips name the sound the game plays, such as the gliding drop for pickups in sound set 3, and the
+  recorded marimba note for people and wooden knock for exits when sampled sounds are on.
+  [#2067](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2067) [NEEDS VERIFICATION by ear]
+- **Objective guidance on Nord Forest Trail goes all the way to the mine.** The objective key used to say "Already at the
+  objective" a little short of the way on; it now leads to the spot where the next area loads. #2049
+  [NEEDS VERIFICATION by ear]
+- **The objective key knows which floor a dungeon marker is on.** It no longer says "Reached the objective" on the floor
+  below it. Where it finds no way up, it says "No full path found, guiding part of the way" and leads as near as it can;
+  where the marker's floor has nothing to walk on near it, it says which way the floor is and starts no beep.
+  #2048 [NEEDS VERIFICATION by ear]
+- **Choices with hidden options.** When the game hides some of a choice's options, as on the mine's rest menu, each
+  option says its own name and the count of those shown; before, options after a hidden one said the wrong name. #2041
+  [NEEDS VERIFICATION by ear]
+- **The objective key no longer holds the game up on large areas.** With several places to choose between, the mod now
+  compares the ways to them while you play on, and says "Finding the way" first when what it says next depends on that.
+  Pressing the key again, or leaving the area, drops the search. #2040 [NEEDS VERIFICATION by ear]
+- **Guidance finds its way on large maps.** A long way round no longer ends in "No path found, pointing straight" only
+  because the map is large, as on one dungeon floor late in chapter 1. #2035 [NEEDS VERIFICATION by ear]
+- **Objective key on more dungeon maps.** On two maps of a chapter 1 dungeon the objective key said "No objective marker
+  in this area". It now leads to the way into the next map, and up the first climb to where the next stage starts. In
+  towns and other dungeons it also finds more of the ways toward the objective. #2023, #2022
+  [NEEDS VERIFICATION by ear]
+- **Guidance leads as far as it can.** Where the walking route breaks off before the target, the beep now follows it to
+  the break and says "No full path found, guiding part of the way", instead of pointing through walls from the start.
+  #2021 [NEEDS VERIFICATION by ear]
+- **Archetype Tree, Unknown archetypes:** an archetype the tree shows as "Unknown" is now said as "Unknown", when you
+  move onto it or jump to it, and the details key no longer gives away its description or affinities. The
+  archetypes it needs are now named without the ranks and MAG setting too, and one the tree doesn't name is "Unknown".
+  (#2011) `[NEEDS VERIFICATION by ear]`
+- **The study page names every skill.** An Archetype opened to study at the Akademeia says all its skills as it opens,
+  not only the first, and the details key (F3, or R3 on the pad) reads every skill's description. Y on the pad goes to
+  the skills, where each move is spoken. Where the page has one tab, as early in the game, this is still being
+  tested, so it's off unless you turn on `archetypeDetails`. #1997 [NEEDS VERIFICATION by ear]
+- **Archetype Tree jumps on the pad:** `LB` with the D-pad no longer switches character before it jumps. `LB` alone
+  switches character when you let it go. (#1996) `[NEEDS VERIFICATION by ear]`
+- **Archetype Tree details:** the details key answers on the archetype the tree opens on, before any move. (#1995)
+  `[NEEDS VERIFICATION by ear]`
+- **No false level-ups on Return to Title.** Confirming Return to Title within a few minutes of a won battle no longer
+  says level-ups for members whose numbers the game clears or fills in. #1988 [NEEDS VERIFICATION by ear]
+- **Prices and Archetype names in dialogue.** A line that names a price or an Archetype says it, such as "500 MAG is
+  required to channel the Mage.", instead of "value MAG" and "the class". When the mod can't read one, the line still
+  reads as a sentence: "some MAG is required to channel the Archetype." #1974 [NEEDS VERIFICATION by ear]
+- **Followers list names each row right.** Followers you haven't met yet no longer shift the names: each name is said on
+  its own row, and a row for someone not met says "Not met yet", such as "Not met yet, 3 of 14". #1972
+  [NEEDS VERIFICATION by ear]
+- **No false level-ups after a load.** Loading a save, or going back to the title screen, within a few minutes of a won
+  battle no longer says the difference between the two saves as level-ups, rank-ups or money gained. #1970
+  [NEEDS VERIFICATION by ear]
+- **Objective guidance in chapter 1.** When the objective's point lies inside a building or past the edge of the
+  walkable ground, the objective key now leads to the nearest place you can walk to near it, such as the inn's door,
+  instead of stopping at a wall on the way. On the walk to the Royal Capital at the start, it now leads on into the
+  way out instead of stopping just short of it. #1871
+- **Routes on the Nord Forest Trail and in the mine.** The beacon now knows the walkable gaps on these chapter 1
+  fields, so on the trail it finds a route to the objective instead of saying "no path found", and in the mine it
+  reaches the objective from more of the places you arrive at. #1821 [NEEDS VERIFICATION by ear]
+- **The repeat key no longer talks over Jump to Map on an opened quest.** X on the pad is the game's there, so it says
+  nothing; R still says the quest again. #1761 [NEEDS VERIFICATION by ear]
+- **Lines said when they appear**: a dialogue line the game prepares while the line before it is still up can now wait
+  for its place on screen instead of being said seconds early. Testing, off by default: `speech.lineWhenShown` (#1759)
+  `[NEEDS VERIFICATION by ear]`.
+- **Routes out of the Royal Army Camp.** In the camp the beacon finds a route through the gate and the door on the
+  upper walkway, so it no longer says "no path found" toward the next objective. #1580 [NEEDS VERIFICATION by ear]
+- **Battle event yes/no.** When Gallica offers to step in during a battle, the yes/no says the event's own question
+  before Yes or No, not her last line, and the repeat key says it again. #1578 [NEEDS VERIFICATION by ear]
+- **Game volume in the settings menu.** After a run that ended while the game was quieted, the settings menu could
+  fail to lower the volume when another program was reading the volume file, and a failed lowering lost the level
+  to put back at the next start. #1520
+- **Remapped pad buttons in prompts.** With Confirm and Cancel swapped on the pad in Key Configuration, the Skip scene
+  question and the Game Over screen now name the buttons they are bound to, not A and B; the name entry's last step
+  names the bound buttons too. #1506
+- **The settings menu holds passers-by too.** With "Settings menu pauses the field" on, people walking past in town no
+  longer slide along the street while F2 is open; they walk on when it closes. #1483 [NEEDS VERIFICATION by ear]
+- **The Archetype Tree's details key says the screen's MAG cost and every needed archetype.** The cost is now the one
+  the screen shows, with your followers' discounts ("6900 MAG"), not the full price, and each archetype a node needs
+  is said with its rank, even when the screen lists two ("Knight rank 20, Mage rank 10"). Still behind
+  `archetypeTreeValues`. #933 [NEEDS VERIFICATION by ear]
+- **Battle conditions.** With the testing `battleConditions` on, a hit that poisons or gives another condition now says
+  it on that hit, read from what the hit gives rather than only from the unit's conditions. #164
+  [NEEDS VERIFICATION by ear]
+- **Routes where the walking map has a hole.** When you stand on a small patch cut off from the road, as on one stretch
+  of the Main Road, the beacon now starts its route from the nearest road instead of saying "no path found". #1580
+  [NEEDS VERIFICATION by ear]
+- **Hear the sounds plays the landmark chime and enemy pulse at the field's own volume.** In the settings menu (F2),
+  the two previews were louder than in the game.
+  [#2067](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2067) [NEEDS VERIFICATION by ear]
+- **Menu keys said once.** The mod's menu keys are a first-time tip again, not repeated at every menu opening, and
+  leave out keys of other screens (name entry, travel map, Archetype Tree). The game's keys still say on each opening.
+  #1999 [NEEDS VERIFICATION by ear]
+
 ## 0.1.0 - 2026-12-09
 
 ### Added

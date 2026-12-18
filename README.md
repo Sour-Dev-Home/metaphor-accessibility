@@ -13,9 +13,9 @@ Mods, tools and reverse-engineering notes for Metaphor: ReFantazio on PC.
 > Tipping is entirely optional and gets you nothing extra: no early builds, no extra features, no priority requests.
 > The mod is and stays free for everyone.
 
-Status: early development. The newest download is the stable release `v0.1.0` on the
-[releases page](https://github.com/Sour-Dev-Home/metaphor-accessibility/releases): technically playable blind to the
-first boss. The rest of chapter 1, to the arrival in Grand Trad, is still being worked on. The mod
+Status: early development. The newest download is the stable release `v0.1.1` on the
+[releases page](https://github.com/Sour-Dev-Home/metaphor-accessibility/releases): playable blind through chapter 1,
+from a new game to the arrival in Grand Trad ("chapter" is the project's own word). The mod
 reads the game's dialogue window aloud through a screen reader, with a spoken installer and a setting for voiced lines;
 menu reading is in progress. Start with [the player docs](docs/players/README.md). Something wrong or silent? Follow
 [report a problem](docs/players/how-to/install-the-mod.md#report-a-problem): a keyboard-only form, no contact details.

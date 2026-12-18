@@ -1,6 +1,6 @@
 # Install the mod
 
-> **Draft for testers.** The newest download is the stable release `v0.1.0`.
+> **Draft for testers.** The newest download is the stable release `v0.1.1`.
 > Some details have not been checked by ear with a screen reader yet; they are listed in
 > [Not checked by ear yet](#not-checked-by-ear-yet). If a step is wrong, say so in an issue.
 
