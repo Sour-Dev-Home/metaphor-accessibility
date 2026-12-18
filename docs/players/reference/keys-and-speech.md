@@ -37,6 +37,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
+| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people (testing: `areaOverview`) | `6` | `RB` held, then `Y` | Walking in the field |
+| Say the area's doors and exits, nearest first, with where each leads and whether you have been through it (testing: `areaOverview`) | `F3` | `RB` held, then `X` | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Walk you to the thing you picked on the nearby list | `H` | `Y`, with `LB` held | Walking in the field |
 | Next or previous nearby category | `]` and `[` | `RB` held, then D-pad `Down` and `Up` | Walking in the field |
@@ -179,12 +181,20 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   behind"; after 10 seconds without a step it starts again at the nearest.
 - `]` and `[` move the list to the next or previous category, and say it and how many are near, such as "Doors and
   exits, 2 nearby". The categories are Everything, People, Doors and exits, Chests and items, Enemies and Examine.
-  `N`, the steps and `Y` then keep to that category. The controller's `RB` with `Y` comes later.
+  `N`, the steps and `Y` then keep to that category. On the controller, hold `RB` and press D-pad `Down` or `Up`.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
   once you're back in the field.
 - `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
   contributors from play, or the place's name when it has none yet. Chapter 1's descriptions are still to be written.
+- `6`, or `RB` and `Y`, with `areaOverview` on (testing), says what the whole area holds, however far: "This area: 2
+  doors, 1 not visited; 3 chests, 1 opened; 4 people." It counts doors and exits, chests, items, people, enemies and
+  things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
+  leave out passers-by while `hidePassersBy` is on. Shops aren't counted: the game marks nothing as a shop before you
+  open it. `F3`, or `RB` and `X`, then says each door and exit, nearest first, as the nearby list does, with "visited"
+  or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door counts as visited once you go through it
+  either way. The mod remembers this between sessions, per area, in `visited-exits.json` in its config folder; it
+  can't tell one save from another, so a new game starts with the doors of the last one.
 - `O`, with objective guidance on (`objectiveGuidance`, the default), guides you to the current objective's nearest marker, with the same beep
   as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445). When the mod must first compare the
   ways to several places, it says "Finding the way", then what it found; `O` again drops that too (#2040). When the

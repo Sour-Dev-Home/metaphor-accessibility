@@ -401,6 +401,16 @@ public enum FieldFeature
         "yet.")]
     AreaDescription,
 
+    /// <summary>The area overview key (#2169, <see cref="AreaOverviewControl"/>), testing until a by-ear session hears
+    /// it in the mine and in town.</summary>
+    [SettingKey("field", "areaOverview", "Area overview", Testing = true, Order = 2026, Description = "6, or RB " +
+        "with Y, says what the whole area holds, not only what is near: \"This area: 2 doors, 1 not visited; 3 " +
+        "chests, 1 opened; 4 people.\" F3, or RB with X, then says each door and exit, nearest first, with where it " +
+        "leads when known and whether you have been through it. Doors you go through are remembered between " +
+        "sessions, per area; the mod can't tell one save from another. Chests count as opened only with " +
+        "`openedChests` on.")]
+    AreaOverview,
+
     /// <summary>What the timed run on map 146 asks, said as it starts, and the field's other sounds quiet through it
     /// (#2042, <see cref="TimedRunLine"/>, <see cref="TimedRunQuietGate"/>). Passed by ear on 2026-12-17 (#1165).</summary>
     [SettingKey("field", "timedRun", "Timed run", Order = 2490, Description = "As the game's " +

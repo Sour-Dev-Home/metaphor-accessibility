@@ -263,6 +263,7 @@ the game.
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
+| `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, then says each door and exit, nearest first, with where it leads when known and whether you have been through it. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Guidance to the objective carries on past an exit that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. Off, a scene or another map ends guidance. Needs `guidancePause`. | `true` |
@@ -612,6 +613,7 @@ read as one list, without its group names.
   - `field.nearbyCategories`
   - `field.whereAmI`
   - `field.areaDescription`
+  - `field.areaOverview`
   - `field.hudDate`
   - `field.reach`
   - `field.peopleReach`
@@ -865,6 +867,10 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.categoryPreviousButton` | With the category's held button: the category before. | `"DpadUp"` |
 | `field.areaKey` | Says the area's hand-written description, or its name. | `"P"` |
 | `field.areaButton` | With the held button: the same. | `"Back"` |
+| `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people (`areaOverview`). | `"6"` |
+| `field.overviewButtons` | The same on the pad. | `"RB+Y"` |
+| `field.overviewDetailsKey` | Says the area's doors and exits, with where each leads and whether you have been through it. | `"F3"` |
+| `field.overviewDetailsButtons` | The same on the pad. | `"RB+X"` |
 | `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
 | `field.objectiveButton` | With the held button: the same. | `"Start"` |
 | `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |

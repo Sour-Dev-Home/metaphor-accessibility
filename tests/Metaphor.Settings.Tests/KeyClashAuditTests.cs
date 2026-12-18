@@ -37,6 +37,8 @@ public sealed class KeyClashAuditTests
         ["battle.partySlot2Key"] = "As partySlot1Key.",
         ["battle.partySlot3Key"] = "As partySlot1Key.",
         ["battle.partySlot4Key"] = "As partySlot1Key; 4 is no battle key in the game's table, so it acts at once.",
+        ["field.overviewKey"] = "6 says the area overview (#2169), testing: no game action has 6, and a press by " +
+            "mistake only speaks.",
     };
 
     // #1739: no mod key, whether it shares by hold or tap or not, takes a key the game holds or repeats (movement, cursor

@@ -1,0 +1,109 @@
+using System.Globalization;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>What the area overview says (#2169): every thing of the map, not only those within the nearby list's radius,
+/// counted by kind. The field's unit lists hold every unit of the map, set on load (enemies leave as they are beaten),
+/// and "nearby" is only a sort by distance (docs/raw-sources/field-nearby-session6-2026-11-17.md, game build
+/// 548ddc95…, Steam build 18330018), so a read of the field sees the whole area. Things are counted as the nearby list
+/// says them (<see cref="Nearby.AllWithin"/>): taken pickups left out, exits the names table names alike merged into
+/// one, passers-by left out while that setting is on. No shop is counted: no unit list holds shops and nothing read
+/// marks a shopkeeper before their shop opens (docs/findings/field-units-names-exits-static.md, section 5).</summary>
+public static class AreaOverview
+{
+    /// <summary>The short overview, "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people.", from
+    /// <paramref name="view"/>. A kind with none is left out. <paramref name="visited"/> says whether a door or exit
+    /// was gone through (<see cref="VisitedExits"/>). With <paramref name="openedKnown"/> false (the opened-chests
+    /// setting off, so every chest reads closed), the chests are counted without the opened ones.</summary>
+    public static string Summary(FieldView view, Func<FieldUnit, bool> visited, bool openedKnown)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(visited);
+        var things = Nearby.AllWithin(view, radius: double.PositiveInfinity);
+        var parts = new List<string>();
+        var exits = Exits(view, things, visited);
+        if (exits.Count > 0)
+        {
+            var left = exits.Count(exit => !exit.Visited);
+            parts.Add(Count(exits.Count, ExitWord(exits)) + ", " + Left(exits.Count, left));
+        }
+        var chests = things.Where(thing => IsChest(thing.Unit)).ToList();
+        if (chests.Count > 0)
+        {
+            var opened = chests.Count(chest => chest.Unit.Opened);
+            parts.Add(openedKnown
+                ? Count(chests.Count, "chest", "chests") + ", " + Opened(chests.Count, opened)
+                : Count(chests.Count, "chest", "chests"));
+        }
+        AddCount(parts, things, NearbyKind.Item, "item", "items");
+        AddCount(parts, things, NearbyKind.Person, "person", "people");
+        AddCount(parts, things, NearbyKind.Enemy, "enemy", "enemies");
+        AddCount(parts, things, NearbyKind.Examine, "thing to examine", "things to examine");
+        return parts.Count == 0 ? "This area: nothing found." : "This area: " + string.Join("; ", parts) + ".";
+    }
+
+    /// <summary>The overview's details: each door and exit of <paramref name="view"/>, nearest first, by its name (its
+    /// destination where the data or the game names one, "Door to" a place) with its distance and direction, as the
+    /// nearby list says it, and whether it was gone through.</summary>
+    public static string Details(FieldView view, Func<FieldUnit, bool> visited)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(visited);
+        var exits = Exits(view, Nearby.AllWithin(view, radius: double.PositiveInfinity), visited);
+        if (exits.Count == 0)
+        {
+            return "No doors or exits found in this area.";
+        }
+        var word = ExitWord(exits);
+        var lines = exits.Select(exit => exit.Thing.Text() + (exit.Visited ? ", visited" : ", not visited"));
+        return char.ToUpperInvariant(word.Plural[0]) + word.Plural[1..] + ": " + string.Join(". ", lines) + ".";
+    }
+
+    // The doors and exits, each merged row visited when any door it stands for was (#956).
+    private static List<(NearbyThing Thing, bool Visited)> Exits(
+        FieldView view, IReadOnlyList<NearbyThing> things, Func<FieldUnit, bool> visited) =>
+        [.. things.Where(thing => ExitVisits.IsDoor(thing.Unit)).Select(thing => (thing, thing.Ways > 1
+            ? view.Units.Any(unit => unit.Says == NearbyKind.Exit && unit.Name == thing.Unit.Name && visited(unit))
+            : visited(thing.Unit)))];
+
+    // Doors are "Door", never "Exit", until a names-table row says so (Nearby.KindWord), so the count says which.
+    private static (string Single, string Plural) ExitWord(List<(NearbyThing Thing, bool Visited)> exits)
+    {
+        var doors = exits.Any(exit => exit.Thing.Unit.Says == NearbyKind.Door);
+        var named = exits.Any(exit => exit.Thing.Unit.Says == NearbyKind.Exit);
+        return doors && named ? ("door or exit", "doors and exits") : named ? ("exit", "exits") : ("door", "doors");
+    }
+
+    private static bool IsChest(FieldUnit unit) =>
+        unit.Says == NearbyKind.Chest || (unit.Kind == FieldKind.Chest && unit.Opened);
+
+    private static void AddCount(
+        List<string> parts, IReadOnlyList<NearbyThing> things, NearbyKind kind, string single, string plural)
+    {
+        var count = things.Count(thing => thing.Unit.Says == kind);
+        if (count > 0)
+        {
+            parts.Add(Count(count, single, plural));
+        }
+    }
+
+    private static string Count(int count, (string Single, string Plural) word) => Count(count, word.Single, word.Plural);
+
+    private static string Count(int count, string single, string plural) =>
+        count == 1 ? "1 " + single : string.Create(CultureInfo.InvariantCulture, $"{count} {plural}");
+
+    // How many of the exits are left: "1 not visited", or "all visited" and "none visited" at the ends; for one alone
+    // "visited" or "not visited".
+    private static string Left(int total, int left) =>
+        total == 1 ? (left == 1 ? "not visited" : "visited")
+        : left == 0 ? "all visited"
+        : left == total ? "none visited"
+        : string.Create(CultureInfo.InvariantCulture, $"{left} not visited");
+
+    // How many of the chests are opened, as Left.
+    private static string Opened(int total, int opened) =>
+        total == 1 ? (opened == 1 ? "opened" : "not opened")
+        : opened == 0 ? "none opened"
+        : opened == total ? "all opened"
+        : string.Create(CultureInfo.InvariantCulture, $"{opened} opened");
+}

@@ -15,8 +15,11 @@ public sealed class FieldShoulderHold(Func<FieldBindings> bindings, Func<int> re
     /// <summary>The scan chord's buttons (#1787), read on each call; none when omitted.</summary>
     public Func<int> ScanButtons { get; init; } = () => 0;
 
+    /// <summary>The area overview's chords' buttons (#2169), read on each call; none when omitted.</summary>
+    public Func<int> OverviewButtons { get; init; } = () => 0;
+
     /// <summary>Which of LB and RB the field's chords use now: the list's hold buttons, the category chord's when one is
-    /// bound, the reader's buttons and the scan chord's in free roam; 0 elsewhere.</summary>
+    /// bound, the reader's buttons, the scan chord's and the area overview's in free roam; 0 elsewhere.</summary>
     public int Held()
     {
         if (!roam.Open())
@@ -25,6 +28,6 @@ public sealed class FieldShoulderHold(Func<FieldBindings> bindings, Func<int> re
         }
         var b = bindings();
         var category = b.CategoryButton != 0 || b.CategoryPreviousButton != 0 ? b.CategoryHoldButtons : 0;
-        return (b.HoldButtons | category | readerButtons() | ScanButtons()) & ShoulderTaps.Shoulders;
+        return (b.HoldButtons | category | readerButtons() | ScanButtons() | OverviewButtons()) & ShoulderTaps.Shoulders;
     }
 }

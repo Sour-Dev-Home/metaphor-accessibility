@@ -38,6 +38,8 @@ public sealed class KeyListTests
         AssertListed(StickBindings.From, FieldKeys.All);
         AssertListed(CursorBindings.From, FieldKeys.All);
         AssertListed(SonarBindings.From, FieldKeys.All);
+        // The area overview's (#2169).
+        AssertListed(OverviewBindings.From, FieldKeys.All);
     }
 
     // The reader binding comes in from the dialogue's, so the menus' own read is the details and read-back keys.

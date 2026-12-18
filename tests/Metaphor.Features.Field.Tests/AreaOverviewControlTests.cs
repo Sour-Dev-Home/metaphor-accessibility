@@ -1,0 +1,123 @@
+using Metaphor.Core.Announcements;
+
+namespace Metaphor.Features.Field.Tests;
+
+/// <summary>The area overview's keys and chords (#2169): in free roam with the setting on, the overview key says the
+/// overview and the details key the doors, each hidden from the game; otherwise everything reaches the game. Made-up
+/// maps and positions.</summary>
+[Trait("Category", "Unit")]
+public sealed class AreaOverviewControlTests
+{
+    private const int Rb = 0x0800;
+    private const int Y = 0x1000;
+    private const int X = 0x8000;
+
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly ViewField field = new();
+    private readonly VisitedExits visited = new(null, _ => { });
+    private bool on = true;
+
+    [Fact]
+    public void TheOverviewKeySaysTheOverviewAndIsHidden()
+    {
+        var control = Control();
+
+        Assert.Empty(control.Keys([OverviewBindings.Default.Key]));
+        control.Keys([OverviewBindings.Default.Key]);
+
+        Assert.Equal(["This area: 1 door, not visited; 1 person."], Said());
+    }
+
+    [Fact]
+    public void TheDetailsKeySaysTheDoorsAndAVisitedOneIsSaidSo()
+    {
+        visited.Mark(7, 0, 300);
+        var control = Control();
+
+        Assert.Empty(control.Keys([OverviewBindings.Default.DetailsKey]));
+
+        Assert.Equal(["Doors: Door, 3 steps ahead, visited."], Said());
+    }
+
+    [Fact]
+    public void TheChordsSayTheirLinesAndHideOnlyTheFaceButton()
+    {
+        var control = Control();
+
+        control.Pad(0, Rb, made: true);
+        Assert.Equal(Rb, control.Pad(0, Rb | Y, made: true));
+        control.Pad(0, Rb, made: true);
+        Assert.Equal(Rb, control.Pad(0, Rb | X, made: true));
+
+        Assert.Equal(["This area: 1 door, not visited; 1 person.", "Doors: Door, 3 steps ahead, not visited."], Said());
+    }
+
+    [Fact]
+    public void OffOrOutOfFreeRoamTheKeyReachesTheGame()
+    {
+        var control = Control();
+        on = false;
+        Assert.Equal([OverviewBindings.Default.Key], control.Keys([OverviewBindings.Default.Key]));
+        control.Keys([]);
+        on = true;
+        field.Roaming = false;
+        Assert.Equal([OverviewBindings.Default.Key], control.Keys([OverviewBindings.Default.Key]));
+        Assert.Equal(Rb | Y, control.Pad(0, Rb | Y, made: true));
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void EachReadOfTheKeysFollowsTheDoorsGoneThrough()
+    {
+        var control = new AreaOverviewControl(
+            field, view => view, announcer, _ => true, () => true, () => OverviewBindings.Default, visited)
+        {
+            Visits = new ExitVisits(field, visited, () => true, () => 0),
+        };
+
+        control.Keys([]);
+        field.View = field.View with { MapId = 8 };
+        control.Keys([]);
+
+        Assert.True(visited.Visited(7, 0, 300));
+    }
+
+    [Fact]
+    public void PassersByAreLeftOutWhileThatSettingIsOn()
+    {
+        field.View = field.View with { Units = [.. field.View.Units, new FieldUnit(FieldKind.Person, 0, 0, 900, Id: "npc-2-1")] };
+        var hiding = true;
+        var control = new AreaOverviewControl(
+            field, view => view, announcer,
+            feature => feature != FieldFeature.HidePassersBy || hiding, () => true, () => OverviewBindings.Default,
+            visited);
+
+        Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
+        hiding = false;
+        Assert.Equal("This area: 1 door, not visited; 2 people.", control.Summary());
+    }
+
+    private AreaOverviewControl Control() => new(
+        field, view => view, announcer, feature => feature == FieldFeature.AreaOverview && on, () => true,
+        () => OverviewBindings.Default, visited);
+
+    private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
+
+    private sealed class ViewField : IFieldReads
+    {
+        public bool Roaming { get; set; } = true;
+
+        public FieldView View { get; set; } = new(
+            0, 0, 0, 0, [new FieldUnit(FieldKind.Door, 0, 0, 300), new FieldUnit(FieldKind.Person, 0, 0, 5000)],
+            MapId: 7);
+
+        public bool InFreeRoam() => Roaming;
+
+        public FieldView? Read() => View;
+
+        public int? MapId() => View.MapId;
+
+        public FieldPose? ReadPose() => View.Pose;
+    }
+}

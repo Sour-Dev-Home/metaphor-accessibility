@@ -1,0 +1,193 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Features;
+using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>The area overview's keys (#2169), in the settings file's <c>keys.field</c>. Buttons are bits of the game's
+/// 16-bit pad mask; keys are Windows virtual-key codes.</summary>
+/// <param name="Key">The key that says the overview.</param>
+/// <param name="DetailsKey">The key that says its details, the doors and exits one by one.</param>
+/// <param name="Buttons">The pad chord for <paramref name="Key"/>, or 0 for none.</param>
+/// <param name="DetailsButtons">The pad chord for <paramref name="DetailsKey"/>, or 0 for none.</param>
+public sealed record OverviewBindings(int Key, int DetailsKey, int Buttons, int DetailsButtons)
+{
+    /// <summary>The RB layer's button, held back in free roam (<see cref="FieldShoulderHold"/>) and never hidden.</summary>
+    public const int Layer = 0x0800;
+
+    /// <summary>6 (<c>0x36</c>) for the overview and F3 (<c>0x72</c>) for its details, as the menus' and dialogue's
+    /// details key; RB with Y (<c>0x1000</c>) and RB with X (<c>0x8000</c>) on the pad. The mod's own choices (#2169):
+    /// every letter the game leaves free in the field is the mod's already, and the game's default keyboard map gives
+    /// no action 6 or F3 (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build 548ddc95…, Steam
+    /// build 18330018; action 94 is missing from it, so that it isn't either is [NEEDS VERIFICATION]). Under RB the
+    /// D-pad, View, Menu and R3 are the mod's, A is left alone (a slipped chord should not confirm), and Y and X were
+    /// free; the masks are docs/raw-sources/pad-and-keyboard-state-2026-11-16.md's. RB is held back in free roam and the
+    /// face button is hidden while the chord is held, so the game sees neither.</summary>
+    public static OverviewBindings Default { get; } = new(0x36, 0x72, Layer | 0x1000, Layer | 0x8000);
+
+    /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the
+    /// default.</summary>
+    public static OverviewBindings From(ModSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new(
+            settings.Binding("field", "overviewKey", Default.Key),
+            settings.Binding("field", "overviewDetailsKey", Default.DetailsKey),
+            settings.Binding("field", "overviewButtons", Default.Buttons),
+            settings.Binding("field", "overviewDetailsButtons", Default.DetailsButtons));
+    }
+}
+
+/// <summary>The area overview key (#2169), testing: in free roam, a press says a short overview of the whole map
+/// (<see cref="AreaOverview.Summary"/>), and the details key the doors and exits one by one
+/// (<see cref="AreaOverview.Details"/>); each key, or its chord's face button, is kept from the game.</summary>
+[FeatureSetting<FieldFeature>(FieldFeature.AreaOverview)]
+public sealed class AreaOverviewControl : IInputControls
+{
+    private readonly Lock gate = new();
+    private readonly IFieldReads field;
+    private readonly Func<FieldView, FieldView> names;
+    private readonly IAnnouncer announcer;
+    private readonly Func<FieldFeature, bool> isOn;
+    private readonly Func<bool> openedKnown;
+    private readonly Func<OverviewBindings> bindings;
+    private readonly VisitedExits visited;
+    private readonly FreeRoamGate roam;
+    private readonly KeyPress summaryPad = new();
+    private readonly KeyPress detailsPad = new();
+    private bool summaryHeld;
+    private bool detailsHeld;
+
+    /// <summary>The keys of <paramref name="bindings"/> that read <paramref name="field"/>, name it by
+    /// <paramref name="names"/>, mark doors gone through from <paramref name="visited"/> and speak through
+    /// <paramref name="announcer"/>, while <paramref name="isOn"/> says <see cref="FieldFeature.AreaOverview"/> is on;
+    /// it also says whether passers-by are left out (<see cref="FieldFeature.HidePassersBy"/>).
+    /// <paramref name="openedKnown"/> says whether a chest's opened state is read (the opened-chests setting).</summary>
+    public AreaOverviewControl(
+        IFieldReads field, Func<FieldView, FieldView> names, IAnnouncer announcer, Func<FieldFeature, bool> isOn,
+        Func<bool> openedKnown, Func<OverviewBindings> bindings, VisitedExits visited)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(names);
+        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(isOn);
+        ArgumentNullException.ThrowIfNull(openedKnown);
+        ArgumentNullException.ThrowIfNull(bindings);
+        ArgumentNullException.ThrowIfNull(visited);
+        this.field = field;
+        this.names = names;
+        this.announcer = announcer;
+        this.isOn = isOn;
+        this.openedKnown = openedKnown;
+        this.bindings = bindings;
+        this.visited = visited;
+        roam = new FreeRoamGate(field);
+    }
+
+    /// <summary>Adds the overview's keys on <paramref name="keys"/> to <paramref name="context"/>, over
+    /// <paramref name="field"/> named by <paramref name="names"/>, with the doors gone through kept in the config
+    /// folder (<see cref="VisitedExits"/>) and marked as the player goes (<see cref="ExitVisits"/>), only while the
+    /// setting is on.</summary>
+    public static void AddTo(
+        FeatureContext context, IFieldReads field, NamesTable names, Func<OverviewBindings> keys)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(names);
+        var settings = context.Settings;
+        var log = context.Log;
+        var visited = VisitedExits.Load(context.ConfigFolder, problem => log?.FieldRead(problem));
+        context.AddControls(new AreaOverviewControl(
+            field, names.Apply, context.Output(FieldFeature.AreaOverview).Now, feature => settings.Current.IsOn(feature),
+            () => settings.Current.IsOn(ExamineFeature.OpenedChests), keys, visited)
+        {
+            Visits = new ExitVisits(
+                field, visited, () => settings.Current.IsOn(FieldFeature.AreaOverview), context.Clock,
+                log is null ? null : log.FieldRead, names.Apply),
+        });
+    }
+
+    /// <summary>What marks the doors gone through, polled on each read of the keys; none when null.</summary>
+    public ExitVisits? Visits { get; init; }
+
+    /// <summary>Takes one read of the pad: a press of either chord in free roam says its line, and the chord's face
+    /// button is hidden while held.</summary>
+    public int Pad(int pad, int buttons, bool made)
+    {
+        if (!made)
+        {
+            return buttons;
+        }
+        var b = bindings();
+        var open = isOn(FieldFeature.AreaOverview) && (b.Buttons != 0 || b.DetailsButtons != 0) && roam.Open();
+        var summary = open && b.Buttons != 0 && KeyPress.HoldsChord(buttons, b.Buttons);
+        var details = open && b.DetailsButtons != 0 && KeyPress.HoldsChord(buttons, b.DetailsButtons);
+        bool sayDetails;
+        bool saySummary;
+        lock (gate)
+        {
+            saySummary = summaryPad.Update(pad, summary);
+            sayDetails = detailsPad.Update(pad, details);
+        }
+        Say(saySummary, sayDetails);
+        var hidden = (summary ? b.Buttons : 0) | (details ? b.DetailsButtons : 0);
+        return buttons & ~(hidden & ~OverviewBindings.Layer);
+    }
+
+    /// <summary>Takes one read of the keys: polls <see cref="Visits"/>, then a press of either key in free roam says its
+    /// line, and the key is hidden.</summary>
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        Visits?.Poll();
+        var b = bindings();
+        var summary = b.Key != 0 && keys.Contains(b.Key);
+        var details = b.DetailsKey != 0 && keys.Contains(b.DetailsKey);
+        bool saySummary;
+        bool sayDetails;
+        lock (gate)
+        {
+            saySummary = summary && !summaryHeld;
+            sayDetails = details && !detailsHeld;
+            summaryHeld = summary;
+            detailsHeld = details;
+        }
+        if (!(summary || details) || !isOn(FieldFeature.AreaOverview) || !roam.Open())
+        {
+            return keys;
+        }
+        Say(saySummary, sayDetails);
+        return [.. keys.Where(k => !(summary && k == b.Key) && !(details && k == b.DetailsKey))];
+    }
+
+    /// <summary>What the overview key says now, or that the area can't be read.</summary>
+    public string Summary() => Read(view => AreaOverview.Summary(view, Visited(view), openedKnown()));
+
+    /// <summary>What the details key says now, or that the area can't be read.</summary>
+    public string Details() => Read(view => AreaOverview.Details(view, Visited(view)));
+
+    private void Say(bool summary, bool details)
+    {
+        if (summary)
+        {
+            announcer.Announce(new Announcement(Summary(), Interrupt: true));
+        }
+        else if (details)
+        {
+            announcer.Announce(new Announcement(Details(), Interrupt: true));
+        }
+    }
+
+    private string Read(Func<FieldView, string> line)
+    {
+        if (field.Read() is not { } read)
+        {
+            return "Area not read.";
+        }
+        var view = names(read);
+        return line(isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view);
+    }
+
+    private Func<FieldUnit, bool> Visited(FieldView view) =>
+        (view.MapId ?? field.MapId()) is { } map ? unit => visited.Visited(map, unit.X, unit.Z) : _ => false;
+}
