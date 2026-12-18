@@ -67,6 +67,42 @@ public sealed class BootMovieOnceTests
         Assert.Equal(1, remembered);
     }
 
+    // #2160, 2026-12-18: with the cue pauses deciding the card, the first showing says no card; its first hold is its
+    // first cue, where the cue (and the wiring's one-time hold tip, said with it) comes; it is still remembered.
+    [Fact]
+    public void TheFirstBootShowingWithItsCardSkippedFirstWaitsAtItsCueAndIsRemembered()
+    {
+        var cards = new Dictionary<string, SceneCard>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Boot] = SceneCards.Parse(BootCard, "folder")!,
+        };
+        var reached = new List<string>();
+        var cuePause = new MovieCuePause(() => true, () => 0, holdLimitMilliseconds: 60_000);
+        var skippedCues = new MovieCueDescriptions(cards, cuePause, (_, entry) => reached.Add(entry.Text))
+        {
+            Untouched = boot.Untouched,
+        };
+        var text = new DescriptionText(new TextCleaner(GameNames.Rules, _ => null), () => null);
+        var skipped = new SceneDescriptions(cards, new NoMessages(), text, automatic, new RecordingAnnouncer(), new())
+        {
+            Untouched = boot.Untouched,
+            MovieCardSkipped = skippedCues.CardSkipped,
+        };
+        var file = File(Boot);
+        cuePause.Played(6);
+
+        boot.Observe(file);
+        skipped.Observe(file);
+        skippedCues.Observe(file);
+
+        Assert.Empty(automatic.Said);
+        Assert.Equal(1, remembered);
+        Assert.Equal(MovieCueAction.None, cuePause.Frame(6, 0.0));
+        Assert.Empty(reached);
+        Assert.Equal(MovieCueAction.Pause, cuePause.Frame(6, 8.0));
+        Assert.Equal(["A door opens."], reached);
+    }
+
     [Fact]
     public void ABootShowingAfterThatPlaysUntouched()
     {
