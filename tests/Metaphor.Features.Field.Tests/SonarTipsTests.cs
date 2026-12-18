@@ -75,7 +75,7 @@ public sealed class SonarTipsTests
 
         field.Units = [new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1")];
         sonar.Tick();
-        field.Units = [new FieldUnit(FieldKind.Chest, 200, 0, 0, Id: "c1")];
+        field.Units = [new FieldUnit(FieldKind.Chest, 200, 0, 0, Id: "c1", Opened: true)];
         sonar.Tick();
         field.Units = [new FieldUnit(FieldKind.Door, 200, 0, 0, Id: "d1")];
         sonar.Tick();

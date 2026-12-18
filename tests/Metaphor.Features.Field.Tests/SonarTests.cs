@@ -35,7 +35,7 @@ public sealed class SonarTests
     {
         Assert.Equal(5, Enum.GetValues<SonarKind>().Select(Sonar.Hertz).Distinct().Count());
         Assert.Equal(SonarKind.People, Sonar.KindOf(NearbyKind.Person));
-        Assert.Equal(SonarKind.Objects, Sonar.KindOf(NearbyKind.Chest));
+        Assert.Equal(SonarKind.Pickups, Sonar.KindOf(NearbyKind.Chest));
         Assert.Equal(SonarKind.Pickups, Sonar.KindOf(NearbyKind.Item));
         Assert.Equal(SonarKind.Objects, Sonar.KindOf(NearbyKind.Examine));
         Assert.Equal(SonarKind.Exits, Sonar.KindOf(NearbyKind.Door));
@@ -67,7 +67,7 @@ public sealed class SonarTests
             new FieldUnit(FieldKind.Person, -300, 0, 0, Id: "p2"),
             new FieldUnit(FieldKind.Person, 0, 0, 400, Id: "p3"),
             new FieldUnit(FieldKind.Door, 0, 0, 800, Id: "d1"),
-            new FieldUnit(FieldKind.Chest, 0, 0, 900, Id: "c1"),
+            new FieldUnit(FieldKind.Chest, 0, 0, 900, Id: "c1", Opened: true),
         ];
 
         sonar.Tick();
