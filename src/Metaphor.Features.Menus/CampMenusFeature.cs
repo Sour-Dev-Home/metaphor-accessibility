@@ -198,8 +198,8 @@ public enum CampMenusFeature
         "the details key. Needs `menus`.")]
     LevelUpPoints,
 
-    /// <summary>The Status menu's own point screen (#1917's census), while tested.</summary>
-    [SettingKey("speech", "statusPoints", "Status menu points", Testing = true, Order = 1059, Description =
+    /// <summary>The Status menu's own point screen (#1917's census). Passed by ear on 2026-12-17 (#1165).</summary>
+    [SettingKey("speech", "statusPoints", "Status menu points", Order = 1059, Description =
         "The Status menu's screen for spending stat points: each stat's name, its value now and after the points put " +
         "in, and the points left; the stat's description on the details key. Needs `menus`.")]
     StatusPoints,

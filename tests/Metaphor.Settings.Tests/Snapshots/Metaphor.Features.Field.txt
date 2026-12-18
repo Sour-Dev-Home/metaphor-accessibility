@@ -64,7 +64,7 @@ field.squadBattleCue | Squad Battle cue | off | testing
 field.stickScan | Scan by direction | on | done
 field.strikeReach | Strike in reach | on | done
 field.stunCallouts | Stun callouts | on | done
-field.timedRun | Timed run | off | testing
+field.timedRun | Timed run | on | done
 field.turnPings | Turn pings | on | done
 field.wallTones | Wall tones | on | done
 field.whereAmI | Where am I | on | done
