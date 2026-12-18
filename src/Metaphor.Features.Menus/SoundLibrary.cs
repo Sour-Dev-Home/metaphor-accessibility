@@ -95,6 +95,18 @@ public sealed class SoundLibrary
             "on and sound set 1 or 3 it is a brassy call; this plays that sound.",
             Cue: Cue.SquadBattleInReach,
             SampleFile: "squad-battle-in-reach.wav"),
+        Cue.SidePath => new(
+            "Side path",
+            "a way opens off the corridor ahead",
+            "A walkable branch leaves the corridor a few steps ahead, with side path sound set to cue: from the " +
+            "branch's side, or in the middle where the path forks. Two soft notes going up.",
+            Cue: Cue.SidePath),
+        Cue.DeadEnd => new(
+            "Dead end",
+            "the corridor ends ahead with no way on",
+            "The floor ends a few steps ahead with no way on, with side path sound set to cue. Two low notes going " +
+            "down.",
+            Cue: Cue.DeadEnd),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 

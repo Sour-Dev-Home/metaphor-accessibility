@@ -9,15 +9,19 @@ public delegate float? EdgeDistance(Vector3 position, Vector2 heading, float max
 
 /// <summary>One map's walls: the <paramref name="Distance"/> to them and the cell a probe at a position starts from
 /// (<paramref name="Start"/>, as <see cref="WalkGraph.WallStart"/>), for the log; and whether a ground point is
-/// open floor (<paramref name="Open"/>, for the map cursor, #877), null when not known.</summary>
-public sealed record NavEdges(EdgeDistance Distance, Func<Vector3, NavCell?> Start, Func<Vector3, bool>? Open = null)
+/// open floor (<paramref name="Open"/>, for the map cursor, #877), null when not known; and whether a walkable cell lies
+/// under a point within a height of it (<paramref name="Floor"/>, for the side paths, #2170), null when not known.</summary>
+public sealed record NavEdges(
+    EdgeDistance Distance, Func<Vector3, NavCell?> Start, Func<Vector3, bool>? Open = null,
+    Func<Vector3, float, bool>? Floor = null)
 {
     /// <summary>The walls of <paramref name="graph"/>; a point is open when a walkable cell lies under it on any floor
     /// (<see cref="WalkGraph.CellAt"/>), so the eroded border along a wall counts as wall.</summary>
     public static NavEdges Of(WalkGraph graph)
     {
         ArgumentNullException.ThrowIfNull(graph);
-        return new(graph.DistanceToWall, graph.WallStart, point => graph.CellAt(point, float.PositiveInfinity) is not null);
+        return new(graph.DistanceToWall, graph.WallStart, point => graph.CellAt(point, float.PositiveInfinity) is not null,
+            (point, height) => graph.CellAt(point, height) is not null);
     }
 }
 

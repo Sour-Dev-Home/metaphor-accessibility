@@ -222,6 +222,12 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
   reach", or "Person, in reach" without a name.
+- With no key, testing (`sidePaths`): walking along a corridor says "Opening on the left" or "Opening on the right"
+  where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead,
+  once per spot until you move well away from it. Open rooms and bends stay quiet, and so does it while anything is
+  being said. It reads the area's walking map, which leaves out some boxes and props, so a box in the way is not a
+  dead end. `sidePathSound` set to cue plays a short sound instead ([sound cues](sound-cues.md)).
+  `[NEEDS VERIFICATION]` By ear, in the Nord Mines and a town street.
 - Distances are rough steps: treat them as near or far.
 - With `mapCursor` on (the default): holding `V` says "Map cursor" and puts a cursor on you. Each arrow key moves it 5
   steps, up being ahead on screen, and says what is there, such as "Door, open, 5 steps ahead" or "Wall, 10 steps

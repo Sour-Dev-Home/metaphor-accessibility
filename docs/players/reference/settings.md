@@ -273,6 +273,7 @@ the game.
 | `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; someone you have talked to goes quiet until the story moves on or you enter the area again, except shopkeepers, and stays in the nearby list; the tip names the keys to pick and guide to them), a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). | `true` |
 | `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. | `true` |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
+| `sidePaths` | While you walk along a corridor, says "Opening on the left" or "Opening on the right" where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead, once per spot until you leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead. Still being tested. | testing, off |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. | `true` |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
 | `sampledSounds` | In sound set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people and exits (the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change. | `true` |
@@ -333,6 +334,7 @@ the game.
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. | `true` |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
 | `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
+| `sidePathSound` | How the side paths (`sidePaths`) are told: words, such as "Opening on the left"; or cue, a short soft sound from the opening's side, in the middle for a fork, and a low falling one for a dead end. Testing. | `"words"` |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 | `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
 
@@ -365,6 +367,8 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `enemyGaveUp` | A field enemy gave up the search, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
 | `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Needs `field.strikeReach`. | on, volume 100 |
 | `squadBattleInReach` | A field enemy is close enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`. | on, volume 100 |
+| `sidePath` | An opening on the left or right, from its side, or a fork, in the middle. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
+| `deadEnd` | The floor ends a few steps ahead with no way on. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
 
 ## Limits
 
@@ -681,6 +685,8 @@ read as one list, without its group names.
   - `limits.field.sonarLength`
   - `field.sonarGrid`
   - `field.bumpRumble`
+  - `field.sidePaths`
+  - `field.sidePathSound`
 - Exploring › Enemies
   - `field.stunCallouts`
   - `field.fieldStrikes`
@@ -734,6 +740,10 @@ read as one list, without its group names.
   - `sounds.strikeInReach.volume`
   - `sounds.squadBattleInReach.on`
   - `sounds.squadBattleInReach.volume`
+  - `sounds.sidePath.on`
+  - `sounds.sidePath.volume`
+  - `sounds.deadEnd.on`
+  - `sounds.deadEnd.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`
