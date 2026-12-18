@@ -86,6 +86,50 @@ public sealed class MovieCuePauseTests
     }
 
     [Fact]
+    public void InputIsBlockedUntilTheMovieResumesOnItsNextFrameAfterContinue()
+    {
+        var pause = Armed(10.0);
+        pause.Frame(3, 10.0);
+        Assert.True(pause.Continue());
+        now += MovieCuePause.ContinueGraceMilliseconds - 1;
+
+        Assert.True(pause.BlocksPad && pause.BlocksKeys && pause.BlocksMouse);
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 10.1));
+        Assert.False(pause.Holding);
+    }
+
+    [Fact]
+    public void InputReachesTheGameAgainWhenAContinuedMovieSendsNoFrame()
+    {
+        var pause = Armed(10.0);
+        pause.Frame(3, 10.0);
+        Assert.True(pause.Continue());
+
+        now += MovieCuePause.ContinueGraceMilliseconds;
+
+        Assert.False(pause.BlocksPad);
+        Assert.False(pause.BlocksKeys);
+        Assert.False(pause.BlocksMouse);
+        Assert.False(pause.Continue());
+        // A late frame still resumes the movie.
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 10.1));
+    }
+
+    [Fact]
+    public void ASecondContinueDoesNotExtendTheGracePeriod()
+    {
+        var pause = Armed(10.0);
+        pause.Frame(3, 10.0);
+        Assert.True(pause.Continue());
+        now += MovieCuePause.ContinueGraceMilliseconds - 100;
+
+        Assert.True(pause.Continue());
+        now += 100;
+
+        Assert.False(pause.Holding);
+    }
+
+    [Fact]
     public void AGameResumeAfterTheKeyAskedEndsTheHoldWithNoCallFromTheMod()
     {
         var pause = Armed(10.0);
