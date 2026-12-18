@@ -4,8 +4,8 @@ The mod plays a few short sounds of its own, so you know what happened before th
 Most last less than a fifth of a second, and all play alongside your screen reader's speech. This page lists every
 sound and what it means.
 
-Heard in the game on 2026-11-29, except the strike-in-reach and Squad Battle cues and the sonar's pickup and enemy
-voices, which aren't heard yet.
+Heard in the game on 2026-11-29, except the strike-in-reach, Squad Battle, side path and dead end cues and the sonar's
+pickup and enemy voices, which aren't heard yet.
 
 ## The sounds
 
@@ -25,6 +25,8 @@ voices, which aren't heard yet.
 | Enemy pulse (`sightZones`) | Each field enemy within 20 steps, up to the 3 nearest, those that can see you first. | A pulse from where the enemy stands (`sightZoneSound`): quiet and slow, once every 1.2 seconds, while it can't see you; about twice as loud and three times as fast once you're inside what it can see with no wall between, or it has noticed you. Not from another floor (`limits.field.sightZoneHeight`). |
 | Strike in reach | A field enemy came within reach of your strike, in front of you: attack now and the first strike lands. Once per approach. | Three quick high notes climbing an octave, from the enemy's side; with `soundFiles` on and sound set `1` or `3`, bright bell strokes. |
 | Squad Battle in reach (testing: `squadBattleCue`) | A field enemy came close enough to start a Squad Battle with the engage button (Y on the pad), on any side, stunned or not. Once per approach. | A low note twice, then a fifth up, like a short horn call, from the enemy's side; far lower than the strike bell. With `soundFiles` on and sound set `1` or `3`, a brassy call. |
+| Side path (testing: `sidePaths` with `sidePathSound` set to cue) | A way leads off the corridor a few steps ahead, or the path forks. Once per spot until you leave it. | Two soft notes going up, from the opening's side; in the middle for a fork. |
+| Dead end (testing: `sidePaths` with `sidePathSound` set to cue) | The corridor's floor ends a few steps ahead with no way on. Once per spot until you leave it. | Two low notes going down, in the middle. |
 | Mark | You pressed the mark key, F8, or held LT and RT, then Menu, on the controller for a second, and the mod wrote a marker to its report log. | Two short high clicks on the same note. The beacon plays it too, when you pass a point on the way along a route that goes on to another. |
 
 A simple way to remember them: low and falling is bad news for you, high and rising is good news.

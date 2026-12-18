@@ -37,8 +37,8 @@ public sealed class FieldModule : IFeatureModule
         .. SonarLimits.Sliders,
     ];
 
-    // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693).
-    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice, SightZoneSounds.Choice];
+    // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693); the side paths' (#2170).
+    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice, SightZoneSounds.Choice, SidePaths.Choice];
 
     public void Register(FeatureContext context)
     {
@@ -141,6 +141,13 @@ public sealed class FieldModule : IFeatureModule
             clock, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
             placement, listener, () => WallNoise.From(settings.Current));
+        // The openings, forks and dead ends ahead (#2170), testing, from the same cells as the walls, on each keyboard read.
+        var sidePaths = new SidePaths(
+            field, context.Output(FieldFeature.SidePaths).Now, context.Output(FieldFeature.SidePaths).Cues, clock,
+            () => settings.Current.IsOn(FieldFeature.SidePaths), edges.For,
+            () => context.SpeechProgress.IsSpeaking() is true, () => SidePaths.SoundFrom(settings.Current),
+            log is null ? null : log.FieldRead);
+        context.AddControls(sidePaths);
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         var routePings = new RoutePings(
