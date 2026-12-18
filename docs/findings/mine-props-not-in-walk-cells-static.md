@@ -43,7 +43,7 @@ props. Auto-walk's route steering therefore recovers by itself when it stops mak
 ## Steps
 
 1. Build a throwaway console project (kept out of the repository, under the git-ignored `out/`) that references
-   `src/Metaphor.Core`.
+   `src/Metaphor.Core` as of commit `f6fd9987` (.NET SDK 9.0.319).
 2. Read `COMMON/model/field/navi/f_0151_007.NAV` from `base.cpk` with `CpkArchive.ReadFile`, parse it with
    `NavMeshFile.Parse` and wrap it in `new WalkGraph(...)`.
 3. For each `prop` object from `.obj` in `data/fields/maps/f_0151_006.json` and `f_0151_007.json`, test

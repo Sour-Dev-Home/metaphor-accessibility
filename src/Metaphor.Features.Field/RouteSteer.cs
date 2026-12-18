@@ -20,8 +20,8 @@ public readonly record struct SteerStep(
 /// corners from the player, so it turns at each corner rather than cutting from where the beep moved on
 /// (<see cref="RouteFollower.AdvanceRadius"/> before it), and recovers when it makes no progress: it backs off, side-steps,
 /// then asks for the route to be planned around the spot ahead; after <see cref="MaxRecoveries"/> tries it is stuck.
-/// The walk data leaves out at least some of the props the player bumps (docs/findings/mine-props-not-in-walk-cells-static.md),
-/// so no plan alone gets round them. The distances and times are ours, to tune by ear [NEEDS VERIFICATION by ear].
+/// The walk cells have no hole at many of the mine's placed props (docs/findings/mine-props-not-in-walk-cells-static.md),
+/// so if those are what the player bumps [NEEDS VERIFICATION], no plan alone gets round them. The distances and times are ours, to tune by ear [NEEDS VERIFICATION by ear].
 /// Not thread-safe: <see cref="AutoWalk"/> calls it under its gate.</summary>
 public sealed class RouteSteer
 {
@@ -51,6 +51,10 @@ public sealed class RouteSteer
     /// <summary>How much progress along the route after a recovery forgets the tries before.</summary>
     public const double ClearedDistance = 200;
 
+    /// <summary>How long the beep must point away from the route before it steers by the beep: its bearing is from its
+    /// last poll, so near a corner or while the camera turns it may differ for a moment.</summary>
+    public const long DisagreeMilliseconds = 500;
+
     // How much longer the route may get at once before it counts as a new plan, not lost progress.
     private const double NewPlanGrowth = 100;
 
@@ -71,6 +75,9 @@ public sealed class RouteSteer
     private long phaseUntil;
     private double stuckHeading;
     private Vector3 stuckSpot;
+    private long? disagreeSince;
+    private Vector2 approach;
+    private Vector2? approachTo;
 
     /// <summary>Forgets the route and any recovery: at a start, and while it isn't steering by the route.</summary>
     public void Restart()
@@ -81,6 +88,8 @@ public sealed class RouteSteer
         clearedFrom = double.PositiveInfinity;
         tries = 0;
         phase = Phase.Walk;
+        disagreeSince = null;
+        approachTo = null;
     }
 
     /// <summary>One step for the player at <paramref name="pose"/>, the route's <paramref name="corners"/> still to walk
@@ -89,18 +98,34 @@ public sealed class RouteSteer
     {
         ArgumentNullException.ThrowIfNull(corners);
         var at = new Vector2(pose.X, pose.Z);
-        if (corners.Count == 0 ||
-            Math.Abs(CameraFrame.Normalised(CameraFrame.Bearing(pose, corners[0].X, corners[0].Z) - beep)) > AgreeLimit)
+        if (corners.Count == 0)
         {
             Restart();
             return new(false);
         }
+        if (phase != Phase.Walk)
+        {
+            // A recovery runs to its end whatever the beep says meanwhile.
+            Track(corners, at);
+            return Recover(pose, now);
+        }
+        if (Math.Abs(CameraFrame.Normalised(CameraFrame.Bearing(pose, corners[0].X, corners[0].Z) - beep)) > AgreeLimit)
+        {
+            disagreeSince ??= now;
+            if (now - disagreeSince >= DisagreeMilliseconds)
+            {
+                Restart();
+            }
+            return new(false);
+        }
+        disagreeSince = null;
         Track(corners, at);
         var way = Way(at, corners);
         var remaining = Remaining(at, way);
-        if (phase != Phase.Walk)
+        if (way.Count == 1 && remaining <= CornerReached)
         {
-            return Recover(pose, now);
+            // At the route's end with the target not reached: the beep, and the stall test, take it from here.
+            return new(false);
         }
         if (remaining > best + NewPlanGrowth || double.IsPositiveInfinity(best))
         {
@@ -159,13 +184,15 @@ public sealed class RouteSteer
     {
         if (last.Count > 0 && !Same(last[0], corners[0]))
         {
-            passing = last.Count > 1 && Same(last[1], corners[0]) ? last[0] : null;
+            // Moved on one corner or several at once: the corner just before the new first is the one to turn at.
+            var moved = -1;
+            for (var i = 1; i < last.Count && moved < 0; i++)
+            {
+                moved = Same(last[i], corners[0]) ? i : -1;
+            }
+            passing = moved > 0 ? last[moved - 1] : null;
         }
         last = corners;
-        if (passing is { } corner && Passed(at, Flat(corner), Flat(corners[0])))
-        {
-            passing = null;
-        }
     }
 
     // The corners to walk, from the one being passed, without those already reached or passed.
@@ -177,17 +204,30 @@ public sealed class RouteSteer
             way.Add(Flat(corner));
         }
         way.AddRange(corners.Select(Flat));
-        while (way.Count > 1 && Passed(at, way[0], way[1]))
+        if (approachTo != way[0])
         {
+            (approach, approachTo) = (at, way[0]);
+        }
+        while (way.Count > 1 && Passed(at, approach, way[0], way[1]))
+        {
+            if (passing is { } kept && Same(Flat(kept), way[0]))
+            {
+                passing = null;
+            }
+            (approach, approachTo) = (way[0], way[1]);
             way.RemoveAt(0);
         }
         return way;
     }
 
-    // Reached, or beside the leg after it and past it: walked by.
-    private static bool Passed(Vector2 at, Vector2 corner, Vector2 next) =>
+    // Reached; or near it, past it on the way in from where it was approached and on the side of the leg after it:
+    // walked by. Both sides count, so on a hairpin a player still coming in isn't sent across to the next leg.
+    private static bool Passed(Vector2 at, Vector2 from, Vector2 corner, Vector2 next) =>
         Vector2.Distance(at, corner) <= CornerReached ||
-        (Vector2.Distance(at, corner) <= RouteFollower.AdvanceRadius && Vector2.Dot(at - corner, next - corner) > 0);
+        (Vector2.Distance(at, corner) <= RouteFollower.AdvanceRadius && Vector2.Dot(at - corner, next - corner) > 0 &&
+            Vector2.Dot(at - corner, corner - from) > 0);
+
+    private static bool Same(Vector2 a, Vector2 b) => Vector2.DistanceSquared(a, b) < 1;
 
     private static double Remaining(Vector2 at, List<Vector2> way)
     {
