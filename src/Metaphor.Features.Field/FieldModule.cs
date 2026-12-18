@@ -380,6 +380,9 @@ public sealed class FieldModule : IFeatureModule
             Hold = () => fieldKeys().HoldButtons,
             Button = () => fieldKeys().AreaButton,
         });
+        // The area overview (#2169), testing: the whole map's doors, chests and people, and the doors gone through.
+        var overviewKeys = settings.Live(OverviewBindings.From);
+        AreaOverviewControl.AddTo(context, field, nearbyNames, overviewKeys);
         var guide = controls;
         EnemyCloseWarning? enemyClose = null;
         autoWalk = new AutoWalk(
@@ -405,6 +408,7 @@ public sealed class FieldModule : IFeatureModule
             fieldKeys, settings.Live(s => ReaderBinding.From(s).Buttons), new FreeRoamGate(runReads))
         {
             ScanButtons = () => stickKeys().ScanButtons,
+            OverviewButtons = () => overviewKeys().Buttons | overviewKeys().DetailsButtons,
         };
         context.AddShoulderHold(() => settings.Current.IsOn(FieldFeature.ShoulderHold) ? shoulders.Held() : 0);
         context.Provide(place);

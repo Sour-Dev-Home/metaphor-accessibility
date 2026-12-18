@@ -89,11 +89,13 @@ public sealed class FeatureModulesTests
         // pad what the field's chords leave, then the enemy awareness cues, which only watch the reads; the field
         // takes its read after the mark key. The strike-in-reach cue (#186) watches the reads too, then the
         // sight-zone warning (#693), then the enemy-close warning (#2144), last. The Squad Battle cue (#1583) watches
-        // them after the strike cue. The area description key (#698) takes its key after the scan's.
+        // them after the strike cue. The area description key (#698) takes its key after the scan's, then the area
+        // overview's (#2169).
         var field = registered.Added[typeof(FieldModule)];
-        Assert.IsType<FieldControls>(field[^9]);
-        Assert.IsType<StickScan>(field[^8]);
-        Assert.IsType<AreaDescriptionControl>(field[^7]);
+        Assert.IsType<FieldControls>(field[^10]);
+        Assert.IsType<StickScan>(field[^9]);
+        Assert.IsType<AreaDescriptionControl>(field[^8]);
+        Assert.IsType<AreaOverviewControl>(field[^7]);
         Assert.IsType<AutoWalk>(field[^6]);
         Assert.IsType<EnemyAwareness>(field[^5]);
         Assert.IsType<StrikeReach>(field[^4]);
