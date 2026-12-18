@@ -1,1 +1,0 @@
-- **Who a boost or drop landed on is on.** A skill or item that raises or lowers attack, defence, hit or evasion is now said with everyone it landed on, in one line ("Strohl attack up; Second enemy, defence down"), in place of the game's nameless banner. It passed by ear on 2026-12-15 and needs `battleBanners`. If you switched `battleStatChanges` off, it stays off. #1165

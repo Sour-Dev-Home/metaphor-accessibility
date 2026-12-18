@@ -5,6 +5,6 @@
 # Name a button by the action it does, never by its key: {help} and {settings} become the player's own bindings, for
 # the device in use ("F1", "LT and RT with Y"). A sentence naming an action with no binding is left out.
 # Ships inside the mod, needs no network. Said only when "version" is the running mod's ModVersion.
-version: 0.2.0
-approved: no
-text: New in this version: the cooking, recruitment and preparation screens are read aloud, and in battle the command wheel moved. Press {help} for help.
+version: 0.1.1
+approved: yes
+text: You can now play to the royal capital, Grand Trad. Guidance carries on by itself after battles and scenes, auto walk keeps going while you turn the camera, and many more screens speak. Press {help} for help.
