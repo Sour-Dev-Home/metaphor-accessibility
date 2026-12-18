@@ -39,8 +39,9 @@ public enum MovieCueAction
 /// movies step beside it, docs/findings/movie-start-order-and-focus-pause-session.md); with no play ever heard, to the
 /// first movie seen stepping. A held movie resumes on <see cref="Continue"/>, after the hold limit, or as the setting
 /// turns off; the game's own resume of it (its window getting the focus back) is undone on the next frame, with the
-/// limit counted afresh. While it holds, the game gets no pad buttons and no keys (<see cref="IInputBlock"/>): a press
-/// on a paused movie answers the game's unseen Skip? question and skipped it in the 2026-12-17 session. A hold whose
+/// limit counted afresh. While it holds, the game gets no pad buttons, no keys and no mouse button presses
+/// (<see cref="IInputBlock"/>): a press on a paused movie answers the game's unseen Skip? question and skipped it in the
+/// 2026-12-17 session, and a left click resumed one in the 2026-12-18 session. A hold whose
 /// movie stops calling its step (skipped, say) lapses at the hold limit, once another movie's frame or a new arming
 /// comes, so it never blocks later cues, the keys or the details key for longer. No cue fires while the game holds the
 /// movie paused itself (the Skip? menu, the window in the background). That the time is seconds of movie time is our
@@ -118,24 +119,20 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
         }
     }
 
-    /// <summary>Whether a movie's start can be held for its card (#2160): the setting is on and a movie played within
-    /// <see cref="PlayBeforeArmMilliseconds"/>, so an arming now binds the cues to it from its first frame.</summary>
-    public bool HoldsMovieStart
-    {
-        get
-        {
-            lock (gate)
-            {
-                return lastPlay is not null && now() - lastPlayAt <= PlayBeforeArmMilliseconds && on();
-            }
-        }
-    }
+    /// <summary>Whether the cue pauses are on now: the setting, read afresh. A movie with cues then has no card said
+    /// before it (#2160, the maintainer's decision of 2026-12-18).</summary>
+    public bool IsOn => on();
 
     /// <summary>The game gets no pad buttons while a movie is held (#2160).</summary>
     public bool BlocksPad => Holding;
 
     /// <summary>The game gets no keys while a movie is held (#2160).</summary>
     public bool BlocksKeys => Holding;
+
+    /// <summary>The game gets no mouse button presses while a movie is held (#2160): a left click resumed a held movie
+    /// through the game's own step in the 2026-12-18 session (docs/findings/movie-hold-mouse-click-session.md).
+    /// </summary>
+    public bool BlocksMouse => Holding;
 
     // Whether the hold has reached its limit; a movie still calling its step is resumed then, so a hold past it belongs
     // to a movie that stopped (called under the gate).

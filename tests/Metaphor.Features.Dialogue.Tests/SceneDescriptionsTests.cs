@@ -242,22 +242,35 @@ public sealed class SceneDescriptionsTests
             ["A cliff over a grey sea.", "The protagonist rides away."], onKey.Said.Select(said => said.Text));
     }
 
-    // #2160: the card was said over the movie's start; with the cue pause holding the start, the hold says it.
+    // #2160, the maintainer's decision of 2026-12-18: a movie described at its cues has no card said, since the card
+    // sums up the whole movie, ending included; the details key reads the cue reached last, then the recap once over.
     [Fact]
-    public void AMovieCardLeftToTheStartHoldIsNotSaidAsItsFileCompilesButStaysInEffect()
+    public void ASkippedMovieCardIsNeverSaidAndTheKeyReadsTheLastCueThenTheRecap()
     {
+        hero = null;
         var cards = new Dictionary<string, SceneCard> { [Movie] = SceneCards.Parse(MovieCard, "x")! };
         var text = new DescriptionText(new TextCleaner(GameNames.Rules, _ => null), () => hero);
-        var held = new SceneDescriptions(cards, messages, text, automatic, onKey, history)
+        var skipped = new SceneDescriptions(cards, messages, text, automatic, onKey, history)
         {
-            MovieCardHeld = card => card.Scene == Movie,
+            MovieCardSkipped = card => card.Scene == Movie,
         };
 
-        held.Observe(new MessageFileCompiled($"event/{Movie}.msg", 7, ""));
-
+        skipped.Observe(new MessageFileCompiled($"event/{Movie}.msg", 7, ""));
         Assert.Empty(automatic.Said);
-        held.Details();
-        Assert.Equal(["A cliff over a grey sea."], onKey.Said.Select(said => said.Text));
+        skipped.Details();
+        Assert.Equal(SceneDescriptions.NoDescription, Assert.Single(onKey.Said).Text);
+
+        skipped.Cue(Movie, new SceneEntry("cue", "A ship turns.", At: 12));
+        Assert.Equal(new Announcement("A ship turns.", Interrupt: true), Assert.Single(automatic.Said));
+        skipped.Details();
+        Assert.Equal("A ship turns.", onKey.Said[^1].Text);
+
+        skipped.Observe(new MessageFileCompiled("event/e90_003_001.msg", 7, ""));
+        messages.Add(new GameMessage("MES_e90_003_001_001", null, "Words."));
+        skipped.Observe(new LineRequested(0, "MES_e90_003_001_001"));
+        skipped.Details();
+        Assert.Equal("The protagonist rides away.", onKey.Said[^1].Text);
+        Assert.DoesNotContain(onKey.Said.Concat(automatic.Said), said => said.Text.Contains("cliff"));
     }
 
     [Fact]

@@ -337,6 +337,8 @@ public sealed class EitherInputBlock(params IInputBlock[] blocks) : IInputBlock
 
     public bool BlocksKeys => Blocks.Any(block => block.BlocksKeys);
 
+    public bool BlocksMouse => Blocks.Any(block => block.BlocksMouse);
+
     public void WindowLeft()
     {
         foreach (var block in Blocks)

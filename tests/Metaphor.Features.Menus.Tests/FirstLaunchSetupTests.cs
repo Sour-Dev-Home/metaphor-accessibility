@@ -291,6 +291,30 @@ public sealed class FirstLaunchSetupTests
 
     private sealed record FixedBlock(bool BlocksPad, bool BlocksKeys) : Core.Input.IInputBlock;
 
+    // #2160: a held movie keeps the mouse too, through the blocks features add.
+    [Fact]
+    public void EitherBlockKeepsTheMouseWhileAnAddedBlockDoes()
+    {
+        var mouse = new MouseBlock();
+        var added = new Core.Input.AddedInputBlocks();
+        added.Add(new FixedBlock(true, true));
+        added.Add(mouse);
+        var block = new EitherInputBlock(new FixedBlock(true, true), added);
+
+        Assert.False(block.BlocksMouse);
+        mouse.BlocksMouse = true;
+        Assert.True(block.BlocksMouse);
+    }
+
+    private sealed class MouseBlock : Core.Input.IInputBlock
+    {
+        public bool BlocksPad => false;
+
+        public bool BlocksKeys => false;
+
+        public bool BlocksMouse { get; set; }
+    }
+
     [Fact]
     public void WhereLeavesOutAKeyWhoseFeatureIsOff()
     {

@@ -72,6 +72,8 @@ public sealed class InputFrameTests
         public bool BlocksPad { get; set; }
 
         public bool BlocksKeys { get; set; }
+
+        public bool BlocksMouse { get; set; }
     }
 
     // #754: while the settings menu is open the controls still take each read, so the menu hears its keys, but the
@@ -163,6 +165,7 @@ public sealed class InputFrameTests
     [InlineData(0x100)] // WM_KEYDOWN
     [InlineData(0x101)] // WM_KEYUP
     [InlineData(0x10)] // WM_CLOSE
+    [InlineData(0x201)] // WM_LBUTTONDOWN: the pad and keys block keeps no mouse
     public void WhileBlockedOtherWindowMessagesPass(long message)
     {
         var frame = new InputFrame(
@@ -189,6 +192,44 @@ public sealed class InputFrameTests
 
         Assert.True(frame.PassesWindowMessage(message));
         Assert.Equal([button], mouse.Pressed);
+    }
+
+    // #2160: a left click on a held movie resumed it through the game's own step (2026-12-18 session), so while the
+    // block keeps the mouse no button press reaches the game; the mod's mouse controls still hear it.
+    [Theory]
+    [InlineData(0x201)] // WM_LBUTTONDOWN
+    [InlineData(0x203)] // WM_LBUTTONDBLCLK
+    [InlineData(0x204)] // WM_RBUTTONDOWN
+    [InlineData(0x206)] // WM_RBUTTONDBLCLK
+    [InlineData(0x207)] // WM_MBUTTONDOWN
+    [InlineData(0x209)] // WM_MBUTTONDBLCLK
+    [InlineData(0x20B)] // WM_XBUTTONDOWN
+    [InlineData(0x20D)] // WM_XBUTTONDBLCLK
+    [InlineData(0x1_0000_0201)] // only the low 32 bits are the message
+    public void WhileTheBlockKeepsTheMouseNoButtonPressReachesTheGame(long message)
+    {
+        var block = new Block { BlocksMouse = true };
+        var mouse = new Mouse();
+        var frame = new InputFrame(game, screens, [menus, mouse], null, null, null, block: block);
+
+        Assert.False(frame.PassesWindowMessage(message));
+        Assert.Equal(MouseButtons.Down((uint)message) is null ? 0 : 1, mouse.Pressed.Count);
+        block.BlocksMouse = false;
+        Assert.True(frame.PassesWindowMessage(message));
+    }
+
+    // A button let go, the pointer's moves and the keys still pass, so a press made before the block is let go.
+    [Theory]
+    [InlineData(0x202)] // WM_LBUTTONUP
+    [InlineData(0x20C)] // WM_XBUTTONUP
+    [InlineData(0x200)] // WM_MOUSEMOVE
+    [InlineData(0x20A)] // WM_MOUSEWHEEL
+    [InlineData(0x100)] // WM_KEYDOWN
+    public void WhileTheBlockKeepsTheMouseOtherMessagesPass(long message)
+    {
+        var frame = new InputFrame(game, screens, [menus], null, null, null, block: new Block { BlocksMouse = true });
+
+        Assert.True(frame.PassesWindowMessage(message));
     }
 
     [Theory]

@@ -93,6 +93,10 @@ public interface IInputBlock
     /// <summary>Whether the game gets no keys.</summary>
     bool BlocksKeys { get; }
 
+    /// <summary>Whether the game's window gets no mouse button presses (#2160: a held movie); no unless a block says so.
+    /// </summary>
+    bool BlocksMouse => false;
+
     /// <summary>The game's window lost the keyboard focus (#2074): a block that shouldn't outlast it ends. Called on the
     /// window's thread, so it only takes a note and never waits.</summary>
     void WindowLeft()
@@ -126,6 +130,8 @@ public sealed class AddedInputBlocks : IInputBlock
     public bool BlocksPad => blocks.Exists(block => block.BlocksPad);
 
     public bool BlocksKeys => blocks.Exists(block => block.BlocksKeys);
+
+    public bool BlocksMouse => blocks.Exists(block => block.BlocksMouse);
 
     public void WindowLeft() => blocks.ForEach(block => block.WindowLeft());
 
