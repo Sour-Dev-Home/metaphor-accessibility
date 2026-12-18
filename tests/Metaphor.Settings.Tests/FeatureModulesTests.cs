@@ -92,10 +92,11 @@ public sealed class FeatureModulesTests
         // them after the strike cue. The area description key (#698) takes its key after the scan's, then the area
         // overview's (#2169).
         var field = registered.Added[typeof(FieldModule)];
-        Assert.IsType<FieldControls>(field[^10]);
-        Assert.IsType<StickScan>(field[^9]);
-        Assert.IsType<AreaDescriptionControl>(field[^8]);
-        Assert.IsType<AreaOverviewControl>(field[^7]);
+        Assert.IsType<FieldControls>(field[^11]);
+        Assert.IsType<StickScan>(field[^10]);
+        Assert.IsType<AreaDescriptionControl>(field[^9]);
+        Assert.IsType<AreaOverviewControl>(field[^8]);
+        Assert.IsType<CollectablesControl>(field[^7]);
         Assert.IsType<AutoWalk>(field[^6]);
         Assert.IsType<EnemyAwareness>(field[^5]);
         Assert.IsType<StrikeReach>(field[^4]);

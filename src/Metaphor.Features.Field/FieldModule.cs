@@ -390,6 +390,11 @@ public sealed class FieldModule : IFeatureModule
         // The area overview (#2169), testing: the whole map's doors, chests and people, and the doors gone through.
         var overviewKeys = settings.Live(OverviewBindings.From);
         AreaOverviewControl.AddTo(context, field, nearbyNames, overviewKeys);
+        // The chests and items of the whole area (#2171), testing: a list, and guidance to the nearest unopened one.
+        var collectKeys = settings.Live(CollectableBindings.From);
+        context.AddControls(new CollectablesControl(
+            field, nearbyNames.Apply, context.Output(FieldFeature.Collectables).Now, feature => settings.Current.IsOn(feature),
+            collectKeys, controls.GuideTo));
         var guide = controls;
         EnemyCloseWarning? enemyClose = null;
         autoWalk = new AutoWalk(
@@ -415,7 +420,8 @@ public sealed class FieldModule : IFeatureModule
             fieldKeys, settings.Live(s => ReaderBinding.From(s).Buttons), new FreeRoamGate(runReads))
         {
             ScanButtons = () => stickKeys().ScanButtons,
-            OverviewButtons = () => overviewKeys().Buttons | overviewKeys().DetailsButtons,
+            OverviewButtons = () => overviewKeys().Buttons | overviewKeys().DetailsButtons | collectKeys().GuideButtons |
+                collectKeys().ListButtons,
         };
         context.AddShoulderHold(() => settings.Current.IsOn(FieldFeature.ShoulderHold) ? shoulders.Held() : 0);
         context.Provide(place);
