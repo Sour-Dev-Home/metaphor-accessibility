@@ -36,6 +36,7 @@ public sealed class MapBookmarks
         if (text is not null && !Read(text))
         {
             maps.Clear();
+            LeftUnread = true;
             problem?.Invoke("map bookmarks: the file isn't a bookmarks file, so it was left unread");
         }
     }
@@ -52,35 +53,67 @@ public sealed class MapBookmarks
         }
         var path = Path.Combine(folder, FileName);
         string? text = null;
+        var unreadable = false;
         try
         {
-            if (File.Exists(path) && new FileInfo(path).Length <= MaxSize)
+            if (File.Exists(path))
             {
-                text = File.ReadAllText(path);
+                if (new FileInfo(path).Length <= MaxSize)
+                {
+                    text = File.ReadAllText(path);
+                }
+                else
+                {
+                    unreadable = true;
+                    problem("map bookmarks: the file is too big, so it was left unread");
+                }
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            unreadable = true;
             problem("map bookmarks: couldn't read the file: " + exception.GetType().Name);
         }
-        var writing = new Lock();
-        return new MapBookmarks(text, json => Task.Run(() =>
+        MapBookmarks? store = null;
+        var keptOld = false;
+        var writer = new LatestWriter(json =>
         {
             try
             {
-                lock (writing)
+                if ((unreadable || store!.LeftUnread) && !keptOld)
                 {
-                    var temporary = path + ".tmp";
-                    File.WriteAllText(temporary, json);
-                    File.Move(temporary, path, overwrite: true);
+                    if (File.Exists(path))
+                    {
+                        File.Move(path, path + ".bad", overwrite: true);
+                        keptOld = true;
+                        problem("map bookmarks: the unreadable file was kept as " + FileName + ".bad");
+                    }
+                    else
+                    {
+                        keptOld = true;
+                    }
                 }
+                var temporary = path + ".tmp";
+                File.WriteAllText(temporary, json);
+                File.Move(temporary, path, overwrite: true);
             }
             catch (Exception exception)
             {
                 problem("map bookmarks: couldn't save the file: " + exception.GetType().Name);
             }
-        }), problem);
+        });
+        store = new MapBookmarks(text, writer.Save, problem) { saved = writer.WhenIdle };
+        return store;
     }
+
+    /// <summary>True when the file this store was made from existed but couldn't be read; the first save then keeps
+    /// the old file as <c>map-bookmarks.json.bad</c> instead of replacing it.</summary>
+    public bool LeftUnread { get; private set; }
+
+    private Func<Task> saved = () => Task.CompletedTask;
+
+    /// <summary>A task that completes once every save made so far has reached the disk.</summary>
+    public Task WhenSaved() => saved();
 
     /// <summary>Map <paramref name="map"/>'s bookmarks, by number.</summary>
     public IReadOnlyList<MapBookmark> On(int map)
