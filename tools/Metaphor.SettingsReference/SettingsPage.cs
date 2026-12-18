@@ -238,6 +238,10 @@ public static class SettingsPage
         | `field.overviewButtons` | The same on the pad. | `"RB+Y"` |
         | `field.overviewDetailsKey` | Says the area's doors and exits, with where each leads and whether you have been through it. | `"F3"` |
         | `field.overviewDetailsButtons` | The same on the pad. | `"RB+X"` |
+        | `field.collectablesGuideKey` | Guides you to the nearest chest not yet opened or item not yet taken in the whole area (`collectables`). | `"F4"` |
+        | `field.collectablesGuideButtons` | The same on the pad. | `"RB+B"` |
+        | `field.collectablesListKey` | Says every chest not yet opened and item not yet taken in the area, nearest first. | `"F10"` |
+        | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
         | `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
         | `field.objectiveButton` | With the held button: the same. | `"Start"` |
         | `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |

@@ -91,10 +91,11 @@ public sealed class FeatureModulesTests
         // sight-zone warning (#693), last. The Squad Battle cue (#1583) watches them after the strike cue. The area
         // description key (#698) takes its key after the scan's, then the area overview's (#2169).
         var field = registered.Added[typeof(FieldModule)];
-        Assert.IsType<FieldControls>(field[^9]);
-        Assert.IsType<StickScan>(field[^8]);
-        Assert.IsType<AreaDescriptionControl>(field[^7]);
-        Assert.IsType<AreaOverviewControl>(field[^6]);
+        Assert.IsType<FieldControls>(field[^10]);
+        Assert.IsType<StickScan>(field[^9]);
+        Assert.IsType<AreaDescriptionControl>(field[^8]);
+        Assert.IsType<AreaOverviewControl>(field[^7]);
+        Assert.IsType<CollectablesControl>(field[^6]);
         Assert.IsType<AutoWalk>(field[^5]);
         Assert.IsType<EnemyAwareness>(field[^4]);
         Assert.IsType<StrikeReach>(field[^3]);
