@@ -60,6 +60,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private readonly Func<WalkStart> start;
     private readonly Func<bool> guiding;
     private readonly Func<int> interruptions;
+    private readonly Func<bool> hold;
     private readonly Action<string>? note;
     private string? stopReason;
     private bool stickMoved;
@@ -90,13 +91,16 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// <paramref name="interruptions"/> changes (<see cref="Beacon.Interruptions"/>, #2073): guidance carries on by
     /// itself, the walk doesn't. With <paramref name="route"/> giving the guidance route's corners still to walk
     /// (<see cref="Beacon.RouteAhead"/>, none with <see cref="FieldFeature.AutoWalkRoute"/> off), it steers along them
-    /// and recovers when stuck (<see cref="RouteSteer"/>, #2143); with none, by the beep's bearing as before.</summary>
+    /// and recovers when stuck (<see cref="RouteSteer"/>, #2143); with none, by the beep's bearing as before. While
+    /// <paramref name="hold"/> says so (<see cref="EnemyCloseWarning.Close"/>, #2144) it stands still without stopping,
+    /// and walks on when it lets go; the hold speaks for itself.</summary>
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
         Func<long> clock, Func<MoveKeys?>? moveKeys = null, Func<WalkStart>? start = null,
         Func<bool>? guiding = null, Action<Vector3>? avoid = null, Func<int>? interruptions = null,
-        Action<string>? note = null, Func<IReadOnlyList<Vector3>>? route = null)
+        Action<string>? note = null, Func<IReadOnlyList<Vector3>>? route = null, Func<bool>? hold = null)
     {
+        this.hold = hold ?? (() => false);
         this.note = note;
         this.route = route ?? (() => []);
         this.interruptions = interruptions ?? (() => 0);
@@ -294,6 +298,13 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         if (reason is not null)
         {
             Stop(reason);
+            return null;
+        }
+        if (hold())
+        {
+            // Paused (#2144): standing still is no stall, and the route's recovery starts afresh after.
+            stall.Restart();
+            steer.Restart();
             return null;
         }
         var bearing = aim();

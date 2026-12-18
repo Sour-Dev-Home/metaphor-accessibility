@@ -191,6 +191,15 @@ public enum FieldFeature
         "(`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest.")]
     EnemyVoice,
 
+    /// <summary>"Enemy close" with its side, pausing auto-walk while it lasts (#2144).</summary>
+    [SettingKey("field", "enemyClose", "Enemy close warning", Testing = true, Order = 2158, Description = "Says " +
+        "\"Enemy close, left\" when a field enemy that isn't stunned comes within the range in `limits`, or is about " +
+        "to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then \"Clear\" " +
+        "when every one has moved away. Auto-walk pauses while it lasts (\"Auto-walk paused, enemy close\") and " +
+        "walks on by itself after (\"Clear, auto-walk on\"); the walk key or chord still stops it. Works on every " +
+        "field with enemies.")]
+    EnemyClose,
+
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
     [SettingKey("field", "cornerAdvice", "Corner advice", Order = 2160, Description = "The advice " +
         "Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line " +

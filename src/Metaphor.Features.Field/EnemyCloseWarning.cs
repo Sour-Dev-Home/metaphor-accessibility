@@ -1,0 +1,207 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>The enemy-close warning (#2144): "Enemy close, left" when an awake, live field enemy comes within
+/// <see cref="RangeSlider"/> of the player across the ground, or its sight (<see cref="FieldUnit.Sight"/>) is within
+/// <see cref="SightLead"/> of reaching them with no wall between (<see cref="SightZoneWarning.EdgeDistance"/>,
+/// <see cref="SightZoneWarning.Walled"/>), so a blind player can stop before a stealth section's enemy sees them. Said
+/// once per approach, from the nearest such enemy's side; again only after every one has gone past the range and the
+/// lead by <see cref="LeaveSlack"/> more, when it says "Clear". While it lasts <see cref="Close"/> holds, which pauses
+/// auto-walk (<see cref="AutoWalk"/>'s hold): it says "Auto-walk paused, enemy close, left" instead while auto-walk
+/// walks, or when auto-walk starts during it, and "Clear, auto-walk on" as it walks on. The walk chord still stops it.
+/// A new map, a failed read, the setting off or the end of free roam let go silently.
+/// <para>How the game marks a stealth section, such as the Nord mine tunnel of the 2026-12-17 by-ear session (maps 144
+/// and 145, <c>f_0151_006</c> and <c>f_0151_007</c>), and how it decides the player is seen there, are
+/// [NEEDS VERIFICATION]: no finding names a flag. So it works on every field with enemies, the range a setting. An
+/// enemy counts as awake when not stunned (<see cref="FieldUnit.Stunned"/>); whether a stealth section's enemies have
+/// another idle state that can't see is [NEEDS VERIFICATION] too.</para>
+/// <para>The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the field only in free roam,
+/// at most once per <see cref="CheckIntervalMilliseconds"/>, as the Squad Battle cue does.</para></summary>
+[FeatureSetting<FieldFeature>(FieldFeature.EnemyClose)]
+public sealed class EnemyCloseWarning : IInputControls
+{
+    /// <summary>The least time between two reads of the field: ten a second, as the other enemy cues.</summary>
+    public const long CheckIntervalMilliseconds = 100;
+
+    /// <summary>How much farther than the range, or the sight lead, every enemy goes before it is clear, so one at the
+    /// edge isn't said again and again.</summary>
+    public const double LeaveSlack = 200;
+
+    /// <summary>How near the edge of an enemy's sight the player counts as about to be seen: 3 steps
+    /// (<see cref="Nearby.UnitsPerStep"/>), the mod's choice, [NEEDS VERIFICATION by ear].</summary>
+    public const double SightLead = 300;
+
+    /// <summary>How far above or below an enemy still counts, as the Squad Battle cue: past it the enemy is taken to be
+    /// on another floor.</summary>
+    public const double HeightReach = Nearby.HeightThreshold;
+
+    /// <summary>The settings file's <c>limits.field.enemyCloseRange</c>, in game units: how near, across the ground, an
+    /// enemy is close. 800 (8 steps) by default, twice the Squad Battle reach, so there's time to stop; the mod's
+    /// choice, [NEEDS VERIFICATION by ear].</summary>
+    public static SliderLimit RangeSlider { get; } = new("field", "enemyCloseRange", 800, 200, 2000, 100)
+    {
+        Spoken = "Enemy close range",
+        Description = "How near, in game units (100 is a step), a field enemy must be for the enemy close warning " +
+            "(`enemyClose`).",
+        Order = 104,
+    };
+
+    private readonly Lock gate = new();
+    private readonly IFieldReads field;
+    private readonly IAnnouncer announcer;
+    private readonly Func<long> milliseconds;
+    private readonly Func<bool> on;
+    private readonly Func<bool> walking;
+    private readonly Func<double> range;
+    private readonly Func<int, NavEdges?> walls;
+    private readonly Action<string>? note;
+    private readonly FreeRoamGate roam;
+    private long checkedAt;
+    private bool checkedOnce;
+    private volatile bool close;
+    private bool pausedSaid;
+    private int? map;
+
+    /// <summary>A warning that reads <paramref name="field"/>, speaks through <paramref name="announcer"/>, keeps time
+    /// by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so, within
+    /// <paramref name="range"/> game units (<see cref="RangeSlider"/>'s default when null). <paramref name="walking"/>
+    /// says whether auto-walk walks, for its lines; <paramref name="walls"/> gives a map's walls once loaded, null
+    /// before; <paramref name="note"/> takes a report-log line for each warning.</summary>
+    public EnemyCloseWarning(
+        IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on, Func<bool> walking,
+        Func<double>? range = null, Func<int, NavEdges?>? walls = null, Action<string>? note = null)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(milliseconds);
+        ArgumentNullException.ThrowIfNull(on);
+        ArgumentNullException.ThrowIfNull(walking);
+        this.field = field;
+        this.announcer = announcer;
+        this.milliseconds = milliseconds;
+        this.on = on;
+        this.walking = walking;
+        this.range = range ?? (() => RangeSlider.Default);
+        this.walls = walls ?? (_ => null);
+        this.note = note;
+        roam = new FreeRoamGate(field);
+    }
+
+    /// <summary>Whether an enemy is close right now, so auto-walk stands still. Read without the gate, so auto-walk
+    /// never waits on it.</summary>
+    public bool Close => close;
+
+    /// <summary>Hands the pad's buttons on untouched.</summary>
+    public int Pad(int pad, int buttons, bool made) => buttons;
+
+    /// <summary>Checks the enemies, then hands the keys on untouched.</summary>
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        Check();
+        return keys;
+    }
+
+    /// <summary>Reads the field when a check is due, the feature is on and the player roams freely, and says what has
+    /// changed. Off or out of free roam nothing is close, silently. A read that throws does nothing, so it never
+    /// reaches the game.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it does nothing.")]
+    public void Check()
+    {
+        // Asked outside the gate: auto-walk holds its own lock while it asks Close.
+        var walks = walking();
+        string? say = null;
+        string? logged = null;
+        lock (gate)
+        {
+            var now = milliseconds();
+            if (checkedOnce && now - checkedAt < CheckIntervalMilliseconds)
+            {
+                return;
+            }
+            checkedOnce = true;
+            checkedAt = now;
+            try
+            {
+                if (!on() || !roam.Open() || field.Read() is not { } view)
+                {
+                    close = false;
+                    pausedSaid = false;
+                    return;
+                }
+                if (view.MapId != map)
+                {
+                    // A new map starts afresh, silently: no "Clear" for enemies left on the last one.
+                    map = view.MapId;
+                    close = false;
+                    pausedSaid = false;
+                }
+                var was = close;
+                var edges = view.MapId is { } id ? walls(id) : null;
+                var nearest = Nearest(view, range() + (was ? LeaveSlack : 0), SightLead + (was ? LeaveSlack : 0), edges);
+                close = nearest is not null;
+                if (nearest is { } enemy && (!was || (walks && !pausedSaid)))
+                {
+                    var side = Nearby.Direction(CameraFrame.Bearing(view.Pose, enemy.Unit.X, enemy.Unit.Z));
+                    say = (walks ? "Auto-walk paused, enemy close, " : "Enemy close, ") + side;
+                    pausedSaid = walks;
+                    logged = string.Create(CultureInfo.InvariantCulture,
+                        $"enemy close: {side} distance={enemy.Distance:0} sightEdge={enemy.Edge:0} walking={walks}");
+                }
+                else if (was && nearest is null)
+                {
+                    say = pausedSaid && walks ? "Clear, auto-walk on" : "Clear";
+                    pausedSaid = false;
+                }
+                else if (!walks)
+                {
+                    pausedSaid = false;
+                }
+            }
+            catch (Exception)
+            {
+                // A read that keeps failing must not hold auto-walk for good.
+                close = false;
+                pausedSaid = false;
+                return;
+            }
+        }
+        if (logged is not null)
+        {
+            note?.Invoke(logged);
+        }
+        if (say is not null)
+        {
+            announcer.Announce(new Announcement(say, Interrupt: true));
+        }
+    }
+
+    // The nearest awake, live enemy on the player's floor within the range across the ground, or within the lead of
+    // its sight with no wall between; null when none is.
+    private static (FieldUnit Unit, double Distance, double Edge)? Nearest(
+        FieldView view, double within, double lead, NavEdges? walls)
+    {
+        (FieldUnit Unit, double Distance, double Edge)? nearest = null;
+        foreach (var unit in view.Units)
+        {
+            if (unit.Kind != FieldKind.Enemy || unit.Hp is <= 0 || unit.Stunned || Math.Abs(unit.Y - view.Y) >= HeightReach)
+            {
+                continue;
+            }
+            var dx = unit.X - view.X;
+            var dz = unit.Z - view.Z;
+            var distance = Math.Sqrt((dx * dx) + (dz * dz));
+            var edge = unit.Sight is { } sight ? SightZoneWarning.EdgeDistance(sight, view.X, view.Z) : double.PositiveInfinity;
+            var seen = edge <= lead && unit.Sight is { } zone && !SightZoneWarning.Walled(walls, view, zone);
+            if ((distance <= within || seen) && (nearest is not { } best || distance < best.Distance))
+            {
+                nearest = (unit, distance, edge);
+            }
+        }
+        return nearest;
+    }
+}
