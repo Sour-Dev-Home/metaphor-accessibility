@@ -70,12 +70,15 @@ public sealed class AreaOverviewControlTests
     [Fact]
     public void EachReadOfTheKeysFollowsTheDoorsGoneThrough()
     {
+        long now = 0;
         var control = new AreaOverviewControl(
             field, view => view, announcer, _ => true, () => true, () => OverviewBindings.Default, visited)
         {
-            Visits = new ExitVisits(field, visited, () => true, () => 0),
+            Visits = new ExitVisits(field, visited, () => true, () => now),
         };
 
+        control.Keys([]);
+        now += ExitVisits.SettleMilliseconds;
         control.Keys([]);
         field.View = field.View with { MapId = 8 };
         control.Keys([]);
@@ -86,7 +89,8 @@ public sealed class AreaOverviewControlTests
     [Fact]
     public void PassersByAreLeftOutWhileThatSettingIsOn()
     {
-        field.View = field.View with { Units = [.. field.View.Units, new FieldUnit(FieldKind.Person, 0, 0, 900, Id: "npc-2-1")] };
+        var passerBy = new FieldUnit(FieldKind.Person, 0, 0, 900, Id: "npc-2-1");
+        field.View = field.View with { Units = [.. field.View.Units, passerBy] };
         var hiding = true;
         var control = new AreaOverviewControl(
             field, view => view, announcer,

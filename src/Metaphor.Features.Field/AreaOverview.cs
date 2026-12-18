@@ -14,7 +14,7 @@ public static class AreaOverview
     /// <summary>The short overview, "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people.", from
     /// <paramref name="view"/>. A kind with none is left out. <paramref name="visited"/> says whether a door or exit
     /// was gone through (<see cref="VisitedExits"/>). With <paramref name="openedKnown"/> false (the opened-chests
-    /// setting off, so every chest reads closed), the chests are counted without the opened ones.</summary>
+    /// setting off, so <see cref="OpenedChestsGate"/> reads every chest closed), the chests are only counted.</summary>
     public static string Summary(FieldView view, Func<FieldUnit, bool> visited, bool openedKnown)
     {
         ArgumentNullException.ThrowIfNull(view);

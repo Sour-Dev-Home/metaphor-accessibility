@@ -190,8 +190,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `6`, or `RB` and `Y`, with `areaOverview` on (testing), says what the whole area holds, however far: "This area: 2
   doors, 1 not visited; 3 chests, 1 opened; 4 people." It counts doors and exits, chests, items, people, enemies and
   things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
-  leave out passers-by while `hidePassersBy` is on. Shops aren't counted: the game marks nothing as a shop before you
-  open it. `F3`, or `RB` and `X`, then says each door and exit, nearest first, as the nearby list does, with "visited"
+  leave out passers-by while `hidePassersBy` is on. Shops aren't counted: the mod can't yet tell a shopkeeper before
+  you open their shop. `F3`, or `RB` and `X`, then says each door and exit, nearest first, as the nearby list does, with "visited"
   or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door counts as visited once you go through it
   either way. The mod remembers this between sessions, per area, in `visited-exits.json` in its config folder; it
   can't tell one save from another, so a new game starts with the doors of the last one.

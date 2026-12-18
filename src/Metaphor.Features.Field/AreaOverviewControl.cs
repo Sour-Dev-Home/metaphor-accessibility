@@ -18,12 +18,13 @@ public sealed record OverviewBindings(int Key, int DetailsKey, int Buttons, int 
 
     /// <summary>6 (<c>0x36</c>) for the overview and F3 (<c>0x72</c>) for its details, as the menus' and dialogue's
     /// details key; RB with Y (<c>0x1000</c>) and RB with X (<c>0x8000</c>) on the pad. The mod's own choices (#2169):
-    /// every letter the game leaves free in the field is the mod's already, and the game's default keyboard map gives
-    /// no action 6 or F3 (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build 548ddc95…, Steam
-    /// build 18330018; action 94 is missing from it, so that it isn't either is [NEEDS VERIFICATION]). Under RB the
-    /// D-pad, View, Menu and R3 are the mod's, A is left alone (a slipped chord should not confirm), and Y and X were
-    /// free; the masks are docs/raw-sources/pad-and-keyboard-state-2026-11-16.md's. RB is held back in free roam and the
-    /// face button is hidden while the chord is held, so the game sees neither.</summary>
+    /// every letter the game's default map leaves free (O, P, U, Y and Z, by the table below) is the mod's already
+    /// (<see cref="FieldBindings"/>, <see cref="StickBindings"/>, <see cref="SonarBindings"/>), and the game's default
+    /// keyboard map gives no action 6 or F3 (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build
+    /// 548ddc95…, Steam build 18330018; action 94 is missing from it, so that it isn't either is [NEEDS VERIFICATION]).
+    /// Under RB the D-pad, View, Menu and R3 are the mod's, A is left alone (a slipped chord should not confirm), and Y
+    /// and X were free; the masks are docs/raw-sources/pad-and-keyboard-state-2026-11-16.md's. RB is held back in free
+    /// roam and the face button is hidden while the chord is held, so the game sees neither.</summary>
     public static OverviewBindings Default { get; } = new(0x36, 0x72, Layer | 0x1000, Layer | 0x8000);
 
     /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the

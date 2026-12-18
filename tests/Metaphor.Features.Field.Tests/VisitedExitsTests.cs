@@ -115,6 +115,28 @@ public sealed class VisitedExitsTests
     }
 
     [Fact]
+    public void ANewMapsDoorsWaitForFreeRoamToSettleEvenWhenItNeverEnded()
+    {
+        var game = new MapField { Map = 1, View = MapView(1, Door(1000, 0)), Pose = new(900, 0, 0, 0) };
+        var (visited, visits, clock) = Track(game);
+        Settle(visits, clock);
+        var before = game.Reads;
+
+        game.Map = 2;
+        game.View = MapView(2, Door(0, 0));
+        game.Pose = new(100, 0, 0, 0);
+        visits.Poll();
+        clock.Now += ExitVisits.SettleMilliseconds - 1;
+        visits.Poll();
+        Assert.Equal(before, game.Reads);
+
+        clock.Now += 1;
+        visits.Poll();
+        Assert.Equal(before + 1, game.Reads);
+        Assert.True(visited.Visited(2, 0, 0));
+    }
+
+    [Fact]
     public void WithTheSettingOffNothingIsReadOrMarked()
     {
         var game = new MapField { Map = 1, View = MapView(1, Door(100, 0)), Pose = new(0, 0, 0, 0) };
