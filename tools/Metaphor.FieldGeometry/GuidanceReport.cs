@@ -13,10 +13,11 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 }
 
 /// <summary>The repository's files the guidance report reads: every world model file by field, and the hand-made
-/// objective data (<c>data/objectives/waypoints.json</c>, <c>story-triggers.json</c>, <c>row-setters.json</c>) and area
-/// descriptions (<c>data/fields/area-descriptions.json</c>) that say which chapter a field is in.</summary>
+/// objective data (<c>data/objectives/waypoints.json</c>, <c>story-triggers.json</c>, <c>row-setters.json</c>), area
+/// descriptions (<c>data/fields/area-descriptions.json</c>) and each chapter's objective rows
+/// (<c>data/objectives/chapters.json</c>) that say which chapter a field is in.</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
-    string? StoryTriggers, string? RowSetters);
+    string? StoryTriggers, string? RowSetters, string? ChapterRows = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -42,8 +43,8 @@ public static class GuidanceReport
     /// #2054, #2057, #2102).</summary>
     public const string Island = "island";
 
-    /// <summary>A town field whose shortest way by exits to the chapter's dungeon has a step with no objective marker by
-    /// its exit (#2110).</summary>
+    /// <summary>A town field whose shortest way by exits to a dungeon of its chapter or a later one has a step with no
+    /// objective marker by its exit (#2110), counted in the dungeon's chapter.</summary>
     public const string Chain = "chain";
 
     /// <summary>A door the guidance leads through whose open or shut state isn't in the files (#2056, #2109).</summary>
@@ -70,10 +71,13 @@ public static class GuidanceReport
     private const float BoxAcross = 160;
     private const float BoxUp = FieldGeometryBuilder.AreaVertical;
 
-    /// <summary>The chapter of each field the inputs place: the area descriptions' chapters, then any waypoint row's
-    /// <c>chapter</c>; a field placed twice keeps the first; waypoint rows without one, the story triggers and the row setters are chapter 1's (their tools
-    /// read chapter 1's rows). A field sharing its dungeon number (<c>f_&lt;a&gt;_*</c>) with a chapter field that has a
-    /// dungeon marker (kind 5) joins that chapter: the floors of one dungeon.</summary>
+    /// <summary>The chapter of each field the inputs place, the lowest when several do: the area descriptions'
+    /// chapters, then the waypoints, the row setters and the story triggers by their objective row's chapter in
+    /// <see cref="GuidanceInputs.ChapterRows"/> (a waypoint's own <c>chapter</c> first; a trigger by the row it fires
+    /// in, the row whose start flag is the last at or below the flag before its step). A row no chapter lists places
+    /// nothing; with no chapter rows at all, every row is chapter 1's. A field sharing its dungeon number
+    /// (<c>f_&lt;a&gt;_*</c>) with a placed field that has a dungeon marker (kind 5) joins that chapter: the floors of
+    /// one dungeon.</summary>
     public static IReadOnlyDictionary<string, int> Chapters(GuidanceInputs inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
@@ -84,17 +88,36 @@ public static class GuidanceReport
             {
                 foreach (var m in c.GetProperty("maps").EnumerateArray())
                 {
-                    chapters.TryAdd(m.GetProperty("field").GetString() ?? "", c.GetProperty("chapter").GetInt32());
+                    Place(m.GetProperty("field").GetString() ?? "", c.GetProperty("chapter").GetInt32());
                 }
+            }
+        }
+        var rows = RowChapters(inputs.ChapterRows);
+        int? ChapterOf(int row) => rows is null ? 1 : rows.TryGetValue(row, out var c) ? c : null;
+        void Place(string field, int? chapter)
+        {
+            if (chapter is { } c && (!chapters.TryGetValue(field, out var had) || c < had))
+            {
+                chapters[field] = c;
             }
         }
         foreach (var w in Waypoints(inputs.Waypoints))
         {
-            chapters.TryAdd(w.Field, w.Chapter ?? 1);
+            Place(w.Field, w.Chapter ?? ChapterOf(w.Row));
         }
-        foreach (var field in FieldsNamed(inputs.StoryTriggers, "triggers", null).Concat(FieldsNamed(inputs.RowSetters, "rows", "setters")))
+        var starts = new List<(int Flag, int Row)>();
+        foreach (var (row, start, fields) in RowSetters(inputs.RowSetters))
         {
-            chapters.TryAdd(field, 1);
+            starts.Add((start, row));
+            foreach (var field in fields)
+            {
+                Place(field, ChapterOf(row));
+            }
+        }
+        foreach (var (field, step) in Triggers(inputs.StoryTriggers))
+        {
+            var row = starts.Where(s => s.Flag <= step - 1).OrderBy(s => s.Flag).Select(s => (int?)s.Row).LastOrDefault();
+            Place(field, row is { } r ? ChapterOf(r) : rows is null ? 1 : null);
         }
         var dungeons = inputs.Models.OrderBy(m => m.Key, StringComparer.Ordinal)
             .Where(m => m.Value.Contains("\"markers\"", StringComparison.Ordinal))
@@ -124,7 +147,7 @@ public static class GuidanceReport
         foreach (var f in fields.Values)
         {
             int? chapter = chapters.TryGetValue(f.Name, out var c) ? c : null;
-            void Add(string check, string detail) => lines.Add(new(f.Name, f.Maps, chapter, check, detail));
+            void Add(string check, string detail, int? into = null) => lines.Add(new(f.Name, f.Maps, into ?? chapter, check, detail));
             var exits = f.Exits.ToList();
             if (exits.Count > 0 && !f.Objective.Any())
             {
@@ -160,7 +183,7 @@ public static class GuidanceReport
             }
             if (chains.TryGetValue(f.Name, out var chain))
             {
-                Add(Chain, chain);
+                Add(Chain, chain.Detail, chain.Chapter);
             }
             if (chapter is not null)
             {
@@ -178,16 +201,18 @@ public static class GuidanceReport
         return lines;
     }
 
-    // The town fields of each chapter (a field mission marker, kind 4) whose shortest way by exits to one of the
-    // chapter's dungeon fields (kind 5) crosses a field with no marker, by town.
-    private static Dictionary<string, string> Chains(IReadOnlyDictionary<string, GuidanceField> fields,
+    // The town fields (a field mission marker, kind 4) whose shortest way by exits to a dungeon field (kind 5) of
+    // their chapter or a later one has a step with no marker by its exit, by town, with the dungeon's chapter: a town
+    // is placed in the first chapter that visits it, its dungeon may come later (#2110's town is chapter 1's, its
+    // dungeon chapter 2's).
+    private static Dictionary<string, (string Detail, int Chapter)> Chains(IReadOnlyDictionary<string, GuidanceField> fields,
         IReadOnlyDictionary<string, int> chapters)
     {
-        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        var found = new Dictionary<string, (string, int)>(StringComparer.Ordinal);
         foreach (var town in fields.Values.Where(f => chapters.ContainsKey(f.Name) && f.Objective.Any(m => m.Kind == 4)))
         {
             var chapter = chapters[town.Name];
-            bool IsDungeon(string name) => chapters.TryGetValue(name, out var c) && c == chapter &&
+            bool IsDungeon(string name) => chapters.TryGetValue(name, out var c) && c >= chapter &&
                 fields.TryGetValue(name, out var f) && f.Objective.Any(m => m.Kind == 5);
             var before = new Dictionary<string, string?>(StringComparer.Ordinal) { [town.Name] = null };
             var queue = new Queue<string>([town.Name]);
@@ -231,7 +256,8 @@ public static class GuidanceReport
             }
             if (bare.Count > 0)
             {
-                found[town.Name] = Inv($"to {reached} over {path.Count - 1} exits ({string.Join(" > ", path)}); no marker by the way on at {string.Join(", ", bare)}");
+                found[town.Name] = (Inv($"to {reached} over {path.Count - 1} exits ({string.Join(" > ", path)}); no marker by the way on at {string.Join(", ", bare)}"),
+                    chapters[reached]);
             }
         }
         return found;
@@ -261,6 +287,58 @@ public static class GuidanceReport
             w.GetProperty("z").GetSingle(),
             w.TryGetProperty("chapter", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : null))];
     }
+
+    // Each row of chapters.json's chapters ("rows": [first, last]) by its chapter; null with no file.
+    private static Dictionary<int, int>? RowChapters(string? json)
+    {
+        if (json is null)
+        {
+            return null;
+        }
+        using var document = JsonDocument.Parse(json);
+        var rows = new Dictionary<int, int>();
+        foreach (var c in document.RootElement.GetProperty("chapters").EnumerateArray())
+        {
+            var range = c.GetProperty("rows");
+            for (var row = range[0].GetInt32(); row <= range[1].GetInt32(); row++)
+            {
+                rows.TryAdd(row, c.GetProperty("chapter").GetInt32());
+            }
+        }
+        return rows;
+    }
+
+    // row-setters.json: each row, its start flag and its setters' fields.
+    private static IEnumerable<(int Row, int Start, IReadOnlyList<string> Fields)> RowSetters(string? json)
+    {
+        if (json is null)
+        {
+            return [];
+        }
+        using var document = JsonDocument.Parse(json);
+        return [.. document.RootElement.GetProperty("rows").EnumerateArray().Select(r => (r.GetProperty("row").GetInt32(),
+            Hex(r.GetProperty("starts").GetString()),
+            (IReadOnlyList<string>)[.. r.GetProperty("setters").EnumerateArray()
+                .Select(s => s.TryGetProperty("field", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null)
+                .OfType<string>()]))];
+    }
+
+    // story-triggers.json: each trigger's field and the step flag it sets.
+    private static IEnumerable<(string Field, int Step)> Triggers(string? json)
+    {
+        if (json is null)
+        {
+            return [];
+        }
+        using var document = JsonDocument.Parse(json);
+        return [.. document.RootElement.GetProperty("triggers").EnumerateArray()
+            .Where(t => t.TryGetProperty("field", out var f) && f.ValueKind == JsonValueKind.String)
+            .Select(t => (t.GetProperty("field").GetString()!, t.TryGetProperty("step", out var s) && s.ValueKind == JsonValueKind.String
+                ? Hex(s.GetString()) : int.MaxValue))];
+    }
+
+    private static int Hex(string? flag) => flag is { Length: > 2 } && int.TryParse(flag.AsSpan(2), NumberStyles.HexNumber,
+        CultureInfo.InvariantCulture, out var value) ? value : int.MaxValue;
 
     // The "field" of each item of list `name` (or of each item of their `inner` lists), skipping nulls.
     private static IEnumerable<string> FieldsNamed(string? json, string name, string? inner)
