@@ -73,6 +73,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleEnemyConditions` | The enemy keys and the look key also say what the enemy has now: its buffs and debuffs with the turns left, then its ailments, "Defence down, 2 turns, Poison". Nothing is added when it has none. Needs `battleEnemyKeys` or `battleEnemyLooks`. Still being tested. | testing, off |
 | `battleWearOffs` | When a buff, debuff or ailment runs out at the start of a unit's turn, says who lost what in one line, "Wore off: Strohl attack up; Second enemy, Poison", instead of the game's banners, which name no one. Needs `battleBanners`. | `true` |
 | `battleStatChanges` | When a skill or item raises or lowers attack, defence, hit or evasion, says who it landed on in one line, "Strohl attack up; Second enemy, defence down", instead of the game's banner, which names no one. Needs `battleBanners`. | `true` |
+| `battleHitSounds` | Unlocks the "sounds" and "both" levels of `battleHitResult`: after an action line's hit sound, a short sound for the action's most notable result, weak, critical, nulled, resist or missed. Off, those levels act as "words". Needs `battleActionLines`. Still being tested. | testing, off |
 | `battleHitStyle` | "Critical", "weak" or "resist" after a battle hit's number when the hit was one. Needs `battleHits`. | `true` |
 | `battleOutcomes` | "Knocked out", "defeated" or "revived" after a battle hit's number. Needs `battleHits`. | `true` |
 | `battleTargetSpeech` | As the target moves, says the name of the enemy it's on and its place ("Sword Scourge, 2 of 3"). It never cuts other speech: it waits its turn, and a newer move replaces a name still waiting. Not said again when a menu opens with the target unchanged. A skill that hits several enemies says their names, each kind once. Not yet its HP. | `true` |
@@ -250,6 +251,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `repeatMoreScreens` | The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, the appraisal results and the cooking count too. On Party, Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats too. Needs `repeatRow`. Still being tested. | testing, off |
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, `firstFocus` or never. An older file's true and false mean always and never. | `"always"` |
 | `battlePartyDetail` | What the party member keys (`battlePartyKeys`) say: everything (HP, MP, row and ailments), HP only, MP only, or ailments only. Their filter keys change it in a battle and keep it here. | `"all"` |
+| `battleHitResult` | How an action line gives what its hits came to: words, "weak", "missed"; sounds, one short sound after the hit sound for the action's most notable result (weak, then critical, nulled, resist, missed), leaving out the words when the sound says all of them, when every target came to the same result; both, the sound and the words, to learn the sounds. "Hear the sounds" plays each. Sounds and both are testing: they act as words unless `battleHitSounds` is on. Needs `battleActionLines`. | `"words"` |
 | `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs `battleHits`. With `battleActionLines` on, each line plays the placed sound whatever this says. | `"summary"` |
 | `speakerNames` | When a dialogue line says its speaker: on change (the default), on a conversation's first line and when the speaker changes; unvoiced lines only, on an unvoiced line's first and when the speaker changes, and never on a voiced line; always, on every line (a voiced line read by name only still names on change); never, the line alone. The repeat key and the speaker key still say who. | `"onChange"` |
 | `settingsMenuAdvanced` | Whether the settings menu lists its advanced rows too, such as each menu's questions and help lines, the sonar's timing and each sound's own volume: off or on, or true or false. Off by default. | `"off"` |
@@ -385,6 +387,11 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `squadBattleInReach` | A field enemy is close enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`. | on, volume 100 |
 | `sidePath` | An opening on the left or right, from its side, or a fork, in the middle. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
 | `deadEnd` | The floor ends a few steps ahead with no way on. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
+| `hitWeak` | An action hit a weakness, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
+| `hitCritical` | An action landed a critical, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
+| `hitNulled` | An action was nulled: it did nothing. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
+| `hitResist` | An action was resisted, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
+| `hitMissed` | An action missed. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 
 ## Limits
 
@@ -571,6 +578,8 @@ read as one list, without its group names.
   - `speech.battleActionLines`
   - `speech.battleOutcomes`
   - `speech.battleHitStyle`
+  - `speech.battleHitResult`
+  - `speech.battleHitSounds`
   - `speech.battleEnemyKeys`
   - `speech.battleEnemyPad`
   - `speech.battleEnemyMaxHp`
@@ -782,6 +791,16 @@ read as one list, without its group names.
   - `sounds.sidePath.volume`
   - `sounds.deadEnd.on`
   - `sounds.deadEnd.volume`
+  - `sounds.hitWeak.on`
+  - `sounds.hitWeak.volume`
+  - `sounds.hitCritical.on`
+  - `sounds.hitCritical.volume`
+  - `sounds.hitNulled.on`
+  - `sounds.hitNulled.volume`
+  - `sounds.hitResist.on`
+  - `sounds.hitResist.volume`
+  - `sounds.hitMissed.on`
+  - `sounds.hitMissed.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`

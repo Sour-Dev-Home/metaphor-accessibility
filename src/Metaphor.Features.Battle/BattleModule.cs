@@ -19,7 +19,8 @@ public sealed class BattleModule : IFeatureModule
 
     public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit, CommandWheel.HoldLimit, SharedKey.HoldLimit];
 
-    public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech, BattleChoices.PartyDetail];
+    public IEnumerable<SettingChoice> Choices =>
+        [BattleChoices.HitSpeech, BattleChoices.HitResult, BattleChoices.PartyDetail];
 
     public void Register(FeatureContext context)
     {
@@ -56,6 +57,13 @@ public sealed class BattleModule : IFeatureModule
         void Dropped(Announcement line, string why) => context.Stoppable.Timing.Dropped(line, why);
         // The first action lines say "damage" after the number, and a tip explains the line once ever (#1577).
         hitLines.Actions.DamageWords = ActionLines.DamageWordLimit;
+        // The action's most notable hit result as a sound after its hit sounds, words, or both (#2284, testing).
+        hitLines.Actions.ResultLevel = () => BattleChoices.ResultLevel(settings.Current);
+        hitLines.Actions.ResultCue = new HitResultCue(
+            context.Output(BattleFeature.BattleHits, BattleFeature.BattleHitSounds).Cues).Play;
+        // A muted result sound says nothing, so sounds keeps its words (#2284).
+        hitLines.Actions.ResultHeard = result => settings.Current.IsOn(BattleFeature.BattleHits)
+            && HitResultCue.Heard(settings.Current, result);
         hitLines.Actions.Tip = () => context.Tips.Say(
             ActionLines.TipId, ActionLines.TipText, context.Output(BattleFeature.BattleActionLines).Now);
         var units = context.Find<IBattleUnits>();

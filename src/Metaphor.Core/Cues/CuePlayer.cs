@@ -170,6 +170,16 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
 
     public void Play(Cue cue) => Play(cue, 0);
 
+    /// <summary>The volume <paramref name="cue"/> plays at under <paramref name="now"/>, 0 when it is silent: sound
+    /// cues off, its own setting off, or a volume of 0. Each cue's own setting is a share of the sound cue volume
+    /// (#661).</summary>
+    public static int VolumeOf(ModSettings now, Cue cue)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        var own = now.Sound(cue);
+        return !now.SoundCues || !own.On ? 0 : now.SoundCueVolume * own.Volume / 100 * CueVolumes.Other.From(now) / 100;
+    }
+
     public void Play(Cue cue, double pan) => Play(cue, pan, headShadow: false);
 
     public void Play(Cue cue, double pan, bool headShadow) => Play(cue, pan, headShadow, sample: null);
@@ -177,10 +187,8 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
     public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
     {
         var now = settings();
-        // Each cue's own setting is a share of the sound cue volume (#661).
-        var own = now.Sound(cue);
-        var volume = now.SoundCueVolume * own.Volume / 100 * CueVolumes.Other.From(now) / 100;
-        if (disposing || !now.SoundCues || !own.On || volume == 0)
+        var volume = VolumeOf(now, cue);
+        if (disposing || volume == 0)
         {
             return;
         }

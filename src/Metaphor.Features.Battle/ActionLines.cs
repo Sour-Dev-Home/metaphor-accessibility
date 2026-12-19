@@ -119,6 +119,18 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// when none or more than one (<see cref="MemberTurnLine.Unpanelled"/>). None when unset.</summary>
     public Func<string?> Unpanelled { get; set; } = () => null;
 
+    /// <summary>How the line gives its hits' results (#2284, <see cref="BattleChoices.HitResult"/>): words, as when
+    /// unset; sounds, the most notable result as <see cref="ResultCue"/> after the hit sounds and its words left out
+    /// where the sound says them all; or both.</summary>
+    public Func<HitResultLevel> ResultLevel { get; set; } = () => HitResultLevel.Words;
+
+    /// <summary>Plays an action's hit result sound (#2284, <see cref="HitResultCue"/>); none when null.</summary>
+    public Action<HitResult>? ResultCue { get; set; }
+
+    /// <summary>Whether a result's sound would be heard now (its cue on and above 0); a result whose sound wouldn't
+    /// keeps its words in sounds. Every one is heard when unset.</summary>
+    public Func<HitResult, bool> ResultHeard { get; set; } = _ => true;
+
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [BattleEndLine.Layout];
 
@@ -397,6 +409,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
         string? line;
         IReadOnlyList<Action> cues;
         string? heals;
+        HitResult? result;
         long action;
         Announcement[] after;
         bool damaged;
@@ -407,7 +420,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 return;
             }
             lineHadDamage = false;
-            (line, cues, heals) = Compose();
+            (line, cues, heals, result) = Compose();
             damaged = lineHadDamage;
             hits.Clear();
             notes.Clear();
@@ -425,10 +438,14 @@ public sealed class ActionLines : ILayoutAnimationObserver
             // Read under the gate, so two lines ended at once never share a source.
             action = ++serial;
         }
+        var resultCue = ResultCue;
+        if (line is not null || result is not null)
+        {
+            // The placed hit sounds just before the line (#636), so the hits are heard, then the result's (#2284).
+            sounds.Play(cues, result is { } heard && resultCue is not null ? () => resultCue(heard) : null);
+        }
         if (line is not null)
         {
-            // The placed hit sounds just before the line (#636), so the hits are heard.
-            sounds.Play(cues);
             announcer.Announce(new Announcement(line, Interrupt: false)
             {
                 Kind = SpeechKind.BattleEvent,
@@ -477,7 +494,9 @@ public sealed class ActionLines : ILayoutAnimationObserver
     }
 
     // Under the gate: the line's text, from this action's hits and notes (ActionLineText).
-    private (string? Line, IReadOnlyList<Action> Cues, string? Heals) Compose() =>
-        new ActionLineText(hits, notes, new ActionLineNames(label, Place, EnemyName), startTarget, SaysDamage)
-            .Compose();
+    private (string? Line, IReadOnlyList<Action> Cues, string? Heals, HitResult? Result) Compose() =>
+        new ActionLineText(
+                hits, notes, new ActionLineNames(label, Place, EnemyName), startTarget, SaysDamage, ResultLevel(),
+                ResultHeard)
+            .ComposeWithResult();
 }

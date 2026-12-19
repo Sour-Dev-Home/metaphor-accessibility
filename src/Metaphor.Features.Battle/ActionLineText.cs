@@ -46,30 +46,88 @@ internal sealed record ActionLineNames(
 /// <summary>The text of one settled action's line, from its hits and notes (#1746: moved out of
 /// <see cref="ActionLines"/>, which keeps when the line is said). <paramref name="startTarget"/> is the target the
 /// start line named, or null; <paramref name="saysDamage"/> is asked once per line that has damage and answers whether
-/// it says the word "damage".</summary>
+/// it says the word "damage". <paramref name="level"/> says whether the action's most notable hit result is a sound
+/// too, and whether the words that sound says are left out (#2284); <paramref name="heard"/> says whether a result's
+/// sound would be heard, and words are kept for one that wouldn't (all are heard when null).</summary>
 internal sealed class ActionLineText(
     IReadOnlyList<ActionHit> hits, IReadOnlyList<(BattleHit Hit, string Part)> notes, ActionLineNames names,
-    string? startTarget, Func<bool> saysDamage)
+    string? startTarget, Func<bool> saysDamage, HitResultLevel level = HitResultLevel.Words,
+    Func<HitResult, bool>? heard = null)
 {
+    private bool? carried;
+
     /// <summary>The line, the placed hit sounds it plays first, and the heals line of an action that hit an enemy;
     /// a null line when there is nothing to say.</summary>
     public (string? Line, IReadOnlyList<Action> Cues, string? Heals) Compose()
     {
+        var (line, cues, heals, _) = ComposeWithResult();
+        return (line, cues, heals);
+    }
+
+    /// <summary>As <see cref="Compose"/>, with the result the action's sound plays after its hit sounds (#2284): the
+    /// most notable of its hits' results, or null for none, an unknown one, or with the level at words.</summary>
+    public (string? Line, IReadOnlyList<Action> Cues, string? Heals, HitResult? Result) ComposeWithResult()
+    {
         // The move's name was said as the action started (Named, #1709), so nothing is left without a hit or a note.
         if (hits.Count == 0 && notes.Count == 0)
         {
-            return (null, [], null);
+            return (null, [], null, null);
         }
+        var result = level == HitResultLevel.Words ? null : Result();
+        var (line, cues, heals) = Text();
+        return (line, cues, heals, result);
+    }
+
+    // The action's most notable result: from its hits, and its notes that say a result (HitLines.Unnumbered).
+    private HitResult? Result() =>
+        HitResults.MostNotable(hits.Select(hit => hit.Hit).Concat(notes.Where(IsResult).Select(note => note.Hit)));
+
+    // A note that says its hit's result ("missed", "nulled"), not a condition ("Anxiety").
+    private static bool IsResult((BattleHit Hit, string Part) note) =>
+        HitResults.Of(note.Hit) is { } result && note.Part == HitResults.Word(result);
+
+    // Whether the result's words are left out (#2284, sounds): only when the sound says all they said, so no result is
+    // lost. Every target, hit or noted, came to that one result and nothing else, and a target named only in a result
+    // sentence ("Third enemy missed.") was named by the start line, so leaving the sentence out loses no name.
+    // A sound that won't be heard (its cue off or at 0) says nothing, so its words stay.
+    private bool Carried() => carried ??= level == HitResultLevel.Sounds && Result() is { } result
+        && (heard ?? (_ => true))(result)
+        && Targets().All(target => target.Results.All(each => each == result))
+        && (TargetSaidAlone() || hits.Count > 0 || Targets().Count() > 1);
+
+    // Each target the action hit or noted a result on, with every result its hits and notes came to (null for none).
+    private IEnumerable<(long Target, IEnumerable<HitResult?> Results)> Targets() => hits
+        .Where(hit => hit.Hit.HpChange <= 0 || !hits.Any(any => any.Hit.Side == BattleSide.Enemy))
+        .Select(hit => hit.Hit)
+        .Concat(notes.Where(IsResult).Select(note => note.Hit))
+        .GroupBy(hit => hit.Target)
+        .Select(group => (group.Key, group.Select(HitResults.Of)));
+
+    // The style a hit's words keep: none when the sound carries it.
+    private string? StyleOf(ActionHit hit) => Carried() ? null : hit.Style;
+
+    // The notes the words keep: a result note goes when the sound carries it.
+    private IEnumerable<(BattleHit Hit, string Part)> KeptNotes() =>
+        Carried() ? notes.Where(note => !IsResult(note)) : notes;
+
+    private (string? Line, IReadOnlyList<Action> Cues, string? Heals) Text()
+    {
         var sentences = new List<string>();
         if (hits.Count == 1 && hits[0] is var only)
         {
             var onlyLine = only.Line;
+            if (only.Style is { } style && StyleOf(only) is null
+                && onlyLine.IndexOf($"{only.Number}, {style}", StringComparison.Ordinal) is >= 0 and var styled)
+            {
+                // The sound says it (#2284): "Third enemy, 34, weak" becomes "Third enemy, 34".
+                onlyLine = onlyLine.Remove(styled + only.Number.Length, 2 + style.Length);
+            }
             var damage = only.Hit.HpChange < 0 && saysDamage();
             if (TargetSaidAlone())
             {
                 // The start named the target: "533 damage, weak".
-                onlyLine = string.Join(", ", new[] { only.Number + (damage ? " damage" : ""), only.Style, only.Outcome }
-                    .OfType<string>());
+                onlyLine = string.Join(", ",
+                    new[] { only.Number + (damage ? " damage" : ""), StyleOf(only), only.Outcome }.OfType<string>());
             }
             else if (damage && onlyLine.LastIndexOf(only.Number, StringComparison.Ordinal) is >= 0 and var at)
             {
@@ -115,7 +173,8 @@ internal sealed class ActionLineText(
         // One placed hit sound per target damaged, in the numbers' order: left to right (#636). A heal is no hit.
         var cues = ordered.Where(hit => hit.Hit.HpChange < 0).GroupBy(hit => hit.Hit.Target)
             .Select(group => group.First().Cues).OfType<Action>().ToList();
-        return (string.Join(". ", sentences) + ".", cues, heals);
+        // Every word went to the result sound (#2284: "All missed"), so only the sounds are left.
+        return (sentences.Count == 0 ? null : string.Join(". ", sentences) + ".", cues, heals);
     }
 
     // The start line named one target and the action came down on that one enemy alone, the name the cursor gave it
@@ -137,7 +196,7 @@ internal sealed class ActionLineText(
         if (styled)
         {
             said.AddRange(Grouped(hits.SelectMany(hit =>
-                new[] { hit.Style, hit.Outcome }.OfType<string>().Select(part => (hit.Hit, hit.Order, part)))));
+                new[] { StyleOf(hit), hit.Outcome }.OfType<string>().Select(part => (hit.Hit, hit.Order, part)))));
             var bars = Bars().ToList();
             // Every enemy the action hit left at one level is said once for the group (#1486): "All about 6 eighths
             // left", not the sentence three times.
@@ -152,7 +211,7 @@ internal sealed class ActionLineText(
                         ? Capital(EnemyBar.BarSays(bar.Steps))
                         : $"{(names.Place ?? names.Label)(bar.Last.Hit)} {EnemyBar.BarSays(bar.Steps)}"));
         }
-        said.AddRange(Sentences(notes.Select(note => (note.Hit,
+        said.AddRange(Sentences(KeptNotes().Select(note => (note.Hit,
             hits.FirstOrDefault(known => known.Hit.Target == note.Hit.Target)?.Order ?? int.MaxValue, note.Part))));
         said.AddRange(LowHp());
         return said;

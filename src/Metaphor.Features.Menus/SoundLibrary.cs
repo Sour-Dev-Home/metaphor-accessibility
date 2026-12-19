@@ -112,6 +112,36 @@ public sealed class SoundLibrary
             "The floor ends a few steps ahead with no way on, with side path sound set to cue. Two low notes going " +
             "down.",
             Cue: Cue.DeadEnd),
+        Cue.HitWeak => new(
+            "Weak hit",
+            "an action hit a weakness",
+            "An action hit a weakness, its most notable result, after the hit sound, with hit results set to " +
+            "sounds or both. A note leaping an octave up and held, bright.",
+            Cue: Cue.HitWeak),
+        Cue.HitCritical => new(
+            "Critical hit",
+            "an action landed a critical",
+            "An action landed a critical, after the hit sound, with hit results set to sounds or both. A very " +
+            "high quick trill, then a note higher still: the highest sound.",
+            Cue: Cue.HitCritical),
+        Cue.HitNulled => new(
+            "Nulled hit",
+            "an action was nulled and did nothing",
+            "An action was nulled, after any hit sound, with hit results set to sounds or both. One low flat " +
+            "note, cut short.",
+            Cue: Cue.HitNulled),
+        Cue.HitResist => new(
+            "Resisted hit",
+            "an action was resisted",
+            "An action was resisted, after the hit sound, with hit results set to sounds or both. The weak " +
+            "hit's leap made small and low.",
+            Cue: Cue.HitResist),
+        Cue.HitMissed => new(
+            "Missed hit",
+            "an action missed",
+            "An action missed, after any hit sound, with hit results set to sounds or both. A quick swoop down, " +
+            "with no note to hold on to.",
+            Cue: Cue.HitMissed),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 

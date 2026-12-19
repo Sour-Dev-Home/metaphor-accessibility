@@ -189,6 +189,21 @@ Played just before the damage number is read (`sounds.allyHit`, `sounds.enemyHit
   by which enemy or party member was hit. With `speech.battleActionLines` on, every action line with damage plays it first, one
   per target, 0.15 seconds apart; an attack on more than three plays the first, middle and last.
 
+**Hit results (testing):** with `speech.battleHitSounds` on and `speech.battleHitResult` set to sounds or both, each
+action line plays one more short sound, 0.3 seconds after its last hit sound (at once for an action with no hit sound),
+for the action's most notable result (`sounds.hitWeak`, `sounds.hitCritical`, `sounds.hitNulled`, `sounds.hitResist`,
+`sounds.hitMissed`). The most notable is weak, then critical, nulled, resist and missed:
+
+- **Weak:** C6 leaping an octave to C7 and held, the brightest single rise.
+- **Critical:** C7 and E7 trilled twice, then G7: the highest sound and the only trill.
+- **Nulled:** one low G3, flat and cut short: the only single note.
+- **Resist:** the weak leap made small and low, G4 to C5.
+- **Missed:** eight quick steps falling two octaves, a swoop with no note to hold on to.
+
+Set to sounds, a result's words are left out when the sound says them all: every target came to that one result.
+Otherwise, and for a result the mod can't name ("no damage"), the words stay. Repel and drain have no sound yet: the
+mod doesn't read them from a hit.
+
 The rule of thumb: low and falling is bad news for you, high and rising is good news.
 
 ## Mark
