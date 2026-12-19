@@ -1,7 +1,16 @@
 {
-  "source": "docs/findings/chapter2-story-steps-static.md: a chapter is a main mission (ADR 0016); main mission 1 starts at field objective row 9 (0x1174) and main mission 2 at row 19 (0x1185)",
+  "source": "docs/findings/chapters-whole-game-static.md: a chapter is a main mission (ADR 0016); each starts at the field objective row whose flag is its Mission_Main_Data.bin row's flag, and the last ends at the table's last row",
   "chapters": [
-    { "chapter": 1, "rows": [1, 8] },
-    { "chapter": 2, "rows": [9, 18] }
+    { "chapter": 1, "rows": [1, 8], "mission": "MissionText_MainMission_00", "starts": "0x1166" },
+    { "chapter": 2, "rows": [9, 18], "mission": "MissionText_MainMission_01", "starts": "0x1174" },
+    { "chapter": 3, "rows": [19, 32], "mission": "MissionText_MainMission_01_0", "starts": "0x1185" },
+    { "chapter": 4, "rows": [33, 40], "mission": "MissionText_MainMission_01_1", "starts": "0x1199" },
+    { "chapter": 5, "rows": [41, 41], "mission": "MissionText_MainMission_02", "starts": "0x11a5" },
+    { "chapter": 6, "rows": [42, 48], "mission": "MissionText_MainMission_04", "starts": "0x11a9" },
+    { "chapter": 7, "rows": [49, 61], "mission": "MissionText_MainMission_05", "starts": "0x11b4" },
+    { "chapter": 8, "rows": [62, 77], "mission": "MissionText_MainMission_06", "starts": "0x11c7" },
+    { "chapter": 9, "rows": [78, 88], "mission": "MissionText_MainMission_06_1", "starts": "0x11e3" },
+    { "chapter": 10, "rows": [89, 89], "mission": "MissionText_MainMission_07", "starts": "0x11fd" },
+    { "chapter": 11, "rows": [90, 95], "mission": "MissionText_MainMission_07_01", "starts": "0x1202" }
   ]
 }

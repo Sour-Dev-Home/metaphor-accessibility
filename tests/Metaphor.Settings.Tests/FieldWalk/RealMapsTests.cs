@@ -22,6 +22,26 @@ public sealed class RealMapsTests
         Assert.InRange(parsed.Count(entry => world.Map(entry.Map)!.Things.Any(thing => thing.Leads is not null)), parsed.Count / 3, parsed.Count);
     }
 
+    [Fact]
+    public void TheStoryDataSkipsTheLastRowWhichNothingEnds()
+    {
+        // #2226: row-setters.json runs to the table's last row, whose endedBy is null; no walk can end it.
+        var path = Path.Combine(Path.GetTempPath(), $"row-setters-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, """
+            {"format": 1, "rows": [
+              {"row": 1, "starts": "0x100", "endedBy": "0x101", "later": null, "setters": []},
+              {"row": 2, "starts": "0x101", "endedBy": null, "later": null, "setters": []}]}
+            """);
+        try
+        {
+            Assert.Equal([1], StoryData.Rows(path).Select(row => row.Row));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     // #2098: the day loads map 139 at position 1, which its file doesn't have; its entry script then places the player at
     // (0, -21, 0), the spot of the one position there is (docs/findings/mine-walk-stage-by-stage-static.md).
     [Fact]

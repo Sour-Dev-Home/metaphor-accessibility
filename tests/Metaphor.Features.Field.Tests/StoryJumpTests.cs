@@ -75,12 +75,13 @@ public sealed class StoryJumpTests
     public void NoRowOfThatNumberGivesNothing() => Assert.Null(StoryJump.FlagsFor(Rows, 9));
 
     [Fact]
-    public void TheRealFileGivesEveryChapterOneRowFlagsThatPutItAtThatRow()
+    public void TheRealFileGivesEveryRowFlagsThatPutItAtThatRow()
     {
         var path = Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives", PredictedSetters.FileName);
         var rows = PredictedSetters.Parse(File.ReadAllText(path)).Rows;
 
-        Assert.Equal(28, rows.Count);
+        // Every field objective row to the end of the game (#2226, docs/findings/chapters-whole-game-static.md).
+        Assert.Equal(95, rows.Count);
         foreach (var row in rows)
         {
             var flags = StoryJump.FlagsFor(rows, row.Number)!;
