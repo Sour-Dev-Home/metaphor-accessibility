@@ -17,8 +17,9 @@ a fresh agent with a short state summary.
 
 **Batching.**
 
-- Run at most 3 implementing agents at once, started staggered: the [build lock](workflow.md#start) runs with 3 slots
-  (`METAPHOR_CHECK_SLOTS=3`), and a fourth agent waited about an hour on 2026-11-29.
+- Run at most 2 implementing agents at once, started staggered, each with the [build lock](workflow.md#start)'s
+  default of 2 slots (`METAPHOR_CHECK_SLOTS=2`): on 2026-12-18 three agents and a second session on the same PC ran
+  memory so low that background jobs were killed.
 - Keep tiny fixes (renames, doc slips, labels) in the coordinating session rather than spawning an agent: #1095's
   one-line rename (#1113) cost about 140 tool calls as an agent.
 
