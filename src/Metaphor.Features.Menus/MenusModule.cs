@@ -145,9 +145,10 @@ public sealed class MenusModule : IFeatureModule
         context.Layouts.Observe(itemGet);
         context.ItemGetWindows.Observe(itemGet);
         events.ObserveSerials(itemGet);
-        // A member gaining an archetype (#625), while tested.
-        context.Provide<IArchetypeLearnObserver>(new NewArchetypeNotice(serials, cleaner,
-            context.Output(MenusFeature.NewArchetype).Through(reader), context.Names.Character)
+        // A member gaining an archetype (#625): its sound, then its line.
+        var newArchetype = context.Output(MenusFeature.NewArchetype);
+        context.Provide<IArchetypeLearnObserver>(new NewArchetypeNotice(serials, cleaner, newArchetype.Through(reader),
+            context.Names.Character, newArchetype.Cues, context.Time)
         {
             On = () => settings.Current.IsOn(MenusFeature.NewArchetype),
         });

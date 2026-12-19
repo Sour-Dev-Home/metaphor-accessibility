@@ -197,7 +197,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field or are handed one in a scene. | `true` |
-| `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. | `true` |
+| `newArchetype` | A short sound, then "New archetype", the member and the archetype's name when a member awakens to or learns an archetype; several at once are one line. | `true` |
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
 | `tutorialList` | Each tutorial's title on the Tutorials lists of the System menu and the quick menu. Needs `menus`. | `true` |
@@ -396,6 +396,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `hitNulled` | An action was nulled: it did nothing. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `hitResist` | An action was resisted, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `hitMissed` | An action missed. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
+| `newArchetype` | A member gained an archetype, as its line is queued. Needs `speech.newArchetype`. | on, volume 100 |
 
 ## Limits
 
@@ -807,6 +808,8 @@ read as one list, without its group names.
   - `sounds.hitResist.volume`
   - `sounds.hitMissed.on`
   - `sounds.hitMissed.volume`
+  - `sounds.newArchetype.on`
+  - `sounds.newArchetype.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`
