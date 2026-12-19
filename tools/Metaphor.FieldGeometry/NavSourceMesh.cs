@@ -120,13 +120,19 @@ public sealed class NavSourceMesh
 
     /// <summary>The height of every triangle over the ground point (<paramref name="x"/>, <paramref name="z"/>) no
     /// steeper than <see cref="MaxSlope"/>: the surfaces an agent could stand on there.</summary>
-    public IEnumerable<float> WalkableHeights(float x, float z)
+    public IEnumerable<float> WalkableHeights(float x, float z) => Heights(x, z, MaxSlope);
+
+    /// <summary>The height of every triangle over the ground point (<paramref name="x"/>, <paramref name="z"/>), steep
+    /// or not: walls and banks too (#2197).</summary>
+    public IEnumerable<float> SurfaceHeights(float x, float z) => Heights(x, z, 90);
+
+    private IEnumerable<float> Heights(float x, float z, float maxSlope)
     {
         if (!buckets.TryGetValue((Key(x), Key(z)), out var list))
         {
             yield break;
         }
-        var cosMax = MathF.Cos(MaxSlope * MathF.PI / 180);
+        var cosMax = MathF.Cos(maxSlope * MathF.PI / 180);
         foreach (var t in list)
         {
             var (a, b, c) = Triangle(t);
