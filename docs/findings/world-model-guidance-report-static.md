@@ -38,14 +38,14 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | Check | Flags | Class it stands for |
 |---|---|---|
 | `no-marker` | a field with exits to other fields and no objective marker; the detail counts its story triggers and waypoints | a step with nothing to aim for (#1215, #1407, #2022, #2023) |
-| `flat-marker` | an objective marker near more than one floor level | a heightless marker on a multi-floor map (#2048) |
-| `marker-off-ground` | an objective marker with no walkable ground within 160 units | a marker the route can't reach (#1871) |
+| `flat-marker` | an objective marker near more than one floor level whose floor the mod can't tell from its variant (no `floor`) | a heightless marker on a multi-floor map (#2048) |
+| `marker-off-ground` | an objective marker with no walkable ground within 160 units, unless on a dungeon's floor within 2,500 of an exit | a marker the route can't reach (#1871) |
 | `waypoint-far` | a waypoint with no volume, door, arrival, action spot or object (props and enemy spawns aside) within 300 units, with the nearest exit | a waypoint short of the way on (#2049) |
 | `waypoint-off-ground` | a waypoint outside every walkable area's box | a waypoint off the ground (#1871) |
-| `island` | a group of areas joined by crossable gaps, other than the biggest, holding an exit, marker, chest, examine point or gimmick, with what may join it: an action spot with an end on it, a gimmick on it, or a gap that rises without a wall; else "none found" | walkable islands (#1580, #2021, #2054, #2057, #2102) |
-| `chain` | a town field (kind 4 markers) whose shortest way by exits to a dungeon field (kind 5) of its chapter has a step with no objective marker within 600 units of its exit | town to dungeon with no marker (#2110) |
+| `island` | a group of areas joined by crossable gaps, other than the main floor (the biggest group an arrival stands on), holding an exit, marker, chest, examine point or gimmick, with what may join it: an action spot with an end on it, a gimmick on it, a gap that rises without a wall, or a narrow hole; else "none found". A marker with a known floor counts only on that floor's areas | walkable islands (#1580, #2021, #2054, #2057, #2102) |
+| `chain` | a town field (kind 4 markers) with no way by exits to a floor of a dungeon (kind 5) of its chapter marked at every step, by a marker or waypoint within 600 units of the exit or a dungeon marker past it; the shortest way is named | town to dungeon with no marker (#2110) |
 | `door-check` | in a chapter's fields, a door to a field with a marker or waypoint; whether it can be shut isn't in the files | shut doors (#2056, #2109) |
-| `large` | a navmesh of more than 200,000 cells, the route search's limit before #2035, with its largest area | search limits (#2035, #2040) |
+| `large` | a navmesh of more cells than the route search closes (4,194,304 since #2035), with its largest area | search limits (#2035, #2040) |
 
 **Chapters.** A chapter is a main mission (ADR 0016), so chapter 1 is objective rows 1 to 8 and chapter 2 rows 9 to
 18 ([chapter 2's steps](chapter2-story-steps-static.md)); `data/objectives/chapters.json` holds those ranges for the
@@ -72,6 +72,11 @@ first, so a `chain` line counts in its dungeon's chapter. 21 fields carry a chap
 | chain | 4 | 0 | 4 |
 | door-check | 29 | 18 | 11 |
 | large | 79 | 5 | 10 |
+
+After [the cathedral's flags](cathedral-guidance-report-flags-static.md) (#2186, same day), which taught the checks
+the fixes already in the mod: flat-marker 14, marker-off-ground 32, island 165 (112 "none found"), chain 0, large 0
+over all fields; chapter 1 has marker-off-ground 9 and island 19, chapter 2 island 12 and door-check 11 only. The
+rows above are the first run's.
 
 The `marker-off-ground` count fits the earlier fit of the town maps, where 27 of 35 objective markers land on the
 navmesh ([icon points](objective-map-icon-points-static.md)). Here 8 of maps 1 to 3's markers are off the ground.

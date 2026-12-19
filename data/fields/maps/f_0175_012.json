@@ -118,7 +118,7 @@
         {"id": 20, "name": "act_020", "at": [-3400.0, 0.2, 6000.0], "size": [200.0, 200.0, 100.0], "turn": 0.0, "land": [-4800.0, -0.5, 6000.0], "kind": 3, "flag": null, "area": 12, "landArea": 1}
       ],
       "markers": [
-        {"kind": 6, "index": 0, "variant": 1, "x": 18980.0, "z": 20929.0, "ground": true, "areas": [0], "levels": 1}
+        {"kind": 6, "index": 0, "variant": 1, "x": 18980.0, "z": 20929.0, "ground": true, "areas": [0], "levels": 1, "floor": -2100.0, "floorTop": -900.0}
       ],
       "volumes": [
         {"name": "collision_000", "function": "c000_stair", "kind": 1, "requires": null, "done": null, "at": [-8.3, -475.7, 13636.1], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},

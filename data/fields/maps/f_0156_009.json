@@ -12,8 +12,8 @@
       ],
       "gaps": [],
       "markers": [
-        {"kind": 5, "index": 59, "variant": 0, "x": 20476.0, "z": 962.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 5, "index": 60, "variant": 1, "x": 15520.0, "z": 906.0, "ground": false, "areas": [], "levels": 0}
+        {"kind": 5, "index": 59, "variant": 0, "x": 20476.0, "z": 962.0, "ground": false, "areas": [], "levels": 0, "floor": -1000.0, "floorTop": 200.0},
+        {"kind": 5, "index": 60, "variant": 1, "x": 15520.0, "z": 906.0, "ground": false, "areas": [], "levels": 0, "floor": 200.0, "floorTop": null}
       ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-2884.5, -242.8, 1235.8], "size": [100.0, 548.0, 100.0], "turn": 0.0, "area": null, "to": {"map": 215, "position": 1, "field": "f_0156_005", "at": [14332.2, 0.0, -245.5]}},

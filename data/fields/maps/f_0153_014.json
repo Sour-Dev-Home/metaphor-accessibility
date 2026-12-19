@@ -80,8 +80,8 @@
         {"from": 1, "to": 21, "start": [467.7, 3899.9, 4507.5], "end": [107.7, 3590.9, 4067.5], "across": 568.5, "rise": -309.0, "surface": false, "wall": false, "crossable": false}
       ],
       "markers": [
-        {"kind": 5, "index": 21, "variant": 2, "x": 1380.0, "z": 3886.0, "ground": true, "areas": [0, 1], "levels": 2},
-        {"kind": 5, "index": 22, "variant": 2, "x": 1380.0, "z": 3886.0, "ground": true, "areas": [0, 1], "levels": 2}
+        {"kind": 5, "index": 21, "variant": 2, "x": 1380.0, "z": 3886.0, "ground": true, "areas": [0, 1], "levels": 2, "floor": 4600.0, "floorTop": null},
+        {"kind": 5, "index": 22, "variant": 2, "x": 1380.0, "z": 3886.0, "ground": true, "areas": [0, 1], "levels": 2, "floor": 4600.0, "floorTop": null}
       ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 2, "requires": null, "done": null, "at": [-6.4, 0.0, 443.5], "size": [1158.0, 304.0, 731.0], "turn": 0.0, "area": null, "to": null},

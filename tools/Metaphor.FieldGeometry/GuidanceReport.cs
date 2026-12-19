@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
+using Metaphor.Core.Navigation;
 
 namespace Metaphor.FieldGeometry;
 
@@ -27,10 +28,12 @@ public static class GuidanceReport
     /// <summary>A field with exits to other fields and no objective marker (#1215, #1407, #2022, #2023).</summary>
     public const string NoMarker = "no-marker";
 
-    /// <summary>An objective marker over more than one floor level: it has no height (#2048).</summary>
+    /// <summary>An objective marker over more than one floor level whose floor the mod can't tell from its variant: it
+    /// has no height (#2048).</summary>
     public const string FlatMarker = "flat-marker";
 
-    /// <summary>An objective marker with no walkable ground under it (#2049, #1871).</summary>
+    /// <summary>An objective marker with no walkable ground under it and, on a dungeon's floor, no exit within
+    /// <see cref="PastExit"/> (#2049, #1871).</summary>
     public const string MarkerOffGround = "marker-off-ground";
 
     /// <summary>A waypoint with no guidance feature within reach: short of the exit, or between things (#2049).</summary>
@@ -50,7 +53,8 @@ public static class GuidanceReport
     /// <summary>A door the guidance leads through whose open or shut state isn't in the files (#2056, #2109).</summary>
     public const string DoorCheck = "door-check";
 
-    /// <summary>A navmesh big enough to have hit the route search's old limit (#2035, #2040).</summary>
+    /// <summary>A navmesh with more cells than the route search closes (<see cref="PathFinder.DefaultMaxVisited"/>;
+    /// #2035, #2040).</summary>
     public const string Large = "large";
 
     /// <summary>The checks in report order.</summary>
@@ -64,8 +68,15 @@ public static class GuidanceReport
     /// chapter score's reach, since a town marker may stand before the building it marks (a judgement).</summary>
     public const float ByTheWay = 2 * ChapterScore.Reach;
 
-    /// <summary>The cell count the route search stopped at before #2035.</summary>
-    public const int LargeCells = 200_000;
+    /// <summary>How far past an exit a marker off the walkable ground may stand and still mark the way on through it.
+    /// The cathedral's dungeon points stand 1,812 to 2,329 units past the doorway they lead through, in the next room
+    /// (maps 156, 157, 165, 167 and 171, chapter 2), and the route check reaches the nearest ground by that doorway; a
+    /// judgement [NEEDS VERIFICATION] against play.</summary>
+    public const float PastExit = 2500;
+
+    /// <summary>The cell count past which a navmesh is large: the route search's bound since #2035, every cell a
+    /// navmesh file may hold.</summary>
+    public const int LargeCells = PathFinder.DefaultMaxVisited;
 
     // How far a waypoint may lie outside an area's box, across (the builder's 8 cells of 20) and up or down.
     private const float BoxAcross = 160;
@@ -142,7 +153,8 @@ public static class GuidanceReport
             .Select(m => GuidanceField.Parse(m.Value)).ToDictionary(f => f.Name, StringComparer.Ordinal);
         var waypoints = Waypoints(inputs.Waypoints).ToLookup(w => w.Field, StringComparer.Ordinal);
         var triggers = FieldsNamed(inputs.StoryTriggers, "triggers", null).ToLookup(f => f, StringComparer.Ordinal);
-        var chains = Chains(fields, chapters);
+        var chains = GuidanceChains.Find(fields, chapters, waypoints);
+        var dungeons = GuidanceChains.DungeonPrefixes(fields.Values);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
@@ -154,11 +166,11 @@ public static class GuidanceReport
                 Add(NoMarker, Inv($"{exits.Count} exits to {exits.Select(e => e.To).Distinct().Count()} fields, no marker; ") +
                     Inv($"{triggers[f.Name].Count()} story triggers, {waypoints[f.Name].Count()} waypoints"));
             }
-            foreach (var m in f.Objective.Where(m => m.Levels > 1))
+            foreach (var m in f.Objective.Where(m => m.Levels > 1 && m.Floor is null))
             {
                 Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"));
             }
-            foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0))
+            foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m))))
             {
                 Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"));
             }
@@ -201,67 +213,6 @@ public static class GuidanceReport
         return lines;
     }
 
-    // The town fields (a field mission marker, kind 4) whose shortest way by exits to a dungeon field (kind 5) of
-    // their chapter or a later one has a step with no marker by its exit, by town, with the dungeon's chapter: a town
-    // is placed in the first chapter that visits it, its dungeon may come later (#2110's town is chapter 1's, its
-    // dungeon chapter 2's).
-    private static Dictionary<string, (string Detail, int Chapter)> Chains(IReadOnlyDictionary<string, GuidanceField> fields,
-        IReadOnlyDictionary<string, int> chapters)
-    {
-        var found = new Dictionary<string, (string, int)>(StringComparer.Ordinal);
-        foreach (var town in fields.Values.Where(f => chapters.ContainsKey(f.Name) && f.Objective.Any(m => m.Kind == 4)))
-        {
-            var chapter = chapters[town.Name];
-            bool IsDungeon(string name) => chapters.TryGetValue(name, out var c) && c >= chapter &&
-                fields.TryGetValue(name, out var f) && f.Objective.Any(m => m.Kind == 5);
-            var before = new Dictionary<string, string?>(StringComparer.Ordinal) { [town.Name] = null };
-            var queue = new Queue<string>([town.Name]);
-            string? reached = null;
-            while (queue.Count > 0 && reached is null)
-            {
-                var at = queue.Dequeue();
-                foreach (var next in fields.TryGetValue(at, out var f) ? f.Exits.Select(e => e.To).Distinct().Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
-                {
-                    if (before.TryAdd(next, at))
-                    {
-                        if (IsDungeon(next))
-                        {
-                            reached = next;
-                            break;
-                        }
-                        queue.Enqueue(next);
-                    }
-                }
-            }
-            if (reached is null)
-            {
-                continue;
-            }
-            var path = new List<string>();
-            for (var step = reached; step is not null; step = before[step])
-            {
-                path.Insert(0, step);
-            }
-            // Each step's exits toward the next field, and whether an objective marker stands by one.
-            var bare = new List<string>();
-            for (var i = 0; i < path.Count - 1; i++)
-            {
-                var from = fields[path[i]];
-                var ways = from.Exits.Where(e => e.To == path[i + 1] && e.At is not null).ToList();
-                if (!ways.Any(e => from.Objective.Any(m =>
-                    MathF.Sqrt(((m.X - e.At!.Value.X) * (m.X - e.At.Value.X)) + ((m.Z - e.At.Value.Z) * (m.Z - e.At.Value.Z))) <= ByTheWay)))
-                {
-                    bare.Add($"{path[i]} ({string.Join(" ", ways.Select(e => e.Name).DefaultIfEmpty("no placed exit"))})");
-                }
-            }
-            if (bare.Count > 0)
-            {
-                found[town.Name] = (Inv($"to {reached} over {path.Count - 1} exits ({string.Join(" > ", path)}); no marker by the way on at {string.Join(", ", bare)}"),
-                    chapters[reached]);
-            }
-        }
-        return found;
-    }
 
     // The things a waypoint can mean: volumes, doors, arrivals, action spots and objects other than props and enemy spawns.
     private static IEnumerable<(string Label, Vector3 At)> Features(GuidanceField f) =>
@@ -354,7 +305,7 @@ public static class GuidanceReport
             .OfType<string>()];
     }
 
-    private static string Prefix(string field) => field.Length > 6 ? field[..6] : field;
+    internal static string Prefix(string field) => field.Length > 6 ? field[..6] : field;
 
     private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }

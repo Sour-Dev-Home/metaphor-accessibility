@@ -37,13 +37,13 @@
         {"from": 2, "to": 4, "start": [24077.6, 3802.7, 58918.0], "end": [24257.6, 3802.7, 59198.0], "across": 332.9, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
       "markers": [
-        {"kind": 2, "index": 95, "variant": 0, "x": 23788.0, "z": 60967.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 4, "index": 69, "variant": 0, "x": 23788.0, "z": 61539.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 4, "index": 71, "variant": 0, "x": 16937.0, "z": 61994.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 4, "index": 74, "variant": 0, "x": 14298.0, "z": 49891.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 4, "index": 69, "variant": 1, "x": 23788.0, "z": 61448.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 4, "index": 71, "variant": 1, "x": 16937.0, "z": 61994.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 4, "index": 74, "variant": 1, "x": 14298.0, "z": 49891.0, "ground": true, "areas": [0], "levels": 1}
+        {"kind": 2, "index": 95, "variant": 0, "x": 23788.0, "z": 60967.0, "ground": false, "areas": [], "levels": 0, "floor": 1443.3, "floorTop": 4809.8},
+        {"kind": 4, "index": 69, "variant": 0, "x": 23788.0, "z": 61539.0, "ground": false, "areas": [], "levels": 0, "floor": 1443.3, "floorTop": 4809.8},
+        {"kind": 4, "index": 71, "variant": 0, "x": 16937.0, "z": 61994.0, "ground": true, "areas": [0], "levels": 1, "floor": 1443.3, "floorTop": 4809.8},
+        {"kind": 4, "index": 74, "variant": 0, "x": 14298.0, "z": 49891.0, "ground": true, "areas": [0], "levels": 1, "floor": 1443.3, "floorTop": 4809.8},
+        {"kind": 4, "index": 69, "variant": 1, "x": 23788.0, "z": 61448.0, "ground": false, "areas": [], "levels": 0, "floor": 4809.8, "floorTop": null},
+        {"kind": 4, "index": 71, "variant": 1, "x": 16937.0, "z": 61994.0, "ground": true, "areas": [0], "levels": 1, "floor": 4809.8, "floorTop": null},
+        {"kind": 4, "index": 74, "variant": 1, "x": 14298.0, "z": 49891.0, "ground": true, "areas": [0], "levels": 1, "floor": 4809.8, "floorTop": null}
       ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_gate", "kind": 1, "requires": null, "done": null, "at": [15118.1, 5214.1, 50686.5], "size": [100.0, 1000.0, 426.0], "turn": -45.0, "area": 0, "to": {"map": 15, "position": 1, "field": "f_0005_002", "at": [2222.6, 452.5, 41872.0]}},

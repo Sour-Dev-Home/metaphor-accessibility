@@ -146,7 +146,10 @@ public static class FieldGeometryBuilder
                     MapIconPoints.Parse(bytes) is { } points ? points.Select(p => (v, p)) : []),
                 frame, graph is not null && areas is not null
                     ? FieldMarkers.Column(graph, areas)
-                    : (_, _) => [])
+                    : (_, _) => []).Select(m => FieldMarkers.FloorOf(m.Variant,
+                        mapIds.Select(markers.Frames.Floors).FirstOrDefault(f => f.Count > 0) ?? []) is { } floor
+                        ? m with { Floor = floor.Height, FloorTop = floor.Top }
+                        : m).ToList()
             : null;
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,
             nav.File?.CellSize ?? 0, graph?.Climb ?? 0, nav.File?.WalkableRadius ?? 0, nav.Source?.MaxSlope,
