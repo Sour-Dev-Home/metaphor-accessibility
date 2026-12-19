@@ -6,8 +6,23 @@ namespace Metaphor.Core.Navigation;
 
 /// <summary>One ledge of a field's edges file (#2197, #2218): a run of walkable cell sides with a drop past them,
 /// <paramref name="Points"/> on those sides (at least 100 apart, so every side of the run lies within 100 of one) and
-/// <paramref name="Out"/>, the way off it across the ground (x, z). Positions only.</summary>
-public sealed record LedgeLine(IReadOnlyList<Vector3> Points, Vector2 Out);
+/// <paramref name="Out"/>, the way off it across the ground (x, z), and its <paramref name="Band"/> (#2215). Positions
+/// only.</summary>
+public sealed record LedgeLine(IReadOnlyList<Vector3> Points, Vector2 Out, LedgeBand Band = LedgeBand.Fall);
+
+/// <summary>How far a ledge drops, by the edges file's band (docs/findings/field-edges-and-heights-static.md): the
+/// bands the mod reads, as the tool names them. The bands are the tool's own, for speech.</summary>
+public enum LedgeBand
+{
+    /// <summary><c>fall</c>: a drop of more than 100, up to 300.</summary>
+    Fall,
+
+    /// <summary><c>high</c>: a drop of more than 300.</summary>
+    High,
+
+    /// <summary><c>open</c>: no floor found below.</summary>
+    Open,
+}
 
 /// <summary>The fall, high and open ledges of the released fields (#2218), from <c>data/fields/edges/</c>
 /// (<c>tools/Metaphor.FieldGeometry --edges</c>, docs/findings/field-edges-and-heights-static.md), and the walk graph
@@ -83,7 +98,7 @@ public static class FieldLedges
                 .Select(p => new Vector3(p[0], p[1], p[2])).ToList();
             if (at.Count > 0)
             {
-                ledges.Add(new(at, new(outX, outZ)));
+                ledges.Add(new(at, new(outX, outZ), (LedgeBand)Array.IndexOf(Bands, band.GetString())));
             }
         }
         return (field, ledges);

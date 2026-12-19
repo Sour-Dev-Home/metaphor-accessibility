@@ -60,6 +60,9 @@ internal sealed class FieldWiring
 
     public Func<int, (int A, int B)?> NavFiles { get; private set; } = null!;
 
+    /// <summary>The story flags the action crossings wait for (#2054), for the edge callouts (#2215).</summary>
+    public CrossingFlags Crossings { get; private set; } = null!;
+
     public IRoutePlanner Routes { get; private set; } = null!;
 
     /// <summary>The blocked-bump log (#2198), made with the route planner and fed by the blocked bump.</summary>
@@ -190,6 +193,7 @@ internal sealed class FieldWiring
         // nothing else finds a route, and a spot that waits for a story flag only while that reads set.
         var crossings = new CrossingFlags(
             () => settings.Current.IsOn(WalkFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
+        w.Crossings = crossings;
         context.AddControls(crossings);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         NavRoutePlanner Planner(Func<int, int, Task<WalkGraph?>?> load) => new(navFiles, load, FieldLinks.For,

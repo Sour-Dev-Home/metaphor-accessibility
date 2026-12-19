@@ -74,6 +74,13 @@ internal static class SoundWiring
             () => context.SpeechProgress.IsSpeaking() is true, () => SidePaths.SoundFrom(settings.Current),
             w.FieldLog);
         context.AddControls(sidePaths);
+        // Drops, the game's own drops and jumps, and stairs ahead (#2215, #2216), testing, from the shipped edges data.
+        context.AddControls(new EdgeCallouts(
+            field, context.Output(SoundFeature.DropCallouts, SoundFeature.StairsCallouts).Now, clock,
+            () => settings.Current.IsOn(SoundFeature.DropCallouts),
+            () => settings.Current.IsOn(SoundFeature.StairsCallouts),
+            EdgeCallouts.Loader(w.NavFiles, BackgroundRun.On<EdgePlaces?>(context.Background)),
+            () => context.SpeechProgress.IsSpeaking() is true, w.Crossings.Usable, w.FieldLog));
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         w.RoutePings = new RoutePings(
