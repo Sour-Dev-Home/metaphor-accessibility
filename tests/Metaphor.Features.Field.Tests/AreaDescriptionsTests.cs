@@ -198,6 +198,18 @@ public sealed class AreaDescriptionsTests
     private static readonly int[] ChapterEightMaps = [14, 15, 16, 17, 43, 44, 49, 50, 194, 197, 198, 199, 200, 203, 204, 205,
         206, 207, 208, 209, 210];
 
+    // Chapter 9's new maps (#2235, docs/findings/chapter9-story-steps-static.md): the forest's six maps, from its trail
+    // to the hall at its end.
+    private static readonly int[] ChapterNineMaps = [18, 19, 226, 227, 228, 229];
+
+    [Fact]
+    public void EveryChapterNineMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterNineMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterEightMapListedHasADraftDescription()
     {
@@ -263,7 +275,7 @@ public sealed class AreaDescriptionsTests
 
         Assert.Empty(problems);
         Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
-            .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Order(), shipped.Maps.Order());
+            .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Concat(ChapterNineMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>
