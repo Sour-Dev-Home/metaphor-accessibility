@@ -145,7 +145,7 @@ public sealed class OlderRecordingTests
         var report = DeterminismReport.Of(result);
 
         Assert.False(report.Passed);
-        Assert.Equal("determinism: not proven, 1 lines matched; 1 members newer than the recording taken as unread", report.Summary);
+        Assert.Equal("determinism: not proven, 1 lines matched; 1 members or reads newer than the recording taken as unread", report.Summary);
         Assert.Contains(
             "newer than the recording, taken as unread: FieldUnit.Door in Field.Read, first at entry 3",
             ReplayPrinting.Lines(result, report, LogScrubber.None(), said: false));
