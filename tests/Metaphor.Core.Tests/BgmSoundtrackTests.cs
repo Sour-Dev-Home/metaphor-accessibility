@@ -171,11 +171,13 @@ public sealed class BgmSoundtrackTests
         {
             matches = SoundtrackKeys.ParseMatches(map);
         }
-        IReadOnlyList<TempoRow> rows;
-        using (var table = File.OpenRead(Path.Combine(music, "bgm-tempo.json")))
-        {
-            rows = SoundtrackKeys.ParseTable(table).Rows;
-        }
+        var text = File.ReadAllText(Path.Combine(music, "bgm-tempo.json")).ReplaceLineEndings("\n");
+        var (header, rows) = SoundtrackKeys.ParseTable(new MemoryStream(Encoding.UTF8.GetBytes(text)));
+
+        // As the command writes it: a hand edit to a value or the layout shows here.
+        Assert.Equal(text, SoundtrackKeys.Write(header, rows));
+        Assert.All(rows.Where(r => r.Keys is null), row =>
+            Assert.Equal(Math.Abs(row.LoopBars - Math.Round(row.LoopBars)) <= SoundtrackKeys.WholeBars, row.Sync));
 
         Assert.All(matches, m => Assert.Equal("likely", m.Match));
         Assert.Equal(matches.Select(m => m.Cue).Order(), rows.Where(r => r.Keys is not null).Select(r => r.Cue));

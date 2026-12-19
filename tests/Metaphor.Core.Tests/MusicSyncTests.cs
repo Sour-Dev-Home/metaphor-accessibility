@@ -76,6 +76,8 @@ public sealed class MusicSyncTests
         Assert.Equal(Math.Pow(2, -6 / 12.0), sync.PitchRatio(0, 15000), 9); // F sharp, mid-cue: down the tritone
         Assert.Equal(Math.Pow(2, -1 / 12.0), sync.PitchRatio(0, 25000), 9); // B minor again
         Assert.Equal(Math.Pow(2, -1 / 12.0), sync.PitchRatio(0, 96000), 9); // looped: 96 s is 5.033 s again
+        // 105 s folds to 14.033 s, F sharp; unfolded it would still be B minor from 90 s.
+        Assert.Equal(Math.Pow(2, -6 / 12.0), sync.PitchRatio(0, 105000), 9);
     }
 
     // A battle cue whose grid starts on its loop start, 43.423 s, a bar line of its whole-bar loop at 155 BPM.
