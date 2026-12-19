@@ -70,11 +70,13 @@ Guessed, and marked so in the data:
 - **`from`, `until`** (`+0x12`, `+0x14`): the engine passes the pair's address to `0x594ae0`, a jump to `0x659e9c0`
   in `.text1`, which isn't followed. The inline flag tests beside it pass when the first flag is on and the second
   off, so this pair reads as "placed from the first flag until the second" `[NEEDS VERIFICATION]`. The weekday and
-  weather pairs go through the same jump.
+  weather pairs go through the same jump; no row sets them, so the lists alone decide, which is why `weekdays` and
+  `weather` count as proven.
 - **`holiday`** (`+0x41`): `0x72ab70` reads bits from `+0x2` of the day's calendar record. That those bits mark a
   holiday is `[NEEDS VERIFICATION]`. 19 rows use it.
 - **`chapters`**: the story flags `0x1166` on are numbered in story order. A row's chapters run from the chapter of
   its `from` flag to that of its `until` flag, using the chapters' first flags ([chapters](chapters-whole-game-static.md)).
+  Both ends are inclusive: a person whose `until` flag is a chapter's first flag is still listed in that chapter.
   Flags outside `0x1166` to `0x12ff` give no chapter.
 
 Not read: a 17-entry list built from the row's talk names at `+0x10c`, which `0x5a3450` indexes by a `.text1` value,
@@ -98,10 +100,10 @@ Rows with no slot, weekday or weather left never pass the test, so a script must
 
 ### Followers
 
-`FollowerLayout.bin` (`FLWLYT`; [follower layout](field-follower-layout-names-kind-5-static.md)) holds 14 groups and
+`FollowerLayout.bin` (`FLWLYT`; [follower layout](field-follower-layout-names-kind-5-static.md)) holds 14 groups (group 1 empty) and
 525 records of `0xa8` bytes. `0x539820` copies each into a `0xe0`-byte row:
 
-- `u16` `+0x0`, the NpcID; one or two per group (NpcIDs 1862 to 1932, and 69 and 963);
+- `u16` `+0x0`, the NpcID; one or two per group (NpcIDs 1862 to 1932, 1969, 69 and 963);
 - `u16` `+0x2`, a **map number**: all 525 records name a map whose field has a `.npc` record of the name at `+0x28`, so
   every record joins to a world-model position (proven by the join);
 - strings at `+0x28` (that `.npc` record), `+0x48` (a script file), `+0x68` (its function) and `+0x88` (a message

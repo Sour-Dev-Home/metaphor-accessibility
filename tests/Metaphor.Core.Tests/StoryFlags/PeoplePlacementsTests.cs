@@ -155,6 +155,31 @@ public sealed class PeoplePlacementsTests
     }
 
     [Fact]
+    public void DayWindowsHidingWindowsAndAnUnknownMapAreWritten()
+    {
+        var row = Row("npc_a_01", "npc_a", "talk01");
+        row.AsSpan(0x7e, 11).Fill(1);
+        row[0x68] = 10;
+        row[0x6a] = 3;
+        row[0x6b] = 5;
+        U16(row, 0x16, 0x1180);
+        var person = Assert.Single(PeopleTable.Rows("f_0001_001", Table(row))!);
+        var follower = Assert.Single(PeopleTable.Followers(Layout((2, [Follower(1, 99, "npc_x", [], 0x1ffe)])))!);
+
+        using var d = JsonDocument.Parse(PeopleRun.Json(PeopleRun.Place([person], [follower], World(), [0x1166])));
+
+        var p = Assert.Single(d.RootElement.GetProperty("people").EnumerateArray().ToList());
+        Assert.Equal("[10,null]", p.GetProperty("days").GetRawText().Replace(" ", "", StringComparison.Ordinal));
+        Assert.Equal("[[3,5]]", p.GetProperty("hiddenDays").GetRawText().Replace(" ", "", StringComparison.Ordinal));
+        Assert.Equal("[[\"0x1180\",null]]", p.GetProperty("hidden").GetRawText().Replace(" ", "", StringComparison.Ordinal));
+        Assert.Equal(["at", "hidden", "days", "hiddenDays"], Strings(p, "proven"));
+        var f = Assert.Single(d.RootElement.GetProperty("followers").EnumerateArray().ToList());
+        Assert.Equal(JsonValueKind.Null, f.GetProperty("field").ValueKind);
+        Assert.Equal(JsonValueKind.Null, f.GetProperty("at").ValueKind);
+        Assert.Empty(Strings(f, "proven"));
+    }
+
+    [Fact]
     public void TheCheckSaysWhetherTheFileIsCurrent()
     {
         var folder = Directory.CreateTempSubdirectory("people-check").FullName;
