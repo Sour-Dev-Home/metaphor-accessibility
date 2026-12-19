@@ -37,6 +37,19 @@
         { "map": 114, "field": "f_0030_001", "place": "Central Corridor", "draft": true, "description": "The runner's inside: a corridor running north to south with rooms off it. The way up to the deck is near the north end. A door toward the south end leads to the engine room further south, which no corridor joins." },
         { "map": 118, "field": "f_0031_001", "place": "Deck", "draft": true, "description": "The runner's open deck, narrow and long north to south, on two levels. The way back inside is on the upper level, near the middle. The lower level has two doors back inside, one toward each end." }
       ]
+    },
+    {
+      "chapter": 4,
+      "maps": [
+        { "map": 7, "field": "f_0002_003", "place": "Cattleracket Road", "draft": true, "description": "A large road on rising ground. You come in from the square at the south-east corner. The way down to the well alley and the waterway is along the south edge, to the west. The way up to the market is north of that." },
+        { "map": 177, "field": "f_0154_001", "place": "Entrance", "draft": true, "description": "A short walkable part at the mouth of the sandworm's nest, beside open ground you can't reach from it. You arrive at the south end. The way down into the burrow is straight ahead to the north." },
+        { "map": 181, "field": "f_0154_005", "place": "Burrow", "draft": true, "description": "A large twisting burrow on several levels. You come in at the south-west corner. The way on climbs to a high ledge far to the north-east, then drops two levels to the way into the hideout." },
+        { "map": 182, "field": "f_0154_006", "place": "Heismay's Hideout", "draft": true, "description": "A small room, longer north to south. You come in at the south end. Four spots to search stand by the east and west walls: two near the middle and two at the north end." },
+        { "map": 183, "field": "f_0155_001", "place": "Blind Well Alley", "draft": true, "description": "A narrow alley, long north to south. You come in near the middle, with the way back to the road right behind you. The way down into the waterway is to the north, a little east." },
+        { "map": 184, "field": "f_0155_002", "place": "Rotting Waterway", "draft": true, "description": "A very large waterway, much longer north to south. You come in at the south-west corner. The way on runs east along the south end. The way deeper in and a rest area's door are at the far north." },
+        { "map": 192, "field": "f_0154_010", "place": "Foregut", "draft": true, "description": "A long tunnel inside the sandworm, running far to the north. You come in at the south end, near a switch. The way on to the hindgut is at the far north end, on the east side." },
+        { "map": 193, "field": "f_0154_011", "place": "Hindgut", "draft": true, "description": "A long tunnel inside the sandworm, running far to the north. You come in at the south-east corner. The way out is at the far north end, west of the middle." }
+      ]
     }
   ]
 }

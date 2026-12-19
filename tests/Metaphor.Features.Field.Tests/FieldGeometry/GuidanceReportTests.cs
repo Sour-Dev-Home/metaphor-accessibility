@@ -280,6 +280,20 @@ public sealed class GuidanceReportTests
             l => l.Check == GuidanceReport.MarkerOffGround);
     }
 
+    // Map 7's #34 stands 847 units past the exit back to the square, over a 67-cell step of its own (#2230): it marks
+    // the exit, so the step past it is no island worth reaching; the same marker short of the exit still counts.
+    [Theory]
+    [InlineData(5800, false)]
+    [InlineData(4300, true)]
+    public void ATownMarkerPastItsExitMakesNoIslandOfTheGroundPastIt(int x, bool island)
+    {
+        var town = Town.Replace("\"max\": [5000, 0, 5000]}]", "\"max\": [5000, 0, 5000]}, {\"id\": 1, \"cells\": 50, \"min\": [4200, 0, 0], \"max\": [6000, 0, 200]}]", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000, \"ground\": false, \"areas\": []", FormattableString.Invariant($"\"x\": {x}, \"z\": 100, \"ground\": true, \"areas\": [1]"), StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town } };
+
+        Assert.Equal(island, GuidanceReport.Build(inputs).Any(l => l.Check == GuidanceReport.Island && l.Field == "f_0001_001"));
+    }
+
     // The town's short way is to a floor by an event's exit with nothing marked; its marked way is to another floor of
     // the same dungeon (#2110: towns 1 to 3 lead to map 157, not map 156's entry by the row 11 event).
     [Fact]

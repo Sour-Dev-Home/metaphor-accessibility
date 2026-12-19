@@ -60,8 +60,10 @@ internal static class GuidanceIslands
                 things.Add(Inv($"{exits} exits"));
             }
             // A marker counts on each group with ground of its own floor near it, the main floor's too: map 138's ledge
-            // (#1580) is on one floor with the ground below it.
-            var markers = f.Objective.Count(m => OwnFloor(m, f).Any(a => GroupOf(a) == root));
+            // (#1580) is on one floor with the ground below it. A town marker past its exit marks the exit, not the
+            // ground it lands on (map 7's #34, #2230).
+            var markers = f.Objective.Count(m => OwnFloor(m, f).Any(a => GroupOf(a) == root) &&
+                !f.Exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at)));
             if (markers > 0)
             {
                 things.Add(Inv($"{markers} markers"));
