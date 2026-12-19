@@ -10,7 +10,8 @@ namespace Metaphor.Core.Tests.Navigation;
 /// 2 (#2186) adds the cathedral dungeon's floors on its path, among maps 156 to 176 (<c>f_0153_001</c> to
 /// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps. Chapter 4
 /// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two. Chapter 5
-/// (#2231) adds the waterway's floors past them.</summary>
+/// (#2231) adds the waterway's floors past them. Chapter 6 (#2232) adds Brilhaven's three streets, its inn and the
+/// warship's first two maps.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -39,6 +40,10 @@ public sealed class ShippedFieldLinksTests
 
     private static readonly int[] WaterwaySideMaps = [186, 190];
 
+    // Chapter 6's fields on its path (docs/findings/chapter6-story-steps-static.md): Brilhaven's f_0003_001 to _003, the
+    // Spider's Den f_0013_001, and the warship's harbour f_0156_001 and first hallway f_0156_015.
+    private static readonly int[] ChapterSixMaps = [8, 9, 10, 34, 211, 225];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -47,7 +52,8 @@ public sealed class ShippedFieldLinksTests
         for (var map = 0; map < MapIds; map++)
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
-                ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
+                ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
+                FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -113,6 +119,15 @@ public sealed class ShippedFieldLinksTests
     }
 
     [Fact]
-    // f_0003_003 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.
-    public void AFieldOutsideTheReleasedChaptersHasNoLinks() => Assert.Null(FieldLinks.For(3, 3));
+    public void ChapterSixsFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterSixMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The square's door to the Spider's Den and the harbour's way into the warship can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(10)!.Doors, door => door.Name == "OCEAN03_INN02" && door.ToMap == 34);
+        Assert.Contains(FieldLinks.ForMap(211)!.Doors, door => door.Name == "door1" && door.ToMap == 225);
+    }
+
+    [Fact]
+    // f_0003_004 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.
+    public void AFieldOutsideTheReleasedChaptersHasNoLinks() => Assert.Null(FieldLinks.For(3, 4));
 }

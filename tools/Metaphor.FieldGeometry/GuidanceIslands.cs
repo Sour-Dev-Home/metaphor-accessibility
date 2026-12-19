@@ -20,7 +20,7 @@ internal static class GuidanceIslands
         PlacedObjects.Chest, PlacedObjects.Examine, PlacedObjects.Gimmick,
     };
 
-    public static IEnumerable<string> Find(GuidanceField f, IReadOnlyList<GuidanceMechanism> mechanisms)
+    public static IEnumerable<GuidanceIsland> Find(GuidanceField f, IReadOnlyList<GuidanceMechanism> mechanisms)
     {
         if (f.Areas.Count < 2)
         {
@@ -51,6 +51,10 @@ internal static class GuidanceIslands
         var first = groups.OrderByDescending(g => f.Arrivals.Any(a => GroupOf(a.Area) == g.Key))
             .ThenByDescending(g => g.Value.Sum(id => f.Areas.First(a => a.Id == id).Cells))
             .ThenBy(g => g.Value[0]).First().Key;
+        // A marker over several unjoined steps is one place to reach: a group whose only reason is markers an earlier
+        // such group already counted makes no line of its own (map 10's row 44 marker over four steps, #2232). A group
+        // with an exit or an object on it counts for itself and hides none.
+        var counted = new HashSet<FieldMarker>();
         foreach (var (root, ids) in groups.Where(g => g.Key != first).OrderBy(g => g.Value[0]))
         {
             var things = new List<string>();
@@ -62,17 +66,26 @@ internal static class GuidanceIslands
             // A marker counts on each group with ground of its own floor near it, the main floor's too: map 138's ledge
             // (#1580) is on one floor with the ground below it. A town marker past its exit marks the exit, not the
             // ground it lands on (map 7's #34, #2230).
-            var markers = f.Objective.Count(m => OwnFloor(m, f).Any(a => GroupOf(a) == root) &&
-                !f.Exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at)));
-            if (markers > 0)
+            var markers = f.Objective.Where(m => OwnFloor(m, f).Any(a => GroupOf(a) == root) &&
+                !f.Exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at))).ToList();
+            if (markers.Count > 0)
             {
-                things.Add(Inv($"{markers} markers"));
+                things.Add(Inv($"{markers.Count} markers"));
             }
             things.AddRange(f.Objects.Where(o => Worth.Contains(o.Kind) && GroupOf(o.Area) == root)
                 .GroupBy(o => o.Kind).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => Inv($"{g.Count()} {g.Key}")));
             if (things.Count == 0)
             {
                 continue;
+            }
+            var markersOnly = things.Count == 1 && markers.Count > 0;
+            if (markersOnly)
+            {
+                if (markers.All(counted.Contains))
+                {
+                    continue;
+                }
+                counted.UnionWith(markers);
             }
             var arrivals = f.Arrivals.Where(a => GroupOf(a.Area) == root).Select(a => a.Index).ToList();
             var joins = new List<string>();
@@ -107,9 +120,10 @@ internal static class GuidanceIslands
                 joins.Add(Inv($"{holes} narrow holes"));
             }
             var cells = ids.Sum(id => f.Areas.First(a => a.Id == id).Cells);
-            yield return Inv($"areas {string.Join(" ", ids)} ({cells} cells") +
+            yield return new(Inv($"areas {string.Join(" ", ids)} ({cells} cells") +
                 (arrivals.Count > 0 ? Inv($", arrivals {string.Join(" ", arrivals)}") : "") +
-                $"): {string.Join(", ", things)}; joined by {(joins.Count > 0 ? string.Join(", ", joins) : "none found")}";
+                $"): {string.Join(", ", things)}; joined by {(joins.Count > 0 ? string.Join(", ", joins) : "none found")}",
+                markersOnly ? markers : []);
         }
     }
 
@@ -121,3 +135,7 @@ internal static class GuidanceIslands
 
     private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }
+
+/// <summary>One island line: its detail, and the markers that are its only reason to be reached (none when an exit or
+/// an object on it is a reason too), so the report can count it in their rows' chapter (#2232).</summary>
+internal sealed record GuidanceIsland(string Detail, IReadOnlyList<FieldMarker> OnlyMarkers);

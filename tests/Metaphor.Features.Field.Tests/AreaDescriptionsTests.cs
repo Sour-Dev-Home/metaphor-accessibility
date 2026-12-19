@@ -183,6 +183,18 @@ public sealed class AreaDescriptionsTests
     // with map 186, the Old Waterway's second floor that no read script loads, so its report lines count in chapter 5.
     private static readonly int[] ChapterFiveMaps = [185, 186, 187, 188, 189];
 
+    // Chapter 6's new maps (#2232, docs/findings/chapter6-story-steps-static.md): Brilhaven's Seabreeze Street, Merchants'
+    // Bazaar and Angler's Inn Square, the Spider's Den, and the warship's harbour and first hallway.
+    private static readonly int[] ChapterSixMaps = [8, 9, 10, 34, 211, 225];
+
+    [Fact]
+    public void EveryChapterSixMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterSixMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterFiveMapListedHasADraftDescription()
     {
@@ -223,7 +235,8 @@ public sealed class AreaDescriptionsTests
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Order(), shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps).Order(),
+            shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

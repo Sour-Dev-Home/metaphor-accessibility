@@ -224,9 +224,10 @@ public sealed class ActionCrossingRouteTests
     {
         Assert.Equal(8, FieldLinks.ForCrossings(151, 6)!.Crossings.Count);
         Assert.Same(FieldLinks.For(151, 6), FieldLinks.ForCrossings(151, 6));
-        Assert.Null(FieldLinks.ForCrossings(3, 3));
-        // Map 183's drop by the way down into the waterway waits for 0x2cfd (chapter 4, #2230).
-        Assert.Equal((3, 0x2b54, 0x2cfd), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
+        Assert.Null(FieldLinks.ForCrossings(3, 4));
+        // Map 183's drop by the way down into the waterway waits for 0x2cfd (chapter 4, #2230); map 9's down_001 by the
+        // southern ferry pier waits for 0x19d6 (chapter 6, #2232).
+        Assert.Equal((4, 0x19d6, 0x2cfd), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
     }
 
     // Chapter 4's floors with breaks are released fields (#2230): the sandworm's burrow (map 181) and the alley down to

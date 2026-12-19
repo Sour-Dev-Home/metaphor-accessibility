@@ -115,7 +115,19 @@
     { "field": "f_0155_005", "row": 41, "x": 9876.8, "y": -650, "z": 8995.1, "before": "0x3c35", "build": "548ddc95", "draft": true },
     { "field": "f_0155_007", "row": 41, "x": 9896.3, "y": 0, "z": 1898.7, "before": "0x3c3d", "build": "548ddc95", "draft": true },
     { "field": "f_0155_007", "row": 41, "x": 9305.2, "y": 0, "z": -1896.4, "before": "0x3c3d", "build": "548ddc95", "draft": true },
-    { "field": "f_0155_007", "row": 41, "x": 6706.8, "y": 0, "z": -705.2, "before": "0x3c3d", "build": "548ddc95", "draft": true }
+    { "field": "f_0155_007", "row": 41, "x": 6706.8, "y": 0, "z": -705.2, "before": "0x3c3d", "build": "548ddc95", "draft": true },
+    { "field": "f_0013_001", "row": 45, "x": -152.8, "y": 0, "z": 2.9, "build": "548ddc95", "draft": true },
+    { "field": "f_0013_001", "row": 48, "x": -152.8, "y": 0, "z": 2.9, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_001", "row": 44, "x": 4977.1, "y": -54.1, "z": 6752.7, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_002", "row": 44, "x": 5835, "y": -1726, "z": 29413, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_001", "row": 46, "x": 4977.1, "y": -54.1, "z": 6752.7, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_002", "row": 46, "x": 5835, "y": -1726, "z": 29413, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_001", "row": 47, "x": 4977.1, "y": -54.1, "z": 6752.7, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_002", "row": 47, "x": 5835, "y": -1726, "z": 29413, "build": "548ddc95", "draft": true },
+    { "field": "f_0003_003", "row": 46, "x": 10636, "y": -1726, "z": 29745, "within": [8000, 23000, 20000, 42000], "build": "548ddc95", "draft": true },
+    { "field": "f_0003_003", "row": 46, "x": 15477, "y": -2373.4, "z": 45152, "within": [12000, 42000, 18500, 47000], "build": "548ddc95", "draft": true },
+    { "field": "f_0003_003", "row": 47, "x": 10636, "y": -1726, "z": 29745, "within": [8000, 23000, 20000, 42000], "build": "548ddc95", "draft": true },
+    { "field": "f_0003_003", "row": 47, "x": 13986, "y": -2409, "z": 44662, "within": [12000, 42000, 18500, 47000], "build": "548ddc95", "draft": true }
   ],
   "menus": [
     { "field": "f_3020_001", "row": 7, "menu": "rest", "build": "548ddc95" }
@@ -144,7 +156,17 @@
     { "field": "f_0030_001", "row": 33, "build": "548ddc95" },
     { "field": "f_0031_001", "row": 33, "build": "548ddc95" },
     { "field": "f_0030_001", "row": 35, "build": "548ddc95" },
-    { "field": "f_0031_001", "row": 35, "build": "548ddc95" }
+    { "field": "f_0031_001", "row": 35, "build": "548ddc95" },
+    { "field": "f_0002_001", "row": 42, "build": "548ddc95" },
+    { "field": "f_0002_002", "row": 42, "build": "548ddc95" },
+    { "field": "f_0002_003", "row": 42, "build": "548ddc95" },
+    { "field": "f_0002_004", "row": 42, "build": "548ddc95" },
+    { "field": "f_0012_001", "row": 42, "build": "548ddc95" },
+    { "field": "f_0012_002", "row": 42, "build": "548ddc95" },
+    { "field": "f_0030_001", "row": 42, "build": "548ddc95" },
+    { "field": "f_0031_001", "row": 42, "build": "548ddc95" },
+    { "field": "f_0030_001", "row": 43, "after": "0x914", "build": "548ddc95" },
+    { "field": "f_0031_001", "row": 43, "after": "0x914", "build": "548ddc95" }
   ],
   "markers": [
     { "field": "f_0001_002", "row": 20, "off": true },
@@ -154,6 +176,14 @@
     { "field": "f_0153_021", "row": 17, "off": true },
     { "field": "f_0030_001", "row": 26, "off": true },
     { "field": "f_0030_001", "row": 32, "off": true },
-    { "field": "f_0154_010", "row": 35, "after": "0x3c28" }
+    { "field": "f_0154_010", "row": 35, "after": "0x3c28" },
+    { "field": "f_0003_001", "row": 44, "off": true },
+    { "field": "f_0003_001", "row": 46, "off": true },
+    { "field": "f_0003_001", "row": 47, "off": true },
+    { "field": "f_0003_002", "row": 44, "off": true },
+    { "field": "f_0003_002", "row": 46, "off": true },
+    { "field": "f_0003_002", "row": 47, "off": true },
+    { "field": "f_0003_003", "row": 46, "off": true },
+    { "field": "f_0003_003", "row": 47, "off": true }
   ]
 }

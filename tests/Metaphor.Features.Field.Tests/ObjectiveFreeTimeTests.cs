@@ -109,7 +109,9 @@ public sealed class ObjectiveFreeTimeTests
             "f_0031_001"];
         Assert.Equal(
             [.. town.Select(field => new FreeRow(field, 19)), new("f_0030_001", 27, Extra), new("f_0031_001", 27, Extra),
-                .. second.Select(field => new FreeRow(field, 33)), new("f_0030_001", 35), new("f_0031_001", 35)],
+                .. second.Select(field => new FreeRow(field, 33)), new("f_0030_001", 35), new("f_0031_001", 35),
+                // Chapter 6 (#2232): the days after the waterway in the second town, then the runner's trip to Brilhaven.
+                .. second.Select(field => new FreeRow(field, 42)), new("f_0030_001", 43, Extra), new("f_0031_001", 43, Extra)],
             data.FreeRows);
     }
 

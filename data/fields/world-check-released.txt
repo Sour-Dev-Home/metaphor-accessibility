@@ -18,6 +18,16 @@ f_0002_001 one-way: collision_005 to f_0030_001, which has no exit back
 f_0002_002 door-half: CLIFF02_ARMOR01 loads a map, not placed
 f_0002_002 door-half: CLIFF02_GENERAL01 loads a map, not placed
 f_0002_002 door-half: CLIFF02_WEAPON01 loads a map, not placed
+f_0003_001 door-half: OCEAN01_MAGIC01 loads a map, not placed
+f_0003_001 off-ground: 1 of 10 examine
+f_0003_001 off-ground: 1 of 84 npc
+f_0003_001 one-way: collision_002 to f_0030_001, which has no exit back
+f_0003_002 door-half: OCEAN02_ARMOR01 loads a map, not placed
+f_0003_002 door-half: OCEAN02_GENERAL01 loads a map, not placed
+f_0003_002 door-half: OCEAN02_WEAPON01 loads a map, not placed
+f_0003_002 off-ground: 3 of 85 npc
+f_0003_003 door-half: OCEAN03_INN01 loads a map, not placed
+f_0003_003 off-ground: 2 of 94 npc
 f_0011_001 door-half: INN01_Goto_Bedroom placed, loads no map
 f_0011_001 off-ground: 3 of 6 examine
 f_0011_001 off-ground: 5 of 32 npc
@@ -126,3 +136,6 @@ f_0155_006 one-way: door_0003 to f_3060_004, which has no exit back
 f_0155_007 door-half: door_0005 placed, loads no map
 f_0155_007 door-half: door_0008 placed, loads no map
 f_0155_007 door-half: door_0010 placed, loads no map
+f_0156_001 off-ground: 1 of 1 examine
+f_0156_001 off-ground: 1 of 16 npc
+f_0156_015 one-way: e_1 to f_0013_001, which has no exit back
