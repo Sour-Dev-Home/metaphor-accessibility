@@ -220,3 +220,35 @@ f_0158_002 one-way: e_7 to f_0158_003, which has no exit back
 f_0158_003 door-half: door_0001 placed, loads no map
 f_0158_003 door-half: door_0002 placed, loads no map
 f_0158_003 one-way: e_3 to f_0015_001, which has no exit back
+f_0161_002 door-half: door_0005 placed, loads no map
+f_0161_003 off-ground: 1 of 21 gather
+f_0161_005 door-half: door_0008 placed, loads no map
+f_0161_005 exit-no-arrival: door_0005 to map 573 arrival 0 of 0
+f_0161_005 exit-no-arrival: door_0006 to map 575 arrival 0 of 0
+f_0161_005 one-way: door_0005 to f_0161_009, which has no exit back
+f_0161_005 one-way: door_0006 to f_0161_011, which has no exit back
+f_0161_006 door-half: door_0002 placed, loads no map
+f_0161_006 door-half: door_0003 placed, loads no map
+f_0161_007 door-half: door_0003 placed, loads no map
+f_0161_007 door-half: door_0004 placed, loads no map
+f_0161_007 door-half: door_0005 placed, loads no map
+f_0161_007 door-half: door_0006 placed, loads no map
+f_0161_007 door-half: door_0007 placed, loads no map
+f_0161_007 door-half: door_0008 placed, loads no map
+f_0161_007 door-half: door_0009 placed, loads no map
+f_0161_007 door-half: door_0010 placed, loads no map
+f_0161_007 door-half: door_0011 placed, loads no map
+f_0161_007 door-half: door_0012 placed, loads no map
+f_0161_007 door-half: door_0013 placed, loads no map
+f_0161_007 door-half: door_0014 placed, loads no map
+f_0161_007 door-half: door_0015 placed, loads no map
+f_0161_007 door-half: door_0016 placed, loads no map
+f_0161_007 door-half: door_0017 placed, loads no map
+f_0161_007 door-half: door_0018 placed, loads no map
+f_0161_007 door-half: door_0019 placed, loads no map
+f_0161_007 door-half: door_0020 placed, loads no map
+f_0161_007 door-half: door_0021 placed, loads no map
+f_0161_007 door-half: door_0022 placed, loads no map
+f_0161_008 door-half: door_0001 loads a map, not placed
+f_0161_010 door-half: door_0002 placed, loads no map
+f_0161_010 door-half: door_0003 placed, loads no map

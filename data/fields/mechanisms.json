@@ -306,6 +306,16 @@
     ]},
     {"field": "f_0158_003", "maps": [200], "mechanisms": [
       {"kind": "trigger", "source": ".hit", "name": "e_2", "at": [-58.9, 0.0, 7031.3], "area": 0, "script": "collision/f_0158_003", "function": "e_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x302e", "0x3c53"], "targets": ["add_col"], "maps": []}
+    ]},
+    {"field": "f_0161_003", "maps": [567], "mechanisms": [
+      {"kind": "dash-jump", "source": ".act", "name": "in_1", "at": [4754.7, -191.3, 19555.8], "area": 19, "land": [4754.7, -191.3, 19093.5], "landArea": 0, "flag": null},
+      {"kind": "dash-jump", "source": ".act", "name": "in_2", "at": [4754.7, -191.3, 19192.7], "area": 0, "land": [4754.7, -191.3, 19651.3], "landArea": 19, "flag": null},
+      {"kind": "dash-jump", "source": ".act", "name": "in_3", "at": [-10239.6, -191.3, 20309.7], "area": 0, "land": [-10239.6, -191.3, 19847.4], "landArea": 0, "flag": null},
+      {"kind": "dash-jump", "source": ".act", "name": "in_4", "at": [-10239.6, -191.3, 19946.6], "area": 0, "land": [-10239.6, -191.3, 20405.2], "landArea": 0, "flag": null}
+    ]},
+    {"field": "f_0161_006", "maps": [570], "mechanisms": [
+      {"kind": "lock", "source": "door", "name": "door_0001", "at": [1124.4, 0.0, 0.0], "area": null, "script": "door/door_0161_006", "function": "door_0001", "needs": {"flags": ["0x313a"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0004", "at": [-13249.7, 191.0, 0.0], "area": null, "script": "door/door_0161_006", "function": "door_0004", "needs": {"flags": ["0x313a", "0x313b", "0x3142"], "items": [], "quests": [], "side": false}, "sets": ["0x30fd", "0x313b", "0x3c5d"], "targets": [], "maps": []}
     ]}
   ],
   "setters": {
@@ -378,6 +388,9 @@
     "0x300f": ["door/door_0158_001 door_0002"],
     "0x3010": ["npc/npc_D09_01_11 talk01"],
     "0x3011": ["door/door_0158_001 door_0005"],
-    "0x3015": ["npc/npc_D09_01_05 talk01"]
+    "0x3015": ["npc/npc_D09_01_05 talk01"],
+    "0x313a": ["entry/entry_0161_006 task"],
+    "0x313b": ["door/door_0161_006 door_0004"],
+    "0x3142": ["init/fini_0161_008 init"]
   }
 }

@@ -180,6 +180,24 @@
     { "field": "f_0006_006", "row": 85, "x": 0, "y": 77, "z": -800, "build": "548ddc95", "draft": true },
     { "field": "f_0006_005", "row": 85, "x": 0, "y": 77, "z": -809, "build": "548ddc95", "draft": true },
     { "field": "f_0001_002", "row": 87, "x": -26042.7, "y": -2143, "z": 6250.8, "build": "548ddc95", "draft": true }
+,
+    { "field": "f_0011_001", "row": 89, "x": 0.8, "y": 0, "z": 681.1, "before": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0001_002", "row": 89, "x": -9189.8, "y": -1253.7, "z": 5128.5, "before": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0001_003", "row": 89, "x": -12810.5, "y": 0, "z": 35143.8, "before": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0001_001", "row": 89, "x": 3200, "y": 0, "z": -4091.1, "before": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0030_001", "row": 89, "x": 0, "y": 400, "z": 110, "before": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0001_001", "row": 89, "x": -6606.8, "y": -187.2, "z": 2256.6, "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0001_002", "row": 89, "x": -26042.7, "y": -2143, "z": 6250.8, "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0001_003", "row": 89, "x": -18196.1, "y": 0, "z": 26300.7, "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0011_001", "row": 89, "x": 300, "y": 5, "z": 345.3, "within": [-5000, -5000, 700, 5000], "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0011_001", "row": 89, "x": 1700, "y": 43, "z": -632.8, "within": [700, -5000, 1500, 5000], "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0011_001", "row": 89, "x": 1700, "y": 43, "z": -632.8, "within": [1500, -5000, 1590, -540], "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0011_001", "row": 89, "x": 1638.4, "y": 43, "z": -500, "within": [1590, -5000, 5000, -540], "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0011_001", "row": 89, "x": 1693.9, "y": 44.9, "z": -330, "within": [1500, -540, 5000, 5000], "after": "0x1c2a", "build": "548ddc95", "draft": true },
+    { "field": "f_0161_003", "row": 89, "x": 0, "y": 382.7, "z": 12125, "after": "0x3c59", "before": "0x3c5a", "build": "548ddc95", "draft": true },
+    { "field": "f_0161_004", "row": 89, "x": 0, "y": 0, "z": -1112.8, "build": "548ddc95", "draft": true },
+    { "field": "f_0161_007", "row": 89, "x": 24420.6, "y": 574, "z": 3500, "after": "0x3c5b", "before": "0x3c5c", "build": "548ddc95", "draft": true },
+    { "field": "f_0161_010", "row": 89, "x": -20000, "y": 1232.2, "z": 23521.8, "after": "0x3c5f", "build": "548ddc95", "draft": true }
   ],
   "menus": [
     { "field": "f_3020_001", "row": 7, "menu": "rest", "build": "548ddc95" }
@@ -283,5 +301,9 @@
     { "field": "f_0006_005", "row": 85, "off": true },
     { "field": "f_0006_006", "row": 83, "off": true },
     { "field": "f_0006_006", "row": 85, "off": true }
+,
+    { "field": "f_0161_003", "row": 89, "before": "0x3c59" },
+    { "field": "f_0161_007", "row": 89, "off": true },
+    { "field": "f_0161_010", "row": 89, "before": "0x3c5f" }
   ]
 }
