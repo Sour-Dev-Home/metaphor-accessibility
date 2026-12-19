@@ -12,12 +12,28 @@ public interface IPadMotors
     void Drive(ushort low, ushort high);
 }
 
-/// <summary>A short controller vibration for a feature's cue (#915).</summary>
+/// <summary>A short controller vibration for a feature's cue (#915, #2288).</summary>
 public interface IPadRumble
 {
-    /// <summary>Runs the motors at <paramref name="low"/> and <paramref name="high"/> for <paramref name="length"/>,
-    /// then stops them. A pulse during another replaces it.</summary>
-    void Pulse(ushort low, ushort high, TimeSpan length);
+    /// <summary>Runs the motors through <paramref name="pattern"/>'s steps, then stops them. A pattern during another
+    /// replaces it.</summary>
+    void Play(RumblePattern pattern);
+}
+
+/// <summary>One-step rumbles (#915).</summary>
+public static class PadRumbleExtensions
+{
+    /// <summary>Runs <paramref name="rumble"/>'s motors at <paramref name="low"/> and <paramref name="high"/> for
+    /// <paramref name="length"/>, then stops them: a one-step <see cref="IPadRumble.Play"/>. A length of zero or less
+    /// does nothing.</summary>
+    public static void Pulse(this IPadRumble rumble, ushort low, ushort high, TimeSpan length)
+    {
+        ArgumentNullException.ThrowIfNull(rumble);
+        if (length > TimeSpan.Zero)
+        {
+            rumble.Play(RumblePattern.Once(low, high, length));
+        }
+    }
 }
 
 /// <summary>No rumble: where the hook layer gave no motors, and in tests.</summary>
@@ -29,12 +45,12 @@ public sealed class NoPadRumble : IPadRumble
     {
     }
 
-    public void Pulse(ushort low, ushort high, TimeSpan length)
+    public void Play(RumblePattern pattern)
     {
     }
 }
 
-/// <summary>Pulses over <see cref="IPadMotors"/> (#915). Every motor call runs on a timer of
+/// <summary>Plays patterns over <see cref="IPadMotors"/> (#915, #2288). Every motor call runs on a timer of
 /// <see cref="TimeProvider"/>, never on the caller's thread, so a feature calling from the game's input read never
 /// waits on the driver; the calls are made one at a time, in order.</summary>
 public sealed class RumblePulse : IPadRumble, IDisposable
@@ -45,8 +61,10 @@ public sealed class RumblePulse : IPadRumble, IDisposable
     private readonly Action<string>? log;
     private readonly TimeProvider time;
     private readonly ITimer timer;
-    private (ushort Low, ushort High, TimeSpan Length)? pending;
-    // The running pulse's start (a TimeProvider timestamp) and length; set under the gate.
+    private RumblePattern? pending;
+    // The running pattern, its step, and that step's start (a TimeProvider timestamp) and length; set under the gate.
+    private RumblePattern? playing;
+    private int step;
     private long startedAt;
     private TimeSpan runLength;
     // Written only while holding motorGate.
@@ -63,19 +81,16 @@ public sealed class RumblePulse : IPadRumble, IDisposable
         timer = time.CreateTimer(_ => Apply(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
-    public void Pulse(ushort low, ushort high, TimeSpan length)
+    public void Play(RumblePattern pattern)
     {
-        if (length <= TimeSpan.Zero)
-        {
-            return;
-        }
+        ArgumentNullException.ThrowIfNull(pattern);
         lock (gate)
         {
             if (disposed)
             {
                 return;
             }
-            pending = (low, high, length);
+            pending = pattern;
             timer.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         }
     }
@@ -103,14 +118,15 @@ public sealed class RumblePulse : IPadRumble, IDisposable
         }
     }
 
-    // A pending pulse starts and sets its stop time; otherwise a running one stops once that time has passed. Each
-    // Change can queue its own callback, so a callback that finds the stop time ahead (a stale one, or one queued by
-    // a pulse already started) sets the timer again instead of cutting the new pulse short.
+    // A pending pattern starts its first step and sets its stop time; otherwise a running step, once that time has
+    // passed, gives way to the next step or, after the last, stops. Each Change can queue its own callback, so a
+    // callback that finds the stop time ahead (a stale one, or one queued by a step already started) sets the timer
+    // again instead of cutting the new step short.
     private void Apply()
     {
         lock (motorGate)
         {
-            (ushort Low, ushort High, TimeSpan Length)? start;
+            RumbleStep? start = null;
             var stop = false;
             lock (gate)
             {
@@ -118,13 +134,12 @@ public sealed class RumblePulse : IPadRumble, IDisposable
                 {
                     return;
                 }
-                start = pending;
-                pending = null;
-                if (start is { } next)
+                if (pending is { } next)
                 {
-                    startedAt = time.GetTimestamp();
-                    runLength = next.Length;
-                    timer.Change(next.Length, Timeout.InfiniteTimeSpan);
+                    pending = null;
+                    playing = next;
+                    step = 0;
+                    start = Begin(next.Steps[0]);
                 }
                 else if (running)
                 {
@@ -133,16 +148,22 @@ public sealed class RumblePulse : IPadRumble, IDisposable
                     {
                         timer.Change(left, Timeout.InfiniteTimeSpan);
                     }
+                    else if (playing is { } pattern && step + 1 < pattern.Steps.Count)
+                    {
+                        step++;
+                        start = Begin(pattern.Steps[step]);
+                    }
                     else
                     {
+                        playing = null;
                         stop = true;
                     }
                 }
             }
-            if (start is { } pulse)
+            if (start is { } now)
             {
                 running = true;
-                Set(pulse.Low, pulse.High);
+                Set(now.Low, now.High);
             }
             else if (stop)
             {
@@ -150,6 +171,15 @@ public sealed class RumblePulse : IPadRumble, IDisposable
                 Set(0, 0);
             }
         }
+    }
+
+    // Under the gate: starts the clock on one step and sets the timer for its end.
+    private RumbleStep Begin(RumbleStep next)
+    {
+        startedAt = time.GetTimestamp();
+        runLength = next.Length;
+        timer.Change(next.Length, Timeout.InfiniteTimeSpan);
+        return next;
     }
 
     [SuppressMessage("Design", "CA1031", Justification = "A failed motor call runs on a timer thread; it must never " +

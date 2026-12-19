@@ -76,10 +76,17 @@ public sealed class FeatureOutputsTests
     public void TheRumblePulsesOnlyWhileTheFeatureIsOn(bool on, int pulses)
     {
         var rumble = new CountingRumble();
-        var menus = new FeatureOutputs(settings, now, reader, cues, rumble).For(SampleFeature.Menus);
-        settings.Reload(on ? "{}" : """{ "speech": { "menus": false } }""");
+        // With the rumble switch (#2288) in the catalogue, so the file can turn it on.
+        var withSwitch = new SettingsReloader(new SilentAnnouncer(), SettingCatalogue.From(
+            [.. Enum.GetValues<SampleFeature>().Select(feature => (Enum)feature), Metaphor.Core.Input.RumbleSetting.Rumble]),
+            _ => { });
+        var menus = new FeatureOutputs(withSwitch, now, reader, cues, rumble).For(SampleFeature.Menus);
+        // The rumble switch (#2288) is on in both, so only the feature's own setting differs.
+        withSwitch.Reload(on
+            ? """{ "field": { "rumble": true } }"""
+            : """{ "field": { "rumble": true }, "speech": { "menus": false } }""");
 
-        menus.Rumble.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(100));
+        Metaphor.Core.Input.PadRumbleExtensions.Pulse(menus.Rumble, 0x6000, 0, TimeSpan.FromMilliseconds(100));
 
         Assert.Equal(pulses, rumble.Pulses);
     }
@@ -88,7 +95,7 @@ public sealed class FeatureOutputsTests
     {
         public int Pulses { get; private set; }
 
-        public void Pulse(ushort low, ushort high, TimeSpan length) => Pulses++;
+        public void Play(Metaphor.Core.Input.RumblePattern pattern) => Pulses++;
     }
 
     [Fact]

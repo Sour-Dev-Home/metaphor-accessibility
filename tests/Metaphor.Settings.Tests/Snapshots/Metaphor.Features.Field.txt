@@ -17,6 +17,7 @@ field.cursorWalls | Walls stop the map cursor | off | testing
 field.doorDestinations | Door destinations from map data | on | done
 field.doorNames | Names for doors | on | done
 field.dropCallouts | Drops ahead | off | testing
+field.dropRumble | Drop rumble | off | testing
 field.enemyAwareness | Enemy awareness | on | done
 field.enemyClose | Enemy close warning | off | testing
 field.enemyVoice | Enemy sonar voice | on | done

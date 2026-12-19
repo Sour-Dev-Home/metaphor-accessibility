@@ -117,8 +117,15 @@ public enum SoundFeature
     [SettingKey("field", "bumpRumble", "Blocked bump rumble", Testing = true, Order = 2255, Description = "A short " +
         "low rumble on the controller when you push against something in the field, at the same moment as the " +
         "blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's " +
-        "Controller Vibration setting may not turn it off.")]
+        "Controller Vibration setting may not turn it off. Needs `rumble` on too.")]
     BumpRumble,
+
+    /// <summary>A drop said (#2215) as a controller rumble too (#2288, <see cref="EdgeCallouts"/>).</summary>
+    [SettingKey("field", "dropRumble", "Drop rumble", Testing = true, Order = 2256, Description = "A short " +
+        "rumble on the controller when a drop ahead is said (`dropCallouts`), at the same moment and never without " +
+        "the words: one low thump for a drop, two harder ones for a high drop, a short high buzz for an edge with no " +
+        "floor below. Needs `rumble` on too.")]
+    DropRumble,
 
     /// <summary>Near-field lateral pan glide (#1035).</summary>
     [SettingKey("field", "nearFieldPan", "Near-field pan glide", Order = 2260, Description = "Softens " +

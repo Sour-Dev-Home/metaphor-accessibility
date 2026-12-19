@@ -22,8 +22,10 @@ public sealed record EdgePlaces(
 /// <summary>One thing the edge callouts could tell: <paramref name="Key"/> names it in its field, so it is told once per
 /// approach; <paramref name="Spots"/> are where it lies across the ground, which the player must leave to hear it again;
 /// <paramref name="Distance"/> is how far across the ground the nearest of them is. With no <paramref name="Text"/> it
-/// is marked told without a word: the stairs ends of a run the walker is on.</summary>
-public sealed record EdgeCallout(string Key, string? Text, float Distance, IReadOnlyList<Vector2> Spots);
+/// is marked told without a word: the stairs ends of a run the walker is on. <paramref name="Band"/> is a drop's ledge
+/// band, for its rumble (#2288); null for a crossing or stairs.</summary>
+public sealed record EdgeCallout(
+    string Key, string? Text, float Distance, IReadOnlyList<Vector2> Spots, LedgeBand? Band = null);
 
 /// <summary>Finds what lies ahead or beside a walker in a field's <see cref="EdgePlaces"/> (#2215, #2216), from made-up
 /// or shipped data alike; it keeps no state.
@@ -149,7 +151,7 @@ public static class EdgeCalloutScan
                 if (Nearest(ledge, crossings) is { } distance)
                 {
                     found.Add(new(LedgeKey(places, i, usable), DropWords(ledge.Band), distance,
-                        [.. ledge.Points.Select(Ground)]));
+                        [.. ledge.Points.Select(Ground)], ledge.Band));
                 }
             }
         }
