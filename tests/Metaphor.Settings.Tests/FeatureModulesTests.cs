@@ -640,7 +640,8 @@ public sealed class FeatureModulesTests
         var flags = registered.Added[typeof(FieldModule)].OfType<CrossingFlags>().Single();
         flags.Keys([]);
 
-        Assert.Equal(on ? 2 : 0, read.Count);
+        // Three since chapter 4 (#2230): map 183's drop waits for 0x2cfd.
+        Assert.Equal(on ? 3 : 0, read.Count);
         Assert.Equal(on, flags.Usable(0x2b54));
     }
 
