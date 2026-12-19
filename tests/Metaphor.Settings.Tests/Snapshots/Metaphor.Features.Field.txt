@@ -55,6 +55,7 @@ field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
 field.routeAroundBumps | Routes round spots you bumped | off | testing
+field.routeAroundLedges | Routes keep off ledges | off | testing
 field.routeAroundProps | Routes round boxes | off | testing
 field.routeCrossings | Routes across breaks in the floor | on | done
 field.routeGapBridges | Routes to a ledge past other areas | off | testing

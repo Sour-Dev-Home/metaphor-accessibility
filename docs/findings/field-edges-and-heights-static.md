@@ -82,6 +82,14 @@ every released field to `data/fields/edges/<field>.json`.
   radius plus 100 (the points' spacing) of a fall, high or open ledge of its area or height. On main at this change it
   flags 2: `f_0151_003` kind 5 #6 at (-23245, 2496), 67 from an open ledge, and `f_0153_021` kind 5 #25 at (-28,
   -17380), 195 from one (the narrow path of #1871 in the gaps note).
+- **Routes keep off them** (#2218, testing `routeAroundLedges`). `FieldLedges.Blocking` leaves out the cells within 60
+  (our choice) of a fall, high or open ledge's sides, except within 200 of a crossing's spot or landing, a gap's or
+  hole's ends, or the cell the planner snaps one to; `LedgeRoutePlanner` keeps such a route only when it is found, goes
+  over the same crossings, gaps and bridges as the route without the margin, and is at most 1.5 times as long plus 200.
+  Over up to 60 sampled arrival-to-exit or door routes per released field (Steps 4): 1,409 routes, 1,124 found, 157
+  changed (all keeping the margin) in 10 fields; 16 fell back to the plain route (11 none off the ledges, 3 another way,
+  2 too long). Points along the routes on margin cells: 3,959 before, 547 after, of 706,292. 25 fields have no fall,
+  high or open ledge. That a route off the margin is safer in game is `[NEEDS VERIFICATION by ear]` (#2218).
 
 ## Steps
 
@@ -92,6 +100,11 @@ every released field to `data/fields/edges/<field>.json`.
    `extracted/edges-2197/`, and the names read with `grep -a -o 'colmat_[A-Za-z0-9_]*'`; `xxd` on two `.COL` files.
 3. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --edges base.cpk` from the repository root
    (about 10 s), then `-- --guidance-report`.
+4. A throwaway console in git-ignored `out/`, referencing `tools/Metaphor.FieldGeometry`, read each released field's
+   `.NAV` from `base.cpk`, and planned with `NavRoutePlanner` (gap bridges on, the field's crossings) from each
+   arrival to each trigger volume and door of `data/fields/maps/<field>.json`, every n-th pair to at most 60, once on
+   the cells and once through `LedgeRoutePlanner` over `LedgeGraphs`; then sampled each route every cell along its
+   corners against the margin's cells (commit of #2218).
 
 ## What this doesn't settle
 
