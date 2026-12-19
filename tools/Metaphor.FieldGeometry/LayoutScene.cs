@@ -5,8 +5,13 @@ using System.Text;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>A placed thing in a scene layout: its kind, model id, the instance number at <c>+0x4c</c> (0 for most; a
-/// door's equals its <c>.doortbl</c> id) and its position.</summary>
-public readonly record struct SceneEntry(int Kind, int Model, int Instance, Vector3 At);
+/// door's equals its <c>.doortbl</c> id), its position and the quaternion at <c>+0x70</c> (identity when a caller
+/// leaves it out; that field is a rotation is [NEEDS VERIFICATION], docs/findings/field-ambient-sounds-static.md).</summary>
+public readonly record struct SceneEntry(int Kind, int Model, int Instance, Vector3 At, Quaternion Turn = default)
+{
+    /// <summary>The entry's rotation, the identity when none was given.</summary>
+    public Quaternion Rotation => Turn == default ? Quaternion.Identity : Turn;
+}
 
 /// <summary>A prefab a scene layout places, by file name, and the offset it is placed at; null when it is turned or
 /// scaled, which isn't applied [NEEDS VERIFICATION].</summary>
@@ -36,6 +41,7 @@ public sealed class LayoutScene
     private const int ObjectAt = 0x44;
     private const int InstanceAt = 0x4c;
     private const int EntryPositionAt = 0x60;
+    private const int EntryRotationAt = 0x70;
 
     private static ReadOnlySpan<byte> Magic => "HnXx"u8;
 
@@ -96,7 +102,8 @@ public sealed class LayoutScene
             entries.Add(new(BinaryPrimitives.ReadInt32LittleEndian(entry[KindAt..]),
                 BinaryPrimitives.ReadInt32LittleEndian(entry[ObjectAt..]),
                 BinaryPrimitives.ReadInt32LittleEndian(entry[InstanceAt..]),
-                Vector(entry[EntryPositionAt..]) + (offset ?? Vector3.Zero)));
+                Vector(entry[EntryPositionAt..]) + (offset ?? Vector3.Zero),
+                new Quaternion(Vector(entry[EntryRotationAt..]), BinaryPrimitives.ReadSingleLittleEndian(entry[(EntryRotationAt + 12)..]))));
         }
         return new(prefabs, entries, offset is not null);
     }

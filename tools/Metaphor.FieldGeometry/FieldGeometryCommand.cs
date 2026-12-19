@@ -33,6 +33,9 @@ public static partial class FieldGeometryCommand
         "       field-geometry --field-enemies <cpk> [--check]\n" +
         "  --field-enemies writes (or checks) data/fields/field-enemies.json: the released fields' enemy spawns, sight,\n" +
         "  encounters, levels and weaknesses (#2193), from the repo root\n" +
+        "       field-geometry --ambient <cpk> [--check]\n" +
+        "  --ambient writes (or checks) data/fields/ambient/ambient.json: the released fields' fixed sound sources, placed\n" +
+        "  models' sounds and crowd volumes (#2196), from the repo root\n" +
         "       field-geometry --mechanisms <cpk> [--check]\n" +
         "  --mechanisms writes (or checks) data/fields/mechanisms.json: the released fields' lifts, locks, switches,\n" +
         "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root\n" +
@@ -82,6 +85,17 @@ public static partial class FieldGeometryCommand
             }
             using var enemyStream = new FileStream(enemyArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return FieldEnemiesRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(enemyStream, p, MaxFileSize),
+                Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--ambient")
+        {
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } ambientArchive)
+            {
+                error.WriteLine(FieldAmbienceRun.Usage);
+                return 2;
+            }
+            using var ambientStream = new FileStream(ambientArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return FieldAmbienceRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(ambientStream, p, MaxFileSize),
                 Directory.GetCurrentDirectory(), output, error);
         }
         if (args.Count > 0 && args[0] == "--mechanisms")
