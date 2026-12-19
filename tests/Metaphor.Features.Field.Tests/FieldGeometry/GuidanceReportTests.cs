@@ -246,6 +246,27 @@ public sealed class GuidanceReportTests
         Assert.Equal(2, Assert.Single(lines, l => l.Field == "f_0009_001").Chapter);
     }
 
+    // A waypoint standing by its field's own door back to the field a door comes from leads the player out through that
+    // door, not in: the village inns' drafts on maps 43 and 44 stand at their doors to the village, as chapter 7's at the
+    // dead-end cabins' doors (#2234). A door into a field whose every waypoint does so, and that has no marker, is one
+    // the objective key never leads through, so it makes no door-check line; a waypoint further in still does, even one
+    // 250 from the door, as a shopkeeper in a small room stands.
+    [Theory]
+    [InlineData(900, 900, 1)]
+    [InlineData(250, 0, 1)]
+    [InlineData(60, 50, 0)]
+    public void ADoorIntoAFieldWhoseWaypointsOnlyLeadBackOutIsNotChecked(int x, int z, int lines)
+    {
+        var inputs = Inputs with
+        {
+            Waypoints = FormattableString.Invariant(
+                $$"""{"waypoints": [{"field": "f_0009_001", "row": 4, "x": {{x}}, "y": 0, "z": {{z}}, "build": "548ddc95"}]}"""),
+        };
+
+        Assert.Equal(lines, GuidanceReport.Build(inputs).Count(l => l.Check == GuidanceReport.DoorCheck && l.Field == "f_0001_001" &&
+            l.Detail.StartsWith("INN ", StringComparison.Ordinal)));
+    }
+
     // A shared dungeon-clear function ([common_]D<n>_clear_*) is compiled into every field script read (26 waterway
     // scripts), so the script a setter was found in says nothing of where the player is: tbox_0157_004's copy put map
     // 206's dungeon in chapter 5 (#2231).

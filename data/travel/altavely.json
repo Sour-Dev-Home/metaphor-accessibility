@@ -14,7 +14,7 @@
       "type": 0,
       "map": 14,
       "field": "f_0005_001",
-      "released": false,
+      "released": true,
       "name": "Map_Altavely_SPOT_NAME_01",
       "script": "Altavely_GoTo_town",
       "x": 11544,
