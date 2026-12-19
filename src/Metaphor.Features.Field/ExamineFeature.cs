@@ -73,4 +73,13 @@ public enum ExamineFeature
         "\"marked locked\" when the game shows it as locked. The way still leads to the door, where you open it. Nothing is " +
         "said about a door the mod can't read.")]
     ShutDoors,
+
+    /// <summary>What a locked door waits for, from the mechanisms data (#2223, <see cref="GateWaits"/>).
+    /// </summary>
+    [SettingKey("field", "gateWaits", "What locked doors wait for", Testing = true, Order = 2478,
+        Description = "In a dungeon, a door you step to in the nearby list, or that comes into reach, is followed by what " +
+        "our map data says it waits for, such as \"Waits for a switch, 12 steps north\", \"Opens from one side only\" or " +
+        "\"Waits for a chest\". Nothing is added when the data doesn't say, or once the switch or chest it waited for " +
+        "is used; an item, a quest or a side is said for as long as the door stays shut.")]
+    GateWaits,
 }

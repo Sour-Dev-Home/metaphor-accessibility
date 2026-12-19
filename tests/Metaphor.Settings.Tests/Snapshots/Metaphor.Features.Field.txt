@@ -27,6 +27,7 @@ field.examineReach | Examine reach callouts | on | done
 field.fieldResult | Field Result box | on | done
 field.fieldResultItems | Field Result items | off | testing
 field.fieldStrikes | Field strike callouts | on | done
+field.gateWaits | What locked doors wait for | off | testing
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
 field.guidanceResume | Guidance carries on | on | done
@@ -55,6 +56,7 @@ field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
 field.routeAroundBumps | Routes round spots you bumped | off | testing
+field.routeAroundLedges | Routes keep off ledges | off | testing
 field.routeAroundProps | Routes round boxes | off | testing
 field.routeCrossings | Routes across breaks in the floor | on | done
 field.routeGapBridges | Routes to a ledge past other areas | off | testing

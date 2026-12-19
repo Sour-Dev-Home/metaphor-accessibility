@@ -42,6 +42,10 @@
       <EmbeddedResource Include="../../data/fields/footprints/%(ReleasedField.Identity).json"
                         Condition="Exists('../../data/fields/footprints/%(ReleasedField.Identity).json')"
                         LogicalName="Metaphor.Core.footprints.%(ReleasedField.Identity).json" />
+      <!-- Their ledges (#2197), kept off by routes (#2218, FieldLedges). -->
+      <EmbeddedResource Include="../../data/fields/edges/%(ReleasedField.Identity).json"
+                        Condition="Exists('../../data/fields/edges/%(ReleasedField.Identity).json')"
+                        LogicalName="Metaphor.Core.edges.%(ReleasedField.Identity).json" />
     </ItemGroup>
   </Target>
 
