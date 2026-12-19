@@ -125,16 +125,17 @@ public static class CueCatalogue
     // F4 then B-flat 3, a falling fifth, 120 ms: low and falling, "no way on" (#2170).
     private static readonly CueTone DeadEnd = new([new ToneStep(349, 50), new ToneStep(233, 70)]);
 
-    // The hit results (#2284): each 250 ms or less, told apart by rhythm and shape more than pitch (the sound palette's
-    // rule, docs/contributors/explanation/sound-vocabulary-scan-rumble-research.md#battle-earcons-2284), and none
-    // shaped like the hit sounds' single fifth.
+    // The hit results (#2284): each 150 ms or less, as every cue is (CueWaveTests; the research allows 250), told
+    // apart by rhythm and shape more than pitch (the sound palette's rule,
+    // docs/contributors/explanation/sound-vocabulary-scan-rumble-research.md#battle-earcons-2284), and none shaped
+    // like the hit sounds' single fifth.
 
     // C6 then C7, an octave leap held at the top, 120 ms: the brightest single rise, "weak".
     private static readonly CueTone HitWeak = new([new ToneStep(1047, 30), new ToneStep(2093, 90)]);
 
-    // C7 and E7 trilled twice, then G7: 160 ms, the highest cue and the only trill, a sharp accent, "critical".
+    // C7 and E7 trilled twice, then G7: 140 ms, the highest cue and the only trill, a sharp accent, "critical".
     private static readonly CueTone HitCritical = new([
-        new ToneStep(2093, 25), new ToneStep(2637, 25), new ToneStep(2093, 25), new ToneStep(2637, 25),
+        new ToneStep(2093, 20), new ToneStep(2637, 20), new ToneStep(2093, 20), new ToneStep(2637, 20),
         new ToneStep(3136, 60)]);
 
     // G3 alone, 90 ms: the only single-note cue, flat and low, a dull stop, "nulled".

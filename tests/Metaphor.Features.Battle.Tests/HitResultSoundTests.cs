@@ -16,8 +16,11 @@ public sealed class HitResultSoundTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly ManualTime time = new();
     private readonly List<(Cue Cue, long At)> played = [];
+    private readonly DateTimeOffset origin;
 
-    private HitLines Lines(HitResultLevel level)
+    public HitResultSoundTests() => origin = time.GetUtcNow();
+
+    private HitLines Lines(HitResultLevel level, bool heard = true)
     {
         var lines = new HitLines(announcer, time, _ => null)
         {
@@ -28,18 +31,27 @@ public sealed class HitResultSoundTests
         };
         lines.Actions.ResultLevel = () => level;
         lines.Actions.ResultCue = new HitResultCue(new Recording(this)).Play;
+        lines.Actions.ResultHeard = _ => heard;
+        lines.Actions.EnemyName = hit => hit.Target == 0xb0 ? "Spear Foe" : null;
         lines.Enemies(Package, [0xa0, 0xb0, 0xc0]);
         return lines;
     }
 
-    private static BattleHit Hit(long target, int change, int style = BattleHit.PlainStyle, int kind = 1) =>
-        new(target, change, 500, kind, BattleSide.Enemy, HpMax: 1000, Style: style);
+    private static BattleHit Hit(long target, int change, int style = BattleHit.PlainStyle, int kind = 1, int left = 500) =>
+        new(target, change, left, kind, BattleSide.Enemy, HpMax: 1000, Style: style);
 
     private static BattleHit NoNumber(long target, int kind) => new(target, 0, 500, kind, BattleSide.Enemy, HpMax: 1000);
 
-    private static void Action(HitLines lines, params BattleHit[] hits)
+    private static void Action(HitLines lines, params BattleHit[] hits) => Action(lines, null, hits);
+
+    // An action whose start line named the target the player aimed at, when aimed isn't null.
+    private static void Action(HitLines lines, string? aimed, params BattleHit[] hits)
     {
         lines.ActionStarted();
+        if (aimed is not null)
+        {
+            lines.Actions.Aimed(aimed, first: true);
+        }
         lines.Actions.Named("Slash");
         foreach (var hit in hits)
         {
@@ -107,6 +119,70 @@ public sealed class HitResultSoundTests
         Assert.Equal([(Cue.EnemyHit, 0), (Cue.HitWeak, ActionLineCues.ResultAfterMilliseconds)], played);
         Assert.DoesNotContain("weak", Line(), StringComparison.Ordinal);
         Assert.Contains("50", Line(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, BattleHit.WeakStyle, 500)]
+    [InlineData(null, BattleHit.CriticalStyle, 0)] // ", critical, defeated" keeps ", defeated"
+    [InlineData("Spear Foe", BattleHit.WeakStyle, 500)] // the start named it: "50, weak"
+    [InlineData("Spear Foe", BattleHit.CriticalStyle, 0)]
+    public void SoundsTakesOnlyTheResultWordAndItsCommaOutOfALoneHitsLine(string? aimed, int style, int left)
+    {
+        var words = Lines(HitResultLevel.Words);
+        Action(words, aimed, Hit(0xb0, -50, style, left: left));
+        var said = Line();
+        var word = style == BattleHit.WeakStyle ? "weak" : "critical";
+
+        var sounds = Lines(HitResultLevel.Sounds);
+        Action(sounds, aimed, Hit(0xb0, -50, style, left: left));
+
+        Assert.Contains($", {word}", said, StringComparison.Ordinal);
+        Assert.Equal(said.Replace($", {word}", "", StringComparison.Ordinal), Line());
+    }
+
+    [Fact]
+    public void SoundsKeepsTheWordsWhenTheResultSoundIsMuted()
+    {
+        var lines = Lines(HitResultLevel.Sounds, heard: false);
+
+        Action(lines, NoNumber(0xa0, BattleHit.MissKind), NoNumber(0xb0, BattleHit.MissKind));
+
+        Assert.Contains("missed", Line(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALoneMissTheStartNamedLeavesNoLineInSounds()
+    {
+        var lines = Lines(HitResultLevel.Sounds);
+        Action(lines, "Spear Foe", NoNumber(0xb0, BattleHit.MissKind));
+
+        Assert.Equal([(Cue.HitMissed, 0)], played);
+        Assert.Equal("Slash on Spear Foe", Line());
+    }
+
+    [Fact]
+    public void ALoneMissTheStartDidNotNameKeepsItsWordsInSounds()
+    {
+        var lines = Lines(HitResultLevel.Sounds);
+        Action(lines, NoNumber(0xa0, BattleHit.MissKind));
+
+        Assert.Equal([(Cue.HitMissed, 0)], played);
+        Assert.Contains("missed", Line(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AConditionStaysWhenTheResultWordGoes()
+    {
+        var lines = Lines(HitResultLevel.Sounds);
+        lines.ActionStarted();
+        lines.Actions.Named("Slash");
+        var hit = Hit(0xb0, -50, BattleHit.WeakStyle);
+        lines.Observe(hit);
+        lines.Actions.Note(hit, "Anxiety");
+        lines.Actions.Ended();
+
+        Assert.Contains("Anxiety", Line(), StringComparison.Ordinal);
+        Assert.DoesNotContain("weak", Line(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -210,7 +286,7 @@ public sealed class HitResultSoundTests
         Assert.Equal(results.Length, results.Select(HitResults.CueOf).Distinct().Count());
         Assert.Equal(["missed", "resist", "nulled", "critical", "weak"], results.Select(HitResults.Word));
         Assert.All(results, result => Assert.True(
-            CueCatalogue.For(HitResults.CueOf(result)).Steps.Sum(step => step.Milliseconds) <= 250));
+            CueCatalogue.For(HitResults.CueOf(result)).Steps.Sum(step => step.Milliseconds) <= 150));
     }
 
     private sealed class Recording(HitResultSoundTests test) : ICuePlayer
@@ -220,7 +296,7 @@ public sealed class HitResultSoundTests
         public void Play(Cue cue, double pan) => Play(cue, pan, headShadow: false, sample: null);
 
         public void Play(Cue cue, double pan, bool headShadow, CueSample? sample) =>
-            test.played.Add((cue, (long)test.time.GetUtcNow().Subtract(Start(test)).TotalMilliseconds));
+            test.played.Add((cue, (long)test.time.GetUtcNow().Subtract(test.origin).TotalMilliseconds));
 
         public void Hold(ToneChannel channel, HeldTone tone)
         {
@@ -230,8 +306,4 @@ public sealed class HitResultSoundTests
         {
         }
     }
-
-    private DateTimeOffset? start;
-
-    private static DateTimeOffset Start(HitResultSoundTests test) => test.start ??= test.time.GetUtcNow();
 }

@@ -47,10 +47,12 @@ internal sealed record ActionLineNames(
 /// <see cref="ActionLines"/>, which keeps when the line is said). <paramref name="startTarget"/> is the target the
 /// start line named, or null; <paramref name="saysDamage"/> is asked once per line that has damage and answers whether
 /// it says the word "damage". <paramref name="level"/> says whether the action's most notable hit result is a sound
-/// too, and whether the words that sound says are left out (#2284).</summary>
+/// too, and whether the words that sound says are left out (#2284); <paramref name="heard"/> says whether a result's
+/// sound would be heard, and words are kept for one that wouldn't (all are heard when null).</summary>
 internal sealed class ActionLineText(
     IReadOnlyList<ActionHit> hits, IReadOnlyList<(BattleHit Hit, string Part)> notes, ActionLineNames names,
-    string? startTarget, Func<bool> saysDamage, HitResultLevel level = HitResultLevel.Words)
+    string? startTarget, Func<bool> saysDamage, HitResultLevel level = HitResultLevel.Words,
+    Func<HitResult, bool>? heard = null)
 {
     private bool? carried;
 
@@ -87,7 +89,9 @@ internal sealed class ActionLineText(
     // Whether the result's words are left out (#2284, sounds): only when the sound says all they said, so no result is
     // lost. Every target, hit or noted, came to that one result and nothing else, and a target named only in a result
     // sentence ("Third enemy missed.") was named by the start line, so leaving the sentence out loses no name.
+    // A sound that won't be heard (its cue off or at 0) says nothing, so its words stay.
     private bool Carried() => carried ??= level == HitResultLevel.Sounds && Result() is { } result
+        && (heard ?? (_ => true))(result)
         && Targets().All(target => target.Results.All(each => each == result))
         && (TargetSaidAlone() || hits.Count > 0 || Targets().Count() > 1);
 

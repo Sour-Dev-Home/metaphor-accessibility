@@ -61,6 +61,9 @@ public sealed class BattleModule : IFeatureModule
         hitLines.Actions.ResultLevel = () => BattleChoices.ResultLevel(settings.Current);
         hitLines.Actions.ResultCue = new HitResultCue(
             context.Output(BattleFeature.BattleHits, BattleFeature.BattleHitSounds).Cues).Play;
+        // A muted result sound says nothing, so sounds keeps its words (#2284).
+        hitLines.Actions.ResultHeard = result => settings.Current.IsOn(BattleFeature.BattleHits)
+            && CuePlayer.VolumeOf(settings.Current, HitResults.CueOf(result)) > 0;
         hitLines.Actions.Tip = () => context.Tips.Say(
             ActionLines.TipId, ActionLines.TipText, context.Output(BattleFeature.BattleActionLines).Now);
         var units = context.Find<IBattleUnits>();
