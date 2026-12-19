@@ -1,4 +1,4 @@
-# Chapter 8 is field objective rows 62 to 77, from the village to the temple, the mountain town and its theatre, and its places needed data
+# Chapter 8 is field objective rows 62 to 77, from the village through the temple to the mountain town's theatre
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tools (`tools/Metaphor.CpkExtract`,
@@ -28,8 +28,8 @@ named by map id only. Nothing here has been heard in the game.
 [Chapter 5](chapter5-story-steps-static.md#the-dungeon-is-the-waterway-not-f_0157) found that the `f_0157` floors
 (maps 194 to 210) set this chapter's flags. The scripts confirm it:
 
-- Their names are `MapName_Dungeon08_01` to `_11` (`MapData.bin` row `+0x1c` label MD5s against `EN/message/MapName.msg`;
-  map 196 is `_09`, 197 `_10`, 194 `_11`, and map 601, `f_3080_002`, is a second `_11`).
+- Their names are `MapName_Dungeon08_01` to `_11` (`MapData.bin` row `+0x1c` label MD5s against
+  `EN/message/MapName.msg`; map 196 is `_09`, 197 `_10`, 194 `_11`, and map 601, `f_3080_002`, is a second `_11`).
 - Their dungeon markers are dungeon rows 64 to 69, and the floors set those rows' flags (`0x3c0c + row`): map 203's
   `init` `0x3c4c` (64), map 206's `init` `0x3c4d` (65) with `0x11ca`, map 207's `e_2` `0x3c4e` (66) and `door_0014`
   `0x3c4f` (67, scene `e08_061_106m`), map 208's `entry_0157_006` `foe_hit_8` `0x3c50` (68, `e08_061_107m`). The
@@ -128,8 +128,9 @@ Side work (`data/quests/quests.json`, `"chapter": 8`): quests 41 and 92, bounty 
 others; the row 62 person is hidden from `0x11d3` to `0x11d4`. Scenes (`data/scenes/scene-list.json`, `"chapter": 8`):
 69 events and 5 movies.
 
-No map of the chapter is in `data/fields/failed-maps.json` (#2265's branch): its only `f_0004`, `f_0157` and `f_0158`
-maps there, 13 and 202, are never loaded.
+No map of the chapter is in `data/fields/failed-maps.json` as PR #2265's branch (`world-model-failed-maps-2202`, not yet
+merged) has it: its only `f_0004`, `f_0157` and `f_0158` maps there, 13 and 202, are never loaded. Recheck once #2265
+merges `[NEEDS VERIFICATION]`.
 
 ### Chapter 7's last rows
 
@@ -152,7 +153,8 @@ after it is not in the scripts read. Chapter 7's note now says so.
 - **Place descriptions** (`area-descriptions.json`, chapter 8, all `draft`): maps 14 to 17, 43, 44, 49, 50, 194, 197
   to 200 and 203 to 210, named from `MapName.msg`. Compass as before: north is +`z`, east is -`x`.
 
-Route check (`--objective-routes 62-77`) over the chapter's 25 fields, the lines that changed:
+Route check (`--objective-routes 62-77`) over the chapter's 25 fields (the 20 released, `f_0004_001`, `f_0030_001`, `f_0031_001`,
+`f_0157_001` and map 238's `f_0159_001`), the lines that changed:
 
 | Rows | Field (map) | Before | After |
 |---|---|---|---|
@@ -178,9 +180,10 @@ known fix, taught rather than worked around, and three turned-off markers leave 
 - **A door into a field whose waypoints only lead back out through it is not checked.** A door-check line is about a
   door the objective key may lead through into a field with a marker or waypoint. A waypoint within reach of that
   field's own exit back to the door's field leads the player out, not in, so it no longer counts
-  (`GuidanceReport.LeadsBackTo`). Chapter 8: map 12's doors to the inns 43 and 44 (2 lines). Across the report 10 lines
-  went: chapter 1's capital doors into the inn and four shops whose drafts stand at their doors out (5), chapter 7's
-  doors into the warship's three dead-end cabins (3).
+  (`GuidanceReport.LeadsBackTo`, within 100 units of that exit). Chapter 8: map 12's doors to the inns 43 and 44 (2
+  lines, which never shipped). Across the report 8 lines on main went: chapter 1's capital doors into the inn and four
+  shops whose drafts stand 0 to 76 from their doors out (5), chapter 7's doors into the warship's three dead-end cabins
+  (3).
 - **Turned-off markers** (the rule chapter 7 taught): map 16's two #69s and map 17's #71, all off the ground (3 lines).
 
 | Check | Chapter 8 before | Placed | After |

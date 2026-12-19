@@ -249,10 +249,12 @@ public sealed class GuidanceReportTests
     // A waypoint standing by its field's own door back to the field a door comes from leads the player out through that
     // door, not in: the village inns' drafts on maps 43 and 44 stand at their doors to the village, as chapter 7's at the
     // dead-end cabins' doors (#2234). A door into a field whose every waypoint does so, and that has no marker, is one
-    // the objective key never leads through, so it makes no door-check line; a waypoint further in still does.
+    // the objective key never leads through, so it makes no door-check line; a waypoint further in still does, even one
+    // 250 from the door, as a shopkeeper in a small room stands.
     [Theory]
     [InlineData(900, 900, 1)]
-    [InlineData(100, 50, 0)]
+    [InlineData(250, 0, 1)]
+    [InlineData(60, 50, 0)]
     public void ADoorIntoAFieldWhoseWaypointsOnlyLeadBackOutIsNotChecked(int x, int z, int lines)
     {
         var inputs = Inputs with

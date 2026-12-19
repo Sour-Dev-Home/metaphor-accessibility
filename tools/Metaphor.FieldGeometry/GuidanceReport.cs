@@ -323,11 +323,15 @@ public static class GuidanceReport
             w.TryGetProperty("chapter", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : null))];
     }
 
-    // Whether waypoint w stands within Reach of field into's own exit back to field back: it leads the player out through
-    // that exit, not in, as the village inns' drafts on maps 43 and 44 stand at their doors (#2234).
+    // How near a waypoint stands to a field's door back out to count as leading through it: the drafts that do stand 0
+    // to 76 from their doors (#2234), while a shopkeeper in a 340-wide room may stand 250 from it.
+    private const float AtTheDoor = 100;
+
+    // Whether waypoint w stands within AtTheDoor of field into's own exit back to field back: it leads the player out
+    // through that exit, not in, as the village inns' drafts on maps 43 and 44 stand at their doors (#2234).
     private static bool LeadsBackTo(GuidanceField into, Waypoint w, string back) =>
         into.Exits.Any(e => e.To == back && e.At is { } at &&
-            MathF.Sqrt(((w.X - at.X) * (w.X - at.X)) + ((w.Z - at.Z) * (w.Z - at.Z))) <= Reach);
+            MathF.Sqrt(((w.X - at.X) * (w.X - at.X)) + ((w.Z - at.Z) * (w.Z - at.Z))) <= AtTheDoor);
 
     // waypoints.json's marker gates that are "off": true, by field and row: markers the objective key never leads to.
     private static HashSet<(string Field, int Row)> MarkersOff(string json)
