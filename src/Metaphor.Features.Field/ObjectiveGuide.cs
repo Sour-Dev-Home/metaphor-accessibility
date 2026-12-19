@@ -77,6 +77,7 @@ public sealed class ObjectiveGuide
     private readonly ObjectiveFreeTime free;
     private readonly ObjectiveRecords records;
     private readonly ObjectivePeople? people;
+    private readonly SoundLandmarks? sounds;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -93,14 +94,15 @@ public sealed class ObjectiveGuide
     /// with no marker or waypoint says to use its menu (#1863), and one in <paramref name="free"/> that the time is free
     /// (#2111). <paramref name="run"/> plans the story guess's routes (on
     /// the thread pool unless given, #2040). With <paramref name="people"/>, a target that stands at a person the game
-    /// hasn't loaded leads to where they are placed now, or says when they stand there (#2247).</summary>
+    /// hasn't loaded leads to where they are placed now, or says when they stand there (#2247). With
+    /// <paramref name="sounds"/>, a target by a loud looping sound is named with it (#2259).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
         Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null,
-        ObjectivePeople? people = null)
+        ObjectivePeople? people = null, SoundLandmarks? sounds = null)
     {
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -118,6 +120,7 @@ public sealed class ObjectiveGuide
         this.waypoints = waypoints;
         this.menus = menus ?? ObjectiveMenuRows.None;
         this.people = people;
+        this.sounds = sounds;
         this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
@@ -247,6 +250,11 @@ public sealed class ObjectiveGuide
                 (x, y, z, onGround, floor) = (stand.X, stand.Y, stand.Z, false, null);
             }
             name = person.When is { } when ? ObjectivePeople.Named(name, when) : name;
+        }
+        // A loud looping sound by the target, to listen for on the way (#2259).
+        if (route && then is null && room is null && sounds?.Near(field, x, z) is { } by)
+        {
+            name = SoundLandmarks.Named(name, by);
         }
         if (room is not { WayOn: true } && WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
         {

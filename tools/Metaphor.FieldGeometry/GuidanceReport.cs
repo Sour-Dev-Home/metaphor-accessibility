@@ -19,10 +19,11 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 /// (<c>data/objectives/chapters.json</c>) that say which chapter a field is in, each released field's edges
 /// (<c>data/fields/edges</c>, #2197) by field, and the dungeon mechanisms (<c>data/fields/mechanisms.json</c>, #2192)
 /// that join islands and lock doors, and the calendar's script conditions
-/// (<c>data/calendar/time-gates.json</c>, #2190) when there.</summary>
+/// (<c>data/calendar/time-gates.json</c>, #2190) when there, and the placed sounds (<c>data/fields/ambient/ambient.json</c>,
+/// #2196) with the released fields' list (<c>data/fields/released-fields.txt</c>) for the sound-landmark check (#2260).</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
     string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null,
-    string? Mechanisms = null, string? TimeGates = null, string? FailedMaps = null);
+    string? Mechanisms = null, string? TimeGates = null, string? FailedMaps = null, string? Ambient = null, string? Released = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -76,10 +77,14 @@ public static class GuidanceReport
     /// with no ground in the model (#2202, <c>data/fields/failed-maps.json</c>).</summary>
     public const string WalkableNoFile = "walkable-no-file";
 
+    /// <summary>A released field with no placed looping emitter, no crowd volume and no ambience bed that names a source,
+    /// so nothing to steer by ear (#2260, <see cref="GuidanceSounds"/>).</summary>
+    public const string NoSoundLandmark = "no-sound-landmark";
+
     /// <summary>The checks in report order.</summary>
     public static IReadOnlyList<string> Checks { get; } =
         [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, DoorTime, Large, EdgeNear,
-            WalkableNoFile];
+            WalkableNoFile, NoSoundLandmark];
 
     /// <summary>How near across the ground a feature must stand to explain a waypoint: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
@@ -218,6 +223,7 @@ public static class GuidanceReport
         var gates = DoorGates(inputs.TimeGates);
         var (mechanisms, setters) = GuidanceMechanisms.Parse(inputs.Mechanisms);
         var rows = RowChapters(inputs.ChapterRows);
+        var quiet = GuidanceSounds.Missing(inputs.Ambient, inputs.Released);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
@@ -297,6 +303,10 @@ public static class GuidanceReport
                 waypoints[f.Name].Select(w => (w.Row, w.X, w.Y, w.Z))))
             {
                 Add(EdgeNear, edge);
+            }
+            if (quiet.TryGetValue(f.Name, out var why))
+            {
+                Add(NoSoundLandmark, why);
             }
         }
         lines.AddRange(Metaphor.FieldGeometry.FailedMaps.Guidance(inputs.FailedMaps));

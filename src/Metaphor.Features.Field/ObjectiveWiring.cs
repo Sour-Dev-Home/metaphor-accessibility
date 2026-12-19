@@ -54,6 +54,10 @@ internal static class ObjectiveWiring
             new ObjectivePeople(
                 () => PeoplePlacements.Shipped(problem => log?.FieldRead("people: " + problem)),
                 context.Find<IGameCalendar>() is { } calendar ? calendar.Today : () => null, context.StoryFlag,
-                () => field.Read()?.Units, () => settings.Current.IsOn(FieldFeature.ObjectivePeople)));
+                () => field.Read()?.Units, () => settings.Current.IsOn(FieldFeature.ObjectivePeople)),
+            // A loud looping sound by the target, from data/fields/ambient/ambient.json (#2259), testing: built in, read
+            // on first use.
+            new SoundLandmarks(() => SoundEmitters.Shipped(problem => log?.FieldRead("ambient: " + problem)),
+                () => settings.Current.IsOn(FieldFeature.ObjectiveSoundLandmarks)));
     }
 }
