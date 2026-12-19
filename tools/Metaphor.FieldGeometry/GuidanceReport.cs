@@ -22,7 +22,7 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 /// (<c>data/calendar/time-gates.json</c>, #2190) when there.</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
     string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null,
-    string? Mechanisms = null, string? TimeGates = null);
+    string? Mechanisms = null, string? TimeGates = null, string? FailedMaps = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -72,9 +72,14 @@ public static class GuidanceReport
     /// ledge deeper than a step (#2197).</summary>
     public const string EdgeNear = "edge-near";
 
+    /// <summary>A map with no field file that a script or travel point loads as a field, so the player may walk there
+    /// with no ground in the model (#2202, <c>data/fields/failed-maps.json</c>).</summary>
+    public const string WalkableNoFile = "walkable-no-file";
+
     /// <summary>The checks in report order.</summary>
     public static IReadOnlyList<string> Checks { get; } =
-        [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, DoorTime, Large, EdgeNear];
+        [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, DoorTime, Large, EdgeNear,
+            WalkableNoFile];
 
     /// <summary>How near across the ground a feature must stand to explain a waypoint: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
@@ -294,6 +299,7 @@ public static class GuidanceReport
                 Add(EdgeNear, edge);
             }
         }
+        lines.AddRange(Metaphor.FieldGeometry.FailedMaps.Guidance(inputs.FailedMaps));
         return lines;
     }
 

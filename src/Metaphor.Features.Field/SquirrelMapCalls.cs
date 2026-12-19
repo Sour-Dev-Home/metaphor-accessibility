@@ -5,6 +5,10 @@ namespace Metaphor.Features.Field;
 /// <param name="Position">The arrival point's index in the map's <c>layout/pos</c> file.</param>
 public readonly record struct MapCall(int Map, int Position);
 
+/// <summary>One call in a script that loads a map (#2202): the calling function (null for an unnamed one), the map call
+/// or wrapper it calls, and the map and position when they are integer constants.</summary>
+public readonly record struct MapLoad(string? Function, string Callee, int? Map, int? Position);
+
 /// <summary>Reads a field's compiled collision script (<c>script/collision/f_&lt;a&gt;_&lt;b&gt;.cnut</c>, Squirrel 3
 /// bytecode) for the functions that load a map with two constants: <c>Func_CallField_MapID(map, position)</c> or
 /// <c>SeqCallField_MapID</c>, as a field's exit volume runs. On game build 548ddc95… (Steam build 18330018)
@@ -82,6 +86,50 @@ public static class SquirrelMapCalls
     /// </summary>
     internal static Dictionary<string, MapCall> ThroughWrappers(IReadOnlyList<SquirrelFunction> functions)
     {
+        var forms = Forms(functions);
+        var calls = Direct(functions);
+        foreach (var function in functions)
+        {
+            if (function.Name is { } name && !calls.ContainsKey(name) && FirstConstantCall(function, forms) is { } call)
+            {
+                calls[name] = call;
+            }
+        }
+        return calls;
+    }
+
+    /// <summary>Every call of the map calls or of the script's own wrappers of them (#2202), in function and code order,
+    /// with the map and position when they are integer constants; a wrapper's own call of the map call, which passes
+    /// its parameters on, is no load. Null when <paramref name="bytes"/> aren't a whole script.</summary>
+    public static IReadOnlyList<MapLoad>? Loads(ReadOnlySpan<byte> bytes) =>
+        SquirrelScript.Read(bytes) is { } functions ? Loads(functions) : null;
+
+    /// <summary><see cref="Loads(ReadOnlySpan{byte})"/>'s loads, from a script's <paramref name="functions"/> already
+    /// read.</summary>
+    internal static List<MapLoad> Loads(IReadOnlyList<SquirrelFunction> functions)
+    {
+        var forms = Forms(functions);
+        var loads = new List<MapLoad>();
+        foreach (var function in functions.Where(f => PassedOn(f, forms) is null))
+        {
+            for (var i = 0; i < function.Code.Count; i++)
+            {
+                if (Called(function, i) is { } called && forms.TryGetValue(called, out var form))
+                {
+                    var arguments = Arguments(function, i);
+                    loads.Add(new(function.Name, called, At(arguments, form.Map), At(arguments, form.Position)));
+                }
+            }
+        }
+        return loads;
+    }
+
+    private static int? At(List<int?>? arguments, int place) =>
+        arguments is not null && place < arguments.Count ? arguments[place] : null;
+
+    // The map calls' forms and every named function's that passes its parameters on to one (a wrapper), by name.
+    private static Dictionary<string, (int Map, int Position)> Forms(IReadOnlyList<SquirrelFunction> functions)
+    {
         var named = new Dictionary<string, SquirrelFunction>(StringComparer.Ordinal);
         foreach (var function in functions)
         {
@@ -104,15 +152,7 @@ public static class SquirrelMapCalls
                 }
             }
         }
-        var calls = Direct(functions);
-        foreach (var function in functions)
-        {
-            if (function.Name is { } name && !calls.ContainsKey(name) && FirstConstantCall(function, forms) is { } call)
-            {
-                calls[name] = call;
-            }
-        }
-        return calls;
+        return forms;
     }
 
     // The places of a function's own parameters in its first call of a known form that takes both of them as the map
@@ -199,48 +239,52 @@ public static class SquirrelMapCalls
         _ => ins.Arg0 == register,
     };
 
-    // A function's first call of a wrapper with integer constants in its map's and position's places, its arguments
-    // read in order up to the call. The map call itself is left to FirstMapCall.
+    // A function's first call of a wrapper with integer constants in its map's and position's places. The map call
+    // itself is left to FirstMapCall.
     private static MapCall? FirstConstantCall(SquirrelFunction function,
         Dictionary<string, (int Map, int Position)> forms)
     {
-        var code = function.Code;
-        for (var i = 0; i < code.Count; i++)
+        for (var i = 0; i < function.Code.Count; i++)
         {
-            if (Called(function, i) is not { } called || MapCallNames.Contains(called) ||
-                !forms.TryGetValue(called, out var form))
+            if (Called(function, i) is { } called && !MapCallNames.Contains(called) &&
+                forms.TryGetValue(called, out var form) && Arguments(function, i) is { } arguments &&
+                At(arguments, form.Map) is { } map && At(arguments, form.Position) is { } position)
             {
-                continue;
+                return new(map, position);
             }
-            var arguments = new List<int?>();
-            for (var j = i + 1; j < Math.Min(code.Count, i + 1 + Lookahead); j++)
+        }
+        return null;
+    }
+
+    // The arguments of the call whose name instruction i loads, read in order up to the call: an integer constant's
+    // value, null for a boolean, float, constant or register load. Null when anything else comes first or no call
+    // comes within the lookahead.
+    private static List<int?>? Arguments(SquirrelFunction function, int i)
+    {
+        var code = function.Code;
+        var arguments = new List<int?>();
+        for (var j = i + 1; j < Math.Min(code.Count, i + 1 + Lookahead); j++)
+        {
+            var op = code[j].Op;
+            if (op == Call)
             {
-                var op = code[j].Op;
-                if (op == Call)
-                {
-                    if (form.Map < arguments.Count && form.Position < arguments.Count &&
-                        arguments[form.Map] is { } map && arguments[form.Position] is { } position)
-                    {
-                        return new(map, position);
-                    }
-                    break;
-                }
-                if (op == LoadInt)
-                {
-                    arguments.Add(code[j].Arg1);
-                }
-                else if (op is Load or LoadFloat or LoadBool or Move)
-                {
-                    arguments.Add(null);
-                }
-                else if (op == DMove)
-                {
-                    arguments.AddRange([null, null]);
-                }
-                else
-                {
-                    break;
-                }
+                return arguments;
+            }
+            if (op == LoadInt)
+            {
+                arguments.Add(code[j].Arg1);
+            }
+            else if (op is Load or LoadFloat or LoadBool or Move)
+            {
+                arguments.Add(null);
+            }
+            else if (op == DMove)
+            {
+                arguments.AddRange([null, null]);
+            }
+            else
+            {
+                return null;
             }
         }
         return null;

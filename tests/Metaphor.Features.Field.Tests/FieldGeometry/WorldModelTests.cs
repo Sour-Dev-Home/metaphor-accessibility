@@ -62,14 +62,24 @@ public sealed class WorldModelTests
     }
 
     [Fact]
-    public void AFieldWithOnlyASceneLayoutSaysSo()
+    public void AFieldWithOnlyASceneLayoutIsASceneStageNotFailed()
     {
         var sceneOnly = new Dictionary<string, CpkFile> { [DoorPlaces.ScenePath(1, 1)] = Read(DoorPlacesTests.Scene([])) };
         var packedScene = new Dictionary<string, CpkFile> { [DoorPlaces.ScenePath(1, 1)] = new(null, CpkFileStatus.Packed) };
 
-        Assert.Equal("Failed: no .NAV or layout files, only a scene .layout",
+        // #2202: a scene layout alone is what an event's stage has, so the index tells it apart from a field with nothing.
+        Assert.Equal("SceneStage: no .NAV or layout files, only a scene .layout",
             Normal(WorldModel.Check(1, 1, Lookup(sceneOnly))));
         Assert.Equal("Failed: no .NAV; scene .layout packed", Normal(WorldModel.Check(1, 1, Lookup(packedScene))));
+    }
+
+    [Fact]
+    public void TheIndexWritesASceneStageAsSceneStage()
+    {
+        using var index = JsonDocument.Parse(WorldModel.WriteIndex(
+            [new(5, "f_0017_001", MapStatus.SceneStage, ["no .NAV or layout files, only a scene .layout"])]));
+
+        Assert.Equal("scene-stage", index.RootElement.GetProperty("maps")[0].GetProperty("status").GetString());
     }
 
     [Fact]
@@ -128,10 +138,10 @@ public sealed class WorldModelTests
         Assert.Equal([0, 2], links["f_0001_001"].Maps);
 
         using var index = JsonDocument.Parse(written["index.json"]);
-        Assert.Equal(WorldModel.Format, index.RootElement.GetProperty("format").GetInt32());
         var maps = index.RootElement.GetProperty("maps").EnumerateArray().ToList();
         Assert.Equal(4, maps.Count);
         Assert.Equal("failed", maps[1].GetProperty("status").GetString());
+        Assert.Equal(WorldModel.IndexFormat, index.RootElement.GetProperty("format").GetInt32());
         Assert.Equal(JsonValueKind.Null, maps[1].GetProperty("field").ValueKind);
         Assert.Equal("MapData.bin names no field", maps[1].GetProperty("reasons")[0].GetString());
     }

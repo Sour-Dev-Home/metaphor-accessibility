@@ -48,6 +48,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `door-time` | in a chapter's fields, a door whose script tests the calendar, with its conditions from `data/calendar/time-gates.json` ([calendar](calendar-schedule-and-time-gates-static.md), #2190) | doors shut by the slot (#2109) |
 | `large` | a navmesh of more cells than the route search closes (4,194,304 since #2035, the most a file holds, so in effect retired), with its largest area | search limits (#2035, #2040) |
 | `edge-near` | an objective marker (in the ledge's area) or waypoint (within 300 of its height) within the agent's radius plus 100 of a fall, high or open ledge in `data/fields/edges` | ledges ([edges and heights](field-edges-and-heights-static.md), #2197) |
+| `walkable-no-file` | a map with no field file (failed or scene stage) that a script map call or a travel point loads as a field, with its loaders, from [`data/fields/failed-maps.json`](../../data/fields/failed-maps.json) | a map the player may walk on with no ground in the model ([failed maps](world-model-failed-maps-static.md), #2202) |
 
 **Chapters.** A chapter is a main mission (ADR 0016), so chapter 1 is objective rows 1 to 8 and chapter 2 rows 9 to
 18 ([chapter 2's steps](chapter2-story-steps-static.md)); `data/objectives/chapters.json` holds those ranges for the

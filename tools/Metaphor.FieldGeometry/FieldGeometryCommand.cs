@@ -41,7 +41,10 @@ public static partial class FieldGeometryCommand
         "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root\n" +
         "       field-geometry --quests <cpk> [--check]\n" +
         "  --quests writes (or checks) data/quests/quests.json: every quest and bounty's giver, opening flags, deadline,\n" +
-        "  target and rewards (#2194), from the repo root";
+        "  target and rewards (#2194), from the repo root\n" +
+        "       field-geometry --failed-maps <cpk> [--check]\n" +
+        "  --failed-maps writes (or checks) data/fields/failed-maps.json: every map with no field file, what loads it and\n" +
+        "  what that makes it (#2202), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -125,6 +128,19 @@ public static partial class FieldGeometryCommand
                 .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
             return QuestsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(questStream, p, MaxFileSize),
                 questScripts, Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--failed-maps")
+        {
+            // The maps with no field file (#2202), over every script and event timeline in the archive.
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } failedArchive)
+            {
+                error.WriteLine(FailedMapsRun.Usage);
+                return 2;
+            }
+            using var failedStream = new FileStream(failedArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var failedPaths = (CpkArchive.List(failedStream) ?? []).Select(e => e.Path).ToList();
+            return FailedMapsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(failedStream, p, MaxFileSize),
+                failedPaths, Directory.GetCurrentDirectory(), output, error);
         }
         if (args.Count > 0 && args[0] == "--footprints")
         {
