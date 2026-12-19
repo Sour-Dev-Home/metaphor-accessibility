@@ -53,11 +53,16 @@ internal static class GuidanceWiring
         // Dev mode only, which alone has the message log: the "where am I" record lists the main-mission flags (#658).
         var controlsOutput = context.Output([.. FieldModule.AllFeatures]);
         // The HUD's date panel (#192), testing: said on the first free roam after a load and on each new day or time
-        // of day, and at the end of "where am I"; only when the hook layer reads the game's date.
+        // of day, and at the end of "where am I"; only when the hook layer reads the game's date. The story deadline's
+        // countdown follows it (#192), testing: the calendar's day limits, built in, read on first use.
+        var deadlines = new Lazy<Deadlines>(() => Deadlines.Shipped(problem => log?.FieldRead("deadlines: " + problem)));
         var hudDate = context.Find<IGameCalendar>() is { } calendar
             ? new HudDate(
                 calendar, context.Library, cleaner, context.Output(FieldFeature.HudDate).Reader, new FreeRoamGate(field),
-                clock, w.FieldLog)
+                clock, w.FieldLog,
+                Deadlines.Countdown(
+                    () => settings.Current.IsOn(FieldFeature.DeadlineCountdown), () => deadlines.Value,
+                    context.StoryFlag))
             : null;
         w.HudDate = hudDate;
         var fieldResult = context.Find<IBattlePurse>() is { } purse

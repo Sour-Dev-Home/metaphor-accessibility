@@ -16,6 +16,7 @@ field.cursorListener | Hear from the map cursor | off | testing
 field.cursorNorthUp | Map cursor north up | off | testing
 field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
+field.deadlineCountdown | Deadline countdown | off | testing
 field.doorDestinations | Door destinations from map data | on | done
 field.doorNames | Names for doors | on | done
 field.dropCallouts | Drops ahead | off | testing

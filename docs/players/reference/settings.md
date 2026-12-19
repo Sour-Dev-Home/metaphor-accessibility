@@ -351,6 +351,7 @@ the game.
 | `gateWaits` | In a dungeon, a door you step to in the nearby list, or that comes into reach, is followed by what our map data says it waits for, such as "Waits for a switch, 12 steps north", "Opens from one side only" or "Waits for a chest". Nothing is added when the data doesn't say, or once the switch or chest it waited for is used; an item, a quest or a side is said for as long as the door stays shut. Still being tested. | testing, off |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
+| `deadlineCountdown` | While a story deadline runs, the date (`hudDate`) ends with the days left to it, such as "8 days left", when you take control after loading, on each new day or time of day, and in "Where am I". Not yet checked by ear. Still being tested. | testing, off |
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies and passers-by stand still, no enemy can reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. | `true` |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
@@ -654,6 +655,7 @@ read as one list, without its group names.
   - `field.collectables`
   - `field.enemyWeaknesses`
   - `field.hudDate`
+  - `field.deadlineCountdown`
   - `field.reach`
   - `field.peopleReach`
   - `field.examineReach`
