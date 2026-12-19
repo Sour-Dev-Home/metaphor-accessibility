@@ -2,9 +2,9 @@
   "format": 1,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --guidance-report, docs/findings/world-model-guidance-report-static.md",
-  "totals": {"no-marker": 94, "flat-marker": 23, "marker-off-ground": 65, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 191, "chain": 4, "door-check": 35, "large": 79},
+  "totals": {"no-marker": 94, "flat-marker": 23, "marker-off-ground": 65, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 191, "chain": 4, "door-check": 35, "door-time": 4, "large": 79},
   "chapters": [
-    {"chapter": 1, "counts": {"no-marker": 17, "flat-marker": 6, "marker-off-ground": 15, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 54, "chain": 4, "door-check": 35, "large": 16}}
+    {"chapter": 1, "counts": {"no-marker": 17, "flat-marker": 6, "marker-off-ground": 15, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 54, "chain": 4, "door-check": 35, "door-time": 4, "large": 16}}
   ],
   "lines": [
     {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #52 at (5163, 11279): no walkable ground within 160"},
@@ -13,6 +13,7 @@
     {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "door-check", "detail": "KING01_INN02 to f_0011_002, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "door-check", "detail": "KING01_MADOUKI01 to f_0011_010, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "door-check", "detail": "KING01_CHURCH01 to f_0030_001, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
+    {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "door-time", "detail": "KING01_CHURCH01 to f_0030_001: its script tests time == yoru"},
     {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "large", "detail": "536365 cells, the largest area 510325"},
     {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #9 at (-26678, 7324): no walkable ground within 160"},
     {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #87 at (-26678, 7324): no walkable ground within 160"},
@@ -22,6 +23,8 @@
     {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "door-check", "detail": "KING02_MAGIC01 to f_0011_006, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "door-check", "detail": "KING02_ARMOR01 to f_0011_004, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "door-check", "detail": "KING02_GENERAL01 to f_0011_005, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
+    {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "door-time", "detail": "KING02_INN01 to f_0011_001: its script tests time == hiru"},
+    {"field": "f_0001_002", "maps": [2], "chapter": 1, "check": "door-time", "detail": "KING02_MAGIC01 to f_0011_006: its script tests time == hiru"},
     {"field": "f_0001_003", "maps": [3], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #22 at (-18505, 39860): no walkable ground within 160"},
     {"field": "f_0001_003", "maps": [3], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #23 at (-18505, 39878): no walkable ground within 160"},
     {"field": "f_0001_003", "maps": [3], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #3 at (-18505, 39896): no walkable ground within 160"},
@@ -108,6 +111,7 @@
     {"field": "f_0011_001", "maps": [20], "chapter": 1, "check": "island", "detail": "areas 1 (356 cells): 1 examine; joined by none found"},
     {"field": "f_0011_001", "maps": [20], "chapter": 1, "check": "island", "detail": "areas 4 (68 cells, arrivals 6 7): 1 examine; joined by none found"},
     {"field": "f_0011_001", "maps": [20], "chapter": 1, "check": "door-check", "detail": "INN01_KING02 to f_0001_002, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
+    {"field": "f_0011_001", "maps": [20], "chapter": 1, "check": "door-time", "detail": "INN01_KING02 to f_0001_002: its script tests time == yoru and 0x1174 on and 0x117d off; time == yoru and 0x117d on and 0x117e off; time == yoru and 0x118a on and 0x118b off; time == yoru and 0x11f1 on and 0x11f2 off; time == yoru and 0x11fc on and 0x11fd off"},
     {"field": "f_0011_002", "maps": [21], "chapter": 1, "check": "no-marker", "detail": "1 exits to 1 fields, no marker; 0 story triggers, 1 waypoints"},
     {"field": "f_0011_002", "maps": [21], "chapter": 1, "check": "door-check", "detail": "INN02_KING01 to f_0001_001, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0011_003", "maps": [22], "chapter": null, "check": "no-marker", "detail": "1 exits to 1 fields, no marker; 0 story triggers, 0 waypoints"},

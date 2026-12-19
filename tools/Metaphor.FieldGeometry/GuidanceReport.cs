@@ -14,9 +14,10 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 
 /// <summary>The repository's files the guidance report reads: every world model file by field, and the hand-made
 /// objective data (<c>data/objectives/waypoints.json</c>, <c>story-triggers.json</c>, <c>row-setters.json</c>) and area
-/// descriptions (<c>data/fields/area-descriptions.json</c>) that say which chapter a field is in.</summary>
+/// descriptions (<c>data/fields/area-descriptions.json</c>) that say which chapter a field is in; and the calendar's
+/// script conditions (<c>data/calendar/time-gates.json</c>, #2190) when there.</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
-    string? StoryTriggers, string? RowSetters);
+    string? StoryTriggers, string? RowSetters, string? TimeGates = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -49,12 +50,16 @@ public static class GuidanceReport
     /// <summary>A door the guidance leads through whose open or shut state isn't in the files (#2056, #2109).</summary>
     public const string DoorCheck = "door-check";
 
+    /// <summary>A door in a chapter's field whose script tests the calendar's time, weekday, day or weather, so it may
+    /// be shut in some slots (#2109, #2190): its conditions from <c>data/calendar/time-gates.json</c>.</summary>
+    public const string DoorTime = "door-time";
+
     /// <summary>A navmesh big enough to have hit the route search's old limit (#2035, #2040).</summary>
     public const string Large = "large";
 
     /// <summary>The checks in report order.</summary>
     public static IReadOnlyList<string> Checks { get; } =
-        [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, Large];
+        [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, DoorTime, Large];
 
     /// <summary>How near across the ground a feature must stand to explain a waypoint: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
@@ -69,6 +74,38 @@ public static class GuidanceReport
     // How far a waypoint may lie outside an area's box, across (the builder's 8 cells of 20) and up or down.
     private const float BoxAcross = 160;
     private const float BoxUp = FieldGeometryBuilder.AreaVertical;
+
+    /// <summary>The calendar conditions of the door scripts' functions (<c>door/door_0011_001</c>, <c>INN01_KING02</c>),
+    /// each condition's tests joined by "and" or "or", from <c>time-gates.json</c>'s lines (#2190).</summary>
+    public static IReadOnlyDictionary<(string Script, string Function), List<string>> DoorGates(string? timeGates)
+    {
+        var gates = new Dictionary<(string, string), List<string>>();
+        if (timeGates is null)
+        {
+            return gates;
+        }
+        using var d = JsonDocument.Parse(timeGates);
+        foreach (var g in d.RootElement.GetProperty("gates").EnumerateArray())
+        {
+            var script = g.GetProperty("script").GetString() ?? "";
+            if (!script.StartsWith("door/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            var join = g.GetProperty("any").GetBoolean() ? " or " : " and ";
+            var key = (script, g.GetProperty("function").GetString() ?? "");
+            if (!gates.TryGetValue(key, out var list))
+            {
+                gates[key] = list = [];
+            }
+            list.Add(string.Join(join, g.GetProperty("tests").EnumerateArray().Select(t => t.GetString())));
+        }
+        return gates;
+    }
+
+    // A field's door script, as the calendar data names it: f_0011_001's is door/door_0011_001.
+    private static (string, string) DoorScript(string field, string door) =>
+        ("door/door_" + (field.StartsWith("f_", StringComparison.Ordinal) ? field[2..] : field), door);
 
     /// <summary>The chapter of each field the inputs place: the area descriptions' chapters, then any waypoint row's
     /// <c>chapter</c>; a field placed twice keeps the first; waypoint rows without one, the story triggers and the row setters are chapter 1's (their tools
@@ -120,6 +157,7 @@ public static class GuidanceReport
         var waypoints = Waypoints(inputs.Waypoints).ToLookup(w => w.Field, StringComparer.Ordinal);
         var triggers = FieldsNamed(inputs.StoryTriggers, "triggers", null).ToLookup(f => f, StringComparer.Ordinal);
         var chains = Chains(fields, chapters);
+        var gates = DoorGates(inputs.TimeGates);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
@@ -168,6 +206,13 @@ public static class GuidanceReport
                     (into.Objective.Any() || waypoints[to].Any())))
                 {
                     Add(DoorCheck, $"{door.Name} to {door.To}, which has a marker or waypoint: whether it can be shut isn't in the files");
+                }
+                foreach (var door in f.Doors)
+                {
+                    if (gates.TryGetValue(DoorScript(f.Name, door.Name), out var tests))
+                    {
+                        Add(DoorTime, $"{door.Name} to {door.To ?? "no field"}: its script tests {string.Join("; ", tests)}");
+                    }
                 }
             }
             if (f.Cells > LargeCells)
