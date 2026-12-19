@@ -171,15 +171,15 @@
         {"id": 14, "name": "up_004", "at": [-950.4, -661.9, -12315.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-1314.0, -451.7, -12289.0], "kind": 1, "flag": null, "area": null, "landArea": 1}
       ],
       "markers": [
-        {"kind": 5, "index": 19, "variant": 0, "x": -28.0, "z": -3198.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 5, "index": 18, "variant": 1, "x": -28.0, "z": 850.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 7, "index": 3, "variant": 1, "x": -5990.0, "z": -4694.0, "ground": true, "areas": [1], "levels": 1},
-        {"kind": 5, "index": 20, "variant": 1, "x": -28.0, "z": 850.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 5, "index": 21, "variant": 1, "x": 390.0, "z": 1796.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 7, "index": 8, "variant": 1, "x": -1700.0, "z": -12240.0, "ground": true, "areas": [1], "levels": 1},
-        {"kind": 7, "index": 9, "variant": 1, "x": 1600.0, "z": -12240.0, "ground": true, "areas": [0, 2], "levels": 2},
-        {"kind": 7, "index": 6, "variant": 2, "x": -1700.0, "z": -12240.0, "ground": true, "areas": [1], "levels": 1},
-        {"kind": 7, "index": 7, "variant": 2, "x": 1600.0, "z": -12240.0, "ground": true, "areas": [0, 2], "levels": 2}
+        {"kind": 5, "index": 19, "variant": 0, "x": -28.0, "z": -3198.0, "ground": true, "areas": [0], "levels": 1, "floor": -2200.0, "floorTop": -800.0, "lowest": true},
+        {"kind": 5, "index": 18, "variant": 1, "x": -28.0, "z": 850.0, "ground": true, "areas": [0], "levels": 1, "floor": -800.0, "floorTop": -200.0, "lowest": false},
+        {"kind": 7, "index": 3, "variant": 1, "x": -5990.0, "z": -4694.0, "ground": true, "areas": [1], "levels": 1, "floor": -800.0, "floorTop": -200.0, "lowest": false},
+        {"kind": 5, "index": 20, "variant": 1, "x": -28.0, "z": 850.0, "ground": true, "areas": [0], "levels": 1, "floor": -800.0, "floorTop": -200.0, "lowest": false},
+        {"kind": 5, "index": 21, "variant": 1, "x": 390.0, "z": 1796.0, "ground": true, "areas": [0], "levels": 1, "floor": -800.0, "floorTop": -200.0, "lowest": false},
+        {"kind": 7, "index": 8, "variant": 1, "x": -1700.0, "z": -12240.0, "ground": true, "areas": [1], "levels": 1, "floor": -800.0, "floorTop": -200.0, "lowest": false},
+        {"kind": 7, "index": 9, "variant": 1, "x": 1600.0, "z": -12240.0, "ground": true, "areas": [0, 2], "levels": 2, "floor": -800.0, "floorTop": -200.0, "lowest": false},
+        {"kind": 7, "index": 6, "variant": 2, "x": -1700.0, "z": -12240.0, "ground": true, "areas": [1], "levels": 1, "floor": -200.0, "floorTop": null, "lowest": false},
+        {"kind": 7, "index": 7, "variant": 2, "x": 1600.0, "z": -12240.0, "ground": true, "areas": [0, 2], "levels": 2, "floor": -200.0, "floorTop": null, "lowest": false}
       ],
       "volumes": [
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2b40", "at": [593.9, 285.0, -12366.9], "size": [100.0, 731.0, 304.0], "turn": 0.0, "area": null, "to": null},

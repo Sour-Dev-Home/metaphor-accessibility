@@ -71,7 +71,8 @@ public static class GeometryJson
         {
             List(text, "markers", markers, m => $"{{\"kind\": {Int(m.Kind)}, \"index\": {Int(m.Index)}, " +
                 $"\"variant\": {Int(m.Variant)}, \"x\": {Num(m.X)}, \"z\": {Num(m.Z)}, \"ground\": {Bool(m.Ground)}, " +
-                $"\"areas\": [{string.Join(", ", m.Areas.Select(Int))}], \"levels\": {Int(m.Levels)}}}");
+                $"\"areas\": [{string.Join(", ", m.Areas.Select(Int))}], \"levels\": {Int(m.Levels)}" +
+                (m.Floor is { } floor ? $", \"floor\": {Num(floor)}, \"floorTop\": {Opt(m.FloorTop)}, \"lowest\": {Bool(m.Lowest)}}}" : "}"));
         }
         List(text, "volumes", f.Volumes, v => $"{{\"name\": {Str(v.Name)}, \"function\": {OptStr(v.Function)}, " +
             $"\"kind\": {Opt(v.Kind)}, \"requires\": {Flag(v.Requires)}, \"done\": {Flag(v.Done)}, \"at\": {Vec(v.At)}, " +

@@ -331,7 +331,7 @@
         {"id": 10, "name": "act_010", "at": [2400.0, -877.5, 11000.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [3800.0, -878.6, 11000.0], "kind": 3, "flag": null, "area": 2, "landArea": 3}
       ],
       "markers": [
-        {"kind": 6, "index": 0, "variant": 0, "x": 934.0, "z": 21905.0, "ground": true, "areas": [1], "levels": 1}
+        {"kind": 6, "index": 0, "variant": 0, "x": 934.0, "z": 21905.0, "ground": true, "areas": [1], "levels": 1, "floor": -4600.0, "floorTop": -3300.0, "lowest": true}
       ],
       "volumes": [
         {"name": "collision_000", "function": "c000_enemy_sensor", "kind": 1, "requires": "0x32ae", "done": null, "at": [1008.1, -3940.9, 15715.3], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
