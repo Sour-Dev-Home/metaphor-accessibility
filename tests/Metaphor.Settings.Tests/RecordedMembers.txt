@@ -120,6 +120,8 @@ TravelMapPlace.Pickable
 TravelMapPlace.Quests
 TravelMapPlace.X
 TravelMapPlace.Y
+TravelPlace.Place
+TravelPlace.Region
 TurnIcons.Full
 TurnIcons.Half
 TurnIcons.Side

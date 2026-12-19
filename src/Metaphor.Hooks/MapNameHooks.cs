@@ -37,7 +37,7 @@ internal sealed class TravelMapPanelHook : IGameHook, IObserves6
         var detail = new byte[MessageReference.Length];
         var nameRead = ModuleMemoryReader.ReadBytes(fourth, name);
         var detailRead = ModuleMemoryReader.ReadBytes(fifth, detail);
-        var said = destination.Shown(
+        var said = destination.Shown(TravelTrips.PanelPlace((uint)second, (sbyte)third),
             nameRead ? MessageReference.Read(name) : null, detailRead ? MessageReference.Read(detail) : null);
         log?.MapSeen("panel", string.Create(CultureInfo.InvariantCulture,
             $"kind={(uint)second} index={(sbyte)third} name={Hex(nameRead, name)} detail={Hex(detailRead, detail)} said={Said(said)}"));

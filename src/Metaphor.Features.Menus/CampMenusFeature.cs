@@ -335,6 +335,14 @@ public enum CampMenusFeature
         "position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`.")]
     TravelMapList,
 
+    /// <summary>The travel map's trip line (#2201): the destination's days and whether it is open, from our own
+    /// travel data, while tested: the days and the flag tests are not yet heard against the screen.</summary>
+    [SettingKey("speech", "travelMapTrips", "Travel map trip days", Testing = true, Order = 1125, Description =
+        "On the travel map, after each destination, the trip's days and whether the place is open now, as the mod's " +
+        "own travel data gives them; not yet checked against the screen's own count. For now only the first " +
+        "region's map. Needs `travelMap`.")]
+    TravelMapTrips,
+
     /// <summary>The repeat binding on the screens that speak through their own output (#1761): Item, the Equipment lists,
     /// Tactics, Calendar, the save and load lists, the shop and the travel map. Testing until heard by ear.</summary>
     [SettingKey("speech", "repeatMoreScreens", "Repeat on more screens", Testing = true, Order = 1253,
