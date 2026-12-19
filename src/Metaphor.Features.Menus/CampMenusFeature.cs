@@ -67,6 +67,16 @@ public enum CampMenusFeature
         "Needs `questList`.")]
     QuestRowState,
 
+    /// <summary>Where a Follower or a quest's giver is now, on the details key (#2246), while tested: the placements'
+    /// gates are read from the data, the Followers' guessed, and none is heard in the game yet.</summary>
+    [SettingKey("speech", "whereNow", "Where people are now", Testing = true, Order = 1196, Description =
+        "On the Followers list and the quest list, the details key (F3, or R3 on the pad) also says where the focused " +
+        "follower or quest giver is now, such as \"In the town now\", or when they are around, such as \"Not around now; " +
+        "in the town at night\". A line ends \"unconfirmed\" while its data is guessed, as for every follower. " +
+        "Says nothing when it can't tell. " +
+        "Needs `followerList` or `questList`.")]
+    WhereNow,
+
     /// <summary>The barracks' bounty counter's names and rewards, while tested: no session has opened it yet.</summary>
     [SettingKey("speech", "bountyCounter", "Bounty counter", Testing = true, Order = 1066, Description =
         "On the bounty counter, each bounty's name and money reward before its position. Not yet checked by ear. " +

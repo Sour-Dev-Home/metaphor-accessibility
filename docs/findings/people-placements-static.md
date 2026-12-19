@@ -130,6 +130,16 @@ bit 2, bit 1 ×4, bit 2 ×2 (bit 1 day, bit 2 night); the weekday list (`+0xb8`)
 (`+0xd0`) from bits 8 to 11, in the same order as `+0x85` to `+0x88`. `0x55ce20` tests those lists with the same
 getters, so these are proven too. `data/quests/quests.json` carries them as each person's `slots`, `weekdays` and `weather` (#2248).
 
+### Followers by follower ID (2026-12-19, #2246)
+
+Same build; data only, no new code read. The follower layout's group keys, 2 to 5 and 7 to 15 (group 1 empty), are
+the follower IDs `src/Metaphor.Core/Menus/FollowerRanks.cs` gives the Followers list's name labels, 1 to 5 and 7 to
+15, number for number. Group 11 is joined end to end: its records name NpcID 1922, whose CharaID 41 is
+`CharaName_FO02_Cathelina` ([follower layout](field-follower-layout-names-kind-5-static.md#evidence)), which is
+follower ID 11. The quest table's follower givers (`QuestID.bin` `+0x2`: 2, 5, 7, 9, 12, 14) fall in the same range.
+That the group key is the follower ID for every group is `[NEEDS VERIFICATION]`; the mod's "where is" line
+(#2246) relies on it and says "unconfirmed".
+
 ## Steps
 
 .NET SDK 9.0.319, Python 3.12, Ghidra 12.2 shared project, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install

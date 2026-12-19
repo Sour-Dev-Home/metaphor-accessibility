@@ -265,12 +265,13 @@ public sealed class MenusModule : IFeatureModule
         // The Item and Equipment screens', the quick menu's and the settings pages' are the row's description or help line
         // the game fetched (#907, #560).
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
-        // (#1104); the Tactics list's the option's description (#1103); the quest list's the quest's type (#194).
+        // (#1104); the Tactics list's the option's description (#1103); the quest list's the quest's type (#194), and its
+        // giver's whereabouts, as the Followers list's are the follower's (#2246).
         IScreenDetails[] details =
         [
             .. battleDetails, camp.LevelUp, camp.StatusPoints, camp.Item, camp.Equipment, camp.Skill,
             // Before the details view it opens, which stays the last screen told once back on the tree (#1973).
-            camp.ArchetypeTree, newSkill, camp.QuickHelp, camp.Quest, camp.SettingsHelp, saveSlots, camp.Party, difficulty, camp.Shop,
+            camp.ArchetypeTree, newSkill, camp.QuickHelp, camp.Quest, camp.Follower, camp.SettingsHelp, saveSlots, camp.Party, difficulty, camp.Shop,
         ];
         var menuControls = new MenuControls(
             menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass)

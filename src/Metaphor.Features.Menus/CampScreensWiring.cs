@@ -17,6 +17,7 @@ internal sealed record CampScreens(
     ItemFocus Item,
     QuickMenuHelp QuickHelp,
     QuestFocus Quest,
+    FollowerFocus Follower,
     SettingsHelp SettingsHelp,
     ArchetypeTreeFocus ArchetypeTree,
     ArchetypeDetailsFacts ArchetypeFacts,
@@ -132,6 +133,9 @@ internal static class CampScreensWiring
         var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.QuestList))
         {
             RowState = () => settings.Current.IsOn(CampMenusFeature.QuestRowState),
+            // Where the giver is now, from the field's data (#2246), testing.
+            WhereNow = context.Find<IPeopleWhereNow>,
+            WhereNowOn = () => settings.Current.IsOn(CampMenusFeature.WhereNow),
         };
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
@@ -158,6 +162,9 @@ internal static class CampScreensWiring
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.FollowerList))
         {
             Ranks = context.Find<IFollowerRanks>(),
+            // Where the follower is now on the details key, from the field's data (#2246), testing.
+            WhereNow = context.Find<IPeopleWhereNow>,
+            WhereNowOn = () => settings.Current.IsOn(CampMenusFeature.WhereNow),
         };
         screens.Observe(followerFocus);
         events.ObserveSerials(followerFocus);
@@ -385,7 +392,7 @@ internal static class CampScreensWiring
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.PartyMenu), menuSpeech));
         return new CampScreens(
-            shopFocus, itemFocus, quickHelp, questFocus, settingsHelp, archetypeTree, archetypeFacts, levelUp, statusPoints,
+            shopFocus, itemFocus, quickHelp, questFocus, followerFocus, settingsHelp, archetypeTree, archetypeFacts, levelUp, statusPoints,
             equipmentFocus, skillFocus, partyFocus, statusPage, Protagonist);
     }
 }
