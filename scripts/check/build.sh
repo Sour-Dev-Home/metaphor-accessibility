@@ -379,6 +379,9 @@ pre_push_stage() {
       unknown=1
       break
     fi
+    # CI judges every message; the commit-msg hook doesn't run for a rebase, a cherry-pick or a clone without hooks
+    # (#2251), so a push is the last local place to catch one, docs-only or not.
+    commit_messages_check "$base..$local_sha"
     changed+="$(git diff --name-only "$base" "$local_sha")"$'\n' || die "could not list the files changed in $local_ref"
   done
   [ "$pushed" -eq 1 ] || return 0

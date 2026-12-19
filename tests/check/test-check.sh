@@ -1469,6 +1469,22 @@ test_pre_push_skips_the_build_when_no_code_changed() {
   expect 0 "no code changes"
 }
 
+# #2251: the commit-msg hook doesn't run for every way a commit is made, so a push judges the messages as CI does.
+test_pre_push_rejects_a_long_subject_even_when_only_docs_changed() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  HEAD="$(git rev-parse HEAD)"
+  run_pre_push "$HEAD" "$BASE"
+  expect 1 "subject is 73 characters; the limit is 72"
+}
+
+test_pre_push_accepts_good_messages_for_a_docs_push() {
+  push_repo docs/notes.md
+  run_pre_push "$HEAD" "$BASE"
+  expect 0 "no code changes"
+  expect_absent "characters"
+}
+
 test_pre_push_builds_when_code_changed() {
   push_repo src/Menu.cs
   run_pre_push "$HEAD" "$BASE"
