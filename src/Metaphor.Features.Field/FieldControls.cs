@@ -155,7 +155,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
                 is { } key ? $"Press {key} for the next step" : null);
         list = new NearbyListControl(
             field, names ?? NamesTable.Empty, isOn, milliseconds, nearbyRadius ?? (() => Nearby.Radius), log,
-            routePings);
+            routePings, reach?.Gates);
         whereAmI = new WhereAmIControl(field, place, isOn, log, mission, storyFlag, tilt, objective, date);
         guiding = new GuideControl(beacon, field, list, () => this.isOn(FieldFeature.Guidance));
         this.objective = objective is null ? null : new ObjectiveControl(objective, field, milliseconds, log, beacon, ObjectiveOn);
