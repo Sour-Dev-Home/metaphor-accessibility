@@ -93,7 +93,9 @@ internal static class GuidanceMechanisms
                 areas.Where(a => inGroup(a.Id)).Select(a => Distance(a, land)).Where(d => d <= LandingReach).Order()
                     .Cast<float?>().FirstOrDefault() is { } near)
             {
-                yield return Inv($"action spot {m.Name} ({m.Kind}, lands {near:0} from it)");
+                // Its own landing area, where it has one, is named: the join is a lead, not a proven way on (map 158's
+                // in_1 lands on area 46, 148 from the chest ledge).
+                yield return Inv($"action spot {m.Name} ({m.Kind}, lands {(m.LandArea is { } on ? Inv($"on area {on}, ") : "")}{near:0} from it)");
             }
         }
     }

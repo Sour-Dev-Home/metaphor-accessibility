@@ -9,7 +9,7 @@ namespace Metaphor.Features.Field.Tests.FieldGeometry;
 [Trait("Category", "Unit")]
 public sealed class DungeonMechanismsTests
 {
-    private const byte Load = 1, LoadInt = 2, LoadFloat = 3, Call = 6, PrepCallK = 8, LoadBool = 26;
+    private const byte Load = 1, LoadInt = 2, LoadFloat = 3, DLoad = 4, Call = 6, PrepCallK = 8, LoadBool = 26;
 
     // A function of calls with constant arguments, laid out as the game's are: the closure in register 2, `this` in
     // 3, the arguments from 4; a null argument is another call's result in that register.
@@ -74,7 +74,8 @@ public sealed class DungeonMechanismsTests
             Fn("door_0013", ("FldDoorGetUid", []), ("FldDoorIsPlayerInFront", [null]), ("DNG_G_Doorlocked", [false])),
             Fn("door_0002", ("BitGet", [0x2b3aL]), ("GetBagItem", [0x500eL]), ("Quest_GetStatus", [3L]),
                 ("FldDoorSetLockState", [null, 2L]), ("BitOn", [0x2b04L]), ("DNG_G_AnimChange", ["b2", 0L])),
-            Fn("door_0009", ("DNG_G_Dooropen", [])),
+            // A door that only opens, or names a gimmick without a lock (map 138's sound), is no mechanism.
+            Fn("door_0009", ("DNG_G_Dooropen", []), ("FldGmcGetUidByLayoutName", ["snd"])),
             // A shared library's copy of a name the field defines first is never read.
             Fn("door_0009", ("DNG_G_Doorlocked", [true]))),
         ["COMMON/field/source/script/gimmick/gimmick_0153_013.cnut"] = Script(
@@ -101,6 +102,18 @@ public sealed class DungeonMechanismsTests
         Assert.Null(calls[0].Number(1));
         Assert.Null(calls[0].Text(9));
         Assert.Empty(calls[1].Args);
+    }
+
+    // Two constant loads in a row compile to one DLOAD (arg1 into arg0, arg3 into arg2): both arguments are read.
+    [Fact]
+    public void ADoubleLoadGivesBothItsArguments()
+    {
+        var f = new SquirrelMapCallsTests.Function("f", ["DNG_G_AnimChange", "h_3", "i_3_1"], [])
+        {
+            Exact = [new(0, PrepCallK, 2, 0, 3), new(1, DLoad, 4, 5, 2), new(2, Call, 0, 3, 3)],
+        };
+
+        Assert.Equal(["h_3", "i_3_1"], ScriptCallArgs.Read(Read(f)).Single().Args);
     }
 
     [Fact]
@@ -254,6 +267,16 @@ public sealed class DungeonMechanismsTests
         {
             Directory.Delete(root, true);
         }
+    }
+
+    // The command dispatches --mechanisms: without an archive beside the exe it prints this command's usage.
+    [Fact]
+    public void TheCommandDispatchesMechanismsAndNeedsAnArchive()
+    {
+        var error = new StringWriter();
+
+        Assert.Equal(2, FieldGeometryCommand.Run(["--mechanisms", "base.cpk"], _ => null, TextWriter.Null, error));
+        Assert.Equal(DungeonMechanismsRun.Usage, error.ToString().Trim());
     }
 
     // The committed file is pinned to the world model's build and lists released fields only: a new game build or a

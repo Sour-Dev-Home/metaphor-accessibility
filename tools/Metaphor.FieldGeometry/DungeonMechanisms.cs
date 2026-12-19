@@ -171,7 +171,8 @@ public static class DungeonMechanisms
         var kind = lift is not null ? Lift
             : names.Overlaps(WarpHelpers) ? Warp
             : thing.Source == "door" && names.Overlaps(LockCalls) ? Lock
-            : targets.Count > 0 ? (thing.Source == ".hit" ? Trigger : Switch)
+            // A door's gimmicks without a lock are a side of its opening (map 138's door_0001 names a sound), not a switch.
+            : targets.Count > 0 && thing.Source != "door" ? (thing.Source == ".hit" ? Trigger : Switch)
             : null;
         if (kind is null)
         {

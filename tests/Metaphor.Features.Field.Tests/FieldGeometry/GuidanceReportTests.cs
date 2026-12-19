@@ -293,6 +293,7 @@ public sealed class GuidanceReportTests
              "function": "gimmick_002", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [3, 4]},
             {"kind": "dash-jump", "source": ".act", "name": "in_9", "at": [1500, 0, 100], "area": 0, "land": [1852, 0, 100], "landArea": null, "flag": null},
             {"kind": "dash-jump", "source": ".act", "name": "in_far", "at": [1500, 0, 100], "area": 0, "land": [1700, 0, 100], "landArea": null, "flag": null},
+            {"kind": "dash-jump", "source": ".act", "name": "in_own", "at": [1500, 0, 100], "area": 0, "land": [1900, 0, 100], "landArea": 7, "flag": null},
             {"kind": "drop", "source": ".act", "name": "down_high", "at": [1500, 0, 100], "area": 0, "land": [1900, 400, 100], "landArea": null, "flag": null}]},
           {"field": "f_0001_001", "maps": [1], "mechanisms": [
             {"kind": "lock", "source": "door", "name": "INN", "at": [100, 0, 100], "area": null, "script": "door/door_0001_001",
@@ -307,9 +308,27 @@ public sealed class GuidanceReportTests
 
         // in_9 lands 148 from area 2 and joins it; in_far (300) and down_high (400 above) don't.
         Assert.Contains("island f_0153_001: areas 2 (100 cells): 1 chest; joined by action spot in_1 (kind 3, onto it), " +
-            "action spot in_9 (dash-jump, lands 148 from it)", lines);
+            "action spot in_9 (dash-jump, lands 148 from it), action spot in_own (dash-jump, lands on area 7, 100 from it)", lines);
         Assert.Contains("island f_0153_001: areas 1 (100 cells): 1 exits, 1 markers; joined by action spot up_1 (kind 1, onto it), " +
             "lift gimmick_002 to maps 3 4", lines);
+    }
+
+    // The run reads the committed mechanisms file into the report's inputs.
+    [Fact]
+    public void TheInputsReadTheMechanismsFile()
+    {
+        var root = Directory.CreateTempSubdirectory("guidance-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, WorldModel.Folder));
+            File.WriteAllText(Path.Combine(root, DungeonMechanismsRun.DataPath), Mechanisms);
+
+            Assert.Equal(Mechanisms, GuidanceReportRun.Inputs(root).Mechanisms);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     [Fact]

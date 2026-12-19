@@ -5,8 +5,7 @@
   "unverified": ["needs", "targets", "switch", "trigger", "warp"],
   "fields": [
     {"field": "f_0150_002", "maps": [138], "mechanisms": [
-      {"kind": "lock", "source": "door", "name": "door_0012", "at": [-8350.3, -1461.6, 2271.6], "area": null, "script": "door/door_0150_002", "function": "door_0012", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
-      {"kind": "switch", "source": "door", "name": "door_0001", "at": [600.0, 0.0, 123.4], "area": null, "script": "door/door_0150_002", "function": "door_0001", "needs": {"flags": ["0x2937", "0x2dfd"], "items": [], "quests": [], "side": false}, "sets": ["0x2937", "0x3c0f"], "targets": ["snd"], "maps": []}
+      {"kind": "lock", "source": "door", "name": "door_0012", "at": [-8350.3, -1461.6, 2271.6], "area": null, "script": "door/door_0150_002", "function": "door_0012", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []}
     ]},
     {"field": "f_0151_006", "maps": [144], "mechanisms": [
       {"kind": "dash-jump", "source": ".act", "name": "in_1", "at": [-11604.6, -400.8, -3193.5], "area": 0, "land": [-12208.2, -405.2, -3198.5], "landArea": 1, "flag": null},
@@ -118,7 +117,6 @@
   ],
   "setters": {
     "0x2902": ["DNG_G_HanyoD_Start (21 scripts)", "DNG_G_HanyoD_StartMSG (7 scripts)", "DNG_G_SetIsDungeonEntered (640 scripts)", "DNG_G_Start (28 scripts)", "entry/entry_0195_001 DNG_G_Start_SAFEROOM", "init/fini_0151_002 init", "init/fini_0156_001 post_fadein_init", "talk01 (9 scripts)"],
-    "0x2937": ["door/door_0150_002 door_0001"],
     "0x2a29": ["collision/f_0151_008 check_player"],
     "0x2b03": ["door/door_0153_003 door_0001"],
     "0x2b04": ["door/door_0153_013 door_0002"],
@@ -136,7 +134,6 @@
     "0x2b3c": ["collision/f_0153_013 c023"],
     "0x2b3e": ["gimmick/gimmick_0153_013 gimmick_035"],
     "0x2b54": ["gimmick/gimmick_0153_013 setup"],
-    "0x2b55": ["gather/gather_0153_013 gather_pos_003"],
-    "0x2dfd": ["init/fini_0156_013 init"]
+    "0x2b55": ["gather/gather_0153_013 gather_pos_003"]
   }
 }

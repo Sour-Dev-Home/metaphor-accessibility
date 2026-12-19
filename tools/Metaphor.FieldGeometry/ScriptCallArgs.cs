@@ -19,13 +19,13 @@ public readonly record struct ScriptCall(string Name, IReadOnlyList<object?> Arg
 /// meanings (docs/raw-sources/squirrel-3-opcodes-2026-12-05.md): a <c>PREPCALLK</c> puts the closure named by its
 /// constant into register <c>arg0</c>; the <c>CALL</c> or <c>TAILCALL</c> whose <c>arg1</c> is that register calls it
 /// with <c>arg3</c> values from register <c>arg2</c>, <c>this</c> first. An argument is the constant of the last
-/// <c>LOAD</c>, <c>LOADINT</c>, <c>LOADFLOAT</c> or <c>LOADBOOL</c> into its register between the lookup and the call;
-/// any other last write leaves it null. That <c>arg3</c> counts <c>this</c> is read from the game's scripts, as
+/// <c>LOAD</c>, <c>DLOAD</c>, <c>LOADINT</c>, <c>LOADFLOAT</c> or <c>LOADBOOL</c> into its register between the lookup
+/// and the call; any other last write leaves it null. That <c>arg3</c> counts <c>this</c> is read from the game's scripts, as
 /// <c>Metaphor.StoryFlags.ScriptCalls</c> reads it, not from the source: <c>[NEEDS VERIFICATION]</c> against
 /// <c>sqvm.cpp</c>. On game build 548ddc95… (Steam build 18330018).</summary>
 public static class ScriptCallArgs
 {
-    private const byte Load = 1, LoadInt = 2, LoadFloat = 3, TailCall = 5, Call = 6, PrepCallK = 8, LoadBool = 26;
+    private const byte Load = 1, LoadInt = 2, LoadFloat = 3, DLoad = 4, TailCall = 5, Call = 6, PrepCallK = 8, LoadBool = 26;
 
     /// <summary>The function's calls by constant name, in order.</summary>
     public static IReadOnlyList<ScriptCall> Read(SquirrelFunction function)
@@ -54,6 +54,12 @@ public static class ScriptCallArgs
                 for (var j = i - 1; j > prep; j--)
                 {
                     var load = code[j];
+                    // DLOAD loads two constants: arg1 into arg0, arg3 into arg2 (two LOADs in a row, merged).
+                    if (load.Op == DLoad && load.Arg2 == register)
+                    {
+                        value = Constant(function, load.Arg3);
+                        break;
+                    }
                     if (load.Arg0 != register)
                     {
                         continue;
@@ -61,7 +67,7 @@ public static class ScriptCallArgs
                     value = load.Op switch
                     {
                         LoadInt => (long)load.Arg1,
-                        Load => Constant(function, load.Arg1),
+                        Load or DLoad => Constant(function, load.Arg1),
                         LoadFloat => BitConverter.Int32BitsToSingle(load.Arg1),
                         LoadBool => load.Arg1 != 0,
                         _ => null,

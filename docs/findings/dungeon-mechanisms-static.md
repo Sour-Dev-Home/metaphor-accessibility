@@ -24,13 +24,13 @@ field, with what each waits for and which scripts set those flags. The guidance 
 |---|---|---|---|
 | `lift` | calls `DNG_G_D4elevater` | 0 | 4 (maps 164, 165, 168, 169) |
 | `warp` | calls a `DNG_G_SlideDoorWarp_*` or `DNG_G_StairsWarp_D8` | 0 | 0 |
-| `lock` | a door function calling `DNG_G_Doorlocked`, `DNG_G_LockedDoorAccess`, `DNG_G_Doorscanner*` or `FldDoorSetLockState` | 1 | 13 |
-| `switch` | something the player uses (gimmick, object, chest, door, gather point) whose function names a gimmick it changes | 1 | 2 |
+| `lock` | a door function (a door naming a gimmick without a lock is left out: map 138's `door_0001` names a sound) calling `DNG_G_Doorlocked`, `DNG_G_LockedDoorAccess`, `DNG_G_Doorscanner*` or `FldDoorSetLockState` | 1 | 13 |
+| `switch` | something the player uses (gimmick, object, chest, gather point) whose function names a gimmick it changes | 0 | 2 |
 | `trigger` | a volume whose function names a gimmick it changes | 14 | 2 |
 | `jump-up`, `drop`, `dash-jump` | action table kinds 1, 2, 3 | 0, 0, 8 | 16, 16, 10 |
 
 Chapters as the [guidance report](../../data/fields/guidance-report.json) places the fields (chapter 1: maps 138 and
-144 to 146; chapter 2: maps 157 to 169). No hazard that hurts the player is in a released field. The nearest thing is
+144 to 146; chapter 2: maps 156 to 176, with mechanisms on 157 to 169). No hazard that hurts the player is in a released field. The nearest thing is
 map 146's collapse, below.
 
 ## Evidence
@@ -92,7 +92,6 @@ shows two lines, so it isn't a mechanism by these rules. What takes the barrier 
 | Map | Thing | Kind | Notes |
 |---|---|---|---|
 | 138 | `door_0012` | lock | only `DNG_G_Doorlocked(true)`: never opens, as far as its script goes `[NEEDS VERIFICATION]` |
-| 138 | `door_0001` | switch | names `snd`, a sound gimmick: a side effect of opening, not a puzzle |
 | 145 | volumes `e_1`, `e_4` | trigger | play coffins `c_1` and `c_2` (enemies wake) |
 | 144 | `in_*` | dash-jump | 8, as in the [action spots](field-action-spots-join-areas-static.md) |
 | 146 | volumes `s_1` to `s_11`, `e_19` (`e_20`) | trigger | the collapse: each plays floor pieces `h_*`, rocks `i_*`, `baku_*` and `s_*` with `CameraShakeProgramStart`; `e_20` sets `0x2a05` |
@@ -113,7 +112,7 @@ mod finds a marker's ground in. Chapter 2's leftovers from [#2220's finding](cat
 
 | Leftover | Now |
 |---|---|
-| 158, chest ledge (area 14) | "joined by action spot in_1 (dash-jump, lands 148 from it)". `in_1` jumps from the main floor to (3457, -486, -315). Areas 14, 38 and 46 all lie around that point at the same height, with 233 and 412 across between them and a wall cell on each line. That the player walks from the landing to the chest is `[NEEDS VERIFICATION]` in play |
+| 158, chest ledge (area 14) | A lead, not settled: "joined by action spot in_1 (dash-jump, lands on area 46, 148 from it)". `in_1` jumps from the main floor to (3457, -486, -315), on area 46, 70 from areas 46 and 38 and 148 from area 14, all at one height, with a wall cell on each line between them; `in_2`, the way back, starts on area 38. So the jump may be a round trip to areas 38 and 46 only. Whether the chest is reached from the landing is `[NEEDS VERIFICATION]` in play |
 | 159, area 8 (arrival 5) | Not a mechanism. No script among the 2,180 loads map 159 at position 5, and no door, spot or gap joins area 8. `door_0001`'s event (`e04_017_101m`, `0x3c19`) ends with `DNG_G_SetFormation` at (-1000, 3090, 3600), west of area 8. So arrival 5 looks like a cutscene place, and the route check failing from it may not matter: `[NEEDS VERIFICATION]` in play |
 | 168, area 3 (chest `tbox_002`, arrival 12, 8 enemy spawns) | Not a mechanism. No script loads map 168 at position 12, and no formation or position call in map 168's scripts lands in area 3's bounds. No gap, spot or gimmick touches it. The doors to maps 488 to 494 (`f_3040_*`) have no links back in the world model, so how the player gets in is open |
 | 11 door checks | One lock: 165's `door_0005` to map 167 (the warehouse door). The line now names its flags and setters. The other ten doors' scripts hold no lock. Whether they can be shut stays for play (#2056) |
