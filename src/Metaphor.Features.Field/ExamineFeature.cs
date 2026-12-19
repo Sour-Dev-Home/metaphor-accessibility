@@ -58,11 +58,12 @@ public enum ExamineFeature
         "to the names table still come first.")]
     DoorNames,
 
-    /// <summary>A door the game gives no name named from our chapter 1 data (#1619, <see cref="DoorDestinationsGate"/>).
+    /// <summary>A door the game gives no name named from our map data of the released chapters (#1619, #2186,
+    /// <see cref="DoorDestinationsGate"/>).
     /// </summary>
     [SettingKey("field", "doorDestinations", "Door destinations from map data", Order = 2475,
-        Description = "With names for doors on, a door the game gives no name is named by where our chapter 1 map " +
-        "data says it leads, such as \"Door to the barracks\". A door the data doesn't know is still \"Door\".")]
+        Description = "With names for doors on, a door the game gives no name is named by where our map data says it " +
+        "leads, such as \"Door to the barracks\". A door the data doesn't know is still \"Door\".")]
     DoorDestinations,
 
     /// <summary>The next door on the guidance's route said when the game holds it shut (#2056, <see cref="DoorAhead"/>).

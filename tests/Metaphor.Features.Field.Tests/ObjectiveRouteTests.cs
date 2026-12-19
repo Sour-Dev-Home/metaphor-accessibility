@@ -136,6 +136,21 @@ public sealed class ObjectiveRouteTests
         Assert.Equal((16, new FlagGate(null, 0x3c1d)), (gate.Row, gate.Gate));
     }
 
+    // #2186, f_0153_021 (map 176), row 17: the game's point for dungeon row 25 (0x3c25, set on entering) stands in the
+    // last room, which no walkable ground joins; e_2's yes/no question at its door takes the party in. With the marker
+    // off, O takes the story guess, e_2 (docs/findings/chapter2-story-steps-static.md).
+    [Fact]
+    public void OnMap176TheLastRoomsMarkerGivesWayToTheQuestionAtItsDoor()
+    {
+        var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
+            ObjectiveData.WaypointsFile));
+
+        var gate = Assert.Single(ObjectiveData.ParseMarkerGates(json), marker => marker.Field == "f_0153_021");
+
+        Assert.Equal((17, FlagGate.Off), (gate.Row, gate.Gate));
+        Assert.DoesNotContain(ObjectiveData.ParseWaypoints(json), waypoint => waypoint.Field == "f_0153_021");
+    }
+
     [Fact]
     public void AReachedPointLaterOnSkipsTheOnesBefore()
     {

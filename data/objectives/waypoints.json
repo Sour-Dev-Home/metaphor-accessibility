@@ -91,6 +91,7 @@
     { "field": "f_0001_002", "row": 20, "off": true },
     { "field": "f_0150_002", "row": 5, "before": "0x3c0f" },
     { "field": "f_0001_003", "row": 23, "off": true },
-    { "field": "f_0153_009", "row": 16, "before": "0x3c1d" }
+    { "field": "f_0153_009", "row": 16, "before": "0x3c1d" },
+    { "field": "f_0153_021", "row": 17, "off": true }
   ]
 }
