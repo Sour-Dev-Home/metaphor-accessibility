@@ -46,6 +46,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `chain` | a town field (kind 4 markers) whose shortest way by exits to a dungeon field (kind 5) of its chapter has a step with no objective marker within 600 units of its exit | town to dungeon with no marker (#2110) |
 | `door-check` | in a chapter's fields, a door to a field with a marker or waypoint; whether it can be shut isn't in the files | shut doors (#2056, #2109) |
 | `large` | a navmesh of more than 200,000 cells, the route search's limit before #2035, with its largest area | search limits (#2035, #2040) |
+| `edge-near` | an objective marker (in the ledge's area) or waypoint (within 300 of its height) within the agent's radius plus 100 of a fall, high or open ledge in `data/fields/edges` | ledges ([edges and heights](field-edges-and-heights-static.md), #2197) |
 
 **Chapters.** A chapter is a main mission (ADR 0016), so chapter 1 is objective rows 1 to 8 and chapter 2 rows 9 to
 18 ([chapter 2's steps](chapter2-story-steps-static.md)); `data/objectives/chapters.json` holds those ranges for the
@@ -72,6 +73,7 @@ first, so a `chain` line counts in its dungeon's chapter. 21 fields carry a chap
 | chain | 4 | 0 | 4 |
 | door-check | 29 | 18 | 11 |
 | large | 79 | 5 | 10 |
+| edge-near | 2 | 1 | 1 |
 
 The `marker-off-ground` count fits the earlier fit of the town maps, where 27 of 35 objective markers land on the
 navmesh ([icon points](objective-map-icon-points-static.md)). Here 8 of maps 1 to 3's markers are off the ground.
