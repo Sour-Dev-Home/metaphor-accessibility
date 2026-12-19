@@ -96,9 +96,9 @@
         {"from": 16, "to": 17, "start": [451.0, 325.9, -9455.6], "end": [671.0, 565.9, -9395.6], "across": 228.0, "rise": 240.0, "surface": false, "wall": false, "crossable": false}
       ],
       "markers": [
-        {"kind": 5, "index": 15, "variant": 1, "x": 1248.0, "z": 11770.0, "ground": true, "areas": [0], "levels": 1, "floor": -200.0, "floorTop": 500.0},
-        {"kind": 5, "index": 17, "variant": 1, "x": 1248.0, "z": 11770.0, "ground": true, "areas": [0], "levels": 1, "floor": -200.0, "floorTop": 500.0},
-        {"kind": 5, "index": 16, "variant": 2, "x": 5494.0, "z": -6138.0, "ground": true, "areas": [0], "levels": 1, "floor": 500.0, "floorTop": 3300.0}
+        {"kind": 5, "index": 15, "variant": 1, "x": 1248.0, "z": 11770.0, "ground": true, "areas": [0], "levels": 1, "floor": -200.0, "floorTop": 500.0, "lowest": false},
+        {"kind": 5, "index": 17, "variant": 1, "x": 1248.0, "z": 11770.0, "ground": true, "areas": [0], "levels": 1, "floor": -200.0, "floorTop": 500.0, "lowest": false},
+        {"kind": 5, "index": 16, "variant": 2, "x": 5494.0, "z": -6138.0, "ground": true, "areas": [0], "levels": 1, "floor": 500.0, "floorTop": 3300.0, "lowest": false}
       ],
       "volumes": [
         {"name": "collision_026", "function": "c026", "kind": 1, "requires": null, "done": null, "at": [2457.4, 89.8, 9827.4], "size": [600.0, 100.0, 100.0], "turn": -30.0, "area": 0, "to": {"map": 165, "position": 0, "field": "f_0153_010", "at": [-1045.1, 0.0, 2721.9]}},

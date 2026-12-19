@@ -10,9 +10,10 @@ namespace Metaphor.FieldGeometry;
 /// and how many floor levels those are. An icon point has no height, so near more than one level it can't say which
 /// floor it means (#2048). <paramref name="Floor"/> is the height of the minimap floor its variant names, where the mod
 /// aims it (<see cref="FieldMarkers.FloorOf"/>), or null where it can't tell; <paramref name="FloorTop"/> the next
-/// floor's height above it, or null for the top floor.</summary>
+/// floor's height above it, or null for the top floor; <paramref name="Lowest"/> whether it is the lowest floor, which
+/// reaches down without limit (<c>MarkerFloors</c>).</summary>
 public readonly record struct FieldMarker(int Kind, int Index, int Variant, float X, float Z, bool Ground,
-    IReadOnlyList<int> Areas, int Levels, float? Floor = null, float? FloorTop = null);
+    IReadOnlyList<int> Areas, int Levels, float? Floor = null, float? FloorTop = null, bool Lowest = false);
 
 /// <summary>The icon points a field's markers come from, read once per pass: the variants <c>exist_mipoint.dat</c>
 /// lists and the minimap frames that turn a map point into world <c>x, z</c>
@@ -76,7 +77,7 @@ public static class FieldMarkers
     /// <paramref name="floors"/> that share one frame; null otherwise, where the mod keeps the player's height. The variant
     /// is the floor's slot on game build 548ddc95… (docs/findings/map-icon-point-variant-is-the-minimap-floor-static.md).
     /// </summary>
-    public static (float Height, float? Top)? FloorOf(int variant, IReadOnlyList<MiniMapFloor> floors)
+    public static (float Height, float? Top, bool Lowest)? FloorOf(int variant, IReadOnlyList<MiniMapFloor> floors)
     {
         ArgumentNullException.ThrowIfNull(floors);
         if (floors.Count < 2 || floors.Any(f => f.Frame.OriginX != floors[0].Frame.OriginX ||
@@ -86,7 +87,17 @@ public static class FieldMarkers
             return null;
         }
         var own = floors.First(f => f.Slot == variant).Height;
-        return (own, floors.Where(f => f.Height > own).Select(f => (float?)f.Height).Min());
+        return (own, floors.Where(f => f.Height > own).Select(f => (float?)f.Height).Min(), !floors.Any(f => f.Height < own));
+    }
+
+    /// <summary><paramref name="markers"/>, each with its floor from <paramref name="floors"/> where
+    /// <see cref="FloorOf"/> knows it.</summary>
+    public static IReadOnlyList<FieldMarker> WithFloors(IEnumerable<FieldMarker> markers, IReadOnlyList<MiniMapFloor> floors)
+    {
+        ArgumentNullException.ThrowIfNull(markers);
+        return [.. markers.Select(m => FloorOf(m.Variant, floors) is { } floor
+            ? m with { Floor = floor.Height, FloorTop = floor.Top, Lowest = floor.Lowest }
+            : m)];
     }
 
     /// <summary>How many levels <paramref name="heights"/> make: sorted, a new level starts more than

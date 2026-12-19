@@ -250,7 +250,7 @@
         {"id": 7, "name": "in_4", "at": [14339.8, 319.6, 3566.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [14330.5, 319.6, 3985.6], "kind": 3, "flag": null, "area": 39, "landArea": 0}
       ],
       "markers": [
-        {"kind": 5, "index": 14, "variant": 2, "x": -3097.0, "z": 20739.0, "ground": true, "areas": [1], "levels": 1, "floor": 300.0, "floorTop": null}
+        {"kind": 5, "index": 14, "variant": 2, "x": -3097.0, "z": 20739.0, "ground": true, "areas": [1], "levels": 1, "floor": 300.0, "floorTop": null, "lowest": false}
       ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-1.6, 636.6, -5117.8], "size": [609.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": {"map": 157, "position": 1, "field": "f_0153_002", "at": [0.0, 0.0, 1230.0]}},

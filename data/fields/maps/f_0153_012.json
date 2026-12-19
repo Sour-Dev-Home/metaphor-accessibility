@@ -100,7 +100,7 @@
         {"id": 50, "name": "up_12", "at": [14710.2, 974.4, -11192.9], "size": [300.0, 300.0, 300.0], "turn": 25.0, "land": [14649.3, 1335.0, -11320.4], "kind": 1, "flag": null, "area": 2, "landArea": 1}
       ],
       "markers": [
-        {"kind": 5, "index": 17, "variant": 1, "x": -2038.0, "z": -722.0, "ground": false, "areas": [], "levels": 0, "floor": 2400.0, "floorTop": null}
+        {"kind": 5, "index": 17, "variant": 1, "x": -2038.0, "z": -722.0, "ground": false, "areas": [], "levels": 0, "floor": 2400.0, "floorTop": null, "lowest": false}
       ],
       "volumes": [
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2b4e", "at": [6747.0, 0.0, -3555.6], "size": [100.0, 3963.0, 100.0], "turn": -153.0, "area": 1, "to": null},

@@ -20,8 +20,7 @@ internal static class GuidanceChains
         var found = new Dictionary<string, (string, int)>(StringComparer.Ordinal);
         var dungeons = DungeonPrefixes(fields.Values);
         bool Marked(GuidanceField from, (string Name, Vector3? At, string To) e) => e.At is { } at &&
-            (from.Objective.Any(m => Across(m.X, m.Z, at) <= GuidanceReport.ByTheWay ||
-                (!m.Ground && dungeons.Contains(GuidanceReport.Prefix(from.Name)) && Across(m.X, m.Z, at) <= GuidanceReport.PastExit)) ||
+            (from.Objective.Any(m => Across(m.X, m.Z, at) <= GuidanceReport.ByTheWay) ||
             waypoints[from.Name].Any(w => Across(w.X, w.Z, at) <= GuidanceReport.ByTheWay));
         foreach (var town in fields.Values.Where(f => chapters.ContainsKey(f.Name) && f.Objective.Any(m => m.Kind == 4)))
         {

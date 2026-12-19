@@ -61,6 +61,7 @@ internal sealed record GuidanceField(
                 m.GetProperty("ground").GetBoolean(), [.. m.GetProperty("areas").EnumerateArray().Select(a => a.GetInt32())],
                 m.GetProperty("levels").GetInt32(),
                 m.TryGetProperty("floor", out var floor) && floor.ValueKind == JsonValueKind.Number ? floor.GetSingle() : null,
-                m.TryGetProperty("floorTop", out var top) && top.ValueKind == JsonValueKind.Number ? top.GetSingle() : null))]);
+                m.TryGetProperty("floorTop", out var top) && top.ValueKind == JsonValueKind.Number ? top.GetSingle() : null,
+                B(m, "lowest")))]);
     }
 }

@@ -27,7 +27,7 @@ fixes. It now does, and what's left is listed below. Chapter 2's counts, before 
 
 **Flat markers (#2048).** The mod aims a dungeon marker at the floor its `mip` variant names (`MarkerFloors`), on a
 map of two or more minimap floors that share one frame. The `--all` pass now writes that floor's height as `floor`
-and the next floor's as `floorTop` on each such marker (88 markers on 32 fields). Map 159's #11 and #12 are on the
+the next floor's as `floorTop`, and whether it is the lowest (`lowest`, which reaches down without limit) on each such marker (88 markers on 32 fields). Map 159's #11 and #12 are on the
 floors at 2,400 and 3,000, map 169's #21 and #22 on the one at 4,600. `flat-marker` now flags only markers whose floor
 the mod can't tell, and the island check counts a marker only on the areas of its own floor.
 
@@ -55,8 +55,9 @@ clear enough by ear is [NEEDS VERIFICATION].
   that way (`f_0001_001` `collision_001`, `f_0001_002` `collision_002`, `f_0001_003` `collision_003`, each within 11
   units). `chain` now counts a waypoint within 600 units of an exit as marking it, takes any floor of the dungeon
   (`f_0153_*`) as its end, and flags a town only when no way is marked at every step;
-- map 157's `w_2` to 158: marker #14 is past it (table above), and #2023's story guess leads to `w_2` on rows 15 and
-  16 (route check: yes, 5 of 5).
+- map 157's `w_2` to 158: 157 is a floor of the cathedral with a field mission marker (#14), so `chain` took it for a
+  town. A floor's walk now ends only at another dungeon's floor. Marker #14 is past `w_2` (table above), and #2023's
+  story guess leads to `w_2` on rows 15 and 16 (route check: yes, 5 of 5).
 
 **Islands.** Fixed by the report, not by data:
 - map 156: the side room (area 0, 8,026 cells) is bigger than the corridor the player arrives on (area 1, 7,666 cells,
@@ -67,6 +68,10 @@ clear enough by ear is [NEEDS VERIFICATION].
   height and the next floor's. Marker #11's floor is 2,400 to 3,000 and none of its listed areas (1, 2, 3) is on it;
   the mod's own search finds its ground at (2312, 6329), and the route check reaches that from 6 of 11 arrivals,
   arrival 0 (from map 156) among them. Marker #12's floor (3,000 to 3,800) leaves areas 0 and 8.
+
+A marker with a known floor but none of its listed areas on that floor (map 159's #11) now counts nowhere, and
+no check names it; the mod says the floor is above or below when it finds no ground there. A check for that is left
+for later.
 
 A marker with no known floor still counts on every group with ground near it, the main floor's too: map 138's ledge
 (#1580) is one "level" with the floor below it, and that flag stays.
@@ -86,8 +91,9 @@ Left, each with why:
 **Door checks (11).** Whether a door can be shut isn't in the files (#2056, #2109); they stay for play.
 
 **Large maps (#2035).** Since #2035 the route search closes up to every cell a navmesh file holds
-(`PathFinder.DefaultMaxVisited`, 4,194,304). The largest world-model map, `f_0006_003`, has 2,151,229 cells and map 168
-730,292, so `large` now flags only a map past that bound, and none is. `GuidanceReportTests` holds both. The route check
+(`PathFinder.DefaultMaxVisited`, 4,194,304), which is also the most a navmesh file can hold (`NavMeshFile.MaxCells`).
+The largest world-model map, `f_0006_003`, has 2,151,229 cells and map 168 730,292. `large` now flags only a map past
+that bound, so it is in effect retired: the parser can't read a bigger one. `GuidanceReportTests` holds both. The route check
 on map 168 finds routes from 12 of its 14 arrivals for every dungeon row; the other two stand on islands 3 and 4.
 
 ## Steps
@@ -99,7 +105,8 @@ matching the header.
    f_0153_002 f_0153_003 f_0153_004 f_0153_009 f_0153_010 f_0153_011 f_0153_012 f_0153_013 f_0153_014 f_0153_016
    f_0153_017 f_0153_021 f_0001_001 f_0001_002 f_0001_003 --out routes.md` (about 4 minutes): the route check's lines
    quoted above. Which arrival fails was read with a local, uncommitted print of each arrival's answer in
-   `ObjectiveRouteCheck.Check`.
+   `ObjectiveRouteCheck.Check`, so the per-arrival claims (which arrival reaches what) don't reproduce from the
+   committed tool alone [NEEDS VERIFICATION].
 2. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --all` (about 5 minutes) writes `floor`
    and `floorTop` and the report.
 3. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` prints the lines and

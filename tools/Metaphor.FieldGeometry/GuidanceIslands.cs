@@ -95,9 +95,9 @@ internal static class GuidanceIslands
     }
 
     // The areas near a marker on its own floor: with its floor known, those with ground from that floor's height up to
-    // the next floor's (the mod aims it there, #2048); else all of them.
+    // the next floor's, the lowest floor reaching down without limit (the mod aims it there, #2048); else all of them.
     private static IEnumerable<int> OwnFloor(FieldMarker m, GuidanceField f) => m.Floor is { } floor
-        ? m.Areas.Where(id => f.Areas.Any(a => a.Id == id && a.Max.Y >= floor && (m.FloorTop is not { } top || a.Min.Y < top)))
+        ? m.Areas.Where(id => f.Areas.Any(a => a.Id == id && (m.Lowest || a.Max.Y >= floor) && (m.FloorTop is not { } top || a.Min.Y < top)))
         : m.Areas;
 
     private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);

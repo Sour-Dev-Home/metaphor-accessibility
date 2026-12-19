@@ -70,6 +70,19 @@ public sealed class FieldMarkersTests
 
         Assert.Equal(floor, FieldMarkers.FloorOf(variant, floors)?.Height);
         Assert.Equal(floor == 0 ? 3090f : null, FieldMarkers.FloorOf(variant, floors)?.Top);
+        Assert.Equal(floor == 0, FieldMarkers.FloorOf(variant, floors)?.Lowest ?? false);
+    }
+
+    [Fact]
+    public void MarkersTakeTheirFloorsWhereTheirVariantNamesOne()
+    {
+        var frame = new MiniMapFrame(1, 0, 0, 1);
+        MiniMapFloor[] floors = [new(frame, 0, 0), new(frame, 3090, 1)];
+
+        var marked = FieldMarkers.WithFloors(
+            [new FieldMarker(5, 1, 1, 0, 0, true, [0], 2), new FieldMarker(5, 2, 7, 0, 0, true, [0], 2)], floors);
+
+        Assert.Equal([(3090f, (float?)null, false), (null, null, false)], marked.Select(m => (m.Floor, m.FloorTop, m.Lowest)));
     }
 
     [Fact]

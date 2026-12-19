@@ -97,8 +97,8 @@
         {"from": 16, "to": 17, "start": [1290.3, 5802.0, -4902.4], "end": [1090.3, 5802.0, -5022.4], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
       "markers": [
-        {"kind": 6, "index": 0, "variant": 7, "x": 0.0, "z": -2000.0, "ground": true, "areas": [0, 1], "levels": 2, "floor": 7800.0, "floorTop": 9000.0},
-        {"kind": 6, "index": 0, "variant": 8, "x": -800.0, "z": 200.0, "ground": true, "areas": [0, 1], "levels": 2, "floor": 9000.0, "floorTop": null}
+        {"kind": 6, "index": 0, "variant": 7, "x": 0.0, "z": -2000.0, "ground": true, "areas": [0, 1], "levels": 2, "floor": 7800.0, "floorTop": 9000.0, "lowest": false},
+        {"kind": 6, "index": 0, "variant": 8, "x": -800.0, "z": 200.0, "ground": true, "areas": [0, 1], "levels": 2, "floor": 9000.0, "floorTop": null, "lowest": false}
       ],
       "volumes": [
         {"name": "collision_000", "function": "c000", "kind": 1, "requires": "0x3302", "done": null, "at": [289.0, 9435.0, -2700.0], "size": [100.0, 1400.0, 100.0], "turn": -112.0, "area": 0, "to": null},

@@ -172,6 +172,22 @@ public sealed class GuidanceReportTests
         Assert.Equal(["f_0001_001"], GuidanceReport.Build(inputs).Where(l => l.Check == GuidanceReport.MarkerOffGround).Select(l => l.Field));
     }
 
+    // Map 157: a floor of the dungeon with a field mission marker (kind 4) leads only to other floors of its own dungeon.
+    [Fact]
+    public void ADungeonFloorWithAFieldMissionMarkerHasNoChainWithinItsDungeon()
+    {
+        var floor = Town.Replace("f_0001_001", "f_0153_009", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000", "\"x\": 5000, \"z\": 2000", StringComparison.Ordinal)
+            .Replace("\"field\": \"f_0002_001\"", "\"field\": \"f_0153_001\"", StringComparison.Ordinal);
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string>(Inputs.Models) { ["f_0153_009"] = floor },
+            Waypoints = """{"waypoints": [{"field": "f_0153_009", "row": 1, "x": 0, "y": 0, "z": 0}]}""",
+        };
+
+        Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain && l.Field == "f_0153_009");
+    }
+
     [Fact]
     public void AWaypointByAnExitMarksAChainsStep()
     {
@@ -230,7 +246,7 @@ public sealed class GuidanceReportTests
         Assert.Single(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Large);
     }
 
-    // Map 168 is chapter 2's largest at 730,292 cells; the repository's largest is far beyond it.
+    // Map 168, chapter 2's largest at 730,292 cells, and every other map is under the bound.
     [Fact]
     public void EveryWorldModelMapFitsTheRouteSearchsBound()
     {
