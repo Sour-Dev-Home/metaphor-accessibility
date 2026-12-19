@@ -76,11 +76,11 @@ public sealed class ObjectiveLiftsTests
     }
 
     [Fact]
-    public void AtTheLiftWithTheStopsNameUnknownItSaysToRideItOn()
+    public void AtTheLiftWithTheStopsNameUnknownItSaysToChooseTheObjectivesArea()
     {
         MarkerOnMap9();
 
-        Assert.Equal(FieldLifts.HereUnnamedText, Guide().Find(Map, At(300, 50, 300)).Text);
+        Assert.Equal("Lift here. Interact and choose the objective's area", Guide().Find(Map, At(300, 50, 300)).Text);
     }
 
     // Reaching the lift on the walk says the same line, as the way on an exit is, not the objective.

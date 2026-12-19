@@ -105,7 +105,7 @@ public enum FieldFeature
         "`objectiveExits` or `objectiveStoryTriggers` looks for the way on, a dungeon lift that stops in the area the " +
         "objective is in counts too, once the story has turned it on: O says \"Guiding to the lift\", and auto-walk " +
         "stops there. At the lift the mod says \"Lift here. Interact and choose\" and the area's name, or \"" +
-        FieldLifts.HereUnnamedText + "\" when the name isn't known yet. Off, O works as before.")]
+        FieldLifts.HereText + FieldLifts.UnnamedStop + "\" when the name isn't known yet. Off, O works as before.")]
     ObjectiveLifts,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>

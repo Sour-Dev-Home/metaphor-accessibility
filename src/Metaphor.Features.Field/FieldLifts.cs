@@ -20,8 +20,8 @@ public sealed class FieldLifts(FieldMechanisms data, Func<bool> on, Func<int, st
     /// lift's list shows the same words is [NEEDS VERIFICATION by ear].</summary>
     public const string HereText = "Lift here. Interact and choose ";
 
-    /// <summary>As <see cref="HereText"/>, when the stop's name isn't known.</summary>
-    public const string HereUnnamedText = "Lift here. Interact and ride it on";
+    /// <summary>What <see cref="HereText"/> ends with when the stop's name isn't known.</summary>
+    public const string UnnamedStop = "the objective's area";
 
     private readonly FieldMechanisms data = data ?? throw new ArgumentNullException(nameof(data));
     private readonly Func<bool> on = on ?? throw new ArgumentNullException(nameof(on));
@@ -54,6 +54,6 @@ public sealed class FieldLifts(FieldMechanisms data, Func<bool> on, Func<int, st
     }
 
     /// <summary>What is said at the lift toward map <paramref name="stop"/>: <see cref="HereText"/> and its name, or
-    /// <see cref="HereUnnamedText"/>.</summary>
-    public string Here(int stop) => mapName(stop) is { Length: > 0 } name ? HereText + name : HereUnnamedText;
+    /// <see cref="UnnamedStop"/>.</summary>
+    public string Here(int stop) => HereText + (mapName(stop) is { Length: > 0 } name ? name : UnnamedStop);
 }
