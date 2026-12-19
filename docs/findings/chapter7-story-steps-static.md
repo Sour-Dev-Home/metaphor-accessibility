@@ -42,7 +42,8 @@ guessed. The scripts settle all three:
   `0x11ce` and `0x11cf` instead. The row's real setter is follower 09's `NormalTalk`
   (`npc/09_Neueirus_normal.cnut`): with `0x11bc` on and `0x11bd` off it offers a choice
   (`MES_f09_FLT_normal_e08_044_001_002`), then sets `0x1c23` and `0x11bd` and calls `common_WorldMapOpen()`. The
-  follower stands on map 9 at (2373.5, -2409.4, 38174.1), area 2, from `0x11bb` to `0x11bd`
+  follower stands on map 9 at (2373.5, -2409.4, 38174.1), area 2, from `0x11bb` to `0x11bd` (the
+  placement's bounds are marked guessed there; the talk's own tests of `0x11bc` and `0x11bd` support them)
   (`data/people/placements.json`'s `followers`, `npc_neueirus`). Which answer departs is a guess (the first).
 - **Row 60's setter is a menu.** `game/sortie/script/sortie_town_map_event.cnut`'s `Virga_GoTo_shinden_Inner` calls
   `GoToPoint(...)`, `setRouteParam()` and sets `0x11c5`; `f_0030_001`'s `Virga_GoTo_shinden` calls it. Map 114's map
@@ -127,11 +128,11 @@ No map of the chapter is in `data/fields/failed-maps.json` (#2265): none of its 
 
 ### What changed
 
-- **Released fields.** The warship's `f_0156_002` to `_013` (212 to 223) and `_022` (232), the tavern `f_0013_002`
-  (35), the village `f_0004_001` (12) and the next dungeon's entrance `f_0157_001` (203), with their edges,
-  world-check lines, mechanisms, field enemies and ambient sounds, regenerated; the travel data's `released` too
-  (maps 8, 9, 10 and 12 now read `true`). Map 224 (`f_0156_014`, a second hull) has no exit and no script loads it;
-  it stays out.
+- **Released fields.** The warship's `f_0156_002` to `_013` (212 to 223) and `_022` (232), the tavern `f_0013_002` (35),
+  the village `f_0004_001` (12) and the next dungeon's entrance `f_0157_001` (203), with their edges, world-check lines,
+  mechanisms, field enemies and ambient sounds, regenerated; the travel data's `released` too (entries for maps 5, 8,
+  12, 177 and 203 now read `true`, catching up with fields released by earlier chapters and this one; map 203 is chapter
+  8's dungeon entrance). Map 224 (`f_0156_014`, a second hull) has no exit and no script loads it; it stays out.
 - **Waypoints** (all `draft`): row 49 on maps 34, 35, 8, 9, 10 (as row 47), 211, 213, 216, 218; row 51 on maps 223
   and 221; row 52 on map 1; row 54 on maps 35, 10, 8; row 55 on maps 9, 35, 8, 10. **Marker gates** (`"off": true`):
   row 52 on map 1, rows 54 and 55 on maps 8 and 10, row 55 on map 9. **Free rows:** 50 on Brilhaven's five maps and
