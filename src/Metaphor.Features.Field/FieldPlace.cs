@@ -59,6 +59,20 @@ public sealed class FieldPlace : IMessageFileObserver, IFieldPlace
         this.tablesLoaded = tablesLoaded ?? (() => false);
     }
 
+    /// <summary>Map <paramref name="mapId"/>'s own name from <c>MapName.msg</c>, as <see cref="Name"/> adds it (#2224: a
+    /// lift's stop); null until the game has compiled the file, or for a map it doesn't name.</summary>
+    public string? NameOf(int mapId)
+    {
+        if (mapNameHash(mapId) is not { } hash)
+        {
+            return null;
+        }
+        lock (gate)
+        {
+            return byHash.TryGetValue(hash, out var own) && cleaner.Clean(own.Text) is { Length: > 0 } name ? name : null;
+        }
+    }
+
     /// <summary>Keeps <c>MapName.msg</c>'s messages in file order when the game compiles it.</summary>
     public void Observe(MessageFileCompiled file)
     {

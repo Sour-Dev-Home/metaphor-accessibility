@@ -112,6 +112,10 @@ internal sealed class FieldWiring
 
     public FieldTrail? Trail { get; set; }
 
+    /// <summary>The released fields' mechanisms (#2192), read once for the gate waits (#2223) and the objective's lifts
+    /// (#2224).</summary>
+    public FieldMechanisms Mechanisms { get; set; } = FieldMechanisms.Empty;
+
     /// <summary>The field's own controls, made by <see cref="GuidanceWiring.BuildControls"/>; null until then, which the
     /// navigation floor reads as no guiding beep.</summary>
     public FieldControls? Controls { get; set; }

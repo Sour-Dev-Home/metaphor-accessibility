@@ -15,9 +15,10 @@ namespace Metaphor.Features.Field;
 /// <param name="Quests">Whether it tests a quest's status.</param>
 /// <param name="Side">Whether it asks which side of a door the player is on.</param>
 /// <param name="Sets">The flags its function turns on.</param>
+/// <param name="Maps">For a lift, the maps it stops at, its own among them (#2224); none for another kind.</param>
 public sealed record Mechanism(
     string Field, string Kind, string Name, Vector3 At, IReadOnlyList<int> Flags, bool Items, bool Quests, bool Side,
-    IReadOnlyList<int> Sets);
+    IReadOnlyList<int> Sets, IReadOnlyList<int>? Maps = null);
 
 /// <summary>The released fields' mechanisms (#2223), from <c>data/fields/mechanisms.json</c>, which
 /// <c>tools/Metaphor.FieldGeometry --mechanisms</c> writes by reading the field scripts' constant calls on game build
@@ -131,7 +132,8 @@ public sealed class FieldMechanisms
             field, row.GetProperty("kind").GetString()!, row.GetProperty("name").GetString() ?? "",
             new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()), Flags(needs.GetProperty("flags")),
             needs.GetProperty("items").GetArrayLength() > 0, needs.GetProperty("quests").GetArrayLength() > 0,
-            needs.GetProperty("side").GetBoolean(), Flags(row.GetProperty("sets")));
+            needs.GetProperty("side").GetBoolean(), Flags(row.GetProperty("sets")),
+            [.. row.GetProperty("maps").EnumerateArray().Select(map => map.GetInt32())]);
     }
 
     private static int[] Flags(JsonElement list) => [.. list.EnumerateArray().Select(flag => Flag(flag.GetString()))];
