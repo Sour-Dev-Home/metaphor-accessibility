@@ -35,6 +35,7 @@ public sealed class GuidanceResumeTests
     private readonly TaskCompletionSource<FieldIconPoints?> markers = new();
     private readonly Dictionary<string, byte[]> archive = [];
     private bool loading;
+    private bool liftsOn;
     private bool running;
     private readonly FieldControls controls;
     private readonly AutoWalk walk;
@@ -49,9 +50,10 @@ public sealed class GuidanceResumeTests
         var objective = new ObjectiveGuide(
             flag => flags.Contains(flag), () => [new(0x1165, "A0"), new(0x1166, "A1"), new(0x1167, "A2")],
             map => map is >= 7 and <= 10 ? (1, map - 5) : null,
-            new MapIconPointSource(_ => null, _ => { }, work => loading ? markers.Task : Task.FromResult(work())),
+            new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, work => loading ? markers.Task : Task.FromResult(work())),
             FittedMapToWorld.Empty, waypoints,
-            exits: new(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())), () => true), free: free);
+            exits: new(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())), () => true,
+                new FieldLifts(Lift, () => liftsOn, map => map == 9 ? "Upper Hall" : null)), free: free);
         var reads = new TimedRunQuietGate(field, () => running);
         controls = new FieldControls(
             () => FieldBindings.Default, feature => !off.Contains(feature), reads,
@@ -61,6 +63,35 @@ public sealed class GuidanceResumeTests
             reads, () => controls.GuideBearing, announcer, () => true, () => new WalkBindings(KeyH, 0, 0), () => now,
             start: controls.WalkStart, guiding: () => controls.Guiding, interruptions: () => controls.Interruptions);
         Wait();
+    }
+
+    // A lift on map 7 at (3000, 0, 3000), stopping at maps 7 and 9 (field f_0001_004), with no flag (#2224).
+    private static readonly FieldMechanisms Lift = FieldMechanisms.Parse("""
+        {"format": 1, "build": "test", "unverified": [], "fields": [{"field": "f_0001_002", "maps": [7], "mechanisms": [
+          {"kind": "lift", "source": ".gmk", "name": "gimmick_002", "at": [3000.0, 0.0, 3000.0], "area": 0,
+           "script": "gimmick/gimmick_0001_002", "function": "gimmick_002",
+           "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [7, 9]}]}]}
+        """);
+
+    // #2224: with the objective's marker (and, to guide to there, a waypoint) on map 9, O leads to the lift; reaching it says what to choose, auto-walk's key
+    // says it again, and guidance carries on once the ride has loaded map 9.
+    [Fact]
+    public void AtTheLiftItSaysWhatToChooseAndCarriesOnOnTheNextMap()
+    {
+        OnlyAnExitHere();
+        liftsOn = true;
+        archive[MapIconPoints.ArchivePath(1, 4, 0)] = MapIconPointsTests.File((5, 5, 4, 1));
+        waypoints.Add(new("f_0001_004", 1, 500, 500));
+        Press(KeyO);
+        Assert.Equal(["Guiding to the lift"], Said());
+
+        field.Pose = new FieldPose(3000, 0, 2950, 0);
+        Wait();
+        Assert.Equal("Lift here. Interact and choose Upper Hall", Said()[^1]);
+        Assert.Equal(new WalkStart(false, "Lift here. Interact and choose Upper Hall"), controls.WalkStart());
+
+        Interrupted(meanwhile: () => field.Map = 9);
+        Assert.Equal(Again, Said()[^1]);
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];

@@ -161,4 +161,19 @@ public sealed class ObjectiveLiftsTests
     [Fact]
     public void ALiftsStopsAreReadFromTheData() =>
         Assert.Equal([7, 8, 9], Data().OnMap(Map).Single().Maps!);
+
+    // The shipped data (docs/findings/map-169-lift-changes-maps-static.md): map 169's lift waits for no flag; map 168's
+    // waits for 0x2b3c and for 0x2b3e, which its first ride sets, so it is offered only after that ride.
+    [Theory]
+    [InlineData(169, new int[0], new[] { 164, 165, 168 })]
+    [InlineData(168, new[] { 0x2b3c }, new int[0])]
+    [InlineData(168, new[] { 0x2b3c, 0x2b3e }, new[] { 164, 165, 169 })]
+    [InlineData(164, new int[0], new int[0])]
+    [InlineData(164, new[] { 0x2b3c }, new[] { 165, 168, 169 })]
+    public void TheShippedLiftsLeadToTheirOtherStopsOnceTheirFlagsAreOn(int map, int[] on, int[] stops)
+    {
+        var shipped = new FieldLifts(FieldMechanisms.Shipped(problem => Assert.Fail(problem)), () => true, _ => null);
+
+        Assert.Equal(stops, shipped.From(map, id => on.Contains(id)).Select(exit => exit.To.Map));
+    }
 }

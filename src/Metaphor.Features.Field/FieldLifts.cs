@@ -16,7 +16,8 @@ public sealed class FieldLifts(FieldMechanisms data, Func<bool> on, Func<int, st
     public const string TargetName = "the lift";
 
     /// <summary>What is said at the lift, before the stop's name: the player interacts and picks it from the game's
-    /// list, as with <see cref="Beacon.JumpDownText"/>'s spots.</summary>
+    /// list, as with <see cref="Beacon.JumpDownText"/>'s spots. The name is the stop's <c>MapName.msg</c> name; that the
+    /// lift's list shows the same words is [NEEDS VERIFICATION by ear].</summary>
     public const string HereText = "Lift here. Interact and choose ";
 
     /// <summary>As <see cref="HereText"/>, when the stop's name isn't known.</summary>
@@ -30,10 +31,14 @@ public sealed class FieldLifts(FieldMechanisms data, Func<bool> on, Func<int, st
     public bool IsOn => on();
 
     /// <summary>The lifts of map <paramref name="map"/> as exits, one per other stop, named by the lift's own name
-    /// (<c>gimmick_002</c>); none while off. Only a lift whose flags <paramref name="flag"/> reads as set counts, as
-    /// <see cref="CrossingFlags.Usable"/> takes a crossing's: map 169's finding shows each lift's flag must be on (without
-    /// <c>0x2b3c</c> it gives only a message), and a flag not yet read leaves it out. One that also wants an item, a
-    /// quest or a side is left out: the data doesn't say which.</summary>
+    /// (<c>gimmick_002</c>), at its control's layout position, whose height is taken as its floor's
+    /// [NEEDS VERIFICATION by ear]; none while off. Only a lift whose flags <paramref name="flag"/> reads as set counts,
+    /// as <see cref="CrossingFlags.Usable"/> takes a crossing's: map 169's finding shows each lift's flag must be on
+    /// (without <c>0x2b3c</c> it gives only a message), and a flag not yet read leaves it out. That holds for a flag the
+    /// lift sets itself too: map 168's lift, while <c>0x2b3e</c> is off, offers map 169 alone, which the data doesn't
+    /// say, so it waits for that first ride; the game's own marker already leads to it then (the finding's "Map 168
+    /// already leads there"). One that also wants an item, a quest or a side is left out: the data doesn't say which.
+    /// </summary>
     public IReadOnlyList<FieldExit> From(int map, Func<int, bool?> flag)
     {
         ArgumentNullException.ThrowIfNull(flag);
