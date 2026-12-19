@@ -157,6 +157,14 @@ The guards, why each may block you, and what to do:
   next to each other: both last by `Order` in one section (rows keep their designed order, a main switch before what
   depends on it, not key order), or both last in one F2 group, where `SettingsLayout.Tree.cs` conflicts too. Merge
   such pull requests one at a time. If it does conflict: take either side, then regenerate.
+- **Stale guidance report** (`TheCommittedReportIsCurrent`, or a merge commit refused with "guidance report: stale"):
+  run `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` and commit
+  `data/fields/guidance-report.json`. `.gitattributes` merges it by union (#2252), so a local merge of `main` never stops
+  on it, and may leave it garbled or stale: regenerate it after every merge that touched it. The merge commit's hook and
+  `full` both fail a wrong file. A merge GitHub makes ignores the attribute and can still conflict: take either side,
+  then regenerate. The other generated data (`data/fields/maps`, `edges`, `footprints`, `mechanisms.json`,
+  `data/calendar`, `data/quests`) changed in at most 5 commits in the last week, one file per field or one file in all,
+  so they stay as they are.
 - **Stale navigation sounds** (`NavSoundFilesTests`): run `dotnet run --project tools/Metaphor.NavSounds -c Release -v q`
   from the repository root and commit `data/sounds/`. Shipped sounds come from code alone; blind sound designers
   prototyping timbres offline can use REAPER with OSARA.
