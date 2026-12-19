@@ -85,7 +85,7 @@ public static partial class SettingsLayout
                 "limits.field.sonarPitch",
                 "limits.field.sonarPerKind", "limits.field.sonarVoices", "limits.field.sonarLoop",
                 "limits.field.sonarSpacing", "limits.field.sonarLength", "field.sonarGrid", "field.rumble",
-                "limits.field.rumbleStrength", "field.bumpRumble", "field.dropRumble",
+                "limits.field.rumbleStrength", "field.bumpRumble", "field.dropRumble", "field.beaconRumble",
                 "field.sidePaths", "field.sidePathSound", "field.dropCallouts", "field.stairsCallouts"]),
         new(Exploring, "Enemies",
             ["field.stunCallouts", "field.fieldStrikes", "field.fieldResult", "field.fieldResultItems", "field.enemyAwareness",

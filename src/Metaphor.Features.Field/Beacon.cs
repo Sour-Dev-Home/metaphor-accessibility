@@ -117,6 +117,7 @@ public sealed partial class Beacon
     private long pulseEndsAt;
     private long nextPulseAt;
     private readonly BeaconOffLine offLine;
+    private readonly BeaconHeartbeat? heartbeat;
 
     /// <summary>A beacon that reads <paramref name="field"/>, plays on <paramref name="cues"/>' guidance channel, speaks
     /// through <paramref name="announcer"/>, keeps time by <paramref name="milliseconds"/> and writes the target's and the
@@ -128,12 +129,14 @@ public sealed partial class Beacon
     /// the hint added, the first time only, to the line said when guidance ends by itself, such as "Press O for the next
     /// step" (#1581); none when null or it gives null. <paramref name="resumeOn"/> says whether guidance carries on by
     /// itself after an interruption (<see cref="FieldFeature.GuidanceResume"/>, off when null), which needs the pause.
-    /// </summary>
+    /// <paramref name="heartbeat"/> beats on the controller beside the beep (#2296), none when null.</summary>
     public Beacon(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Action<string>? log = null,
         IRoutePlanner? routes = null, Func<Func<RoutePlan>, Task<RoutePlan>>? run = null, Func<bool>? pauseOn = null,
-        CuePlacement? placement = null, Func<string?>? nextStep = null, Func<bool>? resumeOn = null)
+        CuePlacement? placement = null, Func<string?>? nextStep = null, Func<bool>? resumeOn = null,
+        BeaconHeartbeat? heartbeat = null)
     {
+        this.heartbeat = heartbeat;
         this.pauseOn = pauseOn ?? (() => true);
         this.resumeOn = () => resumeOn?.Invoke() == true && this.pauseOn();
         this.placement = placement ?? CuePlacement.Plain;
@@ -394,5 +397,6 @@ public sealed partial class Beacon
         source = null;
         sounding = false;
         cues.Silence(ToneChannel.Guidance);
+        heartbeat?.Stop();
     }
 }
