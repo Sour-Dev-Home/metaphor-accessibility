@@ -6,7 +6,7 @@ namespace Metaphor.Features.Field;
 /// <summary>The story flags the action crossings wait for (#2054, <see cref="FieldLinks.CrossingFlags"/>), read on the
 /// game's thread once per <see cref="IntervalMilliseconds"/> while <paramref name="on"/> says so and kept for the route
 /// plans, which run off it and read no game memory (#2040). It polls on each keys read and takes no key.</summary>
-[Metaphor.Core.Settings.FeatureSetting<FieldFeature>(FieldFeature.RouteCrossings)]
+[Metaphor.Core.Settings.FeatureSetting<WalkFeature>(WalkFeature.RouteCrossings)]
 public sealed class CrossingFlags(
     Func<bool> on, Func<int, bool?> flag, Func<IReadOnlyList<int>> flags, Func<long> milliseconds)
     : IInputControls

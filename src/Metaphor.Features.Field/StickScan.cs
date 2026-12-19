@@ -14,7 +14,7 @@ namespace Metaphor.Features.Field;
 /// The idea comes from Arcana, the Persona 3 Reload accessibility mod (<c>ChipsAhoiMcCoy/arcana</c>, Zlib, <c>main</c>
 /// at <c>ed3b005f86b1cde27e30ab299ae91af3d974c988</c>, <c>KNOWN_ISSUES.md</c> and the README); no code is copied.
 /// </summary>
-[FeatureSetting<FieldFeature>(FieldFeature.StickScan)]
+[FeatureSetting<WalkFeature>(WalkFeature.StickScan)]
 public sealed class StickScan : IInputControls, IStickControls
 {
     /// <summary>How far the stick goes, of a full push, before a direction is said.</summary>
@@ -34,7 +34,7 @@ public sealed class StickScan : IInputControls, IStickControls
     private readonly Lock gate = new();
     private readonly IFieldReads field;
     private readonly IAnnouncer announcer;
-    private readonly Func<FieldFeature, bool> isOn;
+    private readonly Func<Enum, bool> isOn;
     private readonly Func<int> scanKey;
     private readonly Func<double> radius;
     private readonly NamesTable? names;
@@ -50,7 +50,7 @@ public sealed class StickScan : IInputControls, IStickControls
     /// chord. <paramref name="isOn"/> says whether the scan is on and whether the list's height and compass words are
     /// (#650, #700).</summary>
     public StickScan(
-        IFieldReads field, IAnnouncer announcer, Func<FieldFeature, bool> isOn, Func<int> scanKey, Func<double> radius,
+        IFieldReads field, IAnnouncer announcer, Func<Enum, bool> isOn, Func<int> scanKey, Func<double> radius,
         NamesTable? names = null, Func<int>? scanButtons = null)
     {
         this.scanButtons = scanButtons ?? (() => 0);
@@ -77,7 +77,7 @@ public sealed class StickScan : IInputControls, IStickControls
         {
             return buttons;
         }
-        var held = KeyPress.HoldsChord(buttons, chord) && isOn(FieldFeature.StickScan) && roam.Open();
+        var held = KeyPress.HoldsChord(buttons, chord) && isOn(WalkFeature.StickScan) && roam.Open();
         bool pressed;
         lock (gate)
         {
@@ -103,7 +103,7 @@ public sealed class StickScan : IInputControls, IStickControls
             pressed = held && !keyHeld;
             keyHeld = held;
         }
-        if (!held || !isOn(FieldFeature.StickScan) || !roam.Open())
+        if (!held || !isOn(WalkFeature.StickScan) || !roam.Open())
         {
             return keys;
         }
@@ -118,7 +118,7 @@ public sealed class StickScan : IInputControls, IStickControls
     /// hands the game the right stick at rest; otherwise hands them on unchanged.</summary>
     public PadSticks Sticks(int pad, int buttons, PadSticks sticks)
     {
-        if ((buttons & LayerButton) == 0 || !isOn(FieldFeature.StickScan) || !roam.Open())
+        if ((buttons & LayerButton) == 0 || !isOn(WalkFeature.StickScan) || !roam.Open())
         {
             lock (gate)
             {

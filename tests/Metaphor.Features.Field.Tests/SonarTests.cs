@@ -167,7 +167,7 @@ public sealed class SonarTests
             { "limits": { "field": { "sonarPerKind": 2, "sonarLoop": 5, "sonarSpacing": 400, "sonarLength": 600,
               "sonarLoudest": 85, "sonarVoices": 2, "sonarQuietest": 30 } } }
             """,
-            SettingCatalogue.Of<FieldFeature>(), _ => { });
+            SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         // Sampled, Grid and EnemyVoice are on by default (#1704, #1783); they are switches, not these limits.
         Assert.Equal(
             new SonarLimits(2, 2, 5000, 400, 600, 85, 30) { EnemyRange = 3000 },

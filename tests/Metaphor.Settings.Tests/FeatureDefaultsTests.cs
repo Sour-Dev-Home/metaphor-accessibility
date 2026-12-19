@@ -51,6 +51,8 @@ public sealed class FeatureDefaultsTests
             .. Enum.GetValues<DialogueFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<ExamineFeature>().Select(feature => (Enum)feature),
+            .. Enum.GetValues<SoundFeature>().Select(feature => (Enum)feature),
+            .. Enum.GetValues<WalkFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<CampMenusFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature),
@@ -124,7 +126,7 @@ public sealed class FeatureDefaultsTests
         Enum[] passed =
         [
             DialogueFeature.DialogueKeys, FieldFeature.CornerAdvice, FieldFeature.GuidancePause,
-            FieldFeature.ShoulderHold, FieldFeature.ObjectiveGuidance, FieldFeature.WallTones,
+            FieldFeature.ShoulderHold, FieldFeature.ObjectiveGuidance, SoundFeature.WallTones,
             FieldFeature.FieldStrikes, MenusFeature.AutosaveNotice, CampMenusFeature.ArchetypeTree,
             MenusFeature.SettingsMenu, MenusFeature.KeyHelp, MenusFeature.SettingsHelp, MenusFeature.BattleItemTabs,
             BattleFeature.BattleAffinities, BattleFeature.BattleBannerNames,
@@ -172,8 +174,8 @@ public sealed class FeatureDefaultsTests
     [Fact]
     public void NavigationSoundFilesPassedByEarAndAreOnByDefault()
     {
-        Assert.False(SettingKey.Of(FieldFeature.SoundFiles).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.SoundFiles));
+        Assert.False(SettingKey.Of(SoundFeature.SoundFiles).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.SoundFiles));
     }
 
     // Passed by ear on 2026-11-29 (#1084, #1137), so the F2 sound library ships on.
@@ -268,8 +270,8 @@ public sealed class FeatureDefaultsTests
     }
 
     [Theory]
-    [InlineData(FieldFeature.SightZones)]
-    public void FieldFeaturesThatPassedByEarOn20261205AreOnByDefault(FieldFeature feature)
+    [InlineData(SoundFeature.SightZones)]
+    public void FieldFeaturesThatPassedByEarOn20261205AreOnByDefault(Enum feature)
     {
         Assert.False(SettingKey.Of(feature).Testing);
         Assert.True(ModSettings.Defaults.IsOn(feature));
@@ -294,7 +296,7 @@ public sealed class FeatureDefaultsTests
     // By ear 2026-12-17 (main a46f2960 and 416221a8, build 548ddc95), chapter 1 to Grand Trad (#2149, #1165).
     [Theory]
     [InlineData(FieldFeature.GuidanceResume)]
-    [InlineData(FieldFeature.RouteCrossings)]
+    [InlineData(WalkFeature.RouteCrossings)]
     [InlineData(ExamineFeature.ShutDoors)]
     [InlineData(DialogueFeature.RestMenu)]
     [InlineData(CampMenusFeature.ArchetypeDetails)]
@@ -358,8 +360,8 @@ public sealed class FeatureDefaultsTests
         Enum[] kept = [BattleFeature.BattleResultsText, FieldFeature.SquadBattleCue, SpeechPolicySetting.VoiceHold,
             SettingsMenuFeature.FieldPauseInSettings,
             // Not reached in chapter 1: left as they were.
-            FieldFeature.HeightPan, FieldFeature.NearbyHeight, MenusFeature.QuickMenuHelpOnFocus,
-            FieldFeature.CursorNorthUp, FieldFeature.CursorListener, FieldFeature.CursorWalls, FieldFeature.CursorWalk];
+            SoundFeature.HeightPan, FieldFeature.NearbyHeight, MenusFeature.QuickMenuHelpOnFocus,
+            WalkFeature.CursorNorthUp, WalkFeature.CursorListener, WalkFeature.CursorWalls, WalkFeature.CursorWalk];
 
         Assert.All(kept, feature =>
         {
@@ -393,16 +395,16 @@ public sealed class FeatureDefaultsTests
     {
         Assert.False(SettingKey.Of(CampMenusFeature.GearDescriptions).Testing);
         Assert.True(ModSettings.Defaults.IsOn(CampMenusFeature.GearDescriptions));
-        Assert.False(SettingKey.Of(FieldFeature.BlockedBump).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.BlockedBump));
+        Assert.False(SettingKey.Of(SoundFeature.BlockedBump).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.BlockedBump));
     }
 
     // Passed by ear on 2026-11-30 with set 3 and two per kind (#1085, #1165); its mode stays Always.
     [Fact]
     public void TheSonarPassedByEarAndIsOnByDefaultAlways()
     {
-        Assert.False(SettingKey.Of(FieldFeature.Sonar).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Sonar));
+        Assert.False(SettingKey.Of(SoundFeature.Sonar).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.Sonar));
         Assert.Equal((int)SonarMode.Always, Sonar.ModeLimit.Default);
     }
 

@@ -4,10 +4,10 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>Where the navigation kit's positional cues sound from (#823): the pan from <see cref="CameraFrame"/>,
-/// narrowed by height when <see cref="FieldFeature.HeightPan"/> is on (#650), steepened near straight ahead when
-/// <see cref="FieldFeature.SharpCentrePan"/> is on (#1035), softened at close range when
-/// <see cref="FieldFeature.NearFieldPan"/> is on (#1035), shaded in the far ear when
-/// <see cref="FieldFeature.HeadShadow"/> is on (#1035), and muffled behind when <see cref="FieldFeature.BehindMuffle"/>
+/// narrowed by height when <see cref="SoundFeature.HeightPan"/> is on (#650), steepened near straight ahead when
+/// <see cref="SoundFeature.SharpCentrePan"/> is on (#1035), softened at close range when
+/// <see cref="SoundFeature.NearFieldPan"/> is on (#1035), shaded in the far ear when
+/// <see cref="SoundFeature.HeadShadow"/> is on (#1035), and muffled behind when <see cref="SoundFeature.BehindMuffle"/>
 /// is on (#903). Behind-muffle idea from Coswars (coswars.com, MERLIN; public blog pages, no code; CREDITS.md).
 /// Near-field pan glide, sharper centre slope and head-shadow far ear ideas from Unseen Desire 0.1.9
 /// (heavenay.com/unseenDesire, Haru, GPL-3.0 per its docs, source not published; 0.1.9 release notes, no code read;
@@ -27,7 +27,7 @@ public sealed class CuePlacement
     private readonly Func<bool> hrtf;
 
     /// <summary>Placement whose muffle, height pan and stereo refinements (#903, #650, #1035) are read on every cue,
-    /// as is <paramref name="hrtf"/> (#834, <see cref="FieldFeature.Hrtf"/>), which marks each placed tone for the
+    /// as is <paramref name="hrtf"/> (#834, <see cref="SoundFeature.Hrtf"/>), which marks each placed tone for the
     /// HRTF; the mixer takes it on the channels <see cref="CueMixer.Spatialised"/> names.</summary>
     public CuePlacement(
         Func<bool> muffle, Func<int> muffleDegrees, Func<bool> heightPan, Func<bool>? nearFieldPan = null,

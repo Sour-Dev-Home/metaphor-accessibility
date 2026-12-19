@@ -12,7 +12,7 @@ namespace Metaphor.Features.Field;
 /// whether those lists hold a far exit the game hasn't loaded yet is <c>[NEEDS VERIFICATION]</c>. The chime is
 /// <c>landmark.wav</c> from <c>tools/Metaphor.NavSounds</c>, or a sine at <see cref="Hertz"/> with the sound files off.
 /// It plays at a fixed <see cref="Volume"/>, quiet, the same near or far: the direction is what it gives. With
-/// <see cref="FieldFeature.MusicSync"/> each chime moves to the nearest beat of the playing music (#1615).
+/// <see cref="SoundFeature.MusicSync"/> each chime moves to the nearest beat of the playing music (#1615).
 /// <para>The idea of landmark sounds comes from Coswars (MERLIN), a blind-accessible shooter, from its public blog
 /// pages (coswars.com, read 2026-11-24); idea only, no code involved (CREDITS.md).</para></summary>
 [FeatureSetting<FieldFeature>(FieldFeature.Landmarks)]

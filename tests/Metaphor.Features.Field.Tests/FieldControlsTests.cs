@@ -381,7 +381,7 @@ public sealed class FieldControlsTests
     // Each half of the field controls has its own setting (#661): one off leaves its keys to the game, says nothing,
     // and leaves the other working.
     private static ModSettings Parse(string json) =>
-        ModSettings.Parse(json, SettingCatalogue.Of<FieldFeature>(), _ => { });
+        ModSettings.Parse(json, SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
 
     // Field controls whose settings are read from the file text, as the field module reads them (#784).
     private FieldControls Gated(string json)
@@ -644,7 +644,7 @@ public sealed class FieldControlsTests
               "guideKey": "F3", "guideButton": "X", "nextKey": "F4", "previousKey": "F5",
               "categoryNextKey": "F6", "categoryPreviousKey": "F7", "categoryHoldButtons": "LB",
               "categoryButton": "DpadRight", "identifyKey": "F8" } } }
-            """, SettingCatalogue.Of<FieldFeature>(), _ => { });
+            """, SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
 
         Assert.Equal(
             new FieldBindings(

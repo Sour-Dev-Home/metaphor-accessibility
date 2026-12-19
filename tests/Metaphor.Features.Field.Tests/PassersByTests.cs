@@ -22,7 +22,7 @@ public sealed class PassersByTests
 
     private string List(string json, params FieldUnit[] units)
     {
-        var settings = ModSettings.Parse(json, SettingCatalogue.Of<FieldFeature>(), _ => { });
+        var settings = ModSettings.Parse(json, SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         var controls = new FieldControls(
             () => FieldBindings.Default, feature => settings.IsOn(feature), field,
             new FieldPlace(new TextCleaner(TextCleanerRules.None)), announcer,

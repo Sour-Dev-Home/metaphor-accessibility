@@ -37,7 +37,7 @@ public readonly record struct StoryStep(int? Row, int? DungeonRow)
 /// In doubt a person pings: silence hides someone, a ping is only noise. Evidence, on game build 548ddc95… (Steam
 /// build 18330018): docs/findings/talk-line-follows-the-talk-prompt-logged.md. Speaks and plays nothing; safe from any
 /// game thread.</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.Sonar)]
+[FeatureSetting<SoundFeature>(SoundFeature.Sonar)]
 public sealed class TalkedTo : IInputControls, ILineRequestObserver, IScreenObserver
 {
     /// <summary>The least time between two reads of the people.</summary>
@@ -100,7 +100,7 @@ public sealed class TalkedTo : IInputControls, ILineRequestObserver, IScreenObse
         var settings = context.Settings;
         var talked = new TalkedTo(
             field, () => StoryStep.Read(context.StoryFlag, objectives()), context.Clock,
-            () => settings.Current.IsOn(FieldFeature.Sonar), context.Log is { } log ? log.FieldRead : null);
+            () => settings.Current.IsOn(SoundFeature.Sonar), context.Log is { } log ? log.FieldRead : null);
         context.Events.ObserveLines(talked);
         context.Screens.Observe(talked);
         context.AddControls(talked);

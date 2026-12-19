@@ -178,7 +178,7 @@ public sealed class WallNoiseTests
     [Fact]
     public void TheSettingDefaultsToNoiseAndReadsTone()
     {
-        var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>(), [WallNoise.Choice]);
+        var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>()), [WallNoise.Choice]);
         Assert.Equal(WallSound.Noise, WallNoise.From(ModSettings.Defaults));
         Assert.Equal(WallSound.Noise, WallNoise.From(
             ModSettings.Parse("""{ "field": { "wallSound": "noise" } }""", catalogue, _ => { })));
