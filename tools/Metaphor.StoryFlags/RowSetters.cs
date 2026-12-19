@@ -38,6 +38,18 @@ public static class RowSetters
         return rows;
     }
 
+    /// <summary>Whether the game's data proves how <paramref name="row"/> ends (#2226): <c>proven</c> when an event that
+    /// sets the next row's own flag has a place (a field's object) or a calendar slot; <c>guessed</c> when the row ends
+    /// only through a later row's flag, only through unplaced calls, or by no event at all, and for the table's last
+    /// row.</summary>
+    public static string Proof(RowSetter row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.EndedBy is not null && row.Later is null && row.Setters.Any(e => e.Place is not null || e.Node.When is not null)
+            ? "proven"
+            : "guessed";
+    }
+
     /// <summary>The flags the rows' setters need on or off, each with how many events set it, or listed as unset.
     /// </summary>
     public static NeededFlags Needed(IReadOnlyList<RowSetter> rows, IReadOnlyList<StoryEvent> events)

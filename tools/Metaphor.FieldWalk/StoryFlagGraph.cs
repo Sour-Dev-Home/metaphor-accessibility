@@ -45,7 +45,8 @@ public sealed record StoryTriggerRecord(
 /// <c>story-triggers.json</c>.</summary>
 public static class StoryData
 {
-    /// <summary>The rows of <paramref name="path"/>.</summary>
+    /// <summary>The rows of <paramref name="path"/> that something ends: the table's last row, whose <c>endedBy</c> is
+    /// null (#2226), has nothing to walk to.</summary>
     public static IReadOnlyList<StoryRow> Rows(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
@@ -53,7 +54,9 @@ public static class StoryData
         {
             throw new InvalidDataException($"{Path.GetFileName(path)}: format isn't 1");
         }
-        return [.. file.RootElement.GetProperty("rows").EnumerateArray().Select(row => new StoryRow(
+        return [.. file.RootElement.GetProperty("rows").EnumerateArray()
+            .Where(row => row.GetProperty("endedBy").ValueKind == JsonValueKind.String)
+            .Select(row => new StoryRow(
             row.GetProperty("row").GetInt32(),
             Flag(row.GetProperty("starts")),
             Flag(row.GetProperty("endedBy")),

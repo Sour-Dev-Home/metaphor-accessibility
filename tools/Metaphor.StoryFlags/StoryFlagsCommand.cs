@@ -18,9 +18,10 @@ public static class StoryFlagsCommand
         "       story-flags --played <trail.txt> <row-setters.json>\n" +
         "       story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...";
 
-    /// <summary>The objective rows through the last released chapter: chapter 1's field objective rows 1 to 28
-    /// (docs/findings/objective-guidance-gaps-chapter-1-static.md).</summary>
-    public const int FirstRow = 1, LastRow = 28;
+    /// <summary>The first objective row <c>--rows</c> writes; it writes every row from there to the table's last, the
+    /// end of the game (#2226, docs/findings/chapters-whole-game-static.md). Row 0 starts before the first main
+    /// mission.</summary>
+    public const int FirstRow = 1;
 
     /// <summary>Runs the tool; returns its exit code: 0, or 2 on a usage error or a missing folder.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -177,12 +178,12 @@ public static class StoryFlagsCommand
                 error.WriteLine($"no field objective table named {Path.GetFileName(table)} there");
                 return 2;
             }
-            var rows = RowSetters.For([.. objectives.Select(o => o.Flag)], result.Events, FirstRow, LastRow);
+            var rows = RowSetters.For([.. objectives.Select(o => o.Flag)], result.Events, FirstRow, objectives.Count - 1);
             var needed = RowSetters.Needed(rows, result.Events);
             File.WriteAllText(rowsOut, RowWriter.Json(rows, needed, result.Unknowns, testedUnset,
-                RowSetters.AlsoSet(result.Events, ChapterOneFrom, ChapterOneTo)), new System.Text.UTF8Encoding(false));
+                rows.Count == 0 ? [] : RowSetters.AlsoSet(result.Events, rows[0].Starts, rows[^1].Starts)), new System.Text.UTF8Encoding(false));
             output.WriteLine($"rows {rows.Count}: {rows.Count(r => r.Setters.Count > 0)} with a setter, " +
-                $"{rows.Count(r => r.Setters.Count == 0)} unknown; needed flags {needed.Set.Count} set, {needed.Unset.Count} unset; " +
+                $"{rows.Count(r => r.Setters.Count == 0)} unknown, {rows.Count(r => RowSetters.Proof(r) == "proven")} proven; needed flags {needed.Set.Count} set, {needed.Unset.Count} unset; " +
                 $"wrote {Path.GetFileName(rowsOut)}");
         }
         if (outDir is null)
