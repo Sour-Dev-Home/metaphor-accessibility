@@ -165,11 +165,178 @@ public sealed class FieldAmbienceTests
             ["COMMON/field/source/layout/collision/f_0001_001.ghttbl"] = table,
         };
 
+        // Unused flag slots are 0xffff. The first row of volume 0 names flags 4478 and 4475, its second 4475 again;
+        // volume 1's row none.
+        for (var row = 0; row < 3; row++)
+        {
+            table.AsSpan(0x10 + (row * 0xcc) + 0x14, 0x1c).Fill(0xff);
+        }
+        BitConverter.GetBytes((ushort)4478).CopyTo(table, 0x10 + 0x14);
+        BitConverter.GetBytes((ushort)4475).CopyTo(table, 0x10 + 0x16);
+        BitConverter.GetBytes((ushort)4475).CopyTo(table, 0x10 + 0xcc + 0x2e);
+
         var field = Assert.Single(FieldAmbienceReader.Build(p => files.GetValueOrDefault(p), [Field]));
 
         Assert.Empty(field.Emitters);
-        Assert.Equal([new CrowdVolume(0, new(10, 0, 20), new(2560, 1456, 100), 2), new CrowdVolume(1, new(20, 0, 20), new(2560, 1456, 100), 1)],
-            field.Crowds);
+        Assert.Equal([(0, new Vector3(10, 0, 20), new Vector3(2560, 1456, 100), 2), (1, new Vector3(20, 0, 20), new Vector3(2560, 1456, 100), 1)],
+            field.Crowds.Select(c => (c.Id, c.At, c.Size, c.Rows)));
+        Assert.Equal([4475, 4478], field.Crowds[0].Flags);
+        Assert.Empty(field.Crowds[1].Flags);
+    }
+
+    // A placed-object record (.obj or .gmk) whose raw type is category 9901, model 207 (0x00cf26ad).
+    private static byte[] Records(string magic, Vector3 at, float yawDegrees)
+    {
+        var bytes = new byte[0x10 + LayoutRecords.RecordSize];
+        Encoding.ASCII.GetBytes(magic + "\0").CopyTo(bytes, 0);
+        BitConverter.GetBytes(1).CopyTo(bytes, 0xc);
+        Encoding.ASCII.GetBytes("e_1").CopyTo(bytes, 0x10 + 4);
+        Vec(bytes, 0x10 + 0x44, at);
+        Vec(bytes, 0x10 + 0x50, new(0, yawDegrees, 0));
+        Vec(bytes, 0x10 + 0x5c, Vector3.One);
+        BitConverter.GetBytes(0x00cf26ad).CopyTo(bytes, 0x10 + 0x68);
+        return bytes;
+    }
+
+    [Fact]
+    public void ObjectAndGimmickRecordsJoinTheirRawTypeToTheModelsSounds()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [InteractablesBuilder.ObjectPath(1, 1)] = Records("OBJ", new(1, 2, 3), 0),
+            [InteractablesBuilder.GimmickPath(1, 1)] = Records("GMK", new(50, 0, 60), 90),
+            [ModelSounds.AmbientPath(9901, 207)] = Sounds((15, 500, 2000, 1, 0, new(10, 0, 0))),
+        };
+
+        var field = Assert.Single(FieldAmbienceReader.Build(p => files.GetValueOrDefault(p), [Field]));
+
+        Assert.Equal([("gmk", new Vector3(50, 0, 60)), ("obj", new Vector3(1, 2, 3))],
+            field.Emitters.Select(e => (e.From, e.At!.Value)).OrderBy(e => e.From, StringComparer.Ordinal));
+        Assert.All(field.Emitters, e => Assert.Equal((9901, 207, 15, "fire"), (e.Kind, e.Model, e.Cue, e.CueKind)));
+        var obj = field.Emitters.Single(e => e.From == "obj");
+        Assert.Equal(new Vector3(11, 2, 3), obj.Spot);
+        // A quarter turn about the vertical takes the offset (10, 0, 0) to (0, 0, -10).
+        var gmk = field.Emitters.Single(e => e.From == "gmk");
+        Assert.Equal(50f, gmk.Spot!.Value.X, 1);
+        Assert.Equal(50f, gmk.Spot.Value.Z, 1);
+        Assert.Equal(0, field.Unplaced);
+    }
+
+    // resrcSndEnv.bin: "RSND", the count, then 0x98-byte rows: a map id at +0, the map's area and number as two u16s
+    // at +0xc, the snapshot name at +0x18, four (flag, cue) pairs at +0x58.
+    private static byte[] Beds(params (int Area, int Number, string Snapshot, (int Flag, int Cue)[] Cues)[] rows) =>
+        Beds([.. rows.Select(r => (-1, r.Area, r.Number, r.Snapshot, r.Cues))]);
+
+    private static byte[] Beds((int Map, int Area, int Number, string Snapshot, (int Flag, int Cue)[] Cues)[] rows)
+    {
+        var bytes = new byte[0x10 + (rows.Length * AmbienceBeds.RowSize)];
+        "RSND"u8.CopyTo(bytes);
+        BitConverter.GetBytes(rows.Length).CopyTo(bytes, 4);
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var at = 0x10 + (i * AmbienceBeds.RowSize);
+            bytes.AsSpan(at, 0x58).Fill(0xff);
+            bytes.AsSpan(at + 0x18, 0x40).Clear();
+            BitConverter.GetBytes(rows[i].Map).CopyTo(bytes, at);
+            BitConverter.GetBytes((ushort)rows[i].Area).CopyTo(bytes, at + 0xc);
+            BitConverter.GetBytes((ushort)rows[i].Number).CopyTo(bytes, at + 0xe);
+            Encoding.ASCII.GetBytes(rows[i].Snapshot).CopyTo(bytes, at + 0x18);
+            bytes.AsSpan(at + 0x58, 0x20).Fill(0xff);
+            for (var c = 0; c < rows[i].Cues.Length; c++)
+            {
+                BitConverter.GetBytes(rows[i].Cues[c].Flag).CopyTo(bytes, at + 0x58 + (c * 8));
+                BitConverter.GetBytes(rows[i].Cues[c].Cue).CopyTo(bytes, at + 0x5c + (c * 8));
+            }
+        }
+        return bytes;
+    }
+
+    [Fact]
+    public void TheBedTableReadsEachMapsSnapshotAndItsFlaggedCuesFirstRowWinning()
+    {
+        var beds = AmbienceBeds.Parse(Beds(
+            (1, 1, "Snapshot_Field_CITY", [(4474, 624), (4471, 628), (-1, 624)]),
+            (150, 4, "Snapshot_Field_PLAIN", [(-1, 609)]),
+            (150, 4, "Snapshot_Field_ROOM", [(-1, 613)]),
+            (2, 4, "Snapshot_Field_CITY", [])));
+
+        Assert.NotNull(beds);
+        var city = beds.Fields["f_0001_001"];
+        Assert.Equal("city", city.Reverb);
+        Assert.Equal([(4474, 624, "crowd"), (4471, 628, "bell"), (-1, 624, "crowd")], city.Cues.Select(c => (c.Flag ?? -1, c.Cue, c.Kind)));
+        Assert.Null(city.Cues[2].Flag);
+        Assert.Equal(("plain", "desert"), (beds.Fields["f_0150_004"].Reverb, beds.Fields["f_0150_004"].Cues.Single().Kind));
+        Assert.Empty(beds.Fields["f_0002_004"].Cues);
+        Assert.Empty(beds.Maps);
+        Assert.True(AmbienceBeds.OpenAir("desert"));
+        Assert.False(AmbienceBeds.OpenAir("cave"));
+        Assert.Equal(AmbienceBeds.Other, AmbienceBeds.Kind(9999));
+        Assert.Null(AmbienceBeds.Parse(new byte[8]));
+        var bad = Beds((1, 1, "x", []));
+        BitConverter.GetBytes(5).CopyTo(bad, 4);
+        Assert.Null(AmbienceBeds.Parse(bad));
+    }
+
+    [Fact]
+    public void AFieldWithNoRowOfItsOwnTakesTheRowOfItsMapId()
+    {
+        var beds = AmbienceBeds.Parse(Beds([(181, 1154, 5, "Snapshot_Field_STONE_ROOM", [(-1, 602)]), (7, 1, 1, "Snapshot_Field_CITY", [(-1, 600)])]));
+
+        Assert.NotNull(beds);
+        var byMap = beds.For("f_0154_005", [180, 181]);
+        Assert.Equal(("map", "cave"), (byMap!.Key, byMap.Cues.Single().Kind));
+        Assert.Equal("field", beds.For("f_0001_001", [181])!.Key);
+        Assert.Null(beds.For("f_0154_005", [3]));
+    }
+
+    // MapData.bin: "MAPD", the count at +8, 0x2c-byte rows from +0x10 with the field's two u16s at +0x8 and +0xa.
+    private static byte[] MapData(params (int A, int B)[] rows)
+    {
+        var bytes = new byte[0x10 + (rows.Length * 0x2c)];
+        "MAPD"u8.CopyTo(bytes);
+        BitConverter.GetBytes(rows.Length).CopyTo(bytes, 8);
+        for (var i = 0; i < rows.Length; i++)
+        {
+            BitConverter.GetBytes((ushort)rows[i].A).CopyTo(bytes, 0x10 + (i * 0x2c) + 0x8);
+            BitConverter.GetBytes((ushort)rows[i].B).CopyTo(bytes, 0x10 + (i * 0x2c) + 0xa);
+        }
+        return bytes;
+    }
+
+    [Fact]
+    public void BuildFindsTheBedByTheMapIdsMapDataGivesTheField()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            // Map 2 is f_0001_001; the bed row has map id 2 but names another field.
+            [AmbienceBeds.Path] = Beds([(2, 1154, 5, "Snapshot_Field_STONE_ROOM", [(-1, 602)])]),
+            [Metaphor.Core.Navigation.NavMapFiles.ArchivePath] = MapData((0xffff, 0xffff), (3, 3), (1, 1)),
+        };
+
+        var field = Assert.Single(FieldAmbienceReader.Build(p => files.GetValueOrDefault(p), [Field]));
+
+        Assert.Equal(("map", "cave"), (field.Bed!.Key, field.Bed.Cues.Single().Kind));
+        files.Remove(Metaphor.Core.Navigation.NavMapFiles.ArchivePath);
+        Assert.Empty(FieldAmbienceReader.Build(p => files.GetValueOrDefault(p), [Field]));
+    }
+
+    [Fact]
+    public void AFieldGetsItsBedAndAFieldWithOnlyABedIsKept()
+    {
+        var files = new Dictionary<string, byte[]> { [AmbienceBeds.Path] = Beds((1, 1, "Snapshot_Field_CITY", [(-1, 600)])) };
+
+        var field = Assert.Single(FieldAmbienceReader.Build(p => files.GetValueOrDefault(p), [Field, "f_0002_001"]));
+
+        Assert.Equal(Field, field.Field);
+        Assert.Equal("wind", field.Bed!.Cues.Single().Kind);
+        var json = FieldAmbienceReader.Write([field]);
+        using var doc = JsonDocument.Parse(json);
+        var bed = doc.RootElement.GetProperty("fields")[0].GetProperty("bed");
+        Assert.Equal("city", bed.GetProperty("reverb").GetString());
+        Assert.Equal("field", bed.GetProperty("key").GetString());
+        Assert.True(bed.GetProperty("open_air").GetBoolean());
+        var cue = bed.GetProperty("cues")[0];
+        Assert.Equal((JsonValueKind.Null, 600, "wind"), (cue.GetProperty("flag").ValueKind, cue.GetProperty("cue").GetInt32(), cue.GetProperty("kind").GetString()));
     }
 
     [Fact]
@@ -187,6 +354,8 @@ public sealed class FieldAmbienceTests
         Assert.Equal(4, emitter.GetProperty("model")[0].GetInt32());
         Assert.False(emitter.GetProperty("spot").ValueKind == JsonValueKind.Null && emitter.GetProperty("cue").GetInt32() == 28);
         Assert.DoesNotContain("add_sound", json, StringComparison.Ordinal);
+        Assert.Equal("scene", emitter.GetProperty("from").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("fields")[0].GetProperty("bed").ValueKind);
     }
 
     [Fact]

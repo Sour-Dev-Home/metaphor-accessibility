@@ -52,7 +52,8 @@ public static class FieldAmbienceRun
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, json, new UTF8Encoding(false));
         output.WriteLine($"wrote {DataPath}: {data.Count} fields, {data.Sum(f => f.Emitters.Count)} emitters " +
-            $"({data.Sum(f => f.Emitters.Count(e => e.Loops))} loop), {data.Sum(f => f.Crowds.Count)} crowd volumes");
+            $"({data.Sum(f => f.Emitters.Count(e => e.Loops))} loop, {data.Sum(f => f.Emitters.Count(e => e.From != FieldAmbienceReader.Scene))} " +
+            $"from .obj or .gmk records), {data.Sum(f => f.Crowds.Count)} crowd volumes, {data.Count(f => f.Bed is not null)} beds");
         return 0;
     }
 }
