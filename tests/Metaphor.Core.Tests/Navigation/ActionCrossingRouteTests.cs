@@ -69,6 +69,39 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal(outcome, Planner(rows, flag => flag is not { } id || (set && id == Flag)).Plan(1, InFirst, InLast).Outcome);
     }
 
+    // #2224: a drop (kind 2) waiting for a flag, as map 168's down_001 to down_004 wait for 0x2b54 and 0x2b55.
+    [Theory]
+    [InlineData(true, RouteOutcome.Found)]
+    [InlineData(false, RouteOutcome.NoPath)]
+    public void ADropThatWaitsForAFlagIsTakenOnlyOnceItIsSet(bool set, RouteOutcome outcome)
+    {
+        var rows = Row(FirstSpot, FirstLanding, kind: 2, flag: "\"0x2b54\"") + "," + Row(SecondSpot, SecondLanding, kind: 2);
+
+        var plan = Planner(rows, flag => flag is not { } id || (set && id == Flag)).Plan(1, InFirst, InLast);
+
+        Assert.Equal(outcome, plan.Outcome);
+        Assert.All(plan.Crossings, crossing => Assert.Equal(CrossingKind.JumpDown, crossing.Kind));
+    }
+
+    // A drop has no way back, unless a jump up lands where it starts.
+    [Fact]
+    public void ADropComesBackOnlyOverAJumpUp()
+    {
+        var drops = Row(FirstSpot, FirstLanding, kind: 2) + "," + Row(SecondSpot, SecondLanding, kind: 2);
+        var back = drops + "," + Row(SecondLanding, SecondSpot, kind: 1) + "," + Row(FirstLanding, FirstSpot, kind: 1);
+
+        Assert.Equal(RouteOutcome.NoPath, Planner(drops).Plan(1, InLast, InFirst).Outcome);
+        Assert.Equal(
+            [CrossingKind.JumpUp, CrossingKind.JumpUp],
+            Planner(back).Plan(1, InLast, InFirst).Crossings.Select(crossing => crossing.Kind));
+    }
+
+    // Map 168's flagged drops ship with the released field, each with its flag (docs/findings/dungeon-mechanisms-static.md).
+    [Fact]
+    public void Map168sDropsWaitForTheirFlags() => Assert.Equal(
+        [(CrossingKind.JumpDown, (int?)0x2b54), (CrossingKind.JumpDown, 0x2b54), (CrossingKind.JumpDown, 0x2b55), (CrossingKind.JumpDown, 0x2b55)],
+        FieldLinks.For(153, 13)!.Crossings.Where(crossing => crossing.Flag is not null).Select(crossing => (crossing.Kind, crossing.Flag)));
+
     // The fewest presses, even when the way is longer.
     [Fact]
     public void TheFewestCrossingsWin()

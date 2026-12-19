@@ -7,7 +7,8 @@ namespace Metaphor.Features.Field;
 /// on, from the field's script-hit exits, while <paramref name="IsOn"/> (the testing setting) says so.</summary>
 /// <param name="Exits">Each field's script-hit exits.</param>
 /// <param name="IsOn">Whether the fallback is on, read on each press.</param>
-public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
+/// <param name="Lifts">The lifts that lead to other maps (#2224), offered beside the exits; none when null.</param>
+public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn, FieldLifts? Lifts = null);
 
 /// <summary>Where the objective key guides when the field has no waypoint or marker for the objective
 /// (<see cref="ObjectiveGuide"/>): with the story guess on, its trigger here, the volume here that starts the dungeon's
@@ -41,7 +42,7 @@ internal sealed class ObjectiveFallback(
         StoryAnswer(map, file, pose, route) ?? ExitAnswer(map, file, pose, row);
 
     /// <summary>The dev-mode log's part: " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the
-    /// fallback: "off" with its setting off, "loading" or "unreadable"; then " leadsOn=&lt;volume&gt;" or "none" with a
+    /// fallback: "off" with its setting off, "loading" or "unreadable"; with lifts on, " lifts=" and the lifts here (#2224); then " leadsOn=&lt;volume&gt;" or "none" with a
     /// pose and a row; then " story=" and the guess's record with the story guess, and " stage=" and the dungeon's next stage
     /// here while it is on.</summary>
     public string Describe(int? map, (int A, int B)? file, FieldPose? pose, int? row) =>
@@ -62,11 +63,23 @@ internal sealed class ObjectiveFallback(
         {
             return fallback.Exits.Loading(file.A, file.B) ? new(null, ObjectiveGuide.LoadingText) : null;
         }
-        if (LeadingOn(found, map, pose, row) is not { } exit)
+        var lifts = Lifts(map);
+        if (LeadingOn([.. found, .. lifts], map, pose, row) is not { } exit)
         {
             return null;
         }
-        return Guide(pose, new(exit.X, exit.Y, exit.Z), FieldExits.TargetName);
+        return lifts.Contains(exit) ? GuideToLift(pose, exit) : Guide(pose, new(exit.X, exit.Y, exit.Z), FieldExits.TargetName);
+    }
+
+    // The lifts here that lead to other maps (#2224), with their setting on; none without.
+    private IReadOnlyList<FieldExit> Lifts(int map) => exits?.Lifts?.From(map, storyFlag) ?? [];
+
+    // As Guide, to a lift toward exit.To's map: at it, the lift's own line (FieldLifts.Here) instead of AtExitText.
+    private ObjectiveAnswer GuideToLift(FieldPose pose, FieldExit lift)
+    {
+        var place = new Vector3(lift.X, lift.Y, lift.Z);
+        var target = Target(place, FieldLifts.TargetName) with { Arrival = exits!.Lifts!.Here(lift.To.Map) };
+        return At(pose, place) ? ObjectiveAnswer.Arrived(target) : new(target, null);
     }
 
     // "Already at the objective", or at the exit that leads on, when the player is at the place on its floor (#1782), else the beacon's target there,
@@ -132,12 +145,14 @@ internal sealed class ObjectiveFallback(
         // An exit through a shared function (#2023) only toward a trigger that sets a flag: it may lead back.
         bool Usable(FieldExit exit) => !exit.Shared || (fieldOf(exit.To.Map) is { } next &&
             pick.Setting?.Contains(MapIconPoints.FieldName(next.A, next.B)) == true);
-        if (exits?.Exits.For(file.A, file.B)?.Where(Usable).ToList() is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
+        // A lift (#2224) names the maps it stops at, so it needs no setter to count.
+        var lifts = Lifts(map);
+        if (exits?.Exits.For(file.A, file.B)?.Where(Usable).Concat(lifts).ToList() is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
             FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, Toward) is not { } leads)
         {
             return null;
         }
-        return Guide(pose, new(leads.X, leads.Y, leads.Z), FieldExits.TargetName);
+        return lifts.Contains(leads) ? GuideToLift(pose, leads) : Guide(pose, new(leads.X, leads.Y, leads.Z), FieldExits.TargetName);
     }
 
     // The volume here that starts the dungeon's next stage (#2022), with the story guess on and once the field is read.
@@ -169,9 +184,10 @@ internal sealed class ObjectiveFallback(
         var state = !fallback.IsOn() ? "off" : file is not { } at ? "no field"
             : found is not null ? FieldExits.Describe(found, storyFlag)
             : fallback.Exits.Loading(at.A, at.B) ? "loading" : "unreadable";
+        var lifts = fallback.Lifts is { IsOn: true } && map is { } here ? Lifts(here) : null;
         var leads = found is not null && map is { } id && pose is { } where && row is { } current
-            ? " leadsOn=" + (LeadingOn(found, id, where, current)?.Volume ?? "none")
+            ? " leadsOn=" + (LeadingOn([.. found, .. lifts ?? []], id, where, current)?.Volume ?? "none")
             : "";
-        return " exits=" + state + leads;
+        return " exits=" + state + (lifts is null ? "" : " lifts=" + FieldExits.Describe(lifts)) + leads;
     }
 }

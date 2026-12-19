@@ -286,6 +286,7 @@ the game.
 | `enemyAwareness` | A sharp sound from the enemy's side and "Enemy noticed you" when a field enemy near you notices you, and a softer falling sound when it gives up the search. Each sound has its own key in `sounds`. | `true` |
 | `objectiveGuidance` | O starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data gives; G stops it. Says "Objective guidance isn't ready for this area" on a map the game gives no minimap, where the mod can't place the marker. | `true` |
 | `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger that works at this point in the story. Where they go to different places, the one into an area with the objective's marker, once that area's markers are read (from the second press); with none, O says there's no marker as before. The sonar's exit sound plays this trigger ahead of the nearest door. | `true` |
+| `objectiveLifts` | Where `objectiveExits` or `objectiveStoryTriggers` looks for the way on, a dungeon lift that stops in the area the objective is in counts too, once the story has turned it on: O says "Guiding to the lift", and auto-walk stops there. At the lift the mod says "Lift here. Interact and choose" and the area's name, or "Lift here. Interact and choose the objective's area" when the name isn't known yet. Off, O works as before. Still being tested. | testing, off |
 | `objectiveStoryTriggers` | When the current objective has no marker or waypoint in this area, O guides to the next story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), such as the rest area's, O says "Use the rest menu". Otherwise O works as before. | `true` |
 | `routeGapBridges` | When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the walking map leaves out, and you're in an area further away, the route leads on through the areas between and down or up to it, instead of saying there's no path and pointing straight. Still being tested. | testing, off |
 | `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow gap in level floor, the beep leads straight on over it, with nothing to press. | `true` |
@@ -669,6 +670,7 @@ read as one list, without its group names.
   - `field.shutDoors`
   - `field.objectiveExits`
   - `field.objectiveStoryTriggers`
+  - `field.objectiveLifts`
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeAroundProps`

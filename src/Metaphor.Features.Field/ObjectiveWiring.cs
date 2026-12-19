@@ -11,7 +11,7 @@ internal static class ObjectiveWiring
 {
     internal static ObjectiveGuide Register(
         FeatureContext context, FieldTablesSource fieldTables, IFieldReads field, Action<string> navLog,
-        NavMeshSource navMeshes, IRoutePlanner routes)
+        NavMeshSource navMeshes, IRoutePlanner routes, FieldMechanisms mechanisms, Func<int, string?> mapName)
     {
         var settings = context.Settings;
         var log = context.Log;
@@ -34,9 +34,10 @@ internal static class ObjectiveWiring
             context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog, context.Background)),
             objectiveData.Waypoints, navMeshes.Get,
-            // With no marker for the objective, the exit that leads on (#1215), testing.
+            // With no marker for the objective, the exit that leads on (#1215), or a lift there (#2224, testing).
             new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background),
-                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
+                () => settings.Current.IsOn(FieldFeature.ObjectiveExits),
+                new FieldLifts(mechanisms, () => settings.Current.IsOn(FieldFeature.ObjectiveLifts), mapName)),
             objectiveData.MarkerGates, targetFields,
             // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
             // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.
