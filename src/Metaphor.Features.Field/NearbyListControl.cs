@@ -17,6 +17,7 @@ internal sealed class NearbyListControl
     private readonly Func<double> radius;
     private readonly Action<string>? log;
     private readonly RoutePings? routePings;
+    private readonly GateWaits? gates;
     private NearbyCategory category = NearbyCategory.Everything;
     private int position = -1;
     private long steppedAt;
@@ -24,12 +25,14 @@ internal sealed class NearbyListControl
 
     /// <summary>The list over what <paramref name="field"/> reads, named by <paramref name="names"/>, within
     /// <paramref name="radius"/> game units read on each use (#931), with the height and compass words while
-    /// <paramref name="isOn"/> says so. Each place stepped to is focused on <paramref name="routePings"/> (#831).
+    /// <paramref name="isOn"/> says so. Each place stepped to is focused on <paramref name="routePings"/> (#831), and
+    /// its row ends with what <paramref name="gates"/> says it waits for (#2223).
     /// </summary>
     public NearbyListControl(
         IFieldReads field, NamesTable names, Func<FieldFeature, bool> isOn, Func<long> milliseconds,
-        Func<double> radius, Action<string>? log, RoutePings? routePings)
+        Func<double> radius, Action<string>? log, RoutePings? routePings, GateWaits? gates = null)
     {
+        this.gates = gates;
         this.field = field;
         this.names = names;
         this.isOn = isOn;
@@ -38,9 +41,6 @@ internal sealed class NearbyListControl
         this.log = log;
         this.routePings = routePings;
     }
-
-    /// <summary>What the thing stepped to waits for (#2223), said after its row; null says nothing more.</summary>
-    public GateWaits? Gates { get; set; }
 
     /// <summary>The category the list shows.</summary>
     public NearbyCategory Category
@@ -186,7 +186,7 @@ internal sealed class NearbyListControl
         routePings?.Focus(things[at].Unit);
         var row = string.Create(CultureInfo.InvariantCulture,
             $"{at + 1} of {things.Count}. {things[at].Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass))}");
-        return Gates?.For(view, things[at].Unit) is { } waits ? $"{row}. {waits}" : row;
+        return gates?.For(view, things[at].Unit) is { } waits ? $"{row}. {waits}" : row;
     }
 
     private void Log(FieldView view, IReadOnlyList<NearbyThing> things)

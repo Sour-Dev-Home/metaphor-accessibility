@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Metaphor.Features.Field;
 
 /// <summary>One mechanism of <c>data/fields/mechanisms.json</c> (#2192) that waits for something or sets what another
-/// waits for: a lock, switch, lift, warp or walk-in trigger. Jumps and drops are left out.</summary>
+/// waits for: a lock, switch, lift, warp or walk-in trigger. Jumps, drops and unplaced ones are left out.</summary>
 /// <param name="Field">Its field, such as <c>f_0153_010</c>.</param>
 /// <param name="Kind">The data's kind: <c>lock</c>, <c>switch</c>, <c>lift</c>, <c>warp</c> or <c>trigger</c>.</param>
 /// <param name="Name">The thing's own name in the field's data, such as <c>door_0005</c>.</param>
@@ -89,9 +89,13 @@ public sealed class FieldMechanisms
                 var mechanisms = new List<Mechanism>();
                 foreach (var row in field.GetProperty("mechanisms").EnumerateArray())
                 {
-                    if (Kept.Contains(row.GetProperty("kind").GetString() ?? ""))
+                    // One the data doesn't place can't be found: chapter 7's map 222 has a door without a position, and
+                    // maps 185 and 187 a "boss" switch at the origin, taken as unplaced ([NEEDS VERIFICATION]).
+                    if (Kept.Contains(row.GetProperty("kind").GetString() ?? "") &&
+                        row.GetProperty("at").ValueKind != JsonValueKind.Null &&
+                        Read(name, row) is var mechanism && mechanism.At != Vector3.Zero)
                     {
-                        mechanisms.Add(Read(name, row));
+                        mechanisms.Add(mechanism);
                     }
                 }
                 foreach (var map in field.GetProperty("maps").EnumerateArray())
@@ -112,7 +116,8 @@ public sealed class FieldMechanisms
             }
             return new FieldMechanisms(byMap, setters);
         }
-        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or
+            IndexOutOfRangeException)
         {
             throw Refused(e.Message);
         }

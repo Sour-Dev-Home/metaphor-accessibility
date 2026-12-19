@@ -48,6 +48,18 @@ public sealed class GateWaitsTests
             {"kind": "trigger", "source": ".hit", "name": "e_1", "at": [0.0, 0.0, -500.0], "area": 0,
              "script": "collision/f_0001_001", "function": "e_1",
              "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x600"], "targets": ["COL"], "maps": []},
+            {"kind": "warp", "source": "door", "name": "door_0008", "at": null, "area": null,
+             "script": "door/door_0001_001", "function": "door_0008",
+             "needs": {"flags": [], "items": [], "quests": [], "side": true}, "sets": [], "targets": [], "maps": []},
+            {"kind": "lock", "source": "door", "name": "door_0009", "at": [100.0, 0.0, 0.0], "area": 0,
+             "script": "door/door_0001_001", "function": "door_0009",
+             "needs": {"flags": ["0x900"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+            {"kind": "switch", "source": "tbox", "name": "tbox_001", "at": [60.0, 0.0, 0.0], "area": 0,
+             "script": "tbox/tbox_0001_001", "function": "tbox_001",
+             "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x900"], "targets": [], "maps": []},
+            {"kind": "switch", "source": ".gmk", "name": "boss", "at": [0.0, 0.0, 0.0], "area": 0,
+             "script": "collision/f_0001_001", "function": "boss",
+             "needs": {"flags": [], "items": [], "quests": [], "side": true}, "sets": [], "targets": [], "maps": []},
             {"kind": "drop", "source": ".act", "name": "down_1", "at": [5.0, 0.0, 5.0], "area": 0, "land": [5.0, -100.0, 5.0], "landArea": 0, "flag": null}
           ]}],
          "setters": {"0x100": ["collision/f_0001_001 s_1"], "0x200": ["npc/npc_T01_01 talk01"],
@@ -95,6 +107,8 @@ public sealed class GateWaitsTests
         Assert.Equal("Waits for a chest", Waits(Door(-400, 0)));
         // 0x700's only setter is another field's script.
         Assert.Equal("Waits for something in another area", Waits(Door(800, 800)));
+        // A chest that works a switch, one step to the left facing north.
+        Assert.Equal("Waits for a chest, 1 step left", Waits(Door(100, 0)));
     }
 
     [Fact]
@@ -161,10 +175,9 @@ public sealed class GateWaitsTests
         var announcer = new RecordingAnnouncer();
         var field = new ViewField { View = new FieldView(0, 0, 0, 0, [Door(0, -400)], MapId: Map) };
         var place = new FieldPlace(new TextCleaner(TextCleanerRules.None));
-        var controls = new FieldControls(FieldBindings.Default, field, place, announcer, new RecordingCues(), () => 1000)
-        {
-            Gates = Gates(),
-        };
+        var reach = new ReachCallouts(field, new RecordingAnnouncer(), () => 1000) { Gates = Gates() };
+        var controls = new FieldControls(
+            FieldBindings.Default, field, place, announcer, new RecordingCues(), () => 1000, reach: reach);
 
         controls.Keys([0x4B]);
         controls.Keys([]);
@@ -192,5 +205,6 @@ public sealed class GateWaitsTests
         Assert.Empty(problems);
         // Map 158's door_0013 asks which side the player is on (docs/findings/dungeon-mechanisms-static.md).
         Assert.Contains(shipped.OnMap(158), gate => gate is { Name: "door_0013", Kind: "lock", Side: true });
+        Assert.DoesNotContain(Data.OnMap(Map), gate => gate.Name is "door_0008" or "down_1" or "boss");
     }
 }

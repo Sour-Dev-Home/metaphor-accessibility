@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>What a locked door, lift or switch waits for (#2223), said after its nearby-list row and its reach callout:
+/// <summary>What a locked door waits for (#2223), said after its nearby-list row and its reach callout:
 /// "Waits for a switch, 12 steps north", "Opens from one side only". It comes from the mechanism of
 /// <see cref="FieldMechanisms"/> standing within <see cref="Within"/> of the thing, and says only what the data shows:
 /// <list type="bullet">
@@ -16,7 +16,9 @@ namespace Metaphor.Features.Field;
 /// rooms).</item>
 /// </list>
 /// A flag no such thing sets is left unsaid, and a thing with nothing left to say, an open or unlocked door, or a flag
-/// that can't be read says nothing. A flag that is on counts as done, since every setter turns it on; whether a gate
+/// that can't be read says nothing. An item, quest or side isn't read in the game, so it is said while the door is
+/// shut. Only the field's units are matched (doors, chests, pickups, objects): lifts and <c>.gmk</c> switches aren't
+/// units, so they are never said. A flag that is on counts as done, since every setter turns it on; whether a gate
 /// wants its flag on or off isn't read (docs/findings/dungeon-mechanisms-static.md, game build 548ddc95…, Steam build
 /// 18330018) and is [NEEDS VERIFICATION], so this is testing until a by-ear session checks it.</summary>
 /// <param name="data">The mechanisms.</param>
@@ -31,8 +33,8 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
     /// <see cref="DoorDestinationsGate.Within"/>, which matched the checked doors to 0.1.</summary>
     public const float Within = DoorDestinationsGate.Within;
 
-    /// <summary>The lock state of a door the game holds unlocked (docs/findings/field-door-open-and-lock-state-static.md).
-    /// </summary>
+    /// <summary>The lock state of a door the game holds unlocked (docs/findings/field-door-open-and-lock-state-static.md,
+    /// static only: [NEEDS VERIFICATION] in memory).</summary>
     public const int Unlocked = 2;
 
     private readonly FieldMechanisms data = data ?? throw new ArgumentNullException(nameof(data));

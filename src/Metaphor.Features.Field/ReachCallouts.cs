@@ -85,7 +85,8 @@ public sealed class ReachCallouts
     public Action<string>? Reached { get; init; }
 
     /// <summary>What a door, chest or pickup coming into reach waits for (#2223), said after it: "Door, in reach. Opens
-    /// from one side only". Null says nothing more.</summary>
+    /// from one side only". The field controls' nearby list says the same after its stepped row. Null says nothing
+    /// more.</summary>
     public GateWaits? Gates { get; init; }
 
     /// <summary>Reads the field when a check is due and the player roams freely, and says what has come into reach since
