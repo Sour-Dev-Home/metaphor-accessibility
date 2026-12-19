@@ -11,7 +11,8 @@ public sealed class ChapterScoreTests
         {"chapters": [
           {"chapter": 1, "maps": [
             {"map": 1, "field": "f_0001_001", "description": "A yard. Two pickups and one door. One exit."},
-            {"map": 2, "field": "f_0002_001", "description": "A roof. No exits, doors or pickups."}
+            {"map": 2, "field": "f_0002_001", "description": "A roof. No exits, doors or pickups."},
+            {"map": 4, "field": "f_0004_001", "description": "A mine. One chest, two pickups."}
           ]},
           {"chapter": 2, "maps": [{"map": 3, "field": "f_0003_001", "description": "Nine pickups."}]}
         ]}
@@ -35,11 +36,18 @@ public sealed class ChapterScoreTests
 
     private const string Roof = """{"fields": [{"field": "f_0002_001", "volumes": [], "arrivals": [], "doors": [], "objects": []}]}""";
 
+    // A chest stated on its own: the pickups beside it are the gather points only (#1869, "Three chests, seven pickups").
+    private const string Mine = """
+        {"fields": [{"field": "f_0004_001", "volumes": [], "arrivals": [], "doors": [],
+          "objects": [{"kind": "chest", "name": "tbox_000", "at": [0, 0, 0]}, {"kind": "gather", "name": "gps_000", "at": [1, 0, 0]}, {"kind": "gather", "name": "gps_001", "at": [2, 0, 0]}]}]}
+        """;
+
     private static IReadOnlyList<string> Score() =>
         [.. ChapterScore.Run(1, Descriptions, Waypoints, name => name switch
         {
             "f_0001_001" => Yard,
             "f_0002_001" => Roof,
+            "f_0004_001" => Mine,
             _ => null,
         }).Select(l => l.ToString())];
 
@@ -56,6 +64,8 @@ public sealed class ChapterScoreTests
             "agree doors f_0002_001: described 0, model 0",
             "agree exits f_0002_001: described 0, model 0",
             "agree pickups f_0002_001: described 0, model 0",
+            "agree chests f_0004_001: described 1, model 1",
+            "agree pickups f_0004_001: described 2, model 2",
         ], Score());
 
     [Theory]
@@ -69,6 +79,10 @@ public sealed class ChapterScoreTests
     [InlineData("One door leads back out; one pickup on the west side.", "doors=1 pickups=1")]
     [InlineData("Two more doors are further north.", "")]
     [InlineData("Twenty-two pickups line the walls.", "")]
+    [InlineData("Three chests, seven pickups, many enemies.", "chests=3 pickups=7")]
+    [InlineData("One chest and nine enemies.", "chests=1")]
+    [InlineData("No chests, three pickups.", "chests=0 pickups=3")]
+    [InlineData("Chestnut trees; two pickups.", "pickups=2")]
     public void CountsReadTheNumbersADescriptionStates(string text, string expected) =>
         Assert.Equal(expected, string.Join(" ", ChapterScore.Counts(text).Select(c => $"{c.Thing}={c.Count}")));
 
@@ -97,15 +111,16 @@ public sealed class ChapterScoreTests
             File.WriteAllText(Path.Combine(root, "data", "objectives", "waypoints.json"), Waypoints);
             File.WriteAllText(Path.Combine(root, "data", "fields", "maps", "f_0001_001.json"), Yard);
             File.WriteAllText(Path.Combine(root, "data", "fields", "maps", "f_0002_001.json"), Roof);
+            File.WriteAllText(Path.Combine(root, "data", "fields", "maps", "f_0004_001.json"), Mine);
             var output = new StringWriter();
 
             Assert.Equal(0, ChapterScore.RunFiles(["1"], root, output, TextWriter.Null));
 
             var lines = output.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
-            Assert.Equal(Score(), lines.Take(9));
-            Assert.Equal(["score doors: 2 of 2", "score draft: 0 of 1", "score exits: 2 of 2", "score f9: 1 of 2",
-                "score pickups: 1 of 2"],
-                lines.Skip(9));
+            Assert.Equal(Score(), lines.Take(11));
+            Assert.Equal(["score chests: 1 of 1", "score doors: 2 of 2", "score draft: 0 of 1", "score exits: 2 of 2",
+                "score f9: 1 of 2", "score pickups: 2 of 3"],
+                lines.Skip(11));
         }
         finally
         {
