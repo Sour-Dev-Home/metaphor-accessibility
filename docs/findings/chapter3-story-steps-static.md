@@ -69,25 +69,31 @@ nothing and place nobody; `day_29_asa` sets `0x1197`. So the player is likely fr
 
 **Rows 26 and 32: the runner's two parts.** Map 114 has two minimap frames, record 1421 and 1422, 4,930 units apart in
 `z` ([minimap note](minimap-data-converts-map-points-to-world.md), "Floors"), and its walkable ground is two parts no
-gap joins: the corridor (area 0, `z` -2,559 to 681) and the engine room (area 1, `z` -7,299 to -4,299). Two walk-ins
-move the player between them within the map: `Col_CorridorToEngine` (`collision_011`, (-266.6, 444.5, -1504.1))
-calls `FldPlayerSetPos(6)` and clears `0x1c97`; `Col_EngineToCorridor` (`collision_012`) calls `FldPlayerSetPos(4)`
-and sets it; both then call `FldMapIconUpdateParam()`. A marker's file number is its minimap floor
+gap joins: the corridor (area 0, `z` -2,559 to 681) and the engine room (area 1, `z` -7,299 to -4,299). Two prompt
+volumes (`.hittbl` kind 2) move the player between them within the map: `Col_CorridorToEngine` (`collision_011`,
+(-266.6, 444.5, -1504.1), 400 wide) calls `FldPlayerSetPos(6)` and clears `0x1c97`; `Col_EngineToCorridor`
+(`collision_012`, (-211.5, 400, -5502.2)) calls `FldPlayerSetPos(4)` and sets it; both then call
+`FldMapIconUpdateParam()`. That the argument is an index into the map's arrival points (`.pos`) is read from the data,
+not a source, `[NEEDS VERIFICATION]`: arrival 6 is at (-113.2, 400, -5547.2), 108 units from `collision_012` in the
+engine room, and arrival 4 at (-32.9, 400, -1513.8), in the corridor 34 units east of `collision_011`'s edge. A marker's file number is its minimap floor
 ([variant note](map-icon-point-variant-is-the-minimap-floor-static.md)), and each frame fits its own variant:
 
 | Marker | Variant | Under its variant's frame | Lands by |
 |---|---|---|---|
 | #26 (row 26) | 0 | (3, -6341), engine room | `collision_035` `Col_e07_004_003m`, 31 units |
 | #32 (row 32) | 0 | (-6, -7367), engine room | `collision_026` `Col_Madouki`, 31 units |
-| #32 (row 32) | 1 | (-270, -1495), corridor | `collision_011` `Col_CorridorToEngine`, 9 units |
+| #32 (row 32) | 1 | (-270, -1495), corridor | `collision_011` `Col_CorridorToEngine`, 10 units |
 
 The mod takes, where floors differ, the frame nearest the player. From the corridor, where both rows start, #26 under
 record 1422 lands at (3, -1411), 285 units from the engine room door and by nothing; in the engine room, #32's variant
 1 lands at (-270, -6425), by nothing, nearer position 6 (where `Col_CorridorToEngine` puts the player) than
 `Col_Madouki` is. So `waypoints.json` sets both rows' markers off on `f_0030_001` and gives each two drafts with
 `within` rooms ([how](../contributors/how-to/fit-objective-markers.md#lead-through-rooms-no-ground-joins)): in the
-corridor (`x` -1,000 to 1,000, `z` -3,000 to 1,500) the engine room door, then in the engine room (`z` -8,000 to -4,000)
-the row's volume. The mod's frame choice is unchanged; whether the game draws each variant on its own part is
+corridor (`x` -1,000 to 1,000, `z` -3,000 to 1,500) arrival 4, just east of the engine room door's prompt, then in the
+engine room (`z` -8,000 to -4,000) the row's volume. The prompt's own centre stands in area 18, a step the walk map
+doesn't join to the corridor, which only 13 of the 50 arrivals' routes reach; arrival 4 is where the game sets the
+player down on the way back, so it is on the corridor's ground (42 of 50). Whether the prompt answers from there is
+`[NEEDS VERIFICATION]` by ear. The mod's frame choice is unchanged; whether the game draws each variant on its own part is
 `[NEEDS VERIFICATION]` by ear.
 
 ### Calendar and travel
@@ -133,18 +139,23 @@ Route check, before and after (`--objective-routes 19-32`, the changed lines):
 
 ### The guidance report
 
-Chapter 3 had 30 lines; it now has 36, because it now places three more fields and moves markers (below). Two fixes the report didn't know of, as for chapter 2 (#2220):
+Chapter 3 had 30 lines; it now has 36, because two more fields fall in it and markers move (below). Two fixes the
+report didn't know of, as for chapter 2 (#2220):
 
 - **A marker lands by its variant's frame.** On a map whose minimap floors have frames of their own (maps 14, 15 and
   114), the world model placed every marker with the first floor's frame. It now takes the frame of the floor the
   marker's file number names (`FieldMarkers.FrameOf`). Map 114's variant 1 markers (#32, #34, #57, #60, #73) move to
-  the corridor, onto the volumes they stand by. Maps 14 and 15 (`f_0005_001`, `_002`, chapter 4 on) change the same way;
-  that their markers fit is `[NEEDS VERIFICATION]`.
-- **A walk-in that moves the player within the map joins an island.** A volume whose function calls
-  `FldPlayerSetPos(n)` once with a constant now records `"moves": n` in the world model (`FieldGeometryBuilder.PlayerMoves`),
-  and the island check lists it as a join (`move collision_011 (to arrival 6, onto it)`). It is no exit: such a volume
-  stays a placed object, and `to` stays the map calls'. Map 20's bar and corridor (`Col_BarToCorridor` to 5,
-  `Col_CorridorToBar` to 2) are read the same way.
+  the corridor, onto the volumes they stand by. Maps 14 and 15 (`f_0005_001`, `_002`, in no chapter's inputs yet) change the
+  same way; that their markers fit is `[NEEDS VERIFICATION]`.
+- **A volume that moves the player within the map can join an island.** A volume whose function calls
+  `FldPlayerSetPos(n)` once with a constant now records `"moves": n` in the world model
+  (`FieldGeometryBuilder.PlayerMoves`). It is no exit: such a volume stays a placed object, and `to` stays the map
+  calls'. Many such volumes aren't transits: death planes (`f_0156_013`'s `death`, to 0), push-back stops
+  (`Col_Church_Rella_Stop_*`, `Col_RoadStop`) and one-off scenes (`e_*` volumes with a done flag). So the island check
+  lists a move as a join only into another part that some move leaves again: map 114's `collision_011` (onto the
+  engine room); map 14's `collision_000` and `_001` and map 211's `w_1` and `w_2` also pass (islands in no chapter and
+  in chapter 7). Map 20's bar and corridor (`Col_BarToCorridor` to 5, `Col_CorridorToBar` to 2) carry moves too, but
+  their areas aren't islands.
 
 Counts, chapter 3:
 
@@ -153,21 +164,23 @@ Counts, chapter 3:
 | no-marker | 4 | 4 |
 | flat-marker | 2 | 2 |
 | marker-off-ground | 1 | 3 |
-| island | 17, none joined | 21, 2 of them joined by the moves |
+| island | 17, none joined | 21; 2 (map 114's areas 1 and 18) joined by `collision_011` |
 | door-check | 6 | 6 |
 | All | 30 | 36 |
 
 Like for like, the 30 lines' fields now give 32: the 2 new lines are map 114's variant 1 markers #53 and #74, which
 the old frame put on engine room ground and the variant's frame puts at (-312, -2026), off the corridor's ground. The
-other 4 are new fields the chapter's drafts place: map 152's 2 islands and map 118's 2. Over the whole report,
+other 4 are fields chapter 3's place descriptions now put in it: map 152's 2 islands and map 118's 2 (before, both
+were in no chapter). Over the whole report,
 `marker-off-ground` falls from 32 to 31 (maps 14 and 15's #69, #71 and #74 land on ground; 114's #53 and #74 leave it)
 and `chain` rises from 1 to 3, all chapter 4's: map 152, 6 and 5 now released, each chains to `f_0155_001` by
-`f_0002_003`.
+`f_0002_003`. Two lines outside chapter 3 change their join text only: map 14's island (`f_0005_001`, no chapter) and
+map 211's (`f_0156_001`, chapter 7) now name their moves.
 
 Left, each with why:
 
-- **Map 114's islands (14, 12 with no join).** Area 1 (the engine room) and area 18 (the door's step) now list their
-  join; the rest are small parts holding one or two markers or examine points, of later chapters' rows (#53, #57, #60,
+- **Map 114's islands (14, 12 with no join).** Area 1 (the engine room) and area 18 (the door's step) now list
+  `collision_011`; the step stays its own part, since the walk map doesn't join it to the corridor; the rest are small parts holding one or two markers or examine points, of later chapters' rows (#53, #57, #60,
   #73, #74) or none. Rows 26 and 32 lead by drafts and don't need them.
 - **#53 and #74 off ground on map 114.** Later rows'; whether the variant's frame is right for them is
   `[NEEDS VERIFICATION]`, as is any floor of the corridor the walk map doesn't hold.

@@ -445,14 +445,7 @@ public sealed class FieldGeometryTests
     {
         // #2229: map 114's Col_CorridorToEngine calls FldPlayerSetPos(6), which moves the player within the map, past
         // ground the navmesh doesn't join (docs/findings/chapter3-story-steps-static.md).
-        var table = new byte[0x10 + (8 * NavMapFiles.RowSize)];
-        "MAPD"u8.ToArray().CopyTo(table, 0);
-        BitConverter.GetBytes(8).CopyTo(table, 8);
-        for (var m = 0; m < 8; m++)
-        {
-            BitConverter.GetBytes((ushort)(m == 7 ? 30 : 0xffff)).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 8);
-            BitConverter.GetBytes((ushort)1).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 0xa);
-        }
+        var table = MapSevenIsTheRunner();
         var files = new Dictionary<string, byte[]>
         {
             [FieldExits.HitPath(30, 1)] = Layout("COL", ("collision_011", new(1, 0, 1), 0, Vector3.One),
@@ -482,6 +475,41 @@ public sealed class FieldGeometryTests
         // It is no exit: it stays one of the field's placed objects, and the file says where it moves the player.
         Assert.Contains(field.Objects!, o => o.Name == "collision_011");
         Assert.Contains("\"to\": null, \"moves\": 1}", WorldModel.WriteField(field), StringComparison.Ordinal);
+    }
+
+    // #2229: on a map whose floors' frames differ (114 in the game), each marker lands by the frame of the floor its
+    // file's variant names, not the first floor's (docs/findings/map-icon-point-variant-is-the-minimap-floor-static.md).
+    [Fact]
+    public void EachMarkerLandsByItsVariantsFloorsFrame()
+    {
+        var frames = MiniMapFrames.Parse(MiniMapFramesTests.Sets((7, [(1, 0f), (2, 100f)])),
+            MiniMapFramesTests.Data((1, 1000, 2000, 2), (2, 500, 500, 1)))!;
+        var markers = new MarkerSource(new Dictionary<(int A, int B), IReadOnlyList<int>> { [(30, 1)] = [0, 1] }, frames);
+        var files = new Dictionary<string, byte[]>
+        {
+            [MapIconPoints.ArchivePath(30, 1, 0)] = MapIconPointsTests.File((10, 10, 4, 26)),
+            [MapIconPoints.ArchivePath(30, 1, 1)] = MapIconPointsTests.File((10, 10, 4, 32)),
+        };
+
+        var field = FieldGeometryBuilder.Build(30, 1, path => files.GetValueOrDefault(path),
+            NavMapFiles.Parse(MapSevenIsTheRunner()), markers: markers);
+
+        Assert.Equal([(26, 0, 980f, 1980f), (32, 1, 490f, 490f)],
+            field.Markers!.Select(m => (m.Index, m.Variant, m.X, m.Z)).OrderBy(m => m.Index));
+    }
+
+    // MapData: map 7's row names field f_0030_001 (file numbers at +0x8 and +0xa).
+    private static byte[] MapSevenIsTheRunner()
+    {
+        var table = new byte[0x10 + (8 * NavMapFiles.RowSize)];
+        "MAPD"u8.ToArray().CopyTo(table, 0);
+        BitConverter.GetBytes(8).CopyTo(table, 8);
+        for (var m = 0; m < 8; m++)
+        {
+            BitConverter.GetBytes((ushort)(m == 7 ? 30 : 0xffff)).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 8);
+            BitConverter.GetBytes((ushort)1).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 0xa);
+        }
+        return table;
     }
 
     [Fact]
