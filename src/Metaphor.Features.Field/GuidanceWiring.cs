@@ -81,6 +81,10 @@ internal static class GuidanceWiring
             },
             clock, () => FieldTrail.Steps.From(settings.Current) * Nearby.UnitsPerStep);
         w.Trail = trail;
+        // What a locked door, lift or switch waits for (#2223), testing: after the reach callout and the stepped row.
+        var gates = new GateWaits(
+            FieldMechanisms.Shipped(problem => log?.FieldRead("mechanisms: " + problem)), context.StoryFlag,
+            () => settings.Current.IsOn(ExamineFeature.GateWaits), () => settings.Current.IsOn(FieldFeature.Compass));
         var controls = new FieldControls(
             w.FieldKeys, feature => settings.Current.IsOn(feature), field, place,
             controlsOutput.Now, controlsOutput.Cues, clock, w.FieldLog,
@@ -91,6 +95,7 @@ internal static class GuidanceWiring
                 () => settings.Current.IsOn(FieldFeature.ExamineReach), w.FieldLog)
             {
                 Reached = trail is null ? null : text => trail.Mark("reach", text),
+                Gates = gates,
             },
             mission, log is null ? null : context.StoryFlag, routes,
             // Stun callouts (#772), testing: said through their own setting's gate.
@@ -132,7 +137,10 @@ internal static class GuidanceWiring
             // Shut doors on the route (#2056), testing: said through their own setting's gate.
             new DoorAhead(field, context.Output(ExamineFeature.ShutDoors).Now, clock,
                 () => settings.Current.IsOn(ExamineFeature.ShutDoors), w.FieldLog),
-            () => context.LastDevice.Known);
+            () => context.LastDevice.Known)
+        {
+            Gates = gates,
+        };
         w.Controls = controls;
     }
 

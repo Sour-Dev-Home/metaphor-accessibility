@@ -39,6 +39,9 @@ internal sealed class NearbyListControl
         this.routePings = routePings;
     }
 
+    /// <summary>What the thing stepped to waits for (#2223), said after its row; null says nothing more.</summary>
+    public GateWaits? Gates { get; set; }
+
     /// <summary>The category the list shows.</summary>
     public NearbyCategory Category
     {
@@ -181,8 +184,9 @@ internal sealed class NearbyListControl
             current = new BeaconTarget(things[at].Unit, view.DoorReachValue);
         }
         routePings?.Focus(things[at].Unit);
-        return string.Create(CultureInfo.InvariantCulture,
+        var row = string.Create(CultureInfo.InvariantCulture,
             $"{at + 1} of {things.Count}. {things[at].Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass))}");
+        return Gates?.For(view, things[at].Unit) is { } waits ? $"{row}. {waits}" : row;
     }
 
     private void Log(FieldView view, IReadOnlyList<NearbyThing> things)

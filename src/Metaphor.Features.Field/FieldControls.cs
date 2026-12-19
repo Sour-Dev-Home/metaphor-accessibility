@@ -164,6 +164,12 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         this.fieldIdle = fieldIdle ?? (() => false);
     }
 
+    /// <summary>What the nearby list's stepped-to thing waits for (#2223), said after its row.</summary>
+    public GateWaits? Gates
+    {
+        init => list.Gates = value;
+    }
+
     private enum Press
     {
         None,
