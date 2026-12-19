@@ -8,7 +8,8 @@ namespace Metaphor.Core.Tests.Navigation;
 /// <summary>The shipped field links read the same after the move from one chapter file to a file per field (#1869):
 /// every chapter 1 map's gaps, map ids and doors, as the mod reads them, hash to the value the chapter file gave. Chapter
 /// 2 (#2186) adds the cathedral dungeon's floors on its path, among maps 156 to 176 (<c>f_0153_001</c> to
-/// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps.</summary>
+/// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps. Chapter 4
+/// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -25,6 +26,12 @@ public sealed class ShippedFieldLinksTests
     // tavern f_0012_002 and its guest room f_0012_001, and the runner's f_0030_001 and f_0031_001.
     private static readonly int[] ChapterThreeMaps = [5, 6, 29, 114, 118, 152, 452];
 
+    // Chapter 4's fields on its path (docs/findings/chapter4-story-steps-static.md): the road f_0002_003, the sandworm's
+    // f_0154_001, _005, _006, _010 and _011, and the waterway's f_0155_001 and _002.
+    private static readonly int[] ChapterFourMaps = [7, 177, 181, 182, 183, 184, 192, 193];
+
+    private static readonly int[] SandwormSideMaps = [178, 191, 195];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -33,7 +40,7 @@ public sealed class ShippedFieldLinksTests
         for (var map = 0; map < MapIds; map++)
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
-                FieldLinks.ForMap(map) is not { } links)
+                ChapterFourMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -76,6 +83,16 @@ public sealed class ShippedFieldLinksTests
         // The square's door into the tavern, and the tavern's into the guest room, can be named by where they lead.
         Assert.Contains(FieldLinks.ForMap(5)!.Doors, door => door.Name == "CLIFF01_INN01" && door.ToMap == 29);
         Assert.Contains(FieldLinks.ForMap(29)!.Doors, door => door.Name == "INN01_INN02" && door.ToMap == 452);
+    }
+
+    [Fact]
+    public void ChapterFoursFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterFourMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The sandworm's floors off the path stay out: 178 and 191 load from no read script, 195 only plays scenes.
+        Assert.All(SandwormSideMaps, map => Assert.Null(FieldLinks.ForMap(map)));
+        // The waterway's door to its rest area can be named by where it leads.
+        Assert.Contains(FieldLinks.ForMap(184)!.Doors, door => door.Name == "door_0001" && door.ToMap == 495);
     }
 
     [Fact]

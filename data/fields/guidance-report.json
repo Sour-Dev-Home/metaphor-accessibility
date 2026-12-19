@@ -229,7 +229,7 @@
     {"field": "f_0153_021", "maps": [176], "chapter": 2, "check": "island", "detail": "areas 1 (3103 cells): 1 markers; joined by none found"},
     {"field": "f_0153_021", "maps": [176], "chapter": 2, "check": "edge-near", "detail": "kind 5 #25 at (-28, -17380): 195 from a ledge, open drop with no floor below, area 1"},
     {"field": "f_0154_005", "maps": [181], "chapter": null, "check": "no-marker", "detail": "3 exits to 2 fields, no marker; 0 story triggers, 0 waypoints"},
-    {"field": "f_0154_005", "maps": [181], "chapter": null, "check": "island", "detail": "areas 1 5 7 (48874 cells, arrivals 1): 2 exits; joined by action spot d_4 (kind 2, onto it), action spot d_5 (kind 2, onto it), 6 steps or stairs, the lowest rising 249"},
+    {"field": "f_0154_005", "maps": [181], "chapter": null, "check": "island", "detail": "areas 1 5 7 (48874 cells, arrivals 1): 2 exits; joined by action spot d_4 (kind 2, onto it), action spot d_5 (kind 2, onto it), 6 steps or stairs, the lowest rising 249, action spot d_1 (drop, lands on area 8, 81 from it), action spot d_2 (drop, lands on area 8, 0 from it), action spot d_3 (drop, lands on area 8, 0 from it)"},
     {"field": "f_0154_011", "maps": [193], "chapter": null, "check": "island", "detail": "areas 1 (2912 cells): 1 chest; joined by 3 steps or stairs, the lowest rising 309"},
     {"field": "f_0155_003", "maps": [185], "chapter": 4, "check": "flat-marker", "detail": "kind 5 #34 at (-2626, 5670) near 2 levels, areas 0 5"},
     {"field": "f_0155_003", "maps": [185], "chapter": 4, "check": "marker-off-ground", "detail": "kind 5 #38 at (-8818, 32778): no walkable ground within 160"},
