@@ -35,6 +35,14 @@ public enum BattleFeature
         "\"Critical\", \"weak\" or \"resist\" after a battle hit's number when the hit was one. Needs `battleHits`.")]
     BattleHitStyle,
 
+    /// <summary>The switch for the "sounds" and "both" levels of <see cref="BattleChoices.HitResult"/> (#2284): a short
+    /// sound per action for its most notable hit result. Testing: off, those levels act as "words".</summary>
+    [SettingKey("speech", "battleHitSounds", "Hit result sounds", Testing = true, Order = 1029, Description =
+        "Unlocks the \"sounds\" and \"both\" levels of `battleHitResult`: after an action line's hit sound, a short " +
+        "sound for the action's most notable result, weak, critical, nulled, resist or missed. Off, those levels act " +
+        "as \"words\". Needs `battleActionLines`.")]
+    BattleHitSounds,
+
     /// <summary>The switch for the "numbers" and "both" levels of <see cref="BattleChoices.HitSpeech"/> (#855, #664),
     /// Testing: off, those levels act as "summary" and the settings menu doesn't offer them.</summary>
     [SettingKey("speech", "battleHitNumbers", "Hit numbers only", Order = 1032, Description =

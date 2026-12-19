@@ -53,6 +53,32 @@ public enum Cue
     [SettingKey("sounds", "deadEnd", "Dead end sound", Description = "The floor ends a few steps ahead with no way " +
         "on. Needs `field.sidePaths` with `field.sidePathSound` set to cue.")]
     DeadEnd,
+
+    /// <summary>An action's most notable hit was a weakness (#2284): an octave leap, held at the top.</summary>
+    [SettingKey("sounds", "hitWeak", "Weak hit sound", Description = "An action hit a weakness, after the hit " +
+        "sound. Needs `speech.battleHitResult` set to sounds or both.")]
+    HitWeak,
+
+    /// <summary>An action's most notable hit was a critical (#2284): a very high quick trill, then higher.</summary>
+    [SettingKey("sounds", "hitCritical", "Critical hit sound", Description = "An action landed a critical, after the " +
+        "hit sound. Needs `speech.battleHitResult` set to sounds or both.")]
+    HitCritical,
+
+    /// <summary>An action's most notable hit was nulled (#2284): one low flat note, cut short.</summary>
+    [SettingKey("sounds", "hitNulled", "Nulled hit sound", Description = "An action was nulled: it did nothing. " +
+        "Needs `speech.battleHitResult` set to sounds or both.")]
+    HitNulled,
+
+    /// <summary>An action's most notable hit was resisted (#2284): the weak leap made small, well over an octave
+    /// lower.</summary>
+    [SettingKey("sounds", "hitResist", "Resisted hit sound", Description = "An action was resisted, after the hit " +
+        "sound. Needs `speech.battleHitResult` set to sounds or both.")]
+    HitResist,
+
+    /// <summary>An action's most notable result was a miss (#2284): a fast swoop down.</summary>
+    [SettingKey("sounds", "hitMissed", "Missed hit sound", Description = "An action missed. Needs " +
+        "`speech.battleHitResult` set to sounds or both.")]
+    HitMissed,
 }
 
 /// <summary>One note of a cue: a sine at <paramref name="Hertz"/> for <paramref name="Milliseconds"/>.</summary>
@@ -99,6 +125,30 @@ public static class CueCatalogue
     // F4 then B-flat 3, a falling fifth, 120 ms: low and falling, "no way on" (#2170).
     private static readonly CueTone DeadEnd = new([new ToneStep(349, 50), new ToneStep(233, 70)]);
 
+    // The hit results (#2284): each 150 ms or less, as every cue is (CueWaveTests; the research allows 250), told
+    // apart by rhythm and shape more than pitch (the sound palette's rule,
+    // docs/contributors/explanation/sound-vocabulary-scan-rumble-research.md#battle-earcons-2284), and none shaped
+    // like the hit sounds' single fifth.
+
+    // C6 then C7, an octave leap held at the top, 120 ms: the brightest single rise, "weak".
+    private static readonly CueTone HitWeak = new([new ToneStep(1047, 30), new ToneStep(2093, 90)]);
+
+    // C7 and E7 trilled twice, then G7: 140 ms, the highest cue and the only trill, a sharp accent, "critical".
+    private static readonly CueTone HitCritical = new([
+        new ToneStep(2093, 20), new ToneStep(2637, 20), new ToneStep(2093, 20), new ToneStep(2637, 20),
+        new ToneStep(3136, 60)]);
+
+    // G3 alone, 90 ms: the only single-note cue, flat and low, a dull stop, "nulled".
+    private static readonly CueTone HitNulled = new([new ToneStep(196, 90)]);
+
+    // G4 then C5, the weak leap's shape made small and low, 120 ms: "resist".
+    private static readonly CueTone HitResist = new([new ToneStep(392, 40), new ToneStep(523, 80)]);
+
+    // Eight quick steps falling two octaves, 15 ms each, 120 ms: a swoop with no note to hold on to, "missed".
+    private static readonly CueTone HitMissed = new([
+        new ToneStep(1568, 15), new ToneStep(1319, 15), new ToneStep(1047, 15), new ToneStep(880, 15),
+        new ToneStep(698, 15), new ToneStep(587, 15), new ToneStep(466, 15), new ToneStep(392, 15)]);
+
     /// <summary>The notes <paramref name="cue"/> plays.</summary>
     public static CueTone For(Cue cue) => cue switch
     {
@@ -111,6 +161,11 @@ public static class CueCatalogue
         Cue.SquadBattleInReach => SquadBattleInReach,
         Cue.SidePath => SidePath,
         Cue.DeadEnd => DeadEnd,
+        Cue.HitWeak => HitWeak,
+        Cue.HitCritical => HitCritical,
+        Cue.HitNulled => HitNulled,
+        Cue.HitResist => HitResist,
+        Cue.HitMissed => HitMissed,
         _ => throw new ArgumentOutOfRangeException(nameof(cue)),
     };
 }
