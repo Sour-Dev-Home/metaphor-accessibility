@@ -84,13 +84,15 @@ public static class ScanPulse
     /// crowd without filling the cap.</summary>
     public const int PerKind = 3;
 
-    /// <summary>How near the objective, across the ground, another thing is taken as the objective itself and left out,
-    /// so a person to talk to doesn't ping twice: one of the nearby list's 100-unit steps.</summary>
+    /// <summary>How near the objective, across the ground, a person, object, exit or pickup is taken as the objective
+    /// itself and left out, so it doesn't ping twice: one of the nearby list's 100-unit steps. A drop or an enemy there
+    /// still pings.</summary>
     public const double SameAsObjective = Nearby.UnitsPerStep;
 
     /// <summary>The things around <paramref name="view"/> the scan may ping: the sonar's things within
     /// <paramref name="radius"/> and its floor band (<see cref="Sonar.FloorBand"/>; passers-by and defeated enemies
-    /// left out, pickups as objects with <paramref name="voicing"/>'s pickup voice off), the nearest point of each of
+    /// left out, pickups as objects with <paramref name="voicing"/>'s pickup voice off, and a voice whose volume is 0 left
+    /// out, so it takes no place), the nearest point of each of
     /// <paramref name="ledges"/> as a drop, and <paramref name="objective"/>, wherever it is.</summary>
     public static IReadOnlyList<ScanThing> Gather(
         FieldView view, double radius, SonarLimits voicing, IReadOnlyList<LedgeLine> ledges, FieldUnit? objective)
@@ -118,7 +120,8 @@ public static class ScanPulse
         {
             var target = new ScanThing(
                 ScanKind.Objective, objective.X, objective.Y, objective.Z, Ground(view, objective.X, objective.Z));
-            found.RemoveAll(thing => Math.Sqrt(Square(thing.X - target.X) + Square(thing.Z - target.Z)) <= SameAsObjective);
+            found.RemoveAll(thing => thing.Kind is not (ScanKind.Drop or ScanKind.Enemies)
+                && Math.Sqrt(Square(thing.X - target.X) + Square(thing.Z - target.Z)) <= SameAsObjective);
             found.Add(target);
         }
         return found;
@@ -214,8 +217,9 @@ public static class ScanPulse
     {
         SonarKind.People when PassersBy.Is(unit) => null,
         SonarKind.People => ScanKind.People,
+        SonarKind.Pickups when voicing.PickupVoice && voicing.PickupVolume <= 0 => null,
         SonarKind.Pickups => voicing.PickupVoice ? ScanKind.Pickups : ScanKind.Objects,
-        SonarKind.Enemies when unit.Hp is <= 0 => null,
+        SonarKind.Enemies when unit.Hp is <= 0 || voicing.EnemyVolume <= 0 => null,
         SonarKind.Enemies => ScanKind.Enemies,
         SonarKind.Objects => ScanKind.Objects,
         SonarKind.Exits => ScanKind.Exits,

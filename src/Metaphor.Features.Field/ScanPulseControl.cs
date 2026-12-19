@@ -24,7 +24,8 @@ public sealed record ScanPulseBindings(int Key, int Buttons)
     /// 548ddc95…, Steam build 18330018; action 94 is missing from it, so that it isn't either is [NEEDS VERIFICATION]).
     /// On the pad, every LB and RB chord is taken in free roam, and LB with RB is the speech switch there too
     /// (<c>DialogueControls</c>); under LT and RT, X is the one face button no place uses, and X is the sonar's own
-    /// button (LB with X holds it), so the scan is "the sonar's X" on the other layer. The masks are
+    /// button (LB with X holds it), so the scan is "the sonar's X" on the other layer, as the battle's HP and MP key took
+    /// that layer when its LB layer was full (<c>BattleBindings.TriggersRight</c>). The masks are
     /// docs/raw-sources/pad-and-keyboard-state-2026-11-16.md's.</summary>
     public static ScanPulseBindings Default { get; } = new(0x22, Layer | 0x8000);
 
@@ -115,6 +116,10 @@ public sealed class ScanPulseControl : IInputControls
     /// <summary>Where the objective key would guide from a view's place, or null for nowhere.</summary>
     public Func<FieldView, FieldUnit?> Objective { get; init; } = _ => null;
 
+    /// <summary>The names table, which says what each thing is, as the sonar and the nearby list read it (#687).
+    /// </summary>
+    public NamesTable Names { get; init; } = NamesTable.Empty;
+
     /// <summary>The sound files, as the sonar plays them; plain tones when omitted.</summary>
     public NavSamples Samples { get; init; } = NavSamples.None;
 
@@ -137,6 +142,14 @@ public sealed class ScanPulseControl : IInputControls
                 return next < pings.Count || clock() < quietAt;
             }
         }
+    }
+
+    /// <summary><paramref name="sonarOn"/>, but false while a scan is <see cref="Sounding"/>: the continuous sonar's
+    /// switch, so it goes quiet under the pings and comes back after.</summary>
+    public Func<bool> Quieting(Func<bool> sonarOn)
+    {
+        ArgumentNullException.ThrowIfNull(sonarOn);
+        return () => sonarOn() && !Sounding;
     }
 
     /// <summary>Takes one read of the pad: plays any ping due, and a press of the chord in free roam sends a scan. The
@@ -187,7 +200,7 @@ public sealed class ScanPulseControl : IInputControls
         return [.. keys.Where(k => k != key)];
     }
 
-    // A new scan replaces one still pinging.
+    // A new scan replaces one still pinging, silencing its last pings so the new ring starts clean.
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; the scan stays quiet.")]
     private void Start()
     {
@@ -206,6 +219,11 @@ public sealed class ScanPulseControl : IInputControls
             next = 0;
             startedAt = clock();
             quietAt = long.MinValue;
+            channel = 0;
+        }
+        foreach (var quiet in PingChannels)
+        {
+            cues.Silence(quiet);
         }
         if (planned.Count == 0)
         {
@@ -224,7 +242,7 @@ public sealed class ScanPulseControl : IInputControls
         {
             return [];
         }
-        var view = raw with
+        var view = Names.Apply(raw) with
         {
             X = pose.X,
             Y = pose.Y,
@@ -261,11 +279,16 @@ public sealed class ScanPulseControl : IInputControls
             else
             {
                 var now = clock();
-                while (next < pings.Count && startedAt + pings[next].At <= now)
+                // One ping per read: after a stall the rest move later, so two never start within the spacing.
+                if (startedAt + pings[next].At <= now)
                 {
                     due.Add((pings[next], PingChannels[channel]));
                     channel = (channel + 1) % PingChannels.Length;
                     next++;
+                    if (next < pings.Count && startedAt + pings[next].At < now + ScanPulse.SpacingMilliseconds)
+                    {
+                        startedAt = now + ScanPulse.SpacingMilliseconds - pings[next].At;
+                    }
                 }
                 if (next >= pings.Count && due.Count > 0)
                 {
@@ -287,7 +310,10 @@ public sealed class ScanPulseControl : IInputControls
             {
                 foreach (var (ping, voice) in due)
                 {
-                    cues.Hold(voice, Tone(ping.Thing, pose));
+                    if (Tone(ping.Thing, pose) is { } tone)
+                    {
+                        cues.Hold(voice, tone);
+                    }
                 }
             }
         }
@@ -297,7 +323,8 @@ public sealed class ScanPulseControl : IInputControls
         }
     }
 
-    private HeldTone Tone(ScanThing thing, FieldPose pose)
+    // Null for a ping whose volume settings make it silent, as the sonar skips one.
+    private HeldTone? Tone(ScanThing thing, FieldPose pose)
     {
         var sonar = sonarLimits();
         var range = radius();
@@ -313,7 +340,11 @@ public sealed class ScanPulseControl : IInputControls
             _ => (Samples.For(kind!.Value), Sonar.Hertz(kind!.Value)),
         };
         var share = kind is { } voice ? (long)Sonar.VolumePercent(voice, sonar) * Sonar.LevelTrim(voice, Samples.ActiveSet) : 10000;
-        var volume = (int)Math.Clamp(Sonar.Volume(distance, range, sonar.Loudest, sonar.Quietest) * share / 10000, 1, 100);
+        var volume = (int)Math.Clamp(Sonar.Volume(distance, range, sonar.Loudest, sonar.Quietest) * share / 10000, 0, 100);
+        if (volume <= 0)
+        {
+            return null;
+        }
         // A file shaped whole (set 3) keeps its envelope unless it must be cut short; anything cut fades out.
         var whole = Samples.WholeMilliseconds(file);
         var length = Math.Min(LongestPingMilliseconds, whole ?? sonar.SoundMilliseconds);

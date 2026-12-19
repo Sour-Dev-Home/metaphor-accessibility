@@ -156,6 +156,8 @@ public sealed class ScanPulseTests
         var scan = Control();
 
         scan.Keys([PageDown]);
+        now += 500;
+        scan.Keys([]);
         now += 5000;
         scan.Keys([]);
 
@@ -163,6 +165,65 @@ public sealed class ScanPulseTests
         Assert.Equal(2, pings.Count);
         Assert.Equal(WallTones.Hertz(WallDirection.Ahead), pings[0].Hertz, 3);
         Assert.Equal(Beacon.AheadHertz, pings[1].Hertz, 3);
+    }
+
+    [Fact]
+    public void TheSonarIsQuietWhileAScanPingsAndBackAfter()
+    {
+        field.Units = [Person("p", 1000, 0)];
+        var scan = Control();
+        var sonarOn = scan.Quieting(() => true);
+        Assert.True(sonarOn());
+
+        scan.Keys([PageDown]);
+        Assert.False(sonarOn());
+        now += 500;
+        scan.Keys([]);
+        Assert.False(sonarOn());
+        now += ScanPulseControl.LongestPingMilliseconds;
+
+        Assert.True(sonarOn());
+        Assert.False(scan.Quieting(() => false)());
+    }
+
+    [Fact]
+    public void AfterAStallTheLatePingsStillComeASpacingApart()
+    {
+        field.Units = [Person("a", 400, 0), Door("b", 0, 1200), Person("c", 0, -2000)];
+        var scan = Control();
+        scan.Keys([PageDown]);
+
+        now += 3000;
+        scan.Keys([]);
+        Assert.Single(Pings());
+        now += ScanPulse.SpacingMilliseconds - 1;
+        scan.Keys([]);
+        Assert.Single(Pings());
+        now += 1;
+        scan.Keys([]);
+
+        Assert.Equal(2, Pings().Count());
+    }
+
+    [Fact]
+    public void AVoiceTurnedDownToNothingTakesNoPlace()
+    {
+        var view = new FieldView(0, 0, 0, 0,
+            [new(FieldKind.Enemy, 500, 0, 0, Id: "e", Hp: 10), new(FieldKind.Person, 0, 0, 500, Id: "i", Called: NearbyKind.Item), Door("d", 900, 0)]);
+        var silent = SonarLimits.Default with { EnemyVolume = 0, PickupVolume = 0 };
+
+        Assert.Equal([ScanKind.Exits], ScanPulse.Gather(view, Range, silent, [], null).Select(thing => thing.Kind));
+    }
+
+    [Fact]
+    public void ADropOrEnemyAtTheObjectiveStillPings()
+    {
+        var view = new FieldView(0, 0, 0, 0, [new(FieldKind.Enemy, 1000, 0, 0, Id: "e", Hp: 10)]);
+        LedgeLine ledge = new([new Vector3(1000, 0, 50)], Vector2.UnitX);
+
+        var things = ScanPulse.Gather(view, Range, SonarLimits.Default, [ledge], Person("goal", 1000, 0));
+
+        Assert.Equal([ScanKind.Enemies, ScanKind.Drop, ScanKind.Objective], things.Select(thing => thing.Kind).Order());
     }
 
     [Fact]

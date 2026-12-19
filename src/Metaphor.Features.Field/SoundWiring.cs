@@ -112,10 +112,28 @@ internal static class SoundWiring
         Func<SonarMode> sonarMode = () => (SonarMode)Sonar.ModeLimit.From(settings.Current);
         w.SonarMode = sonarMode;
         var sonarSpeech = context.Output(SoundFeature.Sonar).Now;
+        // The scan pulse (#2287), testing: the sonar's range, sounds and placement, the edges data's ledges as drops and
+        // the objective key's target.
+        w.ScanPulse = new ScanPulseControl(
+            field, context.Output(SoundFeature.ScanPulse).Cues, context.Output(SoundFeature.ScanPulse).Now, clock,
+            () => settings.Current.IsOn(SoundFeature.ScanPulse), settings.Live(ScanPulseBindings.From),
+            () => SonarLimits.RangeFrom(settings.Current), () => SonarLimits.From(settings.Current),
+            () => ScanPulseLimits.From(settings.Current))
+        {
+            Ledges = map => map is { } id && w.EdgePlaces(id) is { IsCompletedSuccessfully: true } loaded
+                && loaded.Result is { } places ? places.Ledges : [],
+            Objective = view => settings.Current.IsOn(FieldFeature.ObjectiveGuidance)
+                ? objective.Find(view.MapId, view.Pose).Target?.Unit : null,
+            Names = w.NearbyNames,
+            Samples = samples,
+            Placement = w.Placement,
+            Listener = w.Listener,
+            Log = w.FieldLog,
+        };
         var sonar = new Sonar(
             field, context.Output(SoundFeature.Sonar).Cues, clock,
             // Quiet while a scan pulse pings (#2287), so the pings are heard alone.
-            () => settings.Current.IsOn(SoundFeature.Sonar) && w.ScanPulse?.Sounding is not true,
+            w.ScanPulse.Quieting(() => settings.Current.IsOn(SoundFeature.Sonar)),
             w.FieldLog, w.NearbyNames, w.Floor, samples, w.Placement,
             sonarMode, () => w.SonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), w.Listener,
             () => SonarLimits.From(settings.Current),
@@ -144,23 +162,6 @@ internal static class SoundWiring
                 return setName;
             },
             BackgroundRun.On<string>(context.Background));
-        // The scan pulse (#2287), testing: the sonar's range, sounds and placement, the edges data's ledges as drops and
-        // the objective key's target.
-        w.ScanPulse = new ScanPulseControl(
-            field, context.Output(SoundFeature.ScanPulse).Cues, context.Output(SoundFeature.ScanPulse).Now, clock,
-            () => settings.Current.IsOn(SoundFeature.ScanPulse), settings.Live(ScanPulseBindings.From),
-            () => SonarLimits.RangeFrom(settings.Current), () => SonarLimits.From(settings.Current),
-            () => ScanPulseLimits.From(settings.Current))
-        {
-            Ledges = map => map is { } id && w.EdgePlaces(id) is { IsCompletedSuccessfully: true } loaded
-                && loaded.Result is { } places ? places.Ledges : [],
-            Objective = view => settings.Current.IsOn(FieldFeature.ObjectiveGuidance)
-                ? objective.Find(view.MapId, view.Pose).Target?.Unit : null,
-            Samples = samples,
-            Placement = w.Placement,
-            Listener = w.Listener,
-            Log = w.FieldLog,
-        };
         // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
         w.BlockedBump = new BlockedBump(
             field, context.Output(SoundFeature.BlockedBump).Cues, clock,
