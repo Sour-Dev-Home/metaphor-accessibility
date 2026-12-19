@@ -78,6 +78,38 @@ public sealed class PlayedPairsTests
     }
 
     [Fact]
+    public void ALiveSetAfterALoadStillTaggedLoadCountsByItsRowAndThreeAtOnceIsLive()
+    {
+        string[] trail =
+        [
+            Flag(1, "0x101", "1", "load"),
+            """{"ms":2,"why":"storyflag","what":"0x102","data":{"on":"1","last":"load","row":"2"}}""",
+            """{"ms":"bad","why":"storyflag","what":"0x103"}""",
+            Flag(3, "0x104", "1", "evt:e01"), Flag(3, "0x105", "1", "evt:e01"), Flag(3, "0x106", "1", "evt:e01"),
+        ];
+
+        var stretches = PlayedPairs.Stretches(trail, new HashSet<int> { 0x101, 0x102, 0x104, 0x105, 0x106 });
+
+        Assert.Equal(["0x102@2,0x104@3,0x105@3,0x106@3"],
+            stretches.Select(s => string.Join(',', s.OrderBy(p => p.Key).Select(p => $"0x{p.Key:x}@{p.Value}"))));
+    }
+
+    [Fact]
+    public void OneTrailOutOfOrderOutweighsAnotherInOrderAndInOrderOutweighsTogether()
+    {
+        var rows = PlayedOrder.Rows(Rows);
+        IReadOnlyDictionary<int, long> inOrder = new Dictionary<int, long> { [0x101] = 1, [0x102] = 2 };
+        IReadOnlyDictionary<int, long> outOfOrder = new Dictionary<int, long> { [0x101] = 2, [0x102] = 1 };
+        IReadOnlyDictionary<int, long> together = new Dictionary<int, long> { [0x101] = 1, [0x102] = 1 };
+
+        Assert.Equal("out of order 1", Verdict(PlayedPairs.Compare(rows, 1, 2, [[inOrder], [outOfOrder], [inOrder]])));
+        Assert.Equal("out of order 1", Verdict(PlayedPairs.Compare(rows, 1, 2, [[inOrder, outOfOrder]])));
+        Assert.Equal("in order 1", Verdict(PlayedPairs.Compare(rows, 1, 2, [[together], [inOrder]])));
+    }
+
+    private static string Verdict(PlayedPairsResult result) => $"{result.Pairs[0].Verdict} {result.Pairs[0].Trails}";
+
+    [Fact]
     public void TheCommandReadsEveryTrailAndRefusesABadRange()
     {
         var folder = Directory.CreateTempSubdirectory("metaphor-pairs-");

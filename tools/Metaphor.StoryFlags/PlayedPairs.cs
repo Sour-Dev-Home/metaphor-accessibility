@@ -19,9 +19,10 @@ public sealed record PlayedPairsResult(int First, int Last, int TrailCount, IRea
 /// </summary>
 public static class PlayedPairs
 {
-    /// <summary>A snapshot that sets more of the rows' flags than this at once is a load: trails before #1923 tag a
-    /// load's sets with the last scene. The most a script sets at once in rows 1 to 28 is three (rows 11 to 13, by
-    /// <c>door_0153_004</c>'s <c>door_0004</c>; docs/findings/chapter2-story-steps-static.md).</summary>
+    /// <summary>A snapshot that sets more of the rows' flags than this at once is read as a load: trails before #1923
+    /// tag a load's sets with the last scene. Three, because <c>door_0153_004</c>'s <c>door_0004</c> ends rows 11 to
+    /// 13 at once (docs/findings/chapter2-story-steps-static.md); that no script ends more is
+    /// [NEEDS VERIFICATION]. A load one to three rows ahead in such a trail still reads as live.</summary>
     public const int MostSetLive = 3;
 
     // The verdicts, strongest first: one trail out of order outweighs any in order.
@@ -151,7 +152,9 @@ public static class PlayedPairs
                 // A load's line ends the stretch whatever its flag; only the rows' flags are set or cleared here.
                 var ours = PlayedOrder.TryFlag(PlayedOrder.Text(root, "what") ?? "", out var flag) && flags.Contains(flag);
                 var on = hasData ? PlayedOrder.Text(data, "on") : null;
-                var load = hasData && PlayedOrder.Text(data, "last") == "load";
+                // "last" stays "load" until the next interaction (StoryFlagLog.Heard), so a live set after a load
+                // carries it too; StoryFlagLog.Raise adds "row" only to a live set of a row's flag.
+                var load = hasData && PlayedOrder.Text(data, "last") == "load" && !data.TryGetProperty("row", out _);
                 return new(ms, null, ours && on == "1" && !load ? new HashSet<int> { flag } : [], load, ours && on == "0", true);
             }
             var set = new HashSet<int>();
@@ -165,8 +168,9 @@ public static class PlayedPairs
             var row = root.TryGetProperty("row", out var r) && r.ValueKind == JsonValueKind.Number ? r.GetInt32() : (int?)null;
             return new(ms, row, set, hasData && data.TryGetProperty("more", out _), false, false);
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
+            // Not a trail line, or one of another shape.
             return null;
         }
     }

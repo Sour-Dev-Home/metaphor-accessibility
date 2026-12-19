@@ -226,6 +226,11 @@ public static class StoryFlagsCommand
             error.WriteLine($"{Path.GetFileName(args[1])} isn't in the expected shape: {e.Message}");
             return 2;
         }
+        catch (IOException e)
+        {
+            error.WriteLine($"can't read a file: {e.Message}");
+            return 2;
+        }
     }
 
     private static bool TryHex(string text, out int value) =>

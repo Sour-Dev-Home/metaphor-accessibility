@@ -101,19 +101,22 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
     game text, so it isn't committed; another new-game trail re-checks these rows with step 10.
 
 15. **Played order across sessions (validation (b), 2026-12-18).** No one trail plays a chapter from a new game, so
-    `story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...` orders each pair of neighbouring
-    rows by the trails' live stretches. It reads the `storyflag` lines (#1889) when a trail has them, else its `story`
-    lines. A load, a clear of a row's flag, a falling row or a snapshot that sets more than three rows' flags at once
-    ends a stretch and counts for nothing: trails before #1923 tag a load with the last scene, and the most one
-    script sets live is three (rows 11 to 13, `door_0153_004`'s `door_0004`). Over the maintainer's 8 local trails of
-    2026-12-05 to 2026-12-17 (not committed: they hold game text), chapter 1 (rows 1 to 8): 4 of 7 pairs in order
-    (1 to 2, 2 to 3, 3 to 4, 7 to 8), 0 out of order; 4 to 5, 5 to 6 and 6 to 7 were never seen live, as every
-    session loaded a save past them. Chapter 2 (rows 9 to 18): no pair seen, and 8 to 9 neither; no trail plays it
-    live. The rows the calendar ends (3 to 8, 10, 14, 15, 19, 21, 22, 24, 25, 27, 28) end in calendar order (day,
-    then slot in `schedule_01_06`'s file order, [story order](story-order-from-scripts-static.md)); the field test
-    `RowsTheCalendarEndsEndInCalendarOrder` holds it, beside the existing check against `story-triggers.json`
-    (`EveryStoryTriggerEndingARowIsOneOfItsSettersInRowOrder`, rows 1 to 28). So the unplayed chapter 1 pairs are
-    ordered statically only, by calendar slot; the next new-game session with the playthrough probes on closes them.
+    `story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...` orders each pair of neighbouring rows
+    by the trails' live stretches. It reads the `storyflag` lines (#1889) when a trail has them, else its `story` lines.
+    A load (a line with `last` `load` and no `row`: `last` stays `load` until the next interaction, and the log adds
+    `row` only to a live set of a row's flag), a clear of a row's flag, a falling row or a snapshot that sets more than
+    three rows' flags at once ends a stretch and counts for nothing. The three: trails before #1923 tag a load with the
+    last scene, and `door_0153_004`'s `door_0004` ends rows 11 to 13 at once; that no script ends more is `[NEEDS
+    VERIFICATION]`, and in such old trails a load one to three rows ahead still reads as live. Over the maintainer's 8
+    local trails of 2026-12-05 to 2026-12-17 (not committed: they hold game text), chapter 1 (rows 1 to 8): 4 of 7 pairs
+    in order (1 to 2, 2 to 3, 3 to 4, 7 to 8), 0 out of order; 4 to 5, 5 to 6 and 6 to 7 were never seen live: the
+    2026-12-15 and 2026-12-17 sessions' loads already set `0x116f` and `0x1170`, and the earlier trails stop sooner.
+    Chapter 2 (rows 9 to 18): no pair seen, and 8 to 9 neither; no trail plays it live. The rows the calendar ends (3 to
+    8, 10, 14, 15, 19, 21, 22, 24, 25, 27, 28) end in calendar order (day, then slot in `schedule_01_06`'s file order,
+    [story order](story-order-from-scripts-static.md)); the field test `RowsTheCalendarEndsEndInCalendarOrder` holds it,
+    beside the existing check against `story-triggers.json` (`EveryStoryTriggerEndingARowIsOneOfItsSettersInRowOrder`,
+    rows 1 to 28). So the unplayed chapter 1 pairs are ordered statically only, by calendar slot; the next new-game
+    session with the playthrough probes on closes them.
 
 ## Steps
 
