@@ -187,6 +187,19 @@ public sealed class AreaDescriptionsTests
     // Bazaar and Angler's Inn Square, the Spider's Den, and the warship's harbour and first hallway.
     private static readonly int[] ChapterSixMaps = [8, 9, 10, 34, 211, 225];
 
+    // Chapter 7's new maps (#2233, docs/findings/chapter7-story-steps-static.md): the warship's floors past its first
+    // hallway, Brilhaven's tavern and the village the runner reaches. Map 224, a second hull no read script loads, stays
+    // out; so does map 203, the next dungeon's entrance, whose floors are chapter 8's.
+    private static readonly int[] ChapterSevenMaps = [12, 35, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 232];
+
+    [Fact]
+    public void EveryChapterSevenMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterSevenMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterSixMapListedHasADraftDescription()
     {
@@ -235,8 +248,8 @@ public sealed class AreaDescriptionsTests
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps).Order(),
-            shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
+            .Concat(ChapterSevenMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

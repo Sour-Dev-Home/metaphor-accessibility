@@ -160,9 +160,10 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal(RouteOutcome.NoPath, Planner("", gaps: Gap).Plan(1, InFirst, new(1100, 0, 170)).Outcome);
     }
 
-    // Map 169's stair ends (#1580), and map 184's two by the rest area's door (#2230).
+    // Map 169's stair ends (#1580), map 184's two by the rest area's door (#2230), and the village's and the temple
+    // entrance's (maps 12 and 203, #2233).
     [Fact]
-    public void OnlyMap169sAndMap184sFieldsShipHoles()
+    public void OnlyTheseFieldsShipHoles()
     {
         var shipped = typeof(FieldLinks).Assembly.GetManifestResourceNames()
             .Where(name => !name.StartsWith(PropFootprints.ResourcePrefix, StringComparison.Ordinal))
@@ -170,7 +171,7 @@ public sealed class ActionCrossingRouteTests
             .Select(parts => (A: int.Parse(parts[1], CultureInfo.InvariantCulture), B: int.Parse(parts[2], CultureInfo.InvariantCulture)))
             .Where(field => FieldLinks.ForCrossings(field.A, field.B)!.Holes.Count > 0);
 
-        Assert.Equal([(153, 14), (155, 2)], shipped);
+        Assert.Equal([(4, 1), (153, 14), (155, 2), (157, 1)], shipped);
     }
 
     // Standing in a spot, or just landed, the player is off the cells: further than a route otherwise starts from.
