@@ -30,8 +30,9 @@ public enum CampMenusFeature
     /// <summary>The Item screen's target HP and MP, a refused use's reason and a use's result (#158), while tested.
     /// </summary>
     [SettingKey("speech", "itemTargetVitals", "Item target HP and MP", Testing = true, Order = 1058, Description =
-        "When you choose who to use an item on, each member's HP and MP after their name; why a use is refused " +
-        "(\"Can't use, HP is full\"); and after a use, only what changed (\"HP up 120 to 300\"). Needs `itemMenu`.")]
+        "When you choose who to use an item on, each member's HP and MP after their name; on a refused use, " +
+        "\"Can't use\" and the target's HP and MP; and after a use, only what changed (\"HP up 120 to 300\"). " +
+        "Needs `itemMenu`.")]
     ItemTargetVitals,
 
     /// <summary>The Item screen's gear stats on the details key (#932), while tested: read from the equipment tables,

@@ -157,6 +157,11 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     {
         if (!ChangesOn() || serials is null || Party is not { } party)
         {
+            // Off, the equipment taken earlier goes stale: turned back on mid-visit, it would say a false result.
+            lock (gate)
+            {
+                equipResult?.Forget();
+            }
             return null;
         }
         lock (gate)

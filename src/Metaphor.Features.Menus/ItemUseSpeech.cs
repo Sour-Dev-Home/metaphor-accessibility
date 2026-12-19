@@ -8,9 +8,9 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Says why the camp Item screen refused a use and what a use changed (#158). A refusal is the buzzer, UI
-/// sound <see cref="RefuseCue"/>, with no other sign: on the target list it says "Can't use, HP is full" when the
-/// target's HP is at a known maximum, else "Can't use" and the target's HP and MP, so the player hears what stands in
-/// the way; on the item list just "Can't use". A use is any other decide sound on the target list: every present
+/// sound <see cref="RefuseCue"/>, with no other sign: on the target list it says "Can't use" and the target's HP and
+/// MP ("Can't use, 410 max HP, 12 MP"), facts the player can tell the reason from, since the refusal's own reason
+/// (full HP, a revive on a member standing) isn't read; on the item list just "Can't use". A use is any other decide sound on the target list: every present
 /// member's HP and MP is compared with what it was when the target list last settled, and only what changed is said
 /// ("HP up 120 to 300", with the member's name first when it isn't the focused target or several changed). When
 /// nothing has changed yet at the sound, the comparison waits for the next Item screen focus. Safe to call from any
@@ -70,13 +70,18 @@ public sealed class ItemUseSpeech : IScreenObserver, IGameCueObserver
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (change.Change == ScreenChange.Left || !On())
-        {
-            return;
-        }
         string? result = null;
         lock (gate)
         {
+            // The menus closing tell only Left (MenuScreens.MenusRead), so a Left of the screen held forgets it, and a
+            // later buzzer in the field isn't taken for the Item screen's.
+            if (change.Change == ScreenChange.Left || !On())
+            {
+                screenClass = change.ScreenClass == screenClass ? null : screenClass;
+                before = null;
+                pending = false;
+                return;
+            }
             screenClass = change.ScreenClass;
             if (pending && (change.Screen == ItemFocus.Target || change.Screen == ItemFocus.List))
             {
@@ -120,16 +125,12 @@ public sealed class ItemUseSpeech : IScreenObserver, IGameCueObserver
         }
     }
 
-    // "Can't use, HP is full", or "Can't use" and the target's HP and MP. Call under gate.
+    // "Can't use" and the target's HP and MP, or "Can't use" alone when its unit isn't known. Call under gate.
     private string Refusal()
     {
         if (targetUnit() is not { } unit || unit == GallicaUnit || party.Member(unit) is not { } member)
         {
             return "Can't use";
-        }
-        if (member.HpMax is { } max && member.Hp >= max)
-        {
-            return "Can't use, HP is full";
         }
         var mp = member.Mp is { } known ? string.Create(CultureInfo.InvariantCulture, $", {known} MP") : "";
         return $"Can't use, {HpWording.Of(member.Hp, member.HpMax)} HP{mp}";

@@ -3,8 +3,8 @@ using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>What an equip did (#157): "Equipped Spear", "Equipped Spear, swapped with Strohl" when the item came from
-/// a member who now wears the focused character's old one, or "Equipped Spear, taken from Strohl" when they now wear
+/// <summary>What an equip did (#157): "Equipped Spear", "Equipped Spear, swapped with Tamsin" when the item came from
+/// a member who now wears the focused character's old one, or "Equipped Spear, taken from Tamsin" when they now wear
 /// something else. It compares every present unit's equipped item IDs taken on the slot list with the same IDs once the
 /// slot list's cursor settles again after the item list or the swap. Its caller locks.</summary>
 /// <remarks>On build 548ddc95… (Steam 18330018) unit <c>n</c> is character ID <c>n</c>, its equipped item IDs are at
@@ -78,7 +78,9 @@ public sealed class EquipResult(IBattleParty party, Func<int, string?> itemName,
         return $"Equipped {name}";
     }
 
-    // Record 0 of each table is empty: an emptied slot.
+    // Record 0 of each table is empty, so an ID whose low 12 bits are 0 is an emptied slot, as EquipmentWearers takes
+    // it (docs/findings/equipment-tables-names-and-stats.md: record 0 matches no name); that the game writes that ID
+    // to an emptied slot, rather than another value, is [NEEDS VERIFICATION] by ear.
     private static bool IsEmpty(int id) => (id & 0xfff) == 0;
 
     // The ID of the given category among a unit's equipped IDs, or null when none is.

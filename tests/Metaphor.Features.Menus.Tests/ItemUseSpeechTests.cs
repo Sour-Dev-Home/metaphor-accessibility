@@ -47,15 +47,15 @@ public sealed class ItemUseSpeechTests
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
 
-    // #158: a heal on a member at full HP played only the buzzer.
+    // #158: a refused use on a target played only the buzzer (docs/findings/camp-item-use-sounds-logged.md).
     [Fact]
-    public void TheBuzzerOnAFullHpTargetSaysHpIsFull()
+    public void TheBuzzerOnATargetSaysCantUseAndItsHpAndMp()
     {
         Set(2, 410);
         Focus(ItemFocus.Target);
         speech.Played(ItemUseSpeech.RefuseCue);
 
-        Assert.Equal(["Can't use, HP is full"], Said());
+        Assert.Equal(["Can't use, 410 max HP, 12 MP"], Said());
         Assert.True(announcer.Said[0].Interrupt);
     }
 
@@ -123,6 +123,16 @@ public sealed class ItemUseSpeechTests
         speech.Observe(new ScreenEvent(ScreenChange.Entered, null, "RootMenuChoice@ope@ui@app", 1, 9));
         speech.Played(ItemUseSpeech.RefuseCue);
         speech.Played(DecideCue);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AfterTheMenusCloseTheBuzzerSaysNothing()
+    {
+        Focus(ItemFocus.Target);
+        speech.Observe(new ScreenEvent(ScreenChange.Left, ItemFocus.Target, ItemFocus.Target.ScreenClass, 1, 8));
+        speech.Played(ItemUseSpeech.RefuseCue);
 
         Assert.Empty(Said());
     }

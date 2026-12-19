@@ -103,7 +103,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleSkillWeak` | Says "Weak" after a skill in the battle skill list when its element is a weakness you have found on the enemy you are targeting, as the Weak tag on screen shows; with `battleAffinitiesFoundOnly` off, any weakness. Needs `battleLists`. | `true` |
 | `itemMenuCounts` | How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`. | `true` |
 | `itemMenuStats` | A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`. | `true` |
-| `itemTargetVitals` | When you choose who to use an item on, each member's HP and MP after their name; why a use is refused ("Can't use, HP is full"); and after a use, only what changed ("HP up 120 to 300"). Needs `itemMenu`. Still being tested. | testing, off |
+| `itemTargetVitals` | When you choose who to use an item on, each member's HP and MP after their name; on a refused use, "Can't use" and the target's HP and MP; and after a use, only what changed ("HP up 120 to 300"). Needs `itemMenu`. Still being tested. | testing, off |
 | `statusPoints` | The Status menu's screen for spending stat points: each stat's name, its value now and after the points put in, and the points left; the stat's description on the details key. Needs `menus`. | `true` |
 | `calendar` | The Calendar's day grid. | `true` |
 | `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. | `true` |
