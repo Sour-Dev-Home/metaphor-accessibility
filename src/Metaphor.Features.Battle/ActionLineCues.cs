@@ -28,12 +28,29 @@ public sealed class ActionLineCues(TimeProvider time)
         return targets.Count <= MostCues ? targets : [targets[0], targets[(targets.Count - 1) / 2], targets[^1]];
     }
 
+    /// <summary>How long after the last hit sound starts the action's result sound starts (#2284): the hit sounds last
+    /// 0.25 s at most (see the remarks), and 300 ms is the research's spacing for sounds told apart
+    /// (docs/contributors/explanation/sound-vocabulary-scan-rumble-research.md#battle-earcons-2284).</summary>
+    public const int ResultAfterMilliseconds = 300;
+
+    /// <summary>When the result sound starts after the line's first hit sound, for <paramref name="hitSounds"/> hit
+    /// sounds before it (all of them, before <see cref="Picked{T}"/> caps them): at once with none.</summary>
+    public static int ResultDelay(int hitSounds) => hitSounds <= 0
+        ? 0
+        : (Math.Min(hitSounds, MostCues) - 1) * SpacingMilliseconds + ResultAfterMilliseconds;
+
     /// <summary>Plays <paramref name="cues"/>' picked sounds, the first now; any still waiting from before are
     /// dropped.</summary>
-    public void Play(IReadOnlyList<Action> cues)
+    public void Play(IReadOnlyList<Action> cues) => Play(cues, null);
+
+    /// <summary>Plays <paramref name="cues"/>' picked sounds, the first now, then <paramref name="result"/>, the
+    /// action's hit result sound (#2284), <see cref="ResultDelay"/> after the first; any still waiting from before are
+    /// dropped.</summary>
+    public void Play(IReadOnlyList<Action> cues, Action? result)
     {
         ArgumentNullException.ThrowIfNull(cues);
         var picked = Picked(cues);
+        var resultAt = ResultDelay(cues.Count);
         lock (gate)
         {
             foreach (var timer in waiting)
@@ -48,10 +65,19 @@ public sealed class ActionLineCues(TimeProvider time)
                 waiting.Add(time.CreateTimer(
                     _ => cue(), null, TimeSpan.FromMilliseconds(i * SpacingMilliseconds), Timeout.InfiniteTimeSpan));
             }
+            if (result is not null && resultAt > 0)
+            {
+                waiting.Add(time.CreateTimer(
+                    _ => result(), null, TimeSpan.FromMilliseconds(resultAt), Timeout.InfiniteTimeSpan));
+            }
         }
         if (picked.Count > 0)
         {
             picked[0]();
+        }
+        if (result is not null && resultAt == 0)
+        {
+            result();
         }
     }
 }

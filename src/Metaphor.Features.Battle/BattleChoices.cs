@@ -16,6 +16,21 @@ public enum HitSpeechLevel
     Both,
 }
 
+/// <summary>How an action line gives its hits' results (#2284): the levels of <see cref="BattleChoices.HitResult"/>.
+/// </summary>
+public enum HitResultLevel
+{
+    /// <summary>Words only, "weak", "missed": today's.</summary>
+    Words,
+
+    /// <summary>The action's most notable result as a sound after its hit sound, and its words left out where the sound
+    /// says all they said (<see cref="ActionLineText"/>).</summary>
+    Sounds,
+
+    /// <summary>The sound and every word, for learning the sounds.</summary>
+    Both,
+}
+
 /// <summary>The battle project's choices (#664).</summary>
 public static class BattleChoices
 {
@@ -36,6 +51,23 @@ public static class BattleChoices
         GatedFrom = (int)HitSpeechLevel.Numbers,
     };
 
+    /// <summary>How an action line gives its hits' results (#2284); <c>speech.battleHitResult</c>. Needs
+    /// <c>battleActionLines</c>.</summary>
+    public static SettingChoice HitResult { get; } = new(
+        "speech", "battleHitResult", ["words", "sounds", "both"], ["words", "sounds", "both"],
+        (int)HitResultLevel.Words)
+    {
+        Spoken = "Hit results",
+        Description = "How an action line gives what its hits came to: words, \"weak\", \"missed\"; sounds, one " +
+            "short sound after the hit sound for the action's most notable result (weak, then critical, nulled, " +
+            "resist, missed), leaving out the words when the sound says all of them, when every target came to the " +
+            "same result; both, the sound and the words, to learn the sounds. \"Hear the sounds\" plays each. Sounds " +
+            "and both are testing: they act as words unless `battleHitSounds` is on. Needs `battleActionLines`.",
+        Order = 1029,
+        Gate = BattleFeature.BattleHitSounds,
+        GatedFrom = (int)HitResultLevel.Sounds,
+    };
+
     /// <summary>What the party member keys say (#1719, <see cref="PartySlotKeys"/>); <c>speech.battlePartyDetail</c>,
     /// written by their filter keys.</summary>
     public static SettingChoice PartyDetail { get; } = new(
@@ -51,4 +83,8 @@ public static class BattleChoices
     /// <summary>The level in force: "numbers" and "both" act as "summary" while <c>battleHitNumbers</c> is off.
     /// </summary>
     public static HitSpeechLevel Level(ModSettings settings) => (HitSpeechLevel)HitSpeech.From(settings);
+
+    /// <summary>The hit result level in force: "sounds" and "both" act as "words" while <c>battleHitSounds</c> is off.
+    /// </summary>
+    public static HitResultLevel ResultLevel(ModSettings settings) => (HitResultLevel)HitResult.From(settings);
 }
