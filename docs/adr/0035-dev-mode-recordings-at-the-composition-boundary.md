@@ -93,8 +93,18 @@ one the recording lacks. Each filled member is named (`newer than the recording,
 Field.Read`), and the determinism check with any is not proven; `--baseline` still passes on the same lines, and names
 them. So a member added to a recorded type is nullable or has its unread
 value as the default; `RecordedValuesTests` fails one that isn't, against the list of those there already. An ask whose
-computed member (`FieldUnit.Spoken`) comes out otherwise on the newer build is still a missing read, as is a read the
-older build didn't have.
+computed member (`FieldUnit.Spoken`) comes out otherwise on the newer build is still a missing read.
+
+A read added after the recording was made is unknown there too (#2309): #2303's `BattleParty.Tactic` made every Auto
+Battle start of older recordings throw, and the line was lost with the tactic. When the recording's `mod` header names
+another build than the replay's, a read named nowhere in it (the reads that leave the window are kept, so the live run
+never made it) whose type is a nullable value is given null, the value the mod's own reads give when unreadable, and
+named as a filled member is (`the read BattleParty.Tactic, never made in the recording`); a read of another type is
+still a missing read. So a new read is a nullable value where it can be. A recording of the replay's own build, or one
+with no `mod` header, is held to every read as before: there a read the live run never made is drift, so it throws and
+is counted, and the determinism check is not proven either way. Any other commit counts as another build, so on one a
+nullable read that drift reached, and the older build had, is named this way too, never hidden; and `--baseline` passes
+on the same lines with a read filled, as with a member, and names it.
 
 A replay also needs what the live run read outside the recording (#1991): the mod's data files (this build's own, or
 `--mod-folder`'s, copied to a folder of the replay's own) and the game's archive (beside `METAPHOR_GAME_EXE`, or
