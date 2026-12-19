@@ -68,6 +68,20 @@ public static partial class FieldGeometryCommand
             return FieldEnemiesRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(enemyStream, p, MaxFileSize),
                 Directory.GetCurrentDirectory(), output, error);
         }
+        if (args.Count > 0 && args[0] == "--mechanisms")
+        {
+            // The dungeon mechanisms (#2192), over the world model's files and the fields' scripts.
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } mechanismArchive)
+            {
+                error.WriteLine(DungeonMechanismsRun.Usage);
+                return 2;
+            }
+            using var mechanismStream = new FileStream(mechanismArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var scripts = (CpkArchive.List(mechanismStream) ?? []).Select(e => e.Path)
+                .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
+            return DungeonMechanismsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(mechanismStream, p, MaxFileSize),
+                scripts, Directory.GetCurrentDirectory(), output, error);
+        }
         if (args.Count > 0 && args[0] == "--footprints")
         {
             // The props' footprints (#2189), a stage of its own over the world model's files.
