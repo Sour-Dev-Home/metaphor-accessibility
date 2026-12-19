@@ -163,6 +163,7 @@ public sealed class LedgeMarginTests
         Assert.Equal("f_0001_001", field);
         Assert.Equal([2, 1], ledges.Select(l => l.Points.Count));
         Assert.Equal(new Vector2(1, 0), ledges[1].Out);
+        Assert.Equal([LedgeBand.Fall, LedgeBand.High], ledges.Select(l => l.Band));
     }
 
     [Fact]

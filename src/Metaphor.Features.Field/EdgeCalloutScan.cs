@@ -1,0 +1,233 @@
+using System.Globalization;
+using System.Numerics;
+using Metaphor.Core.Navigation;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>What a field holds for the edge callouts (#2215, #2216): its fall, high and open ledges
+/// (<see cref="FieldLedges"/>), its stairs (<see cref="FieldStairs"/>) and the game's own drops and jumps
+/// (<see cref="FieldLinks.ForCrossings"/>: every drop, jump and dash jump of <c>data/fields/mechanisms.json</c>).
+/// </summary>
+public sealed record EdgePlaces(
+    IReadOnlyList<LedgeLine> Ledges, IReadOnlyList<StairsRun> Stairs, IReadOnlyList<ActionCrossing> Crossings)
+{
+    /// <summary>A field with nothing to say.</summary>
+    public static EdgePlaces None { get; } = new([], [], []);
+
+    /// <summary>The shipped data of file <c>f_AAAA_BBB</c>.</summary>
+    public static EdgePlaces For(int a, int b) =>
+        new(FieldLedges.For(a, b), FieldStairs.For(a, b), FieldLinks.ForCrossings(a, b)?.Crossings ?? []);
+}
+
+/// <summary>What the edge callouts tell (#2215, #2216): a drop (the danger), one of the game's own ways down, up or
+/// across (something to take), or stairs.</summary>
+public enum EdgeCalloutKind
+{
+    /// <summary>A fall, high or open ledge ahead: "Drop ahead", "High drop ahead", "Edge ahead".</summary>
+    Drop,
+
+    /// <summary>One of the game's own drops or jumps (#2054): "Jump down ahead", "Jump up on the left".</summary>
+    Crossing,
+
+    /// <summary>The bottom or top of a run of stairs: "Stairs up on the right", "Stairs down ahead".</summary>
+    Stairs,
+}
+
+/// <summary>One thing the edge callouts could tell: <paramref name="Key"/> names it in its field, so it is told once per
+/// approach; <paramref name="Spots"/> are where it lies across the ground, which the player must leave to hear it again;
+/// <paramref name="Distance"/> is how far across the ground the nearest of them is.</summary>
+public sealed record EdgeCallout(
+    EdgeCalloutKind Kind, string Key, string Text, float Distance, IReadOnlyList<Vector2> Spots);
+
+/// <summary>Finds what lies ahead or beside a walker in a field's <see cref="EdgePlaces"/> (#2215, #2216), from made-up
+/// or shipped data alike; it keeps no state.
+/// <para>A <b>drop</b> is a fall, high or open ledge point within <see cref="Reach"/> on the walker's floor, at most
+/// <see cref="AheadDegrees"/> off the way walked, with the walker on its inside walking toward its way out. A ledge
+/// point within <see cref="FieldLedges.IntendedReach"/> of a usable drop or jump's spot is not a drop: the game's own
+/// way down is said there instead, as a <b>crossing</b> ("Jump down ahead"), told apart from a drop by its word, which
+/// is the beacon's (<see cref="Beacon.JumpDownText"/>). A crossing or a stairs end is said within <see cref="Reach"/>,
+/// on the walker's floor, ahead or to a side but not behind. A stairs bottom is said only from below it and a top only
+/// from above it, along the way up, and neither while walking off it over that end (<see cref="Leaving"/>), so walking
+/// up or down the stairs never says the other end.</para>
+/// <para>The distances are the mod's own choices, to tune by ear [NEEDS VERIFICATION by ear] (#2215, #2216).</para>
+/// </summary>
+public static class EdgeCalloutScan
+{
+    /// <summary>How far across the ground a drop, crossing or stairs end is told from: three of the side paths' steps.
+    /// </summary>
+    public const float Reach = 300;
+
+    /// <summary>The height difference within which a place is on the walker's floor: the navmesh agent's height in
+    /// the released fields' edges files.</summary>
+    public const float FloorHeight = 150;
+
+    /// <summary>How far off the way walked a ledge point may lie and still be ahead.</summary>
+    public const double AheadDegrees = 45;
+
+    /// <summary>How far the way walked may turn from a ledge's way out and still walk toward it.</summary>
+    public const double TowardDegrees = 60;
+
+    /// <summary>Within this of the way walked a crossing or stairs end is "ahead"; beyond it, on a side.</summary>
+    public const double StraightDegrees = 30;
+
+    /// <summary>Beyond this off the way walked a crossing or stairs end is behind, and not told.</summary>
+    public const double SideDegrees = 110;
+
+    /// <summary>How far past a stairs end along the way up (or down) the walker may stand and still be off the run:
+    /// one 20-unit cell.</summary>
+    public const float OffRunUnits = 20;
+
+    /// <summary>A walk this far along a run's way down from its bottom, or its way up from its top (the cosine of 60
+    /// degrees), leaves that end, which is not said: walking up the stairs never says their top.</summary>
+    public const float Leaving = 0.5f;
+
+    /// <summary>What is said for a fall ledge.</summary>
+    public const string DropText = "Drop ahead";
+
+    /// <summary>What is said for a high ledge.</summary>
+    public const string HighDropText = "High drop ahead";
+
+    /// <summary>What is said for an open ledge: no floor was found below it, so it may be a map's border.</summary>
+    public const string EdgeText = "Edge ahead";
+
+    /// <summary>The ledge points' band words.</summary>
+    public static string DropWords(LedgeBand band) => band switch
+    {
+        LedgeBand.High => HighDropText,
+        LedgeBand.Open => EdgeText,
+        _ => DropText,
+    };
+
+    /// <summary>A crossing's words, the beacon's for the same kind.</summary>
+    public static string CrossingWords(CrossingKind kind) => kind switch
+    {
+        CrossingKind.JumpDown => "Jump down",
+        CrossingKind.JumpUp => "Jump up",
+        _ => "Jump across",
+    };
+
+    /// <summary>"ahead", "on the left" or "on the right" for a <paramref name="bearing"/> off the way walked in
+    /// radians (left positive, as <see cref="CameraFrame"/>), or null behind.</summary>
+    public static string? Side(double bearing)
+    {
+        var degrees = Math.Abs(CameraFrame.Normalised(bearing)) * 180 / Math.PI;
+        return degrees <= StraightDegrees ? "ahead"
+            : degrees > SideDegrees ? null
+            : bearing > 0 ? "on the left" : "on the right";
+    }
+
+    /// <summary>What <paramref name="places"/> hold for a walker at <paramref name="at"/> walking along
+    /// <paramref name="walked"/> (x, z, any length), nearest first: drops and crossings when <paramref name="drops"/>,
+    /// stairs when <paramref name="stairs"/>. A crossing counts only when <paramref name="usable"/> says its story flag
+    /// (null for none) lets it be used.</summary>
+    public static IReadOnlyList<EdgeCallout> Find(
+        EdgePlaces places, Vector3 at, Vector2 walked, bool drops, bool stairs, Func<int?, bool> usable)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        ArgumentNullException.ThrowIfNull(usable);
+        var found = new List<EdgeCallout>();
+        if (walked == Vector2.Zero)
+        {
+            return found;
+        }
+        var way = Vector2.Normalize(walked);
+        var here = new Vector2(at.X, at.Z);
+        if (drops)
+        {
+            var crossings = places.Crossings.Where(c => usable(c.Flag)).ToList();
+            for (var i = 0; i < places.Crossings.Count; i++)
+            {
+                var crossing = places.Crossings[i];
+                if (usable(crossing.Flag) && Beside(crossing.At) is { } side)
+                {
+                    found.Add(new(EdgeCalloutKind.Crossing, Key("crossing", i),
+                        CrossingWords(crossing.Kind) + " " + side.Words, side.Distance, [Ground(crossing.At)]));
+                }
+            }
+            for (var i = 0; i < places.Ledges.Count; i++)
+            {
+                var ledge = places.Ledges[i];
+                if (Nearest(ledge, crossings) is { } distance)
+                {
+                    found.Add(new(EdgeCalloutKind.Drop, Key("ledge", i), DropWords(ledge.Band), distance,
+                        [.. ledge.Points.Select(Ground)]));
+                }
+            }
+        }
+        if (stairs)
+        {
+            for (var i = 0; i < places.Stairs.Count; i++)
+            {
+                var run = places.Stairs[i];
+                var up = run.Up == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(run.Up);
+                // Below the bottom, along the way up, and not walking down off it; above the top, past it, and not
+                // walking up over it.
+                var climbing = Vector2.Dot(way, up);
+                if (climbing > -Leaving && Vector2.Dot(here - Ground(run.Bottom), up) <= OffRunUnits &&
+                    Beside(run.Bottom) is { } below)
+                {
+                    found.Add(new(EdgeCalloutKind.Stairs, Key("stairs-bottom", i), "Stairs up " + below.Words,
+                        below.Distance, [Ground(run.Bottom)]));
+                }
+                else if (climbing < Leaving && Vector2.Dot(here - Ground(run.Top), up) >= -OffRunUnits &&
+                    Beside(run.Top) is { } above)
+                {
+                    found.Add(new(EdgeCalloutKind.Stairs, Key("stairs-top", i), "Stairs down " + above.Words,
+                        above.Distance, [Ground(run.Top)]));
+                }
+            }
+        }
+        found.Sort((x, y) => x.Distance.CompareTo(y.Distance));
+        return found;
+
+        (string Words, float Distance)? Beside(Vector3 place)
+        {
+            var offset = Ground(place) - here;
+            var distance = offset.Length();
+            if (distance > Reach || MathF.Abs(place.Y - at.Y) > FloorHeight)
+            {
+                return null;
+            }
+            var words = distance < 1 ? "ahead" : Side(Bearing(offset));
+            return words is null ? null : (words, distance);
+        }
+
+        float? Nearest(LedgeLine ledge, List<ActionCrossing> usableCrossings)
+        {
+            if (ledge.Out != Vector2.Zero &&
+                Vector2.Dot(way, Vector2.Normalize(ledge.Out)) < Math.Cos(TowardDegrees * Math.PI / 180))
+            {
+                return null;
+            }
+            float? best = null;
+            foreach (var point in ledge.Points)
+            {
+                var offset = Ground(point) - here;
+                var distance = offset.Length();
+                if (distance > Reach || MathF.Abs(point.Y - at.Y) > FloorHeight ||
+                    (best is { } known && distance >= known) ||
+                    (ledge.Out != Vector2.Zero && Vector2.Dot(offset, ledge.Out) < 0) ||
+                    (distance >= 1 && Math.Abs(Bearing(offset)) > AheadDegrees * Math.PI / 180) ||
+                    usableCrossings.Any(c => Taken(c, point)))
+                {
+                    continue;
+                }
+                best = distance;
+            }
+            return best;
+        }
+
+        // The angle from the way walked to an offset, left positive, as CameraFrame's bearings.
+        double Bearing(Vector2 offset) =>
+            CameraFrame.Normalised(Math.Atan2(offset.X, offset.Y) - Math.Atan2(way.X, way.Y));
+    }
+
+    // A ledge point at the game's own way down or across is that way, not a drop.
+    private static bool Taken(ActionCrossing crossing, Vector3 point) =>
+        MathF.Abs(crossing.At.Y - point.Y) <= FloorHeight &&
+        Vector2.Distance(Ground(crossing.At), Ground(point)) <= FieldLedges.IntendedReach;
+
+    private static Vector2 Ground(Vector3 point) => new(point.X, point.Z);
+
+    private static string Key(string kind, int index) => string.Create(CultureInfo.InvariantCulture, $"{kind}:{index}");
+}

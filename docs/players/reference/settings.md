@@ -277,6 +277,8 @@ the game.
 | `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. | `true` |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `sidePaths` | While you walk along a corridor, says "Opening on the left" or "Opening on the right" where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead, once per spot until you leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead. Still being tested. | testing, off |
+| `dropCallouts` | While you walk, by hand or with auto-walk, says "Drop ahead", "High drop ahead" or "Edge ahead" (no floor below, maybe the map's border) as you walk toward a ledge a few steps off. Where the game lets you jump down, up or across instead, it says that as a way to take: "Jump down ahead", "Jump across on the left". Each is said once until you walk away from it; quiet while anything is being said, and in battles and menus. It reads the area's shipped edges data. Still being tested. | testing, off |
+| `stairsCallouts` | While you walk, by hand or with auto-walk, says "Stairs up on the right", "Stairs down ahead" and so on as you come within a few steps of the bottom or top of a run of stairs, ahead or to a side. Each end is said once until you walk away from it; quiet while anything is being said, and in battles and menus. Towns' stairs may be missing: the data finds few there. Still being tested. | testing, off |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. | `true` |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
 | `sampledSounds` | In sound set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people and exits (the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change. | `true` |
@@ -701,6 +703,8 @@ read as one list, without its group names.
   - `field.bumpRumble`
   - `field.sidePaths`
   - `field.sidePathSound`
+  - `field.dropCallouts`
+  - `field.stairsCallouts`
 - Exploring › Enemies
   - `field.stunCallouts`
   - `field.fieldStrikes`
