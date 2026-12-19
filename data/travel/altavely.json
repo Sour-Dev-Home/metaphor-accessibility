@@ -261,9 +261,7 @@
       "y": 7358,
       "roadMap": 528,
       "days": 1,
-      "needs": [
-        6899
-      ],
+      "needs": [],
       "needsOff": [],
       "disabled": true
     },
@@ -279,9 +277,7 @@
       "y": 6462,
       "roadMap": 533,
       "days": 1,
-      "needs": [
-        6899
-      ],
+      "needs": [],
       "needsOff": [],
       "disabled": true
     },
@@ -371,9 +367,7 @@
       "type": 0,
       "roadMap": 528,
       "days": 1,
-      "needs": [
-        6899
-      ],
+      "needs": [],
       "needsOff": [],
       "disabled": true
     },
@@ -385,7 +379,6 @@
       "roadMap": 534,
       "days": 1,
       "needs": [
-        6899,
         7010
       ],
       "needsOff": [],
@@ -437,9 +430,7 @@
       "type": 1,
       "roadMap": 534,
       "days": 1,
-      "needs": [
-        6899
-      ],
+      "needs": [],
       "needsOff": [],
       "disabled": true
     },
@@ -487,9 +478,7 @@
       "type": 0,
       "roadMap": 533,
       "days": 1,
-      "needs": [
-        6899
-      ],
+      "needs": [],
       "needsOff": [],
       "disabled": true
     },
@@ -500,9 +489,7 @@
       "type": 0,
       "roadMap": 533,
       "days": 1,
-      "needs": [
-        6899
-      ],
+      "needs": [],
       "needsOff": [],
       "disabled": true
     }

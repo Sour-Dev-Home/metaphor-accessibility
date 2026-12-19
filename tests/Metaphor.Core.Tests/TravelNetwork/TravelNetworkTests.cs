@@ -170,6 +170,42 @@ public sealed class TravelNetworkTests
     }
 
     [Fact]
+    public void ADisabledRowDoesNotListItsMarkerFlag()
+    {
+        var when = TravelCondition.From(6898, 1, 4463, 1);
+
+        Assert.Empty(when.Needs);
+        Assert.Equal([4463], when.NeedsOff);
+    }
+
+    [Fact]
+    public void CellsOfOtherShapesReadAsNothing()
+    {
+        var table = CellTable.Parse(Table(3, [[[1, 2, 3], [0x41, 0x01, 0], I32(5)]]))!;
+
+        Assert.Equal(0, table.Number(0, 0));
+        Assert.Equal(0f, table.Real(0, 0));
+        Assert.Null(table.Text(0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.Cell(0, 3));
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("base.cpk", "--bogus")]
+    [InlineData("sub/base.cpk")]
+    [InlineData("base.bin")]
+    [InlineData("--out-dir")]
+    public void BadArgumentsAreAUsageError(params string[] args)
+    {
+        var error = new StringWriter();
+
+        var code = TravelNetworkCommand.Run(args, _ => null, TextWriter.Null, error);
+
+        Assert.Equal(2, code);
+        Assert.Contains("usage: travel-network", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ARegionHasItsDestinationsWithFieldsAndItsRoutes()
     {
         var points = CellTable.Parse(Table(TravelRegionBuilder.PointColumns, [
@@ -230,6 +266,12 @@ public sealed class TravelNetworkTests
         Assert.Equal("f_0001_001", destination.GetProperty("field").GetString());
         Assert.Equal(7201, destination.GetProperty("needs")[0].GetInt32());
         Assert.False(destination.TryGetProperty("disabled", out _));
+        Assert.Equal(TravelNetworkJson.Source, grand.RootElement.GetProperty("source").GetString());
+        Assert.Contains("days", grand.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()));
+        var route = grand.RootElement.GetProperty("routes")[0];
+        Assert.Equal((0, 0, 901, 1), (route.GetProperty("from").GetInt32(), route.GetProperty("type").GetInt32(),
+            route.GetProperty("roadMap").GetInt32(), route.GetProperty("days").GetInt32()));
+        Assert.Equal(7201, route.GetProperty("needs")[0].GetInt32());
         using var index = JsonDocument.Parse(written["index.json"]);
         Assert.Equal(TravelNetworkJson.Build, index.RootElement.GetProperty("build").GetString());
         Assert.Equal(1, index.RootElement.GetProperty("regions")[0].GetProperty("destinations").GetInt32());

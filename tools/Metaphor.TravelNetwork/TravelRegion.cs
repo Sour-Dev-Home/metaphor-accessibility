@@ -2,7 +2,7 @@ namespace Metaphor.TravelNetwork;
 
 /// <summary>When the travel map shows a point or a path, from its two flag tests (#2195): every flag in
 /// <paramref name="Needs"/> set and every one in <paramref name="NeedsOff"/> clear. <paramref name="Disabled"/> is a
-/// row whose first flag is 6898 or 6899, which the game never shows.</summary>
+/// row whose first flag is 6898 or 6899, which the game never shows; that flag isn't listed.</summary>
 public sealed record TravelCondition(IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff, bool Disabled)
 {
     // Flags at or past this aren't tested (-1 is "no flag"); 0x3ca1 is the bound in 0xf357e0 and 0xf354b0.
@@ -17,9 +17,11 @@ public sealed record TravelCondition(IReadOnlyList<int> Needs, IReadOnlyList<int
     /// zero (docs/findings/travel-network-static.md).</summary>
     public static TravelCondition From(int first, int firstSwitch, int second, int secondSwitch)
     {
+        var disabled = (uint)first - DisabledFirst <= 1;
         var needs = new List<int>();
         var needsOff = new List<int>();
-        if ((uint)first < FlagLimit)
+        // A disabled row's first flag is a marker, not a test: listing it would read as "shows once 6898 is set".
+        if (!disabled && (uint)first < FlagLimit)
         {
             (firstSwitch != 0 ? needs : needsOff).Add(first);
         }
@@ -27,7 +29,7 @@ public sealed record TravelCondition(IReadOnlyList<int> Needs, IReadOnlyList<int
         {
             (secondSwitch != 0 ? needsOff : needs).Add(second);
         }
-        return new TravelCondition(needs, needsOff, (uint)first - DisabledFirst <= 1);
+        return new TravelCondition(needs, needsOff, disabled);
     }
 }
 

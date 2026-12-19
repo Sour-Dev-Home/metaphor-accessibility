@@ -10,7 +10,7 @@
   [`world-model-static.md`](world-model-static.md) and
   [`script-inventory-for-the-flag-graph-static.md`](script-inventory-for-the-flag-graph-static.md)
 - **Functions:**
-  - TravelTableCell | 0xa26670 | .ecode | Menus | known only | Returns a cell of a loaded travel table by row and column. | finding
+  - DataTableCell | 0xa26670 | .ecode | Menus | known only | Returns a cell of a loaded data table by row and column; the travel tables are read with it. | finding
   - TravelPointShown | 0xf357e0 | .ecode | Menus | known only | Whether a region's point shows: its two flag tests, and never for first flag 6898 or 6899. | finding
   - TravelPathShown | 0xf354b0 | .ecode | Menus | known only | Whether a region's path shows: its two flag tests, then both ends shown. | finding
   - TravelPathRoadValue | 0x5e73f0 | .ecode | Menus | known only | Reads a path's road map id and its 1-to-3 value and switches on the map id through a jump table. | finding
@@ -99,15 +99,17 @@ The flags (names from `Flags.dat`, through `tools/Metaphor.StoryFlags --events`,
 - **Grand, chapter 1's region map.** The town needs nothing. The fort needs 4459
   `SNR_PROGRESS_E02_BOHEI_RETU`, and the two camps on its road need 4459 with 4463 `SNR_PROGRESS_E03_D1_CLEAR`
   clear. The mine needs 4463. A third camp and two markers need 4463 with 4473 `SNR_PROGRESS_E04_D4_START` clear.
-  The rest need `FLD_CAR_SPOT_GRA_*`, `FLD_CAR_ROUTE_GRA_*` or `FLD_CAR_GRA_*` flags (6985 to 6992, 7004, 7025),
-  or 6994, which `Flags.dat` doesn't name.
+  Point 21 (map 19) needs 6927 `FLD_CAR_SPOT_BRI_SATO_DISP`; marker 23 needs 4605 `SNR_PROGRESS_E14_D11_START`
+  with 6994 clear; route 17 needs 4603 `SNR_PROGRESS_E14_START` clear. The rest need `FLD_CAR_SPOT_GRA_*`,
+  `FLD_CAR_ROUTE_GRA_*` or `FLD_CAR_GRA_*` flags (6985 to 6992, 7004, 7025), or 6994, which `Flags.dat` doesn't
+  name.
 - **Intercity.** The five towns need `FLD_WORLDMAP_OPEN_01` to `_05` (7200 to 7204). The road points between them
   need the next town's flag and hide once a story flag is set: `SNR_PROGRESS_E07_CLIFFCTY` (4499),
   `_E08_OCEANCTY` (4526), `_E08_PAGANCTY` (4546) and `_E08_MOUNTCTY` (4568).
 - **Martyra, Brilhaven, Virga, Altavely.** Each town needs the same `FLD_WORLDMAP_OPEN_02` to `_05` flag as on the
   Intercity map. Their other points and routes mostly need `FLD_CAR_SPOT_<region>_*` and `FLD_CAR_ROUTE_<region>_*`
   flags; the rival and church stops need `FLD_CAR_<region>_RIVAL*` and `_CATHE_*`; 16 rows of Brilhaven and Virga need
-  6979 `FLD_CAR_ROUTE_KUURO_OPEN` set or clear. The scenic points (types 37 and 38) need flags `Flags.dat` doesn't
+  6979 `FLD_CAR_ROUTE_KUURO_OPEN` clear. The scenic points (types 37 and 38) need flags `Flags.dat` doesn't
   name, and Brilhaven's point 9 and Altavely's point 8 need nothing.
 
 Which objective rows set these flags isn't traced here; #1870's story graph gives each flag's setters.
@@ -149,7 +151,8 @@ region is kept; nothing is embedded in the mod.
 
 ## Steps
 
-Build above, 2026-12-18.
+Build above, 2026-12-18. Every address named here lies in the exe's `.ecode` section, by its PE section table
+(the section headers read with a throwaway script, as in step 3).
 
 1. `dotnet run --project tools/Metaphor.CpkExtract -c Release -v q -- list base.cpk worldmap`, then `extract` every
    `COMMON/ui/worldmap/` file to `extracted/travel`. A throwaway script printed each table's rows to work out the
