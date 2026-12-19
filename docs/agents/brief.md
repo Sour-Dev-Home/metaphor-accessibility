@@ -65,3 +65,6 @@ Helpers (`pr-auto.sh` writes: it pushes and enables auto-merge; the rest are rea
 `scripts/dev/pr-status.sh <n...>` prints one line per PR (mergeable, merge state, auto-merge,
 queue position, failing checks); `scripts/dev/session-marks.sh <session folder> <report-log>` digests a session's F8
 marks beside its logs.
+
+`bash scripts/dev/workflow-metrics.sh out/metrics/<name>.md` writes the project's workflow metrics (check costs, PR throughput,
+coverage) as a Markdown report with each number's source and range; read-only `gh` calls, output git-ignored (#2291).
