@@ -89,8 +89,8 @@ public static class GuidanceReport
     public const float PastExit = 2500;
 
     /// <summary>How far past a town's exit a field mission marker (kind 4) may stand and still mark the way on through
-    /// it. The second town's markers stand 686 to 953 units past the exit they lead through, on the far side from the
-    /// arrival by it (maps 5, 6, 7 and 152, rows 29, 34 and 38: #2230, docs/findings/chapter4-story-steps-static.md),
+    /// it. The second town's markers stand 686 to 874 units past the exit they lead through, in line with the way in
+    /// from the arrival by it (maps 5, 6, 7 and 152, rows 29, 34 and 38: #2230, docs/findings/chapter4-story-steps-static.md),
     /// where twice the reach missed them; a judgement [NEEDS VERIFICATION] against play.</summary>
     public const float PastTownExit = 1000;
 

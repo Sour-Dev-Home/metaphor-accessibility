@@ -244,8 +244,8 @@ public sealed class GuidanceReportTests
         Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
     }
 
-    // Chapter 4's town (maps 5, 6, 7 and 152, #2230): the game's field mission markers stand 686 to 953 units past the
-    // exit they lead through, beyond twice the reach, on the far side from where the player arrives.
+    // Chapter 4's town (maps 5, 6, 7 and 152, #2230): the game's field mission markers stand 686 to 874 units past the
+    // exit they lead through, beyond twice the reach, in line with the way in from where the player arrives.
     [Fact]
     public void ATownMarkerPastItsExitMarksAChainsStep()
     {
@@ -267,7 +267,20 @@ public sealed class GuidanceReportTests
         Assert.Contains("f_0001_001 (e_1)", chain.Detail, StringComparison.Ordinal);
     }
 
-    // Map 5's #34 stands off the ground 953 units past the runner's exit (#2230), and the route check reaches it there.
+    // The runner's corridor: an arrival 105 units inside the exit, a marker 775 units to its side (#2230). Off the
+    // line through the exit it marks nothing, though it is farther from the arrival than the exit is.
+    [Fact]
+    public void ATownMarkerBesideItsExitDoesNotMarkIt()
+    {
+        var town = Town.Replace("\"arrivals\": [{\"index\": 0, \"at\": [0, 0, 0], \"area\": 0}]", "\"arrivals\": [{\"index\": 0, \"at\": [4900, 0, 0], \"area\": 0}]", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000", "\"x\": 5000, \"z\": 800", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town } };
+
+        var chain = Assert.Single(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
+        Assert.Contains("f_0001_001 (e_1)", chain.Detail, StringComparison.Ordinal);
+    }
+
+    // A town marker off the ground past its exit, in line with the way in (#2230), is one the route check reaches there.
     [Fact]
     public void ATownMarkerOffTheGroundPastItsExitIsNotOffGround()
     {
