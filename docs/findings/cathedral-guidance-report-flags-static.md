@@ -90,6 +90,9 @@ Left, each with why:
 
 **Door checks (11).** Whether a door can be shut isn't in the files (#2056, #2109); they stay for play.
 
+Later (#2192): [the dungeon mechanisms](dungeon-mechanisms-static.md) join 158's chest ledge by `in_1`'s landing, find
+no mechanism for 159's area 8 or 168's area 3, and find one lock among the door checks (165's `door_0005`).
+
 **Large maps (#2035).** Since #2035 the route search closes up to every cell a navmesh file holds
 (`PathFinder.DefaultMaxVisited`, 4,194,304), which is also the most a navmesh file can hold (`NavMeshFile.MaxCells`).
 The largest world-model map, `f_0006_003`, has 2,151,229 cells and map 168 730,292. `large` now flags only a map past
