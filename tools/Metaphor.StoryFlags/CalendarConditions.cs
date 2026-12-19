@@ -20,8 +20,9 @@ public sealed record ArgumentCall(int At, string Name, IReadOnlyList<object?> Ar
 /// followed, so a test whose value comes from another path is missed.</summary>
 public static class CalendarConditions
 {
-    /// <summary><c>LOADBOOL</c>, from <c>sqopcodes.h</c>.</summary>
-    public const byte LoadBool = 0x1a;
+    /// <summary><c>LOADBOOL</c>, <c>DMOVE</c> and <c>JCMP</c>, from <c>sqopcodes.h</c>
+    /// (docs/raw-sources/squirrel-3-loadbool-dmove-cmp-2026-12-18.md).</summary>
+    public const byte LoadBool = 0x1a, DMove = 0x1b, JCmp = 0x1d;
 
     /// <summary><c>MOVE</c>, from <c>sqopcodes.h</c>.</summary>
     public const byte Move = 0x0a;
@@ -79,14 +80,11 @@ public static class CalendarConditions
                     regs[ins.Arg0] = new(ins.Arg1, null, null, null);
                     break;
                 case Move:
-                    if (regs.TryGetValue((byte)ins.Arg1, out var moved))
-                    {
-                        regs[ins.Arg0] = moved;
-                    }
-                    else
-                    {
-                        regs.Remove(ins.Arg0);
-                    }
+                    Copy(regs, ins.Arg0, (byte)ins.Arg1);
+                    break;
+                case DMove:
+                    Copy(regs, ins.Arg0, (byte)ins.Arg1);
+                    Copy(regs, ins.Arg2, ins.Arg3);
                     break;
                 case ScriptSteps.Eq:
                 case ScriptSteps.Ne:
@@ -129,6 +127,7 @@ public static class CalendarConditions
                     break;
                 case ScriptSteps.Jmp:
                 case ScriptSteps.Return:
+                case JCmp:
                     tests.Clear();
                     any = false;
                     break;
@@ -186,6 +185,18 @@ public static class CalendarConditions
             }
         }
         return calls;
+    }
+
+    private static void Copy(Dictionary<byte, Held> regs, byte to, byte from)
+    {
+        if (regs.TryGetValue(from, out var held))
+        {
+            regs[to] = held;
+        }
+        else
+        {
+            regs.Remove(to);
+        }
     }
 
     // What a register holds: an integer constant, a getter's result (with its one constant argument), or a test's

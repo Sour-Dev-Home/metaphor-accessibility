@@ -45,6 +45,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `island` | a group of areas joined by crossable gaps, other than the biggest, holding an exit, marker, chest, examine point or gimmick, with what may join it: an action spot with an end on it, a gimmick on it, or a gap that rises without a wall; else "none found" | walkable islands (#1580, #2021, #2054, #2057, #2102) |
 | `chain` | a town field (kind 4 markers) whose shortest way by exits to a dungeon field (kind 5) of its chapter has a step with no objective marker within 600 units of its exit | town to dungeon with no marker (#2110) |
 | `door-check` | in a chapter's fields, a door to a field with a marker or waypoint; whether it can be shut isn't in the files | shut doors (#2056, #2109) |
+| `door-time` | in a chapter's fields, a door whose script tests the calendar, with its conditions from `data/calendar/time-gates.json` ([calendar](calendar-schedule-and-time-gates-static.md), #2190) | doors shut by the slot (#2109) |
 | `large` | a navmesh of more than 200,000 cells, the route search's limit before #2035, with its largest area | search limits (#2035, #2040) |
 
 **Chapters.** A field's chapter comes from these sources:
@@ -67,6 +68,7 @@ Other floors of a dungeon join the chapter of a floor with a kind 5 marker (`f_0
 | island | 191 (133 "none found") | 54 (38 "none found") |
 | chain | 4 | 4 |
 | door-check | 35 | 35 |
+| door-time (added 2026-12-18, #2190) | 4 | 4 |
 | large | 79 | 16 |
 
 The `marker-off-ground` count fits the earlier fit of the town maps, where 27 of 35 objective markers land on the

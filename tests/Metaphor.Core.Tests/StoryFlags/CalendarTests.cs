@@ -137,6 +137,14 @@ public sealed class CalendarTests
     }
 
     [Fact]
+    public void AGetterMovedTwoAtATimeIsStillTheGetter()
+    {
+        var f = new Code().Get(3, "GetCalendarTime").Op(CalendarConditions.DMove, 3, 6, 7, 3).Compare(6, 5).IfFalse(6).Build("f");
+
+        Assert.Equal(["time == yoru"], Assert.Single(CalendarConditions.Read(f)).Tests);
+    }
+
+    [Fact]
     public void AGetterTakenByItselfIsATest()
     {
         var f = new Code().Get(3, "IsCalendarBadWeather").IfFalse(3).Build("f");
