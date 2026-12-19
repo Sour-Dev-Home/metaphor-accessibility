@@ -53,14 +53,6 @@ public static class RumblePatterns
     /// high-frequency motor stays off.</summary>
     public const ushort BumpLowSpeed = 0x6000;
 
-    /// <summary>Within this of a drop, across the ground, its pulse is at full strength (one of the side paths'
-    /// steps).</summary>
-    public const float NearUnits = 100;
-
-    /// <summary>The share of full strength a drop's pulse keeps at the edge callouts' reach, the farthest it is told
-    /// from.</summary>
-    public const double FarShare = 0.6;
-
     /// <summary>A fall's pulse: one low thump.</summary>
     public static RumblePattern Fall { get; } = RumblePattern.Once(0x5000, 0, TimeSpan.FromMilliseconds(140));
 
@@ -78,29 +70,13 @@ public static class RumblePatterns
     public static RumblePattern Bump { get; } =
         RumblePattern.Once(BumpLowSpeed, 0, TimeSpan.FromMilliseconds(BumpMilliseconds));
 
-    /// <summary>The pulse for a ledge of <paramref name="band"/> <paramref name="distance"/> away across the ground,
-    /// told from as far as <paramref name="reach"/>: full strength within <see cref="NearUnits"/>, down to
-    /// <see cref="FarShare"/> of it at <paramref name="reach"/>, so a nearer drop is felt harder.</summary>
-    public static RumblePattern ForLedge(LedgeBand band, float distance, float reach)
+    /// <summary>The pulse for a ledge of <paramref name="band"/>. The edge callouts say a drop once per approach, as it
+    /// comes within their reach, so the pulse plays at that one distance and is not scaled by it; a pulse that grows as
+    /// the player closes in would need its own repeats (#2288).</summary>
+    public static RumblePattern ForLedge(LedgeBand band) => band switch
     {
-        var pattern = band switch
-        {
-            LedgeBand.High => High,
-            LedgeBand.Open => Edge,
-            _ => Fall,
-        };
-        return pattern.Scaled(Nearness(distance, reach));
-    }
-
-    /// <summary>The share of full strength at <paramref name="distance"/>: 1 within <see cref="NearUnits"/>, falling
-    /// in a line to <see cref="FarShare"/> at <paramref name="reach"/> and beyond.</summary>
-    public static double Nearness(float distance, float reach)
-    {
-        if (reach <= NearUnits || distance <= NearUnits)
-        {
-            return 1;
-        }
-        var past = Math.Clamp((distance - NearUnits) / (reach - NearUnits), 0, 1);
-        return 1 - ((1 - FarShare) * past);
-    }
+        LedgeBand.High => High,
+        LedgeBand.Open => Edge,
+        _ => Fall,
+    };
 }

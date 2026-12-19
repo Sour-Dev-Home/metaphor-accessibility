@@ -20,17 +20,17 @@ public sealed class RumbleRows
 
     private readonly IPadRumble rumble;
 
-    /// <summary>Every rumble cue, at full strength (a drop at its nearest).</summary>
+    /// <summary>Every rumble cue, as the field plays it.</summary>
     public static IReadOnlyList<RumbleEntry> Entries { get; } =
     [
-        new("Rumble: drop", "One low thump", "With drop rumble on, a drop ahead that is said also gives one low " +
-            "thump on the controller, harder the nearer the drop.", RumblePatterns.Fall),
-        new("Rumble: high drop", "Two harder thumps", "With drop rumble on, a high drop ahead that is said also " +
-            "gives two harder low thumps.", RumblePatterns.High),
-        new("Rumble: edge", "One short high buzz", "With drop rumble on, an edge with no floor found below gives a " +
-            "short buzz on the controller's high motor.", RumblePatterns.Edge),
-        new("Rumble: blocked bump", "One short low thump", "With blocked bump rumble on, pushing against something " +
-            "in the field gives a short low thump with the bump sound.", RumblePatterns.Bump),
+        new("Rumble: drop", "One low thump", "Drop rumble: a drop ahead that is said also gives one low thump on " +
+            "the controller.", RumblePatterns.Fall),
+        new("Rumble: high drop", "Two harder thumps", "A high drop ahead gives two harder low thumps, with drop " +
+            "rumble on.", RumblePatterns.High),
+        new("Rumble: edge", "One short high buzz", "An edge with no floor found below gives a short buzz on the " +
+            "controller's high motor, with drop rumble on.", RumblePatterns.Edge),
+        new("Rumble: blocked bump", "One short low thump", "Blocked bump rumble: pushing against something in the " +
+            "field gives a short low thump with the bump sound.", RumblePatterns.Bump),
     ];
 
     /// <summary>Rows that play on <paramref name="rumble"/>, the feature's own rumble.</summary>

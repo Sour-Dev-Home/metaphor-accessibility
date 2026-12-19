@@ -16,7 +16,7 @@ namespace Metaphor.Features.Field;
 /// standing at stairs is said once per approach (#1462: the speech load). Whether the game lets the player off a ledge
 /// it says, or an invisible wall stops them, is [NEEDS VERIFICATION by ear] (#2215).</para>
 /// <para>With <see cref="SoundFeature.DropRumble"/> (#2288, testing) a drop said also pulses the controller, at the same
-/// moment and never without the words (<see cref="RumblePatterns.ForLedge"/>): harder the nearer the drop.</para>
+/// moment and never without the words (<see cref="RumblePatterns.ForLedge"/>), one pattern per ledge band.</para>
 /// </summary>
 [Metaphor.Core.Settings.FeatureSetting<SoundFeature>(SoundFeature.DropCallouts, SoundFeature.StairsCallouts)]
 public sealed class EdgeCallouts : IInputControls
@@ -126,7 +126,7 @@ public sealed class EdgeCallouts : IInputControls
             announcer.Announce(new Announcement(text, Interrupt: false) { Kind = SpeechKind.Callout });
             if (told.Band is { } band)
             {
-                rumble.Play(RumblePatterns.ForLedge(band, told.Distance, EdgeCalloutScan.Reach));
+                rumble.Play(RumblePatterns.ForLedge(band));
             }
         }
     }

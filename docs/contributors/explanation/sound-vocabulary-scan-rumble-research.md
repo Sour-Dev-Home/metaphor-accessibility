@@ -1,7 +1,8 @@
 # Battle earcons, menu spearcons, the sound gallery, a scan pulse and rumble: research before building
 
 For [#2283](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2283) and its children #2284 to #2288. The
-maintainer asked on 2026-12-19 for research first; nothing here is built. Each section gives the evidence, what other
+maintainer asked on 2026-12-19 for research first; nothing in the first round was built, and the rumble round 2
+section says what #2288 built. Each section gives the evidence, what other
 games do, a recommendation, the risks and what to check by ear.
 
 Sources, cited by key:
@@ -300,7 +301,7 @@ asked to look past two-motor alerts to HD rumble and voice-coil haptics. The bea
 |---|---|---|
 | Xbox-style (XInput) | `XInputSetState`, the mod's `XInputMotors` (#915; XI) | **Works now.** Two motors, low (left) and high (right) frequency, speed only |
 | DualSense, USB | Audio haptics: the pad shows up as a 4-channel audio device, channels 3 and 4 drive the voice coils, written with WASAPI (PH, a community demo; no Sony spec) | **Feasible, not built.** Rich (any waveform), but needs exclusive audio output to the pad and a library; and the game sees the pad only through Steam Input or another XInput layer (CO) |
-| DualSense, USB or Bluetooth | HID output report with "rumble emulation" bytes, as SDL does (PH); this turns the audio haptics off | Feasible through SDL, but only two values, so no gain over XInput; would contend with Steam Input for the pad |
+| DualSense, USB or Bluetooth | HID output report with "rumble emulation" bytes, as SDL does (PH); this turns the audio haptics off | Feasible through SDL, but only two values, so no gain over XInput; whether it clashes with Steam Input holding the same pad is `[NEEDS VERIFICATION]` |
 | DualSense, Bluetooth | Audio haptics | **Not on Windows**: its Bluetooth stack doesn't carry Sony's audio link (PH, secondary) `[NEEDS VERIFICATION]` |
 | Switch Pro | HD rumble through HID: four bytes per actuator, frequency and amplitude per band (PH, dekuNukem); refreshed every 50 ms (PH, SDL) | Feasible in principle; SDL exposes it only as two motors at fixed frequencies, so frequency control needs our own HID writes |
 | Any pad through Steam Input | The game's own Steam Input session; `TriggerVibration` is two motors, and haptic pulses are for Steam Controllers and the Deck only (PH) | **Don't use it.** The mod would act through the game's Steam API, and nothing gains over XInput. Whether Steam Input passes the mod's XInput rumble on to a PlayStation or Switch pad is `[NEEDS VERIFICATION]` by hand, and is the most useful check |
@@ -311,9 +312,9 @@ asked to look past two-motor alerts to HD rumble and voice-coil haptics. The bea
   raw effect packets (`SDL_SendGamepadEffect`) with no documented meaning (PH). It drives a DualSense through
   rumble emulation, not the voice coils' audio, and a Switch Pro at fixed frequencies. So SDL gives more pads
   two-motor rumble, not HD feel, and it is a native DLL to ship and pin (ADR 0005).
-- **WASAPI** is part of Windows; writing 4-channel audio to the DualSense needs no library, though NAudio (MIT) would
-  wrap it. No code was borrowed; the demo gist shows no licence, so only its finding (channels 3 and 4) is used,
-  credited by name if built.
+- **WASAPI** is part of Windows; writing 4-channel audio to the DualSense needs no library, though NAudio would wrap
+  it ([MIT](../../raw-sources/music-beat-loopback-and-libraries-2026-12-05.md)). No code was borrowed; the demo gist
+  shows no licence, so only its finding (channels 3 and 4) is used, credited by name if built.
 - Nothing was added to the mod in this round.
 
 **Research on blind and low-vision players.**
@@ -332,13 +333,13 @@ avoid fine steps of strength or side as the only difference.
 
 | Feedback | Pattern | Two motors | Richer (DualSense audio, Switch HD) |
 |---|---|---|---|
-| Drop ahead | One low thump, harder when nearer | **Built** (testing) | A falling sweep |
+| Drop ahead | One low thump, once per approach | **Built** (testing) | A falling sweep |
 | High drop | Two harder thumps | **Built** (testing) | A deeper, longer sweep |
 | Edge, no floor below | One short high buzz | **Built** (testing) | A thin rattle |
 | Blocked bump | One short low thump | Built (#915) | A sharp knock |
-| Beacon "heartbeat" | Pulse rate rises as the target nears | Next, after a hand test of the rate steps | Pitch rises too |
+| Beacon "heartbeat" | Pulse rate rises as the target nears | Next (#2296), after a hand test of the rate steps | Pitch rises too |
 | Stairs underfoot | A light tick per step | Later; needs a step signal | Texture per step, the best fit for HD |
-| Hit confirmations in battle | One tick landed, two for a critical | Later; battle rumble may collide with the game's | Per-element texture |
+| Hit confirmations in battle | One tick landed, two for a critical | Later, with the battle earcons (#2284) | Per-element texture |
 | Scan pulse echoes (#2287) | A tick as the ring reaches each thing | With the scan pulse | Pitch by kind |
 | Beacon side | Left or right motor | Only if the hand test passes (2026-12-19 note above) | Same |
 
@@ -348,7 +349,7 @@ switch, all testing and default off.
 **What was built (#2288).** Drop, high-drop and edge pulses with the spoken drop callouts, through the mod's own XInput
 call, touching no game code; a `field.rumble` switch over every rumble cue, a `field.rumbleStrength` limit and a
 `field.dropRumble` switch, all testing and default off; and four rumble rows at the end of "Hear the sounds". HD rumble
-and DualSense haptics wait for the hand check of Steam Input, filed as a follow-up.
+and DualSense haptics wait for the hand check of Steam Input (#2295); the beacon heartbeat is #2296.
 
 ## Open questions to grill
 

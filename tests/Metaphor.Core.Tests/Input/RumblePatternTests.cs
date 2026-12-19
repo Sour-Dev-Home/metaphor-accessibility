@@ -10,29 +10,15 @@ namespace Metaphor.Core.Tests.Input;
 public sealed class RumblePatternTests
 {
     [Fact]
-    public void EachLedgeBandHasItsOwnPatternAtFullStrengthWhenNear()
+    public void EachLedgeBandHasItsOwnPattern()
     {
         // The mod's own choices, as literals so changing them fails here: a fall is one low thump, a high drop two
         // harder ones with a gap, an open edge a buzz on the high motor alone.
-        Assert.Equal([new RumbleStep(0x5000, 0, Ms(140))], Steps(RumblePatterns.ForLedge(LedgeBand.Fall, 50, 300)));
+        Assert.Equal([new RumbleStep(0x5000, 0, Ms(140))], Steps(RumblePatterns.ForLedge(LedgeBand.Fall)));
         Assert.Equal(
             [new RumbleStep(0x7000, 0, Ms(110)), new RumbleStep(0, 0, Ms(90)), new RumbleStep(0x7000, 0, Ms(110))],
-            Steps(RumblePatterns.ForLedge(LedgeBand.High, 100, 300)));
-        Assert.Equal([new RumbleStep(0, 0x5000, Ms(100))], Steps(RumblePatterns.ForLedge(LedgeBand.Open, 0, 300)));
-    }
-
-    [Theory]
-    [InlineData(0, 1.0)]
-    [InlineData(100, 1.0)]
-    [InlineData(200, 0.8)]
-    [InlineData(300, 0.6)]
-    [InlineData(900, 0.6)]
-    public void ADropIsFeltHarderTheNearerItIs(float distance, double share)
-    {
-        Assert.Equal(share, RumblePatterns.Nearness(distance, 300), 6);
-        var step = Assert.Single(RumblePatterns.ForLedge(LedgeBand.Fall, distance, 300).Steps);
-        Assert.Equal((ushort)Math.Round(0x5000 * share), step.Low);
-        Assert.Equal(Ms(140), step.Length);
+            Steps(RumblePatterns.ForLedge(LedgeBand.High)));
+        Assert.Equal([new RumbleStep(0, 0x5000, Ms(100))], Steps(RumblePatterns.ForLedge(LedgeBand.Open)));
     }
 
     [Fact]

@@ -236,14 +236,22 @@ public sealed class EdgeCalloutsTests
         places = new([Across(band: band)], [], []);
         var callouts = Callouts();
 
-        // Said on the first step, to z 100, at the reach, 300 short of the ledge across the way (#2288).
+        // Said on the first step, to z 100, at the reach, 300 short of the ledge across the way (#2288); the pulse is the
+        // band's own, as literals.
         Walk(callouts, 0, 1);
         Assert.Single(Said());
         var played = Assert.Single(rumble.Played);
         Walk(callouts, 2, 3);
 
         Assert.Single(rumble.Played);
-        Assert.Equal(Steps(RumblePatterns.ForLedge(band, 300, EdgeCalloutScan.Reach)), Steps(played));
+        Assert.Equal(band switch
+        {
+            LedgeBand.High => (ushort)0x7000,
+            LedgeBand.Open => (ushort)0,
+            _ => (ushort)0x5000,
+        }, played.Steps[0].Low);
+        Assert.Equal(band == LedgeBand.Open ? (ushort)0x5000 : (ushort)0, played.Steps[0].High);
+        Assert.Equal(band == LedgeBand.High ? 3 : 1, played.Steps.Count);
     }
 
     [Fact]
