@@ -220,18 +220,22 @@ hooks_path_check() {
 git config core.hooksPath scripts/githooks"
 }
 
-# commits_stage BASE..HEAD: every non-merge commit's message, then HEAD's security review (check_head_review). Merge
-# messages are skipped: git writes them, and PRs are squash-merged.
-commits_stage() {
-  local shas sha
+# commit_messages_check BASE..HEAD: every non-merge commit's message against the agreed shape. Merge messages are
+# skipped: git writes them, and PRs are squash-merged. The commits stage and pre-push both run it.
+commit_messages_check() {
+  local shas sha short
   shas="$(git rev-list --no-merges "$1" --)" || die "could not list the commits in $1"
-  local short
   for sha in $shas; do
     # The short hash on the first line, then the message: one git start where two were. --no-show-signature: a
     # contributor's log.showSignature would print the signature check first (#455).
     git log -1 --no-show-signature --format=%h%n%B "$sha" > "$tmp/message" || die "could not read commit $sha"
     { read -r short && check_message "commit $short"; } < "$tmp/message"
   done
+}
+
+# commits_stage BASE..HEAD: every message, then HEAD's security review (check_head_review).
+commits_stage() {
+  commit_messages_check "$1"
   check_head_review "$1"
 }
 
