@@ -72,9 +72,11 @@ internal static class ExploreWiring
             Hold = () => w.FieldKeys().HoldButtons,
             Button = () => w.FieldKeys().AreaButton,
         });
-        // The area overview (#2169), testing: the whole map's doors, chests and people, and the doors gone through.
+        // The area overview (#2169), testing: the whole map's doors, chests and people (and shopkeepers, by the people
+        // table's shop spots), and the doors gone through.
         w.OverviewKeys = settings.Live(OverviewBindings.From);
-        AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys);
+        AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys, map =>
+            w.FieldTables.FileOf(map) is { } file ? w.Placements.Value.On(MapIconPoints.FieldName(file.A, file.B)) : []);
         // The chests and items of the whole area (#2171), testing: a list, and guidance to the nearest unopened one.
         w.CollectKeys = settings.Live(CollectableBindings.From);
         context.AddControls(new CollectablesControl(

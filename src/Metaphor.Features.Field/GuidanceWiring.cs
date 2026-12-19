@@ -17,8 +17,10 @@ internal static class GuidanceWiring
         // The mechanisms data (#2192), read once: the objective's lifts (#2224) and the gate waits (#2223) share it.
         w.Mechanisms = FieldMechanisms.Shipped(problem => w.Log?.FieldRead("mechanisms: " + problem));
         // "Guide me to the objective" (#652), testing, and the objective places the travel map reads (#1593).
+        w.Placements = new Lazy<PeoplePlacements>(
+            () => PeoplePlacements.Shipped(problem => w.Log?.FieldRead("people: " + problem)));
         w.Objective = ObjectiveWiring.Register(
-            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf);
+            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf, w.Placements);
         // Who the player has heard out (#1969): they stop pinging, and stay in the nearby list.
         w.Talked = TalkedTo.Register(context, w.Field, () => w.FieldTables.Objectives);
     }

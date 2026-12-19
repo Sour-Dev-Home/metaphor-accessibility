@@ -140,6 +140,18 @@ follower ID 11. The quest table's follower givers (`QuestID.bin` `+0x2`: 2, 5, 7
 That the group key is the follower ID for every group is `[NEEDS VERIFICATION]`; the mod's "where is" line
 (#2246) relies on it and says "unconfirmed".
 
+### Shop spots (2026-12-19, #2169)
+
+Same build; data only, no new code read. 13 of `data/people/placements.json`'s 1,663 people rows hold `_SHOP_` in
+their `name` or `script` (`npc_<field>_<town>_SHOP_<nn>`), on 6 fields: `f_0001_003` (6 rows at 4 spots),
+`f_0002_003` (2), `f_0003_001`, `f_0003_002`, `f_0004_001` (2) and `f_0005_003`. 4 of them have a plain name and a
+`_SHOP_` script, so the script names the shop where the spot was reused. The one tie to a shop seen in play: the game
+compiled `npc_<map>_SHOP_01.msg` as the maintainer walked up to a gear shop
+([shop and follower screens](../raw-sources/shop-follower-inventory-2026-11-17.md#results)). That every `_SHOP_` spot is
+a shopkeeper, and that no shopkeeper stands at a spot without it, are `[NEEDS VERIFICATION]`: fields such as
+`f_0002_002` (Stairstone Market) have none, so the area overview (#2169) counts only the shopkeepers these spots mark,
+as a testing setting (`areaOverviewShops`), until a by-ear check.
+
 ## Steps
 
 .NET SDK 9.0.319, Python 3.12, Ghidra 12.2 shared project, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install
@@ -158,3 +170,5 @@ That the group key is the follower ID for every group is `[NEEDS VERIFICATION]`;
 5. `dotnet run --project tools/Metaphor.StoryFlags -c Release -- --people extracted/people` from the repository root:
    `people rows 1663, 1649 placed; follower records 525, 525 placed`. `--calendar extracted/people` rewrote
    `data/calendar/` (format 2).
+6. Python over `data/people/placements.json` (2026-12-19, #2169): the rows whose `name` or `script` holds `_SHOP_`,
+   their fields and distinct positions.

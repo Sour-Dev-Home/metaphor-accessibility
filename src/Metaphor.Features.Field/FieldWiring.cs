@@ -119,6 +119,10 @@ internal sealed class FieldWiring
     /// (#2224).</summary>
     public FieldMechanisms Mechanisms { get; set; } = FieldMechanisms.Empty;
 
+    /// <summary>Where people stand (#2191), built in and read once on first use: the objective's people, "where is"
+    /// (#2246) and the area overview's shopkeepers (#2169) share it.</summary>
+    public Lazy<PeoplePlacements> Placements { get; set; } = new(() => PeoplePlacements.Empty);
+
     /// <summary>The field's own controls, made by <see cref="GuidanceWiring.BuildControls"/>; null until then, which the
     /// navigation floor reads as no guiding beep.</summary>
     public FieldControls? Controls { get; set; }
