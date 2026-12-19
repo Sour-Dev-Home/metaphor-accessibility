@@ -13,7 +13,7 @@ public sealed class DungeonMechanismsTests
 
     // A function of calls with constant arguments, laid out as the game's are: the closure in register 2, `this` in
     // 3, the arguments from 4; a null argument is another call's result in that register.
-    private static SquirrelMapCallsTests.Function Fn(string name, params (string Callee, object?[] Args)[] calls)
+    internal static SquirrelMapCallsTests.Function Fn(string name, params (string Callee, object?[] Args)[] calls)
     {
         var constants = new List<object?>();
         int Const(object? c)
@@ -47,7 +47,7 @@ public sealed class DungeonMechanismsTests
         return new(name, [.. constants], []) { Exact = [.. code] };
     }
 
-    private static byte[] Script(params SquirrelMapCallsTests.Function[] functions) =>
+    internal static byte[] Script(params SquirrelMapCallsTests.Function[] functions) =>
         SquirrelMapCallsTests.Script(new("main", [], [], functions));
 
     private static Metaphor.Features.Field.SquirrelFunction Read(SquirrelMapCallsTests.Function f) =>
