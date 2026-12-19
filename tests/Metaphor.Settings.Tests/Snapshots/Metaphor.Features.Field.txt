@@ -16,6 +16,7 @@ field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
 field.doorDestinations | Door destinations from map data | on | done
 field.doorNames | Names for doors | on | done
+field.dropCallouts | Drops ahead | off | testing
 field.enemyAwareness | Enemy awareness | on | done
 field.enemyClose | Enemy close warning | off | testing
 field.enemyVoice | Enemy sonar voice | on | done
@@ -72,6 +73,7 @@ field.sonarGrid | Sonar beat grid | on | done
 field.sonarToggle | Sonar quick toggle | on | done
 field.soundFiles | Navigation sound files | on | done
 field.squadBattleCue | Squad Battle cue | off | testing
+field.stairsCallouts | Stairs nearby | off | testing
 field.stickScan | Scan by direction | on | done
 field.strikeReach | Strike in reach | on | done
 field.stunCallouts | Stun callouts | on | done
