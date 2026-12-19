@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\tools\Metaphor.SpeechTimingReport\Metaphor.SpeechTimingReport.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.StoryFlags\Metaphor.StoryFlags.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.TrailMap\Metaphor.TrailMap.csproj" />
+    <ProjectReference Include="..\..\tools\Metaphor.TravelNetwork\Metaphor.TravelNetwork.csproj" />
   </ItemGroup>
 
   <!-- The speech timing report's fixture logs (#1462). -->

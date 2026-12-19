@@ -45,7 +45,7 @@ time 3 (afternoon) and time 6 (late night). The UI's names for the other five sl
 
 `COMMON/scheduler/script/` holds `schedule_01_01` to `_01_12`, `schedule_02_12` and `schedule_03_01`. Each has 30 days
 × 7 slots of `day_NN_<slot>` functions. A slot is *played* when its function makes a call; most are empty
-(3 instructions). The played ones:
+(3 instructions in the listing of step 3). The played ones:
 
 | Script | Played slots |
 |---|---|
@@ -55,7 +55,7 @@ time 3 (afternoon) and time 6 (late night). The UI's names for the other five sl
 | `schedule_01_01` to `_01_05` | none |
 
 By slot: `yoake` 244, `asa` 141, `gozen` 10, `hiru` 142, `yugata` 48, `yoru` 142, `shinya` 118. `yoake` is the day
-change: `init_everyday` and `dayskip(1)` run there. The field is played in `hiru` and `yoru`, and those are the slots
+change: `init_everyday` and `dayskip(1)` run there (step 3). The field is played in `hiru` and `yoru`, and those are the slots
 the field scripts test most (353 and 181 tests). The script's two numbers are read as year and month, so
 `schedule_01_06` is month 6 of year 1, day count 0 being 6/1. That reading `[NEEDS VERIFICATION]` for `_02_12` and
 `_03_01`.
@@ -63,7 +63,7 @@ the field scripts test most (353 and 181 tests). The script's two numbers are re
 ### Deadlines
 
 `set_day_limit(n)` sets the days left (counter 3). `init_everyday` counts it down each morning
-([free days](objective-free-days-and-night-static.md)). Seven slots set one. All but one also call
+([free days](objective-free-days-and-night-static.md)). Seven slots set one. All seven also call
 `SavedataForExpired_SaveStart`, the save the game offers back when a deadline is missed `[NEEDS VERIFICATION]`:
 
 | Script, day, slot | Days | Opening flag set there |
@@ -83,8 +83,10 @@ The first one's 10 ends on 6/22, where `day_22_gozen` sets the next objective fl
 
 ### Doors, people and activities in the field scripts
 
-`CalendarConditions` reads a function's conditions: a getter's result compared with a constant by `EQ` or `NE`,
-with the `BitGet` tests beside it, up to the `JZ` that takes them (opcodes from the raw sources above). Only
+`CalendarConditions` reads a function's conditions: a getter's result compared with a constant by `EQ` or `NE`
+(turned round by a `NOT`), with the `BitGet` tests beside it, up to the `JZ` that takes them (opcodes from the raw
+sources above). A condition marked `any` has an `||` between some of its tests; which ones isn't read, so the guidance
+report writes them "and/or". Only
 conditions with a calendar test are kept. The functions every field script carries a copy of are read once, from
 `function/scriptFunction` and `function/scriptProgrammer`.
 
@@ -92,10 +94,12 @@ The result has 791 conditions in 338 functions of 126 scripts: 111 people's talk
 (`init/`), 81 collision triggers, 25 doors in 9 door scripts, 24 shared functions and 4 others.
 
 Example: the inn's front door `INN01_KING02` (`door/door_0011_001`) tests `time == yoru` with a flag window five
-times, the first being `0x1174` on and `0x117d` off. Each test chooses the message variant and stops the map change.
+times, the first being `0x1174` on and `0x117d` off. In the listing of step 3, each true test stores
+a message number and a false "change map", and the function's end calls `DOOR_MAP_CHANGE` only when that is true, else
+`Not_Door_Map_Chenage` with the number.
 The first two windows are chapter 2's two inn nights, #2109's rows 10 and 15. A door can also be shut by flags alone: `INN01_CLIFF01`
 (`door/door_0012_002`, #2109's row 28) tests only flags, so no calendar line names it. `CMP` and `JCMP` comparisons
-(`<`, `>`) aren't read, so a range test is missed.
+(`<`, `>`) aren't read: a `JCMP` ends the condition with "a range test" in its place, and a `CMP` is missed.
 
 Activities: `Field_KillTime_Check_General` asks whether time can pass, and an activity passes the slot through
 `SeqCallCalendar` ([free days](objective-free-days-and-night-static.md)). The shared functions' conditions are in the
@@ -122,7 +126,9 @@ So the first two may be fine and bad weather, and the last four four parts of th
 and whether the people table feeds those tests, are `[NEEDS VERIFICATION]`.
 
 Of 1,663 named rows in 144 fields, 627 in 55 fields aren't all ones. 51 are limited by weekday and 294 by the last
-four. 752 rows have a flag in the pair. Shopkeepers are people rows too. No separate shop schedule was found; the
+four. 752 rows have a flag in the pair. Every people script carries the shared function
+`NpcTalkShopEvent_Start` (step 3's names), so shops may open through people's talks and a shopkeeper's hours be their
+row's; that is `[NEEDS VERIFICATION]`. No separate shop schedule was found; the
 Calendar's discount days are in the exe ([day events](calendar-day-events-static.md)).
 
 ### The calendar file
@@ -155,10 +161,13 @@ A trip's days are 1 to 3 (`SortieMapUI_GetPathNeedDay`,
 2. `dotnet run --project tools/Metaphor.StoryFlags -c Release -- --calendar extracted/cal` writes `data/calendar/`;
    `--check` compares. Its summary line: played slots 845, day limits 7, calendar conditions 791 in 126 scripts, people
    rows 1663.
-3. A Python script reads the exe's section headers and the eight-byte pointers at `0x27a7dc8`, and prints the strings
+3. An instruction listing (each `SquirrelScript.Read` instruction with its opcode, arguments and constant name) of
+   `schedule_01_06`'s `day_10_*` to `day_14_*` and `door_0011_001`'s `INN01_KING02`, and the function names of
+   `npc/npc_0001_002_GRIUS`, in a scratch program under `extracted/`.
+4. A Python script reads the exe's section headers and the eight-byte pointers at `0x27a7dc8`, and prints the strings
    they point to.
-4. `pwsh scripts/dev/ghidra.ps1 batch` with `callers 0x72a140`, `callers 0x3b03e0`, `decompile 0x598e60`,
+5. `pwsh scripts/dev/ghidra.ps1 batch` with `callers 0x72a140`, `callers 0x3b03e0`, `decompile 0x598e60`,
    `decompile 0x55ce20`, `global 0x2106b24` (the `npctbl` string's one user, `0x835fa0`, builds a path only).
-5. Python over the extracted people tables: per-offset value counts of every row, then the eleven bytes grouped by
+6. Python over the extracted people tables: per-offset value counts of every row, then the eleven bytes grouped by
    value and by person within a table. Over `scheduler.bin`: the record size from the length (`(0x36320 − 0x20) /
    365 = 0x260`) and the non-zero offsets per record.

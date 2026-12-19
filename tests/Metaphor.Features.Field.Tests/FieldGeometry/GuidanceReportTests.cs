@@ -88,6 +88,35 @@ public sealed class GuidanceReportTests
         Assert.Equal(3, GuidanceReport.Chapters(inputs)["f_0153_002"]);
     }
 
+    // Chapter 1 is rows 1 to 8, chapter 2 rows 9 to 18; the town is in chapter 1, its dungeon only in chapter 2's rows.
+    private static GuidanceInputs ByRow() => Inputs with
+    {
+        Descriptions = """{"chapters": [{"chapter": 1, "maps": [{"map": 1, "field": "f_0001_001"}]}]}""",
+        Waypoints = """
+            {"waypoints": [{"field": "f_0153_001", "row": 12, "x": 0, "z": 0}, {"field": "f_0002_001", "row": 20, "x": 0, "z": 0}]}
+            """,
+        StoryTriggers = """{"triggers": [{"field": "f_0009_001", "step": "0x1175"}, {"field": "f_0001_001", "step": "0x1175"}]}""",
+        RowSetters = """
+            {"rows": [{"row": 8, "starts": "0x1173", "setters": []},
+              {"row": 9, "starts": "0x1174", "setters": [{"field": "f_0153_002"}, {"field": null}]}]}
+            """,
+        ChapterRows = """{"chapters": [{"chapter": 1, "rows": [1, 8]}, {"chapter": 2, "rows": [9, 18]}]}""",
+    };
+
+    [Fact]
+    public void ChapterRowsPlaceEachFieldByItsObjectiveRowsTheLowestChapterWinning() =>
+        Assert.Equal(
+            ["f_0001_001=1", "f_0009_001=2", "f_0153_001=2", "f_0153_002=2"],
+            GuidanceReport.Chapters(ByRow()).OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key}={c.Value}"));
+
+    [Fact]
+    public void ATownsChainToALaterChaptersDungeonCountsInThatChapter()
+    {
+        var chain = Assert.Single(GuidanceReport.Build(ByRow()), l => l.Check == GuidanceReport.Chain);
+
+        Assert.Equal(("f_0001_001", 2), (chain.Field, chain.Chapter));
+    }
+
     [Fact]
     public void EachCheckFlagsItsClassOfProblem() =>
         Assert.Equal(
@@ -123,7 +152,7 @@ public sealed class GuidanceReportTests
 
         var lines = GuidanceReport.Build(inputs).Where(l => l.Check == GuidanceReport.DoorTime).Select(l => l.ToString());
 
-        Assert.Equal(["door-time f_0001_001: INN to f_0009_001: its script tests time == yoru and 0x10 on; weekday == 4 or holiday"], lines);
+        Assert.Equal(["door-time f_0001_001: INN to f_0009_001: its script tests time == yoru and 0x10 on; weekday == 4 and/or holiday"], lines);
     }
 
     [Fact]

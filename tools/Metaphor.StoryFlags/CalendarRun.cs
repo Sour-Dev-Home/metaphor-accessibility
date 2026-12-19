@@ -79,8 +79,7 @@ public static class CalendarRun
             $"people rows {people.Count}");
         if (check)
         {
-            var stale = Files.Where((f, i) => !File.Exists(Path.Combine(outDir, f)) ||
-                File.ReadAllText(Path.Combine(outDir, f)).ReplaceLineEndings("\n") != texts[i]).ToList();
+            var stale = Stale(outDir, texts);
             if (stale.Count > 0)
             {
                 error.WriteLine($"stale: {string.Join(", ", stale)}; rerun without --check");
@@ -96,6 +95,15 @@ public static class CalendarRun
         }
         output.WriteLine($"wrote {string.Join(", ", Files)}");
         return 0;
+    }
+
+    /// <summary>The files of <see cref="Files"/> under <paramref name="outDir"/> that are missing or differ from
+    /// <paramref name="texts"/>, in the same order (line endings aside).</summary>
+    public static IReadOnlyList<string> Stale(string outDir, IReadOnlyList<string> texts)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        return [.. Files.Where((f, i) => !File.Exists(Path.Combine(outDir, f)) ||
+            File.ReadAllText(Path.Combine(outDir, f)).ReplaceLineEndings("\n") != texts[i])];
     }
 
     /// <summary>Every scheduler script's played slots, by script name.</summary>

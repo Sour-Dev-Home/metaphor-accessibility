@@ -4,8 +4,9 @@ using Metaphor.Features.Field;
 namespace Metaphor.StoryFlags;
 
 /// <summary>One condition of a script function that tests the calendar (#2190): the conditional jump (<c>JZ</c>) at
-/// <see cref="At"/> that ends it, its tests in order (<c>time == yoru</c>, <c>weekday == 2</c>, <c>0x1174 on</c>), and
-/// whether an <c>||</c> joins them (<see cref="Any"/>), else all must hold.</summary>
+/// <see cref="At"/> that ends it (or the <c>JCMP</c>, whose range test is the last, written <c>a range test</c>), its
+/// tests in order (<c>time == yoru</c>, <c>weekday == 2</c>, <c>0x1174 on</c>, <c>not (time == hiru)</c>), and whether
+/// an <c>||</c> joins at least two of them (<see cref="Any"/>; which ones isn't read), else all must hold.</summary>
 public sealed record CalendarClause(int At, IReadOnlyList<string> Tests, bool Any);
 
 /// <summary>A call with its arguments as far as a straight read knows them: an integer or string constant each, null
@@ -22,7 +23,7 @@ public static class CalendarConditions
 {
     /// <summary><c>LOADBOOL</c>, <c>DMOVE</c> and <c>JCMP</c>, from <c>sqopcodes.h</c>
     /// (docs/raw-sources/squirrel-3-loadbool-dmove-cmp-2026-12-18.md).</summary>
-    public const byte LoadBool = 0x1a, DMove = 0x1b, JCmp = 0x1d;
+    public const byte DLoad = 0x04, LoadBool = 0x1a, DMove = 0x1b, JCmp = 0x1d;
 
     /// <summary><c>MOVE</c>, from <c>sqopcodes.h</c>.</summary>
     public const byte Move = 0x0a;
@@ -86,6 +87,10 @@ public static class CalendarConditions
                     Copy(regs, ins.Arg0, (byte)ins.Arg1);
                     Copy(regs, ins.Arg2, ins.Arg3);
                     break;
+                case DLoad:
+                    regs.Remove(ins.Arg0);
+                    regs.Remove(ins.Arg2);
+                    break;
                 case ScriptSteps.Eq:
                 case ScriptSteps.Ne:
                     var left = regs.GetValueOrDefault(ins.Arg2);
@@ -100,12 +105,19 @@ public static class CalendarConditions
                     }
                     break;
                 case ScriptSteps.Not:
+                    var operand = regs.GetValueOrDefault((byte)ins.Arg1);
                     regs.Remove(ins.Arg0);
-                    if (regs.GetValueOrDefault((byte)ins.Arg1) is { Source: not null, Test: null } held)
+                    if (operand is { Source: not null, Test: null })
                     {
-                        var negated = Bare(held, on: false);
+                        var negated = Bare(operand, on: false);
                         tests.Add(negated);
                         regs[ins.Arg0] = new(null, null, null, negated.Text);
+                    }
+                    else if (operand.Test is { } inner && tests.FindLastIndex(t => t.Text == inner) is var at and >= 0)
+                    {
+                        // `!(a == b)`: the comparison's test turned round in place.
+                        tests[at] = ($"not ({inner})", tests[at].Calendar);
+                        regs[ins.Arg0] = new(null, null, null, tests[at].Text);
                     }
                     break;
                 case ScriptSteps.And:
@@ -125,9 +137,17 @@ public static class CalendarConditions
                     tests.Clear();
                     any = false;
                     break;
+                case JCmp:
+                    // A jump on `<`, `>` or their kin, read no further: the condition so far, then the range test.
+                    if (tests.Any(t => t.Calendar))
+                    {
+                        clauses.Add(new(i, [.. tests.Select(t => t.Text), "a range test"], any));
+                    }
+                    tests.Clear();
+                    any = false;
+                    break;
                 case ScriptSteps.Jmp:
                 case ScriptSteps.Return:
-                case JCmp:
                     tests.Clear();
                     any = false;
                     break;
@@ -174,7 +194,15 @@ public static class CalendarConditions
                     regs[ins.Arg0] = ins.Arg1;
                     break;
                 case ScriptSteps.Load:
-                    regs[ins.Arg0] = Constant(function, ins.Arg1) is string s ? s : null;
+                    regs[ins.Arg0] = Literal(function, ins.Arg1);
+                    break;
+                case DLoad:
+                    regs[ins.Arg0] = Literal(function, ins.Arg1);
+                    regs[ins.Arg2] = Literal(function, ins.Arg3);
+                    break;
+                case DMove:
+                    regs[ins.Arg0] = regs.GetValueOrDefault((byte)ins.Arg1);
+                    regs[ins.Arg2] = regs.GetValueOrDefault(ins.Arg3);
                     break;
                 case ScriptSteps.Jz:
                 case ScriptSteps.Jmp:
@@ -238,6 +266,14 @@ public static class CalendarConditions
         var what = Getters[held.Source!];
         return (on ? what : $"not {what}", true);
     }
+
+    // A string or integer literal (a LOAD's or DLOAD's), else null.
+    private static object? Literal(SquirrelFunction function, int index) => Constant(function, index) switch
+    {
+        string text => text,
+        long n and >= int.MinValue and <= int.MaxValue => (int)n,
+        _ => null,
+    };
 
     private static object? Constant(SquirrelFunction function, int index) =>
         index >= 0 && index < function.Constants.Count ? function.Constants[index] : null;

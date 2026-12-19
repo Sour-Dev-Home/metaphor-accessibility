@@ -1,0 +1,67 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+
+namespace Metaphor.Core.Navigation;
+
+/// <summary>Maps' walk graphs with their props blocked (#2189): each made once from the plain graph
+/// <c>load</c> gives (as <see cref="NavMeshSource.Load"/>), with <c>footprints</c>' boxes (as
+/// <see cref="PropFootprints.For"/>) grown by the file's agent radius.</summary>
+public sealed class PropGraphs(Func<int, int, Task<WalkGraph?>?> load, Func<int, int, IReadOnlyList<GroundBox>> footprints)
+{
+    // A read still going: the planner says "loading" and asks again, rather than plan on the plain graph meanwhile.
+    private static readonly Task<WalkGraph?> Pending = new TaskCompletionSource<WalkGraph?>().Task;
+
+    private readonly ConditionalWeakTable<Task<WalkGraph?>, Task<WalkGraph?>> made = [];
+
+    /// <summary>Map file <c>f_&lt;a&gt;_&lt;b&gt;</c>'s graph with its props blocked, in the shape of
+    /// <see cref="NavMeshSource.Load"/>: null when the numbers are out of range, an unfinished task while the plain
+    /// graph loads, and a finished one with null when it couldn't be read.</summary>
+    public Task<WalkGraph?>? Load(int a, int b)
+    {
+        if (load(a, b) is not { } read)
+        {
+            return null;
+        }
+        if (!read.IsCompleted)
+        {
+            return Pending;
+        }
+        return made.GetValue(read, done => Task.FromResult(done is { IsCompletedSuccessfully: true, Result: { } graph }
+            ? PropFootprints.Blocking(graph, footprints(a, b), graph.File.WalkableRadius)
+            : null));
+    }
+}
+
+/// <summary>Routes that go round props (#2189) while <c>on</c> says so: planned with <c>aroundProps</c> (a planner over
+/// <see cref="PropGraphs"/>), and when that finds none, because a prop's grown footprint covers the player or the
+/// target or closes the way, with <c>plain</c> over the file's cells alone, so the props never cost a route.</summary>
+public sealed class PropRoutePlanner(IRoutePlanner aroundProps, IRoutePlanner plain, Func<bool> on) : IRoutePlanner
+{
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) =>
+        Plan(mapId, start, target, null, floorKnown: false, floor: null);
+
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid) =>
+        Plan(mapId, start, target, avoid, floorKnown: false, floor: null);
+
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown) =>
+        Plan(mapId, start, target, avoid, floorKnown, floor: null);
+
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor)
+    {
+        if (!on())
+        {
+            return plain.Plan(mapId, start, target, avoid, floorKnown, floor);
+        }
+        var around = aroundProps.Plan(mapId, start, target, avoid, floorKnown, floor);
+        if (around.Outcome is RouteOutcome.Found or RouteOutcome.Loading)
+        {
+            return around with { Detail = around.Detail + " props" };
+        }
+        var cells = plain.Plan(mapId, start, target, avoid, floorKnown, floor);
+        return cells with { Detail = cells.Detail + " props-none" };
+    }
+}

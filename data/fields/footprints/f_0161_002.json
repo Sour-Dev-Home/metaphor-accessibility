@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --footprints, docs/findings/prop-footprints-from-dcl-boxes-static.md",
+  "field": "f_0161_002",
+  "props": [
+    {"id": 0, "name": "obj_000", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4626.9, 846.6], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 1, "name": "obj_001", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4623.5, 1497.6], "half": [32.6, 32.4], "yaw": 8.0}]},
+    {"id": 2, "name": "obj_002", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4623.5, 3506.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 3, "name": "obj_003", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4623.5, 4151.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 4, "name": "obj_004", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4623.5, 2848.0], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 5, "name": "obj_005", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4623.5, 2148.1], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 6, "name": "obj_006", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4627.2, 846.6], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 7, "name": "obj_007", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4630.6, 1497.6], "half": [32.6, 32.4], "yaw": 8.0}]},
+    {"id": 8, "name": "obj_008", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4630.6, 3506.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 9, "name": "obj_009", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4630.6, 4151.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 10, "name": "obj_010", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4630.6, 2848.0], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 11, "name": "obj_011", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4630.6, 2148.1], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 18, "name": "obj_018", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-6098.0, -549.2], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 19, "name": "obj_019", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-6011.2, -637.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 20, "name": "obj_020", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [6142.2, -549.2], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 21, "name": "obj_021", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [6047.3, -637.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 22, "name": "obj_022", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [1853.4, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 23, "name": "obj_023", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [2652.0, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 24, "name": "obj_024", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [3347.4, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 25, "name": "obj_025", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [4149.8, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 26, "name": "obj_026", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-4140.8, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 27, "name": "obj_027", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-3342.2, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 28, "name": "obj_028", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-2646.7, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 29, "name": "obj_029", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [-1844.3, 4648.3], "half": [32.6, 32.4], "yaw": 0.0}]}
+  ]
+}

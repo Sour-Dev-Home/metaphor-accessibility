@@ -145,6 +145,97 @@ public sealed class CalendarTests
     }
 
     [Fact]
+    public void ANegatedComparisonIsTurnedRound()
+    {
+        var f = new Code().Get(3, "GetCalendarTime").Compare(3, 3).Op(ScriptSteps.Not, 3, 3).IfFalse(3).Build("f");
+
+        Assert.Equal(["not (time == hiru)"], Assert.Single(CalendarConditions.Read(f)).Tests);
+    }
+
+    [Fact]
+    public void ANegatedFlagBesideTheTimeIsOff()
+    {
+        var f = new Code().Get(3, "GetCalendarTime").Compare(3, 5).And(3)
+            .Get(4, "BitGet", 0x10).Op(ScriptSteps.Not, 4, 4).Op(CalendarConditions.Move, 4, 3).IfFalse(3).Build("f");
+
+        Assert.Equal(["time == yoru", "0x10 off"], Assert.Single(CalendarConditions.Read(f)).Tests);
+    }
+
+    [Fact]
+    public void AComparisonWithAConstantSlotIsATest()
+    {
+        // EQ with arg3 set compares with constant arg1, not a register.
+        var f = new Code().Get(3, "GetCalendarTime");
+        var built = f.Build("f");
+        var code = built.Code.Append(new SquirrelInstruction(built.Constants.Count, ScriptSteps.Eq, 3, 3, 1))
+            .Append(new SquirrelInstruction(1, ScriptSteps.Jz, 3, 0, 0)).ToList();
+
+        var clause = Assert.Single(CalendarConditions.Read(new(built.Name, [.. built.Constants, 1L], code)));
+
+        Assert.Equal(["time == asa"], clause.Tests);
+    }
+
+    [Fact]
+    public void ARangeJumpEndsTheConditionWithARangeTest()
+    {
+        var f = new Code().Get(3, "GetCalendarTime").Compare(3, 3).And(3)
+            .Op(CalendarConditions.JCmp, 4, 6, 7, 0)
+            .Get(5, "GetCalendarTime").Compare(5, 5).Op(ScriptSteps.Jmp, 1).IfFalse(5).Build("f");
+
+        var clause = Assert.Single(CalendarConditions.Read(f));
+
+        Assert.Equal(["time == hiru", "a range test"], clause.Tests);
+    }
+
+    [Fact]
+    public void ABoolLoadedForAComparisonIsAConstant()
+    {
+        var f = new Code().Get(3, "IsCalendarHoliday").Op(CalendarConditions.LoadBool, 1, 4)
+            .Op(ScriptSteps.Eq, 4, 3, 3).IfFalse(3).Build("f");
+
+        Assert.Equal(["holiday"], Assert.Single(CalendarConditions.Read(f)).Tests);
+    }
+
+    [Fact]
+    public void ATailCallsAndTwoAtATimeLoadsArgumentsAreRead()
+    {
+        var built = new Code().Call("SeqCallEvent", "e99_001_001").Build("f");
+        var place = built.Constants.Count;
+        var code = new List<SquirrelInstruction>
+        {
+            new(place, ScriptSteps.PrepCallK, 1, 0, 0),
+            new(place + 1, CalendarConditions.DLoad, 3, 4, (byte)(place + 2)),
+            new(1, ScriptSteps.TailCall, 255, 2, 3),
+        };
+
+        var calls = CalendarConditions.Calls(new("f", [.. built.Constants, "Func_CallField_MapID", 20L, 7L], code));
+
+        var call = Assert.Single(calls);
+        Assert.Equal("Func_CallField_MapID", call.Name);
+        Assert.Equal([20, 7], call.Arguments);
+    }
+
+    [Fact]
+    public void TheCheckNamesTheFilesThatAreMissingOrDiffer()
+    {
+        var folder = Directory.CreateTempSubdirectory("calendar-check").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "schedule.json"), "a\r\n");
+            File.WriteAllText(Path.Combine(folder, "time-gates.json"), "old\n");
+
+            Assert.Equal(["time-gates.json", "people-hours.json"], CalendarRun.Stale(folder, ["a\n", "b\n", "c\n"]));
+            File.WriteAllText(Path.Combine(folder, "time-gates.json"), "b\n");
+            File.WriteAllText(Path.Combine(folder, "people-hours.json"), "c\n");
+            Assert.Empty(CalendarRun.Stale(folder, ["a\n", "b\n", "c\n"]));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void AGetterTakenByItselfIsATest()
     {
         var f = new Code().Get(3, "IsCalendarBadWeather").IfFalse(3).Build("f");

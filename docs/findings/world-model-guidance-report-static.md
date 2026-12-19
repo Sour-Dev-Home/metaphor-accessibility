@@ -1,4 +1,4 @@
-# The world model flags the maps of all 16 known chapter 1 guidance issues before play, 12 of them for the issue's own cause
+# The world model flags the maps of all 16 known guidance issues of chapters 1 and 2 before play, 12 of them for the issue's own cause
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.FieldGeometry
@@ -48,33 +48,38 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `door-time` | in a chapter's fields, a door whose script tests the calendar, with its conditions from `data/calendar/time-gates.json` ([calendar](calendar-schedule-and-time-gates-static.md), #2190) | doors shut by the slot (#2109) |
 | `large` | a navmesh of more than 200,000 cells, the route search's limit before #2035, with its largest area | search limits (#2035, #2040) |
 
-**Chapters.** A field's chapter comes from these sources:
-- the area descriptions;
-- the waypoints (rows without a `chapter` count as chapter 1);
-- the story triggers and row setters (chapter 1's tools).
+**Chapters.** A chapter is a main mission (ADR 0016), so chapter 1 is objective rows 1 to 8 and chapter 2 rows 9 to
+18 ([chapter 2's steps](chapter2-story-steps-static.md)); `data/objectives/chapters.json` holds those ranges for the
+report. A field's chapter is the lowest of these:
+- the area descriptions' chapter;
+- each waypoint's row (or its own `chapter`);
+- each row setter's row;
+- each story trigger's row: the row it fires in, the last whose start flag is at or below the flag before its step.
 
-Other floors of a dungeon join the chapter of a floor with a kind 5 marker (`f_0153_*`). That join is our inference.
-43 fields carry a chapter 1 line.
+Rows 19 to 28 are in no chapter yet, so they place nothing. Other floors of a dungeon join the chapter of a placed
+floor with a kind 5 marker (`f_0153_*`); that join is our inference. A town is chapter 1's, since chapter 1 visits it
+first, so a `chain` line counts in its dungeon's chapter. 21 fields carry a chapter 1 line, 15 a chapter 2 line.
 
 **The totals, 2026-12-18** (`main` at `01d17fd7` with this branch):
 
-| Check | All fields | Chapter 1 |
-|---|---|---|
-| no-marker | 94 | 17 |
-| flat-marker | 23 | 6 |
-| marker-off-ground | 65 | 15 |
-| waypoint-far | 6 | 6 |
-| waypoint-off-ground | 7 | 7 |
-| island | 191 (133 "none found") | 54 (38 "none found") |
-| chain | 4 | 4 |
-| door-check | 35 | 35 |
-| door-time (added 2026-12-18, #2190) | 4 | 4 |
-| large | 79 | 16 |
+| Check | All fields | Chapter 1 | Chapter 2 |
+|---|---|---|---|
+| no-marker | 94 | 12 | 0 |
+| flat-marker | 23 | 0 | 4 |
+| marker-off-ground | 65 | 9 | 5 |
+| waypoint-far | 6 | 6 | 0 |
+| waypoint-off-ground | 7 | 7 | 0 |
+| island | 191 (133 "none found") | 21 (12 "none found") | 15 (8 "none found") |
+| chain | 4 | 0 | 4 |
+| door-check | 29 | 18 | 11 |
+| door-time (added for #2190) | 4 | 4 | 0 |
+| large | 79 | 5 | 10 |
 
 The `marker-off-ground` count fits the earlier fit of the town maps, where 27 of 35 objective markers land on the
 navmesh ([icon points](objective-map-icon-points-static.md)). Here 8 of maps 1 to 3's markers are off the ground.
 
-**The chapter 1 score.** These are the known issues the brief names. "Right cause" means the flag names the issue's
+**The chapter 1 score.** These are the known issues the brief names, found while playing to the end of the
+cathedral dungeon (now chapters 1 and 2). "Right cause" means the flag names the issue's
 own problem; "map flagged" means another check flags that map.
 
 | Issue | Map | Flagged by | Right cause |
@@ -100,8 +105,7 @@ only by another check on the same map.
 
 **Limits.** The marker probe looks only at listed areas, so a marker on a small area reads as off the ground, and
 it takes one cell per column at each area's middle height, so a floor of another area in that range can hide one.
-Chapter 2's fields have no chapter in these inputs yet (their lines have `"chapter": null`); a waypoint row with a
-`"chapter"` places its field.
+Fields reached only in rows 19 to 28 have no chapter until `chapters.json` lists chapter 3.
 
 **Not done:** a dry-run plan time for the large maps. A time differs from run to run, so it can't go in a file the
 full check compares. The cell counts stand in for it.
