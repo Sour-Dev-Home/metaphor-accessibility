@@ -216,4 +216,8 @@ public interface IBattleParty
     /// <summary>The party slot and unit number whose unit record is at <paramref name="record"/>, or null for none
     /// (#252). By default none.</summary>
     (int Slot, int Unit)? Find(long record) => null;
+
+    /// <summary>The party's Auto Battle tactic, 0 to 5 (<see cref="AutoBattleTactic"/>, #257), or null when unreadable.
+    /// By default none.</summary>
+    int? Tactic() => null;
 }

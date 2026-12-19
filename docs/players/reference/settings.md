@@ -108,7 +108,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `calendar` | The Calendar's day grid. | `true` |
 | `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. | `true` |
 | `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. | `true` |
-| `battleAutoBattle` | Says "Auto battle on" when Auto Battle starts and "Auto battle off" when it stops, also when a battle ends with it on. Still being tested. | testing, off |
+| `battleAutoBattle` | Says "Auto battle on" and the party's tactic when Auto Battle starts, and "Auto battle off" when it stops, also when a battle ends with it on. Still being tested. | testing, off |
 | `battleRetry` | After a retry, says the turn the battle went back to: "Retried to turn 2". Still being tested. | testing, off |
 | `battleObjective` | In a battle with an objective of its own, such as beating one enemy, says it once on your first turn, after any scripted battle lines, and again only if it changes: "Objective:", then the game's words. The battle status key says it again after the HP. Still being tested. | testing, off |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
