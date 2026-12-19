@@ -27,7 +27,7 @@ own number: 57 of the 135 rows. The row names the giver (an `NpcID.bin` index, o
 the destination map, up to two targets with counts, a needed item, the money, two reward items and a royal virtue.
 Bounties are the 10 rows of type 4, the same 10 quests `BountyCounter.bin` lists, each behind a chapter's starting flag.
 `field-geometry --quests` joins the rows with the quest people, the fields' scripts, the travel network and the world
-model into `data/quests/quests.json`: 42 targets proven by a field's own script or a quest person there, 15 guessed
+model into `data/quests/quests.json`: 40 targets proven by a field's own script or a quest person there, 17 guessed
 from the destination map alone. "Chapter" is our word for a main mission (ADR 0016). Nothing here has been heard in the
 game.
 
@@ -41,14 +41,14 @@ another quest's number. Offsets, by the code that reads them:
 
 | Offset | What | Read by |
 |---|---|---|
-| `+0x0` `u16` | giver's `NpcID.bin` index | data: in 28 of the 30 quests whose `QuestNpcLayout.bin` group has rows, a row has this NpcID (`+0x2` of the row); not 27 or 32 `[NEEDS VERIFICATION]` |
+| `+0x0` `u16` | giver's `NpcID.bin` index | data: in 28 of the 29 quests with this set and a `QuestNpcLayout.bin` group, a row has this NpcID (`+0x2` of the row); not quest 32 `[NEEDS VERIFICATION]` |
 | `+0x2` `u16` | giver follower, when `+0x0` is `0xffff` | data only: 7 quests (8, 18, 19, 27, 88, 89, 113) `[NEEDS VERIFICATION]` |
 | `+0x6` `u16` | type, 0 to 6 | `0x3c9a80` switches on it; `0x3cce80` treats 4 apart (bounties) |
 | `+0xa` `u16` | day limit | `0x3ca2d0` ([calendar note](calendar-date-time-and-quests-static.md#3-quests)); `0xffff` in every row |
 | `+0xc`, `+0xe` `u16` | deadline month and day | `0x3ca2d0`, `0x3ca100`; set in 17 quests |
 | `+0x14` `u16` | destination map (`MapData.bin` row) | `0x3c9c90`; `0x3caf30` tests it before the destination-open bit |
 | `+0x1e` `u16` | a count for type 2 | `0x3c9a80` |
-| `+0x20` `u32` | money (the template's `QuestBountyReward`); `+0x24` when the state's flag `0x10` is on | `0x3cce80` |
+| `+0x20` `u32` | money (the template's `QuestBountyReward`); `+0x24` when the state's flag `0x10` is on, which the data file leaves out | `0x3cce80` |
 | `+0x30`, `+0x32` `u16` | targets; counts at `+0x34`, `+0x36` | `0x3ca690`, `0x3ca780`; the state record keeps a `u32` per target from `+0xc` (`0x3ca700`) |
 | `+0x38` `u16` | needed item; count at `+0x3c` | `0x3ca3e0`, `0x3c9a80` |
 | `+0x40`, `+0x42` `u16` | reward items; counts in the low byte of `+0x44`, `+0x46` | `0x3cce80` adds each to the bag |
@@ -59,8 +59,10 @@ scripts check with `GetBagItem` near the quest (quest 6 `0x500a` in `entry_0153_
 `fini_0050_008`, 120 `0x5029` in `entry_0153_003:DNG_G_ReturnGAISENSHYA`), so `+0x38` is what the player brings, not a reward.
 `0x3c9a80` gives what a quest asks: type 0 the targets; 1 the item; 2 a count when `+0x1e` is set, else the item, else
 nothing; 3 and 4 the item if set, else the targets; 6 likewise; any other type its own case. The data file names
-these `defeat`, `item`, `count`, `none` and `other`. That the targets are `EnemyID` rows is read from the data only:
-each bounty's target is in exactly one or two `Encount.TBL` rows (`0x149` in 511) `[NEEDS VERIFICATION]`. Where those
+these `defeat`, `item`, `count`, `none` and `other`, and says `none` for a defeat with no target in the row (11
+quests, bounty 12 among them: what those ask is in their scripts) `[NEEDS VERIFICATION]`. That the targets are `EnemyID` rows is read from the data only:
+9 of the 10 bounties' targets are each in one or two `Encount.TBL` rows (`0x149` in 511); bounty 12's row has no
+target `[NEEDS VERIFICATION]`. Where those
 encounters stand is open: the enemy placement table puts 8 bounty bosses' encounters on `f_0179_012` and only quest
 112's on one of its own quest fields (`f_0172_002`), so the data file lists each target's encounters, not spawns.
 
@@ -77,8 +79,9 @@ encounters stand is open: the enemy placement table puts 8 bounty bosses' encoun
   NpcID is the quest's `+0x0`; the world model places that row's name on that row's map in 28 quests. Two `u16` read as
   flags at `+0x1c` and `+0x1e`, and up to 12 from `+0x20`, look like when the person appears, when they leave and the
   story phases they change at: `+0x1c` is an objective row's starting flag in 10 quests (`0x1199` quest 17, `0x11a9` 67,
-  `0x11b5` 66, `0x11c7` 41 and 92, `0x11e3` 114, `0x11fd` 35, 98, 111 and 120), `+0x1e` is `0x1205` in 24 rows, and quest 3's leave flag `0x1d9d` is set by its own talk (`npc_QUEST_003_001:talk01`). No code read covers these
-  fields yet `[NEEDS VERIFICATION]`. The data file takes a quest's chapter from the counter flag, else the appear flag,
+  `0x11b5` 66, `0x11c7` 41 and 92, `0x11e3` 114, `0x11fd` 35, 98, 111 and 120), `+0x1e` is `0x1205` in 24
+  rows, and quest 3's leave flag `0x1d9d` is set by its own talk (`npc_QUEST_003_001:talk01`). No code read covers
+  these fields yet `[NEEDS VERIFICATION]`. The data file takes a quest's chapter from the counter flag, else the appear flag,
   else the first phase flag, when that flag starts an objective row: 28 of 57 quests get one, 29 have none.
 - **Completion** is the quest's own state record (state 4, [calendar note](calendar-date-time-and-quests-static.md#3-quests)),
   not a story flag. The givers' scripts set it through helpers with a variable id (`ACCEPT_QUEST`, `Quest_Clear`), so
@@ -95,8 +98,10 @@ encounters stand is open: the enemy placement table puts 8 bounty bosses' encoun
   gathering point or a gimmick the world model places. The travel map's destination scripts (`fini_0030_001`,
   `Grand_GoTo_D3_Inner`) read the quest too, and their destination is the row's map in 14 quests.
 - **Proven or guessed.** A target is proven when a field script (not the travel map's) reads the quest, a quest person
-  stands away from the giver (quest 41's `npc_QUEST_041_001` row on `f_0178_011`), or the travel script that reads it leads
-  to the destination: 42 quests. The other 15 have only the destination map.
+  stands on a field the found giver doesn't (quest 41's `npc_QUEST_041_001` row on `f_0178_011`), or the travel
+  script that reads it leads to the destination: 40 quests. The other 17 have only the destination map. `target.field`
+  stays the destination map's field; the proven places are the sites' and people's own fields, which often differ
+  (quest 14's `f_0184_002`, quest 66's `f_0013_010`).
 
 | Chapter | Quests (proven, guessed) | Bounties (proven, guessed) |
 |---|---|---|
@@ -109,7 +114,7 @@ encounters stand is open: the enemy placement table puts 8 bounty bosses' encoun
 | 8 | 1, 1 | 1, 0 |
 | 9 | 1, 0 | 1, 0 |
 | 10 | 3, 1 | 3, 0 |
-| none | 21, 8 | 0, 0 |
+| none | 19, 10 | 0, 0 |
 
 ## Steps
 
@@ -117,7 +122,7 @@ encounters stand is open: the enemy placement table puts 8 bounty bosses' encoun
 repository at the commit that adds this note. In Git Bash from the repository root:
 
 1. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --quests base.cpk` prints `57 quests, 10 bounties,
-   42 targets proven, 28 with a chapter` and writes `data/quests/quests.json`; `--check` compares it.
+   40 targets proven, 28 with a chapter` and writes `data/quests/quests.json`; `--check` compares it.
 2. For reading by hand: `dotnet run --project tools/Metaphor.CpkExtract -c Release -- extract base.cpk
    COMMON/init/data/QuestID.bin COMMON/init/data/BountyCounter.bin COMMON/init/data/QuestNpcLayout.bin
    COMMON/init/data/MapData.bin --out extracted/2194`, then the rows with a few lines of Python 3.12 (outside the

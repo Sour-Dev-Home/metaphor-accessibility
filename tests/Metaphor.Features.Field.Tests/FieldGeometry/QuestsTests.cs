@@ -141,21 +141,23 @@ public sealed class QuestsTests
         Assert.Null(BountyCounterTable.Parse("BOUNTYX\0\0\0\0\0\0\0\0\0"u8));
     }
 
-    // 0x3c9a80: the type picks what a quest asks, with the count at +0x1e and the needed item.
+    // 0x3c9a80: the type picks what a quest asks, with the count at +0x1e, the needed item and the targets.
     [Theory]
-    [InlineData(0, 0, false, "defeat")]
-    [InlineData(1, 0, false, "item")]
-    [InlineData(2, 3, true, "count")]
-    [InlineData(2, 0, true, "item")]
-    [InlineData(2, 0, false, "none")]
-    [InlineData(4, 0, false, "defeat")]
-    [InlineData(3, 0, true, "item")]
-    [InlineData(6, 0, true, "item")]
-    [InlineData(6, 0, false, "defeat")]
-    [InlineData(5, 0, true, "other")]
-    public void TheObjectiveFollowsTheTypeCountAndNeededItem(int type, int counted, bool item, string objective)
+    [InlineData(0, 0, false, true, "defeat")]
+    [InlineData(0, 0, false, false, "none")]
+    [InlineData(1, 0, false, false, "item")]
+    [InlineData(2, 3, true, false, "count")]
+    [InlineData(2, 0, true, false, "item")]
+    [InlineData(2, 0, false, true, "none")]
+    [InlineData(4, 0, false, true, "defeat")]
+    [InlineData(4, 0, false, false, "none")]
+    [InlineData(3, 0, true, true, "item")]
+    [InlineData(6, 0, true, false, "item")]
+    [InlineData(6, 0, false, true, "defeat")]
+    [InlineData(5, 0, true, true, "other")]
+    public void TheObjectiveFollowsTheTypeCountNeededItemAndTargets(int type, int counted, bool item, bool target, string objective)
     {
-        var record = new QuestRecord(1, null, null, type, null, null, null, null, 0, [],
+        var record = new QuestRecord(1, null, null, type, null, null, null, null, 0, target ? [new QuestItem(0x149, 1)] : [],
             item ? new QuestItem(0x5001, 1) : null, [], null, null, counted);
 
         Assert.Equal(objective, Quests.Objective(record));
@@ -232,10 +234,17 @@ public sealed class QuestsTests
             new(20, 2, "npc_0184_002_A_01", "npc_QUEST_020_001", ["talk01"], 28, 0x1d0b, 0x1d9d, [0x1174, 0x117e]),
             new(20, 9, "npc_away", "npc_QUEST_020_002", ["talk01"], 29, 0x11c7, null, []),
         ];
+        QuestNpc[] unmatched =
+        [
+            new(22, 2, "npc_0184_002_A_01", "npc_QUEST_022_001", ["talk01"], 40, null, null, []),
+            new(22, 9, "npc_away", "npc_QUEST_022_002", ["talk01"], 41, null, null, []),
+            new(23, 2, "npc_0184_002_A_01", "npc_QUEST_023_001", ["talk01"], 50, null, null, []),
+            new(23, 2, "npc_other", "npc_QUEST_023_002", ["talk01"], 51, null, null, []),
+        ];
         var records = QuestTable.Parse(QuestBytes(new Row(0), new Row(20) { Npc = 28, Map = 0xffff },
-            new Row(21) { Follower = 2 }))!;
+            new Row(21) { Follower = 2 }, new Row(22) { Npc = 39 }, new Row(23) { Npc = 50 }))!;
 
-        var quests = Quests.Build(records, [], people, [], Joins());
+        var quests = Quests.Build(records, [], [.. people, .. unmatched], [], Joins());
 
         var giver = quests[0].People.Single(p => p.Giver);
         Assert.Equal(("f_0184_002", "npc_0184_002_A_01"), (giver.Field, giver.Name));
@@ -245,6 +254,10 @@ public sealed class QuestsTests
         // A person away from the giver proves the target; with no site, person or destination it stays guessed.
         Assert.Equal(("proven", null), (quests[0].Proof, quests[0].Destination));
         Assert.Equal(("guessed", null, null), (quests[1].Proof, quests[1].Chapter, quests[1].ChapterFrom));
+        // With no row for the giver's NpcID, no person tells the target from the giver's place.
+        Assert.Equal("guessed", quests[2].Proof);
+        // A person beside the giver, on the giver's field, is no place apart.
+        Assert.Equal("guessed", quests[3].Proof);
         var appears = Quests.Build(records, [], people, [], Joins(flag => flag == 0x1d0b ? 5 : null));
         Assert.Equal((5, "appears"), (appears[0].Chapter, appears[0].ChapterFrom));
     }

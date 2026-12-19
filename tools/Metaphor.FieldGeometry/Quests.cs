@@ -78,9 +78,12 @@ public static class Quests
             var travel = joins.Destinations.Where(d => d.Map == r.Map && d.Travel.Script.Contains("_GoTo_", StringComparison.Ordinal))
                 .Select(d => d.Travel).ToList();
             var mine = sites.Where(s => s.Quest == r.Id).ToList();
-            // Proven: a field's own script reads the quest, a quest person stands away from the giver, or the travel
-            // destination whose script reads the quest is the table's destination field.
-            var proven = mine.Any(s => !travelMaps.Contains(s.Field)) || persons.Any(p => !p.Giver && p.Field is not null) ||
+            // Proven: a field's own script reads the quest, a quest person stands on a field the giver doesn't (only
+            // when a giver row is found), or the travel destination whose script reads the quest is the table's
+            // destination field.
+            var giverFields = persons.Where(p => p.Giver).Select(p => p.Field).ToHashSet(StringComparer.Ordinal);
+            var proven = mine.Any(s => !travelMaps.Contains(s.Field)) ||
+                (givers.Count > 0 && persons.Any(p => !p.Giver && p.Field is not null && !giverFields.Contains(p.Field))) ||
                 mine.Any(s => TravelTo(s, joins) is { } to && to == destination);
             quests.Add(new(r, r.Type == BountyType ? "bounty" : "quest", Objective(r), chapter, chapterFrom, row, appears,
                 leaves, phases, persons, destination, travel, proven ? "proven" : "guessed", mine,
@@ -90,19 +93,19 @@ public static class Quests
     }
 
     /// <summary>What the quest asks, as <c>0x3c9a80</c> picks it from the type, the count at <c>+0x1e</c> and the
-    /// needed item: <c>defeat</c> (the targets), <c>item</c> (the needed item), <c>count</c>, <c>none</c> or
-    /// <c>other</c>.</summary>
+    /// needed item: <c>defeat</c> (the targets), <c>item</c> (the needed item), <c>count</c>, <c>none</c> (nothing
+    /// to defeat, bring or count in the row) or <c>other</c>.</summary>
     public static string Objective(QuestRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
         var item = record.Needs is not null;
+        var defeat = record.Targets.Count > 0 ? "defeat" : "none";
         return record.Type switch
         {
-            0 => "defeat",
+            0 => defeat,
             1 => "item",
             2 => record.Counted != 0 ? "count" : item ? "item" : "none",
-            3 or 4 => item ? "item" : "defeat",
-            6 => item ? "item" : "defeat",
+            3 or 4 or 6 => item ? "item" : defeat,
             _ => "other",
         };
     }
