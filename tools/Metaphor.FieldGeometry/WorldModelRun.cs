@@ -32,7 +32,7 @@ public static class WorldModelRun
             File.Delete(stale);
         }
         var counts = entries.GroupBy(e => e.Status).OrderBy(g => g.Key)
-            .Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}"));
+            .Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Count()} {WorldModel.StatusName(g.Key)}"));
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"wrote {written.Count - 1} of {entries.Select(e => e.Field).OfType<string>().Distinct().Count()} fields " +
             $"and the index of {entries.Count} maps: {string.Join(", ", counts)}"));

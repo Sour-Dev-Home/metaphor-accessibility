@@ -512,7 +512,7 @@ public sealed class GuidanceReportTests
         var json = GuidanceReportRun.Write(GuidanceReport.Build(Inputs));
 
         Assert.Contains("\"totals\": {\"no-marker\": 2, \"flat-marker\": 1, \"marker-off-ground\": 1, \"waypoint-far\": 1, " +
-            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"door-time\": 0, \"large\": 0, \"edge-near\": 0}", json, StringComparison.Ordinal);
+            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"door-time\": 0, \"large\": 0, \"edge-near\": 0, \"walkable-no-file\": 0}", json, StringComparison.Ordinal);
         Assert.Contains("{\"chapter\": 2, \"counts\": {\"no-marker\": 1, ", json, StringComparison.Ordinal);
         Assert.Contains("{\"field\": \"f_0153_001\", \"maps\": [3], \"chapter\": 1, \"check\": \"flat-marker\"", json, StringComparison.Ordinal);
     }

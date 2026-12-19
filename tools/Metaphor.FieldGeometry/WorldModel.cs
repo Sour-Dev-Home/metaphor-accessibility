@@ -17,6 +17,10 @@ public enum MapStatus
 
     /// <summary>Nothing usable: no field, or no file of it could be read.</summary>
     Failed,
+
+    /// <summary>Only a scene <c>.layout</c>, the stage an event plays on: no ground, so no field file, but not a field
+    /// with nothing (#2202, docs/findings/world-model-failed-maps-static.md).</summary>
+    SceneStage,
 }
 
 /// <summary>A map id's row in the world model's index: its field (null when <c>MapData.bin</c> names none), its
@@ -28,14 +32,21 @@ public sealed record MapEntry(int Map, string? Field, MapStatus Status, IReadOnl
 /// archive (docs/findings/world-model-static.md).</summary>
 public static class WorldModel
 {
-    /// <summary>The format of the field files and the index; a change a reader must know about bumps it.</summary>
+    /// <summary>The format of the field files; a change a reader must know about bumps it.</summary>
     public const int Format = 2;
+
+    /// <summary>The index's format: 3 since #2202 added the <c>scene-stage</c> status, which has no field file either.
+    /// </summary>
+    public const int IndexFormat = 3;
 
     /// <summary>Where the files go, from the repository root.</summary>
     public const string Folder = "data/fields/maps";
 
     /// <summary>The index's file name.</summary>
     public const string IndexName = "index.json";
+
+    /// <summary>A scene stage's reason.</summary>
+    public const string SceneOnly = "no .NAV or layout files, only a scene .layout";
 
     /// <summary>The source line the files carry.</summary>
     public const string Source = "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md";
@@ -99,10 +110,10 @@ public static class WorldModel
         }
         if (usable == 0 && reasons is ["no .NAV"])
         {
-            // Nothing of the field's own: say whether a scene layout (doors, props) is all it has.
-            reasons = [lookup(DoorPlaces.ScenePath(a, b)).Status == CpkFileStatus.NotFound
-                ? "no files"
-                : "no .NAV or layout files, only a scene .layout"];
+            // Nothing of the field's own: a scene layout (doors, props) alone is an event's stage, else it has nothing.
+            return lookup(DoorPlaces.ScenePath(a, b)).Status == CpkFileStatus.NotFound
+                ? (MapStatus.Failed, ["no files"])
+                : (MapStatus.SceneStage, [SceneOnly]);
         }
         var status = usable == 0 ? MapStatus.Failed : reasons.Count > 0 ? MapStatus.Partial : MapStatus.Parsed;
         return (status, reasons);
@@ -148,7 +159,7 @@ public static class WorldModel
             archive.Prefetch([.. FieldGeometryBuilder.PathsOf(a, b), .. PlacedObjects.PathsOf(a, b),
                 .. markers?.PathsOf(a, b) ?? []]);
             var (status, reasons) = Check(a, b, archive.Lookup);
-            if (status != MapStatus.Failed)
+            if (HasFile(status))
             {
                 try
                 {
@@ -161,7 +172,7 @@ public static class WorldModel
                 }
             }
             statuses[(a, b)] = (status, reasons);
-            log($"{name}: {status.ToString().ToLowerInvariant()}{(reasons.Count == 0 ? "" : " (" + string.Join("; ", reasons) + ")")}");
+            log($"{name}: {StatusName(status)}{(reasons.Count == 0 ? "" : " (" + string.Join("; ", reasons) + ")")}");
             archive.Forget();
         }
         var entries = Index(maps, statuses);
@@ -174,7 +185,7 @@ public static class WorldModel
     {
         ArgumentNullException.ThrowIfNull(entries);
         var text = new StringBuilder();
-        text.Append("{\n  \"format\": ").Append(GeometryJson.Int(Format)).Append(",\n  \"build\": ")
+        text.Append("{\n  \"format\": ").Append(GeometryJson.Int(IndexFormat)).Append(",\n  \"build\": ")
             .Append(GeometryJson.Str(GeometryJson.Build)).Append(",\n  \"source\": ").Append(GeometryJson.Str(Source))
             .Append(",\n  \"maps\": [");
         for (var i = 0; i < entries.Count; i++)
@@ -182,7 +193,7 @@ public static class WorldModel
             var e = entries[i];
             text.Append(i == 0 ? "\n" : ",\n").Append("    {\"map\": ").Append(GeometryJson.Int(e.Map))
                 .Append(", \"field\": ").Append(GeometryJson.OptStr(e.Field)).Append(", \"status\": ")
-                .Append(GeometryJson.Str(e.Status.ToString().ToLowerInvariant())).Append(", \"reasons\": [")
+                .Append(GeometryJson.Str(StatusName(e.Status))).Append(", \"reasons\": [")
                 .Append(string.Join(", ", e.Reasons.Select(GeometryJson.Str))).Append("]}");
         }
         text.Append(entries.Count == 0 ? "]\n}\n" : "\n  ]\n}\n");
@@ -196,6 +207,17 @@ public static class WorldModel
         ArgumentNullException.ThrowIfNull(field);
         return GeometryJson.Write([field], Format, Source);
     }
+
+    /// <summary>A status as the index writes it: <c>parsed</c>, <c>partial</c>, <c>failed</c> or <c>scene-stage</c>.
+    /// </summary>
+    public static string StatusName(MapStatus status) =>
+        status == MapStatus.SceneStage ? "scene-stage" : status.ToString().ToLowerInvariant();
+
+    /// <summary>Whether a field of <paramref name="status"/> has a field file: parsed and partial ones do.</summary>
+    public static bool HasFile(MapStatus status) => status is MapStatus.Parsed or MapStatus.Partial;
+
+    /// <summary>Whether the index's status name <paramref name="status"/> is one with a field file.</summary>
+    public static bool HasFile(string? status) => status is "parsed" or "partial";
 
     /// <summary>The file name of field <paramref name="name"/>'s data.</summary>
     public static string FileName(string name) => name + ".json";

@@ -51,6 +51,9 @@ to #1871 it was the record's size alone, so scaled volumes came out too small
 - **failed:** no usable file. `f_0017_001`, one of the 113, has only `layout/f_0017_001.layout`, its `layout_old/` copy
   and a 176-byte `culling/` `.hit` in the archive; what those maps are (cutscene or event stages) is
   `[NEEDS VERIFICATION]`.
+- **scene-stage** (since #2202, index format 3): the 113 maps with only a scene `.layout` are no longer `failed`. What
+  loads each of the 231 maps with no file (40 only event stages, 171 nothing names, 20 travel points lead to) is in
+  [failed maps](world-model-failed-maps-static.md) and `data/fields/failed-maps.json`.
 
 **The released chapter is unchanged.** The 26 fields `chapter1-geometry.json` held at `main` `ab0fa3ad` come out of the
 one pass with the same gaps, map ids and doors: `ShippedFieldLinksTests` hashes what `FieldLinks` reads for every map
