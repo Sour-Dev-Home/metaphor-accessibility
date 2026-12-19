@@ -169,18 +169,18 @@ url_encode() {
 # download" other than the latest stable release in CHANGELOG.md (its first "## X.Y.Z - date" heading, no suffix), or
 # says there is no stable release when one is recorded (#2064). It reads only the repository, no network.
 check_newest_version() {
-  local latest file line number text
+  local latest file line number
   [ -f CHANGELOG.md ] || return 0
   latest="$(sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\) - .*/\1/p' CHANGELOG.md | head -n 1)"
   [ -n "$latest" ] || return 0
   for file in "$@"; do
     case "$file" in README.md | docs/players/*) ;; *) continue ;; esac
     number=0
+    # Bash's own regex, never a sed per line: on Windows each start cost ~0.1 s, 175 s for the whole docs tree.
     while IFS= read -r line; do
       number=$((number + 1))
-      text="$(printf '%s' "$line" | sed -n 's/.*newest download is[^`]*`v\([^`]*\)`.*/\1/p')"
-      if [ -n "$text" ] && [ "$text" != "$latest" ]; then
-        report "$file:$number: names v$text as the newest download; the latest stable release is v$latest"
+      if [[ "$line" =~ newest\ download\ is[^\`]*\`v([^\`]*)\` ]] && [ "${BASH_REMATCH[1]}" != "$latest" ]; then
+        report "$file:$number: names v${BASH_REMATCH[1]} as the newest download; the latest stable release is v$latest"
       fi
       case "$line" in
         *"no stable release yet"*) report "$file:$number: says there is no stable release; v$latest is recorded in CHANGELOG.md" ;;
