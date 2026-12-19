@@ -86,4 +86,9 @@ public sealed class HitResultCue(ICuePlayer cues)
 {
     /// <summary>Plays <paramref name="result"/>'s earcon.</summary>
     public void Play(HitResult result) => cues.Play(HitResults.CueOf(result), 0, headShadow: false, sample: null);
+
+    /// <summary>Whether <paramref name="result"/>'s earcon would be heard under <paramref name="now"/>: sound cues on,
+    /// its own cue on and above 0 (<see cref="CuePlayer.VolumeOf"/>).</summary>
+    public static bool Heard(ModSettings now, HitResult result) =>
+        CuePlayer.VolumeOf(now, HitResults.CueOf(result)) > 0;
 }
