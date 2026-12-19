@@ -91,7 +91,7 @@
         {"name": "collision_017", "function": "Bookshelf_CLASS_19", "kind": 2, "requires": "0x1ccf", "done": "0x1dce", "at": [-728.0, 589.0, 584.0], "size": [270.0, 100.0, 300.0], "turn": 105.0, "area": 5, "to": null},
         {"name": "collision_018", "function": "Bookshelf_CLASS_27", "kind": 2, "requires": "0x1cd1", "done": "0x1dd0", "at": [-635.0, 606.0, 893.0], "size": [270.0, 100.0, 300.0], "turn": -75.0, "area": 5, "to": null},
         {"name": "collision_019", "function": "Bookshelf_CLASS_58", "kind": 2, "requires": "0x1cd9", "done": "0x1dd8", "at": [-1056.5, 603.4, -714.3], "size": [270.0, 100.0, 300.0], "turn": 103.0, "area": 5, "to": null},
-        {"name": "collision_020", "function": "globe", "kind": 2, "requires": null, "done": null, "at": [-307.0, -34.0, 438.0], "size": [300.0, 280.0, 120.0], "turn": 45.0, "area": null, "to": null},
+        {"name": "collision_020", "function": "globe", "kind": 2, "requires": null, "done": null, "at": [-307.0, -34.0, 438.0], "size": [300.0, 280.0, 120.0], "turn": 45.0, "area": null, "to": null, "moves": 4},
         {"name": "collision_021", "function": "Bookshelf_OTHER_01", "kind": 2, "requires": "0x1ca3", "done": null, "at": [232.8, 30.0, 636.6], "size": [150.0, 200.0, 150.0], "turn": 38.0, "area": 1, "to": null},
         {"name": "collision_022", "function": "Bookshelf_OTHER_02", "kind": 2, "requires": "0x1ca7", "done": null, "at": [597.3, 15.0, 536.6], "size": [100.0, 300.0, 150.0], "turn": -15.0, "area": 1, "to": null},
         {"name": "collision_023", "function": "Bookshelf_OTHER_03", "kind": 2, "requires": "0x1ca8", "done": null, "at": [681.7, 15.0, 220.0], "size": [100.0, 300.0, 150.0], "turn": -15.0, "area": 1, "to": null},

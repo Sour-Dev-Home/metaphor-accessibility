@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0031_001",
+  "nav": {"cellSize": 5.0, "climb": 50.0, "radius": 5.0, "height": 150.0},
+  "ledges": [
+    {"area": 5, "band": "open", "drop": null, "maxDrop": null, "cells": 38, "from": [-359.5, 598.0, 943.0], "to": [-177.0, 598.0, 945.5], "out": [0.03, -1.00], "points": [[-359.5, 598.0, 943.0], [-177.0, 598.0, 945.5]]},
+    {"area": 6, "band": "open", "drop": null, "maxDrop": null, "cells": 36, "from": [180.5, 598.0, 943.0], "to": [355.5, 598.0, 943.0], "out": [0.00, -1.00], "points": [[180.5, 598.0, 943.0], [355.5, 598.0, 943.0]]},
+    {"area": 7, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [-307.0, 598.0, 1295.5], "to": [-307.0, 598.0, 1310.5], "out": [1.00, 0.00], "points": [[-307.0, 598.0, 1295.5]]},
+    {"area": 7, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [-302.0, 598.0, 1270.5], "to": [-302.0, 598.0, 1280.5], "out": [1.00, 0.00], "points": [[-302.0, 598.0, 1270.5]]},
+    {"area": 8, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [278.0, 598.0, 1175.5], "to": [278.0, 598.0, 1185.5], "out": [-1.00, 0.00], "points": [[278.0, 598.0, 1175.5]]},
+    {"area": 8, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [288.0, 598.0, 1210.5], "to": [288.0, 598.0, 1220.5], "out": [-1.00, 0.00], "points": [[288.0, 598.0, 1210.5]]},
+    {"area": 8, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [293.0, 598.0, 1230.5], "to": [293.0, 598.0, 1240.5], "out": [-1.00, 0.00], "points": [[293.0, 598.0, 1230.5]]},
+    {"area": 8, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [298.0, 598.0, 1250.5], "to": [298.0, 598.0, 1260.5], "out": [-1.00, 0.00], "points": [[298.0, 598.0, 1250.5]]},
+    {"area": 8, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [303.0, 598.0, 1275.5], "to": [303.0, 598.0, 1285.5], "out": [-1.00, 0.00], "points": [[303.0, 598.0, 1275.5]]}
+  ],
+  "slopes": [],
+  "water": []
+}

@@ -25,6 +25,18 @@
         { "map": 147, "field": "f_0151_009", "place": "Mine Camp", "draft": true, "description": "A camp about three times as long east to west as wide. You arrive in the north, near the middle. The bed that asks if you want to sleep, which moves the story on, is right beside you. Three people stand near it. No doors or pickups." },
         { "map": 499, "field": "f_3020_001", "place": "Rest Area", "draft": true, "description": "A tiny, flat room, about as wide as it is long. You arrive in a corner and the rest menu opens at once; its last choice leaves for Dig site #3. Nothing else here." }
       ]
+    },
+    {
+      "chapter": 3,
+      "maps": [
+        { "map": 5, "field": "f_0002_001", "place": "Thoroughfare Square", "draft": true, "description": "A large town square on several levels, rising to the north. The runner waits at the low south end. The tavern's door is on the east side. Ways on lead north up to the market and west along a road." },
+        { "map": 6, "field": "f_0002_002", "place": "Stairstone Market", "draft": true, "description": "A long market street on stepped ground, much longer north to south. The way down to the square is at the south end. Two ways on are on the west side: a road near the south and, up at the far north-west, a gate." },
+        { "map": 152, "field": "f_0002_004", "place": "Kriegante Gate", "draft": true, "description": "A wide, flat open space before a gate, longer east to west. You come in from the market at the south end, the only way out. A large house stands to the north-west; the east side is closed off." },
+        { "map": 29, "field": "f_0012_002", "place": "Visca Alba Tavern", "draft": true, "description": "A small tavern on one floor. The door out to the square is on the west side. The door to the guest room is in the north-east corner." },
+        { "map": 452, "field": "f_0012_001", "place": "Visca Alba Guest Room", "draft": true, "description": "A small guest room. You come in by the door to the north, the way back down to the tavern. The beds are to the south-east." },
+        { "map": 114, "field": "f_0030_001", "place": "Central Corridor", "draft": true, "description": "The runner's inside: a corridor running north to south with rooms off it. The way up to the deck is near the north end. A door toward the south end leads to the engine room further south, which no corridor joins." },
+        { "map": 118, "field": "f_0031_001", "place": "Deck", "draft": true, "description": "The runner's open deck, narrow and long north to south, on two levels. The way back inside is on the upper level, near the middle. The lower level has two doors back inside, one toward each end." }
+      ]
     }
   ]
 }

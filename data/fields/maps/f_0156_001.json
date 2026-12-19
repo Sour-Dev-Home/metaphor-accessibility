@@ -62,8 +62,8 @@
         {"kind": 4, "index": 51, "variant": 0, "x": 5245.0, "z": 26911.0, "ground": false, "areas": [], "levels": 0}
       ],
       "volumes": [
-        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [1323.4, -1034.2, 9832.6], "size": [1402.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [1306.8, -394.8, 18501.6], "size": [1951.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [1323.4, -1034.2, 9832.6], "size": [1402.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 3},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [1306.8, -394.8, 18501.6], "size": [1951.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null, "moves": 2},
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2e10", "at": [5257.6, -293.8, 24383.8], "size": [1097.0, 100.0, 365.0], "turn": 0.0, "area": 1, "to": {"map": 225, "position": 0, "field": "f_0156_015", "at": [0.0, 0.0, 121.0]}},
         {"name": "watashi_access", "function": "watashi_access", "kind": 2, "requires": null, "done": null, "at": [2954.9, -1179.1, 7264.7], "size": [731.0, 853.0, 100.0], "turn": 0.0, "area": null, "to": null}
       ],

@@ -74,7 +74,7 @@
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-334.1, 388.7, -9.8], "size": [100.0, 1219.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 141, "position": 1, "field": "f_0151_003", "at": [-21214.2, -2272.7, 1999.6]}},
         {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-13470.8, -617.8, -915.6], "size": [100.0, 1341.0, 304.0], "turn": -13.0, "area": 0, "to": {"map": 143, "position": 0, "field": "f_0151_005", "at": [-2396.4, -108.2, -361.9]}},
-        {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2a0c", "at": [-8011.9, -330.0, 687.0], "size": [1200.0, 100.0, 100.0], "turn": 79.0, "area": 0, "to": null},
+        {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2a0c", "at": [-8011.9, -330.0, 687.0], "size": [1200.0, 100.0, 100.0], "turn": 79.0, "area": 0, "to": null, "moves": 3},
         {"name": "collision_003", "function": null, "kind": null, "requires": null, "done": null, "at": [-8011.9, -330.0, 687.0], "size": [1200.0, 100.0, 100.0], "turn": 79.0, "area": 0, "to": null}
       ],
       "arrivals": [

@@ -12,9 +12,10 @@ public readonly record struct Destination(int Map, int Position, string? Field, 
 /// <summary>A <c>.hit</c> volume with its <c>.hittbl</c> row: the script function, the row's kind (2 prompts, 1 walk-in,
 /// [NEEDS VERIFICATION]), the story flags that open and shut it, its centre, size (the record's times its scale: width,
 /// ground depth, height) and turn, the walkable area at its
-/// centre, and where its script leads, if it loads a map.</summary>
+/// centre, where its script leads, if it loads a map, and the arrival point of the field's own map it moves the player
+/// to without loading one (<see cref="FieldGeometryBuilder.PlayerMoves"/>, #2229), if it does.</summary>
 public readonly record struct Volume(string Name, string? Function, int? Kind, int? Requires, int? Done, Vector3 At,
-    Vector3 Size, float Turn, int? Area, Destination? To);
+    Vector3 Size, float Turn, int? Area, Destination? To, int? Moves = null);
 
 /// <summary>An arrival point from the field's <c>.pos</c> file, with the walkable area it stands in.</summary>
 public readonly record struct Arrival(int Index, Vector3 At, int? Area);
@@ -112,18 +113,26 @@ public static class FieldGeometryBuilder
 
         var hits = read(FieldExits.HitPath(a, b)) is { } hitBytes ? LayoutRecords.Parse(hitBytes, "COL") : null;
         var rows = read(FieldExits.TablePath(a, b)) is { } tableBytes ? FieldExits.ParseTable(tableBytes) : null;
+        var script = read(FieldExits.ScriptPath(a, b));
         // A volume's function may load the map through a helper of its script (#1869).
-        var calls = read(FieldExits.ScriptPath(a, b)) is { } scriptBytes ? HelperMapCalls.Parse(scriptBytes) : null;
+        var calls = script is { } scriptBytes ? HelperMapCalls.Parse(scriptBytes) : null;
+        // Or move the player to an arrival of the field's own map (#2229).
+        var moves = script is { } moveBytes && SquirrelScript.Read(moveBytes) is { } functions
+            ? PlayerMoves(functions)
+            : null;
         var volumes = (hits ?? []).Select(hit =>
         {
             HitRow? row = rows is not null && rows.TryGetValue(hit.Name, out var r) ? r : null;
             Destination? to = row is { } known && calls is not null && calls.TryGetValue(known.Function, out var call)
                 ? Lead(call)
                 : null;
+            int? moved = to is null && row is { } moving && moves is not null && moves.TryGetValue(moving.Function, out var position)
+                ? position
+                : null;
             // The record's size times its scale: the game sets a scaled volume's flag at the scaled edge (#1871,
             // docs/findings/field-hit-volume-scale.md).
             return new Volume(hit.Name, row?.Function, row?.Kind, row?.Requires, row?.Done, hit.Position,
-                hit.Extra * hit.Scale, hit.Rotation.Y, AreaAt(hit.Position), to);
+                hit.Extra * hit.Scale, hit.Rotation.Y, AreaAt(hit.Position), to, moved);
         }).ToList();
         var arrivals = (ArrivalsOf(a, b) ?? []).Select((p, i) => new Arrival(i, p.Position, AreaAt(p.Position))).ToList();
         var doorRows = read(DoorPath(a, b)) is { } doorBytes ? DoorTable.Parse(doorBytes) ?? [] : [];
@@ -139,19 +148,45 @@ public static class FieldGeometryBuilder
             ? ActionTable.Crossings(a, b, spots, actions, AreaAt)
             : null;
         var mapIds = maps is null ? [] : Enumerable.Range(0, maps.Count).Where(m => maps.FileOf(m) == (a, b)).ToList();
+        var floors = markers is null ? [] : mapIds.Select(markers.Frames.Floors).FirstOrDefault(f => f.Count > 0) ?? (IReadOnlyList<MiniMapFloor>)[];
         var markerList = markers is not null && markers.Variants.TryGetValue((a, b), out var variants) &&
             mapIds.Select(m => markers.Frames.FrameFor(m, null)).FirstOrDefault(f => f is not null) is { } frame
             ? FieldMarkers.WithFloors(FieldMarkers.Build(
                 variants.SelectMany(v => read(MapIconPoints.ArchivePath(a, b, v)) is { } bytes &&
                     MapIconPoints.Parse(bytes) is { } points ? points.Select(p => (v, p)) : []),
-                frame, graph is not null && areas is not null
+                v => FieldMarkers.FrameOf(v, floors) ?? frame, graph is not null && areas is not null
                     ? FieldMarkers.Column(graph, areas)
-                    : (_, _) => []), mapIds.Select(markers.Frames.Floors).FirstOrDefault(f => f.Count > 0) ?? [])
+                    : (_, _) => []), floors)
             : null;
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,
             nav.File?.CellSize ?? 0, graph?.Climb ?? 0, nav.File?.WalkableRadius ?? 0, nav.Source?.MaxSlope,
             nav.Source?.TriangleCount ?? 0, nav.Source is { } s ? (s.TailA, s.TailB) : null, areas?.Areas ?? [],
             areas?.SmallAreas ?? 0, areas?.SmallCells ?? 0, areas?.Gaps(nav.Source) ?? [], volumes, arrivals, doors,
             PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt), crossings, markerList);
+    }
+
+    /// <summary>Each named function that moves the player within the map with <c>FldPlayerSetPos(position)</c>, a
+    /// constant arrival index, and calls it once: map 114's <c>Col_CorridorToEngine</c> (6) and
+    /// <c>Col_EngineToCorridor</c> (4), map 20's <c>Col_BarToCorridor</c> (5), on game build 548ddc95… (Steam build
+    /// 18330018; docs/findings/chapter3-story-steps-static.md). The first function of a name counts: a shared library's
+    /// copy after it is never read.</summary>
+    public static IReadOnlyDictionary<string, int> PlayerMoves(IReadOnlyList<SquirrelFunction> functions)
+    {
+        ArgumentNullException.ThrowIfNull(functions);
+        var moves = new Dictionary<string, int>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var function in functions)
+        {
+            if (function.Name is not { } name || !seen.Add(name))
+            {
+                continue;
+            }
+            var sets = ScriptCallArgs.Read(function).Where(c => c.Name == "FldPlayerSetPos").ToList();
+            if (sets is [var only] && only.Number(0) is { } position and >= 0 and <= int.MaxValue)
+            {
+                moves[name] = (int)position;
+            }
+        }
+        return moves;
     }
 }

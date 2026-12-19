@@ -191,7 +191,7 @@
       ],
       "volumes": [
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2b08", "at": [3581.2, 1141.0, 7862.5], "size": [609.0, 100.0, 100.0], "turn": 0.0, "area": 3, "to": null},
-        {"name": "e_3", "function": "e_3", "kind": 1, "requires": null, "done": "0x2b0a", "at": [1402.6, 2440.9, 6206.4], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 15, "to": null},
+        {"name": "e_3", "function": "e_3", "kind": 1, "requires": null, "done": "0x2b0a", "at": [1402.6, 2440.9, 6206.4], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 15, "to": null, "moves": 7},
         {"name": "e_4", "function": "e_4", "kind": 1, "requires": null, "done": "0x2b0c", "at": [-1664.0, 4062.9, 6897.8], "size": [1280.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2b0e", "at": [17.4, 4387.7, 11403.1], "size": [1646.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "r_2", "function": "r_2", "kind": 1, "requires": null, "done": "0x2b0f", "at": [9.1, 5037.3, 18743.3], "size": [1097.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},

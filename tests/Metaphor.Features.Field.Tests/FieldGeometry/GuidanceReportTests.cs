@@ -268,6 +268,60 @@ public sealed class GuidanceReportTests
             GuidanceReport.Build(inputs).Select(l => l.ToString()));
     }
 
+    // #2229: map 114's corridor and engine room are joined by no walkable ground, but walk-ins move the player between
+    // them (FldPlayerSetPos): each such volume names the join, from or onto the island.
+    [Fact]
+    public void AVolumeThatMovesThePlayerWithinTheMapJoinsAnIsland()
+    {
+        const string runner = """
+            {"fields": [{"field": "f_0030_001", "maps": [114], "nav": {"cells": 200},
+             "areas": [{"id": 0, "cells": 150, "min": [0, 0, 0], "max": [10, 0, 10]},
+                       {"id": 1, "cells": 50, "min": [0, 0, 100], "max": [10, 0, 110]}],
+             "gaps": [],
+             "volumes": [
+               {"name": "collision_011", "at": [1, 0, 1], "area": 0, "to": null, "moves": 6},
+               {"name": "collision_012", "at": [1, 0, 101], "area": 1, "to": null, "moves": 4},
+               {"name": "collision_035", "at": [2, 0, 102], "area": 1, "to": {"map": 114, "position": 8, "field": "f_0030_001"}}],
+             "arrivals": [{"index": 4, "at": [0, 0, 0], "area": 0}, {"index": 6, "at": [0, 0, 100], "area": 1},
+                          {"index": 8, "at": [5, 0, 105], "area": 1}],
+             "doors": [], "objects": [{"kind": "examine", "name": "Col_Madouki", "at": [3, 0, 103], "area": 1}]}]}
+            """;
+        var inputs = Inputs with { Models = new Dictionary<string, string> { ["f_0030_001"] = runner } };
+
+        Assert.Contains("island f_0030_001: areas 1 (50 cells, arrivals 6 8): 1 exits, 1 examine; joined by " +
+            "move collision_011 (to arrival 6, onto it), move collision_012 (to arrival 4, from it)",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
+    // A move into a part no move leaves (a death plane, a push-back stop, a one-off scene), or to an arrival the map
+    // lacks, joins nothing: the island stays unjoined.
+    [Theory]
+    [InlineData("\"moves\": 6}, {\"name\": \"collision_012\", \"at\": [1, 0, 101], \"area\": 1, \"to\": null, \"moves\": 99}")]
+    [InlineData("\"moves\": 6}, {\"name\": \"collision_012\", \"at\": [2, 0, 2], \"area\": 0, \"to\": null, \"moves\": 4}")]
+    [InlineData("\"moves\": 4}, {\"name\": \"collision_012\", \"at\": [1, 0, 101], \"area\": 1, \"to\": null, \"moves\": 4}")]
+    public void AMoveWithNoneBackJoinsNothing(string volumes)
+    {
+        const string runner = """
+            {"fields": [{"field": "f_0030_001", "maps": [114], "nav": {"cells": 200},
+             "areas": [{"id": 0, "cells": 150, "min": [0, 0, 0], "max": [10, 0, 10]},
+                       {"id": 1, "cells": 50, "min": [0, 0, 100], "max": [10, 0, 110]}],
+             "gaps": [],
+             "volumes": [
+               {"name": "collision_011", "at": [1, 0, 1], "area": 0, "to": null, MOVES,
+               {"name": "collision_035", "at": [2, 0, 102], "area": 1, "to": {"map": 114, "position": 8, "field": "f_0030_001"}}],
+             "arrivals": [{"index": 4, "at": [0, 0, 0], "area": 0}, {"index": 6, "at": [0, 0, 100], "area": 1},
+                          {"index": 8, "at": [5, 0, 105], "area": 1}],
+             "doors": [], "objects": [{"kind": "examine", "name": "Col_Madouki", "at": [3, 0, 103], "area": 1}]}]}
+            """;
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string> { ["f_0030_001"] = runner.Replace("MOVES", volumes, StringComparison.Ordinal) },
+        };
+
+        Assert.Contains("island f_0030_001: areas 1 (50 cells, arrivals 6 8): 1 exits, 1 examine; joined by none found",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
     // A marker whose floor is known counts only on the areas of that floor: here area 0's, not the island's above.
     [Fact]
     public void AMarkerOnItsKnownFloorCountsOnlyOnThatFloorsAreas() =>

@@ -97,7 +97,7 @@
         {"name": "collision_poster2", "function": "Col_Poster2", "kind": 2, "requires": "0x1193", "done": "0x1208", "at": [5213.8, 24.0, -129.0], "size": [243.0, 130.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_poster3", "function": "Col_Poster3", "kind": 2, "requires": "0x1193", "done": "0x1208", "at": [-1293.2, 0.0, -6737.4], "size": [200.0, 230.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_stop_00", "function": "Col_StreetToWestRoad", "kind": 1, "requires": null, "done": null, "at": [7348.9, 0.0, -2073.4], "size": [400.0, 1000.0, 400.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_014", "function": "Col_Church_Rella_Stop_01", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [-2.5, 0.0, 12045.0], "size": [1655.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_014", "function": "Col_Church_Rella_Stop_01", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [-2.5, 0.0, 12045.0], "size": [1655.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 39},
         {"name": "collision_026", "function": "Col_Check_Car", "kind": 2, "requires": "0x118b", "done": null, "at": [3200.0, 0.0, -4091.1], "size": [3231.0, 4351.0, 609.0], "turn": 0.0, "area": 0, "to": {"map": 114, "position": 1, "field": "f_0030_001", "at": [9.1, 400.0, 53.2]}},
         {"name": "collision_027", "function": "Col_Gate_yoru", "kind": 2, "requires": "0x1e7d", "done": null, "at": [-9.3, 0.0, -7577.5], "size": [1600.0, 350.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_corpse_01", "function": "Col_CorpseQuest", "kind": 2, "requires": "0x1179", "done": "0x1208", "at": [2077.5, 0.0, -6556.3], "size": [800.0, 500.0, 100.0], "turn": 0.0, "area": 0, "to": null},
@@ -123,8 +123,8 @@
         {"name": "collision_action_007_01", "function": null, "kind": null, "requires": null, "done": null, "at": [3464.0, 15.0, -4252.0], "size": [2377.0, 4023.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_013_01", "function": "MitubatiStop_01", "kind": 1, "requires": "0x1174", "done": "0x1176", "at": [6.4, 0.0, 3521.0], "size": [1800.0, 426.0, 200.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_013_02", "function": "MitubatiStop_02", "kind": 1, "requires": "0x1174", "done": "0x1176", "at": [-2577.7, 24.0, 3521.0], "size": [2073.0, 426.0, 200.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_014_01", "function": "Col_Church_Rella_Stop_01_01", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [3022.1, 38.0, 12045.0], "size": [1900.0, 450.0, 100.0], "turn": 0.0, "area": null, "to": null},
-        {"name": "collision_014_02", "function": "Col_Church_Rella_Stop_01_02", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [-2672.1, 38.0, 12045.0], "size": [1900.0, 450.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_014_01", "function": "Col_Church_Rella_Stop_01_01", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [3022.1, 38.0, 12045.0], "size": [1900.0, 450.0, 100.0], "turn": 0.0, "area": null, "to": null, "moves": 40},
+        {"name": "collision_014_02", "function": "Col_Church_Rella_Stop_01_02", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [-2672.1, 38.0, 12045.0], "size": [1900.0, 450.0, 100.0], "turn": 0.0, "area": null, "to": null, "moves": 41},
         {"name": "collision_cat", "function": null, "kind": null, "requires": null, "done": null, "at": [-1658.1, 24.0, 2250.0], "size": [136.0, 160.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_054", "function": "Col_King_Seeing", "kind": 2, "requires": null, "done": null, "at": [-6274.9, 0.0, 8148.0], "size": [400.0, 500.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_055", "function": null, "kind": null, "requires": null, "done": null, "at": [-6274.9, 0.0, 8148.0], "size": [400.0, 500.0, 100.0], "turn": 0.0, "area": 0, "to": null},
@@ -133,9 +133,9 @@
         {"name": "collision_corpse_03", "function": "Col_CorpseSpecial02", "kind": 2, "requires": "0x11fb", "done": "0x1208", "at": [2983.3, 24.0, 444.5], "size": [200.0, 300.0, 100.0], "turn": -119.0, "area": 0, "to": null},
         {"name": "collision_013_03", "function": "MitubatiStop_03", "kind": 1, "requires": "0x1174", "done": "0x1176", "at": [1222.4, 0.0, 3521.0], "size": [800.0, 426.0, 200.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_013_04", "function": "MitubatiStop_04", "kind": 1, "requires": "0x1174", "done": "0x1176", "at": [-1198.3, 0.0, 3521.0], "size": [800.0, 426.0, 200.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_014_03", "function": "Col_Church_Rella_Stop_01_03", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [1171.0, 24.0, 12045.0], "size": [800.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_014_04", "function": "Col_Church_Rella_Stop_01_04", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [-1320.1, 0.0, 12045.0], "size": [1110.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_014_05", "function": "Col_Church_Rella_Stop_01_05", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [1853.8, 37.8, 12030.6], "size": [600.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+        {"name": "collision_014_03", "function": "Col_Church_Rella_Stop_01_03", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [1171.0, 24.0, 12045.0], "size": [800.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 49},
+        {"name": "collision_014_04", "function": "Col_Church_Rella_Stop_01_04", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [-1320.1, 0.0, 12045.0], "size": [1110.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 48},
+        {"name": "collision_014_05", "function": "Col_Church_Rella_Stop_01_05", "kind": 1, "requires": "0x11b8", "done": "0x11b9", "at": [1853.8, 37.8, 12030.6], "size": [600.0, 450.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 50}
       ],
       "arrivals": [
         {"index": 0, "at": [0.0, 0.0, -4637.3], "area": 0},

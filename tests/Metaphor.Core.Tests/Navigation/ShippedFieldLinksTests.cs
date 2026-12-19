@@ -8,7 +8,7 @@ namespace Metaphor.Core.Tests.Navigation;
 /// <summary>The shipped field links read the same after the move from one chapter file to a file per field (#1869):
 /// every chapter 1 map's gaps, map ids and doors, as the mod reads them, hash to the value the chapter file gave. Chapter
 /// 2 (#2186) adds the cathedral dungeon's floors on its path, among maps 156 to 176 (<c>f_0153_001</c> to
-/// <c>_021</c>).</summary>
+/// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -21,6 +21,10 @@ public sealed class ShippedFieldLinksTests
 
     private static readonly int[] PathFloors = [156, 157, 158, 159, 164, 165, 167, 168, 169, 171, 172, 176];
 
+    // Chapter 3's fields on its path (docs/findings/chapter3-story-steps-static.md): f_0002_001, _002 and _004, the
+    // tavern f_0012_002 and its guest room f_0012_001, and the runner's f_0030_001 and f_0031_001.
+    private static readonly int[] ChapterThreeMaps = [5, 6, 29, 114, 118, 152, 452];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -28,7 +32,8 @@ public sealed class ShippedFieldLinksTests
         var fields = new HashSet<FieldLinks>();
         for (var map = 0; map < MapIds; map++)
         {
-            if (map is >= FirstDungeonMap and <= LastDungeonMap || FieldLinks.ForMap(map) is not { } links)
+            if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
+                FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -62,6 +67,15 @@ public sealed class ShippedFieldLinksTests
         Assert.Equal(PathFloors, shipped);
         // Map 158 (f_0153_003)'s door_0018 leads on to map 164 (f_0153_009), so the door can be named by it (#2186).
         Assert.Contains(FieldLinks.ForMap(158)!.Doors, door => door.Name == "door_0018" && door.ToMap == 164);
+    }
+
+    [Fact]
+    public void ChapterThreesFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterThreeMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The square's door into the tavern, and the tavern's into the guest room, can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(5)!.Doors, door => door.Name == "CLIFF01_INN01" && door.ToMap == 29);
+        Assert.Contains(FieldLinks.ForMap(29)!.Doors, door => door.Name == "INN01_INN02" && door.ToMap == 452);
     }
 
     [Fact]

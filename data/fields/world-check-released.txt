@@ -11,6 +11,13 @@ f_0001_003 off-ground: 1 of 1 gather
 f_0001_003 off-ground: 15 of 164 npc
 f_0001_003 one-way: collision_e04_008_001 to f_0153_001, which has no exit back
 f_0001_003 one-way: collision_e11_005_001 to f_0006_001, which has no exit back
+f_0002_001 duplicate: arrivals 1, 28 at [-2016.7, 535.8, 8989.9]
+f_0002_001 off-ground: 1 of 9 examine
+f_0002_001 off-ground: 2 of 50 npc
+f_0002_001 one-way: collision_005 to f_0030_001, which has no exit back
+f_0002_002 door-half: CLIFF02_ARMOR01 loads a map, not placed
+f_0002_002 door-half: CLIFF02_GENERAL01 loads a map, not placed
+f_0002_002 door-half: CLIFF02_WEAPON01 loads a map, not placed
 f_0011_001 door-half: INN01_Goto_Bedroom placed, loads no map
 f_0011_001 off-ground: 3 of 6 examine
 f_0011_001 off-ground: 5 of 32 npc
@@ -24,8 +31,19 @@ f_0011_007 off-ground: 2 of 17 npc
 f_0011_008 off-ground: 1 of 2 npc
 f_0011_008 off-ground: 2 of 2 examine
 f_0011_008 one-way: CHURCH01_KING01 to f_0001_001, which has no exit back
+f_0012_001 duplicate: arrivals 1, 2 at [85.9, -25.1, 365.8]
+f_0012_002 off-ground: 1 of 1 examine
+f_0012_002 off-ground: 7 of 11 npc
 f_0016_001 off-ground: 1 of 29 examine
 f_0016_001 one-way: backToField to f_0151_004, which has no exit back
+f_0030_001 door-half: GoToBackDeck placed, loads no map
+f_0030_001 door-half: GoTobackyard placed, loads no map
+f_0030_001 duplicate: arrivals 23, 27 at [6.4, 3210.8, -4282.0]
+f_0030_001 off-ground: 14 of 47 examine
+f_0030_001 off-ground: 2 of 72 npc
+f_0031_001 door-half: BackToCarFromBackDeck placed, loads no map
+f_0031_001 door-half: FrontDeckToCabinLadder placed, loads no map
+f_0031_001 off-ground: 3 of 33 npc
 f_0150_001 one-way: collision_002 to f_0150_004, which has no exit back
 f_0150_002 door-half: door_0004 placed, loads no map
 f_0150_002 door-half: door_0012 placed, loads no map

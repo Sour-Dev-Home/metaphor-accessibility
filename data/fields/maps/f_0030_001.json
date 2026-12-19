@@ -89,13 +89,13 @@
       "markers": [
         {"kind": 4, "index": 32, "variant": 0, "x": -6.0, "z": -7367.0, "ground": true, "areas": [1, 12, 13], "levels": 1},
         {"kind": 4, "index": 26, "variant": 0, "x": 3.0, "z": -6341.0, "ground": true, "areas": [1, 2, 6, 7, 9, 11, 14], "levels": 2},
-        {"kind": 4, "index": 57, "variant": 1, "x": 219.0, "z": -5402.0, "ground": true, "areas": [1, 2, 4], "levels": 1},
-        {"kind": 4, "index": 60, "variant": 1, "x": 3.0, "z": -4640.0, "ground": true, "areas": [1, 4], "levels": 1},
-        {"kind": 4, "index": 74, "variant": 1, "x": -312.0, "z": -6956.0, "ground": true, "areas": [1, 11, 13, 14], "levels": 1},
-        {"kind": 4, "index": 73, "variant": 1, "x": 219.0, "z": -5402.0, "ground": true, "areas": [1, 2, 4], "levels": 1},
-        {"kind": 4, "index": 32, "variant": 1, "x": -270.0, "z": -6425.0, "ground": true, "areas": [1, 2, 6, 9, 11, 13, 14], "levels": 2},
-        {"kind": 4, "index": 34, "variant": 1, "x": 3.0, "z": -4640.0, "ground": true, "areas": [1, 4], "levels": 1},
-        {"kind": 4, "index": 53, "variant": 1, "x": -312.0, "z": -6956.0, "ground": true, "areas": [1, 11, 13, 14], "levels": 1}
+        {"kind": 4, "index": 57, "variant": 1, "x": 219.0, "z": -472.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 60, "variant": 1, "x": 3.0, "z": 290.0, "ground": true, "areas": [0, 8, 15], "levels": 1},
+        {"kind": 4, "index": 74, "variant": 1, "x": -312.0, "z": -2026.0, "ground": false, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 73, "variant": 1, "x": 219.0, "z": -472.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 32, "variant": 1, "x": -270.0, "z": -1495.0, "ground": true, "areas": [0, 17, 18], "levels": 2},
+        {"kind": 4, "index": 34, "variant": 1, "x": 3.0, "z": 290.0, "ground": true, "areas": [0, 8, 15], "levels": 1},
+        {"kind": 4, "index": 53, "variant": 1, "x": -312.0, "z": -2026.0, "ground": false, "areas": [0], "levels": 1}
       ],
       "volumes": [
         {"name": "collision_000", "function": "testCol_CabinToDeck", "kind": 2, "requires": "0x1b9b", "done": "0x1b9a", "at": [171.0, 413.3, -467.0], "size": [150.0, 180.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 118, "position": 0, "field": "f_0031_001", "at": [461.0, 595.0, 1630.0]}},
@@ -103,8 +103,8 @@
         {"name": "collision_004", "function": "Col_Map", "kind": 2, "requires": null, "done": "0x1ad6", "at": [-0.2, 400.0, 238.0], "size": [400.0, 380.0, 147.0], "turn": 0.0, "area": 8, "to": null},
         {"name": "collision_009", "function": "Col_ViewWindow", "kind": 2, "requires": null, "done": null, "at": [379.1, 429.9, -78.2], "size": [300.0, 125.0, 300.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_010", "function": "testCol_CabinToDeck", "kind": 2, "requires": "0x1b9a", "done": "0x1b9b", "at": [171.7, 413.3, -467.3], "size": [150.0, 180.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 118, "position": 0, "field": "f_0031_001", "at": [461.0, 595.0, 1630.0]}},
-        {"name": "collision_011", "function": "Col_CorridorToEngine", "kind": 2, "requires": null, "done": null, "at": [-266.6, 444.5, -1504.1], "size": [400.0, 200.0, 100.0], "turn": 0.0, "area": 18, "to": null},
-        {"name": "collision_012", "function": "Col_EngineToCorridor", "kind": 2, "requires": null, "done": null, "at": [-211.5, 400.0, -5502.2], "size": [220.0, 150.0, 200.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_011", "function": "Col_CorridorToEngine", "kind": 2, "requires": null, "done": null, "at": [-266.6, 444.5, -1504.1], "size": [400.0, 200.0, 100.0], "turn": 0.0, "area": 18, "to": null, "moves": 6},
+        {"name": "collision_012", "function": "Col_EngineToCorridor", "kind": 2, "requires": null, "done": null, "at": [-211.5, 400.0, -5502.2], "size": [220.0, 150.0, 200.0], "turn": 0.0, "area": 1, "to": null, "moves": 4},
         {"name": "collision_015", "function": "Col_Toilet", "kind": 2, "requires": null, "done": null, "at": [-139.9, 400.0, -842.6], "size": [100.0, 140.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_016", "function": "Col_Shower", "kind": 2, "requires": null, "done": null, "at": [-139.1, 400.0, -1022.2], "size": [100.0, 140.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_018", "function": "Col_Chest", "kind": 2, "requires": null, "done": null, "at": [280.9, 444.1, -2377.9], "size": [100.0, 109.0, 100.0], "turn": 0.0, "area": 0, "to": null},
