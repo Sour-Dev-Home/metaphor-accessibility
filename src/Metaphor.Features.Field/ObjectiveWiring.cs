@@ -61,6 +61,10 @@ internal static class ObjectiveWiring
             // use; with no calendar read the date is unknown, so only gates that need no date are told.
             new ObjectivePeople(
                 () => placements.Value, today, context.StoryFlag,
-                () => field.Read()?.Units, () => settings.Current.IsOn(FieldFeature.ObjectivePeople)));
+                () => field.Read()?.Units, () => settings.Current.IsOn(FieldFeature.ObjectivePeople)),
+            // A loud looping sound by the target, from data/fields/ambient/ambient.json (#2259), testing: built in, read
+            // on first use.
+            new SoundLandmarks(() => SoundEmitters.Shipped(problem => log?.FieldRead("ambient: " + problem)),
+                () => settings.Current.IsOn(FieldFeature.ObjectiveSoundLandmarks)));
     }
 }

@@ -17,6 +17,8 @@
     <EmbeddedResource Include="../../data/people/placements.json" LogicalName="Metaphor.Features.Field.placements.json" />
     <!-- Where quest givers stand (#2194, #2246), our own data from tools/Metaphor.FieldGeometry: ids, flags and positions. -->
     <EmbeddedResource Include="../../data/quests/quests.json" LogicalName="Metaphor.Features.Field.quests.json" />
+    <!-- The placed sound emitters (#2196, #2259), our own data from tools/Metaphor.FieldGeometry: ids, kinds and positions. -->
+    <EmbeddedResource Include="../../data/fields/ambient/ambient.json" LogicalName="Metaphor.Features.Field.ambient.json" />
     <ProjectReference Include="..\Metaphor.Core\Metaphor.Core.csproj" />
   </ItemGroup>
 
