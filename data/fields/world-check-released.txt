@@ -31,6 +31,14 @@ f_0003_003 off-ground: 2 of 94 npc
 f_0004_001 off-ground: 2 of 83 npc
 f_0004_001 off-ground: 3 of 27 examine
 f_0004_001 one-way: collision_025 to f_0030_001, which has no exit back
+f_0005_001 off-ground: 1 of 39 npc
+f_0005_001 one-way: collision_004 to f_0030_001, which has no exit back
+f_0005_002 off-ground: 1 of 75 npc
+f_0005_002 off-ground: 2 of 11 examine
+f_0005_003 off-ground: 1 of 10 examine
+f_0005_003 off-ground: 4 of 59 npc
+f_0005_003 one-way: MOUNT03_INN01 to f_0015_001, which has no exit back
+f_0005_004 off-ground: 1 of 20 npc
 f_0011_001 door-half: INN01_Goto_Bedroom placed, loads no map
 f_0011_001 off-ground: 3 of 6 examine
 f_0011_001 off-ground: 5 of 32 npc
@@ -49,6 +57,13 @@ f_0012_002 off-ground: 1 of 1 examine
 f_0012_002 off-ground: 7 of 11 npc
 f_0013_002 off-ground: 1 of 3 examine
 f_0013_002 off-ground: 4 of 17 npc
+f_0014_001 off-ground: 1 of 1 examine
+f_0014_001 off-ground: 4 of 6 npc
+f_0014_002 off-ground: 6 of 9 npc
+f_0015_001 off-ground: 1 of 2 examine
+f_0015_001 off-ground: 1 of 7 npc
+f_0015_002 off-ground: 8 of 13 npc
+f_0015_002 one-way: INN02_MOUNT03 to f_0005_003, which has no exit back
 f_0016_001 off-ground: 1 of 29 examine
 f_0016_001 one-way: backToField to f_0151_004, which has no exit back
 f_0030_001 door-half: GoToBackDeck placed, loads no map
@@ -170,3 +185,34 @@ f_0156_013 one-way: e_2 to f_0156_011, which has no exit back
 f_0156_015 one-way: e_1 to f_0013_001, which has no exit back
 f_0156_022 door-half: door2 placed, loads no map
 f_0156_022 one-way: door1 to f_0156_009, which has no exit back
+f_0157_003 off-ground: 1 of 17 gather
+f_0157_005 door-half: door_0003 placed, loads no map
+f_0157_005 door-half: door_0013 placed, loads no map
+f_0157_005 door-half: door_0014 placed, loads no map
+f_0157_005 exit-no-arrival: door_0001 to map 600 arrival 0 of 0
+f_0157_005 off-ground: 1 of 18 gather
+f_0157_005 off-ground: 1 of 3 examine
+f_0157_005 one-way: door_0001 to f_3080_001, which has no exit back
+f_0157_006 off-ground: 1 of 14 gather
+f_0157_006 off-ground: 7 of 9 examine
+f_0157_008 off-ground: 1 of 15 gather
+f_0157_008 off-ground: 4 of 5 examine
+f_0157_010 door-half: e_1 placed, loads no map
+f_0157_010 off-ground: 1 of 25 gather
+f_0157_011 exit-no-arrival: door_0001 to map 601 arrival 0 of 0
+f_0157_011 one-way: door_0001 to f_3080_002, which has no exit back
+f_0157_011 one-way: door_0002 to f_0157_001, which has no exit back
+f_0158_001 door-half: door_0001 placed, loads no map
+f_0158_001 door-half: door_0002 placed, loads no map
+f_0158_001 door-half: door_0003 placed, loads no map
+f_0158_001 door-half: door_0004 placed, loads no map
+f_0158_001 door-half: door_0005 placed, loads no map
+f_0158_001 door-half: door_0006 placed, loads no map
+f_0158_001 door-half: door_0007 placed, loads no map
+f_0158_002 door-half: door_0001 placed, loads no map
+f_0158_002 door-half: door_0002 placed, loads no map
+f_0158_002 one-way: e_6 to f_0158_003, which has no exit back
+f_0158_002 one-way: e_7 to f_0158_003, which has no exit back
+f_0158_003 door-half: door_0001 placed, loads no map
+f_0158_003 door-half: door_0002 placed, loads no map
+f_0158_003 one-way: e_3 to f_0015_001, which has no exit back

@@ -192,6 +192,20 @@ public sealed class AreaDescriptionsTests
     // out; so does map 203, the next dungeon's entrance, whose floors are chapter 8's.
     private static readonly int[] ChapterSevenMaps = [12, 35, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 232];
 
+    // Chapter 8's new maps (#2234, docs/findings/chapter8-story-steps-static.md): the temple's entrance and its floors on
+    // the chapter's path, the village's two inns, the mountain town's four maps and its tavern, and the theatre's three
+    // floors. Map 196, a temple floor with no arrival that no read script loads, stays out.
+    private static readonly int[] ChapterEightMaps = [14, 15, 16, 17, 43, 44, 49, 50, 194, 197, 198, 199, 200, 203, 204, 205,
+        206, 207, 208, 209, 210];
+
+    [Fact]
+    public void EveryChapterEightMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterEightMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterSevenMapListedHasADraftDescription()
     {
@@ -249,7 +263,7 @@ public sealed class AreaDescriptionsTests
 
         Assert.Empty(problems);
         Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
-            .Concat(ChapterSevenMaps).Order(), shipped.Maps.Order());
+            .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

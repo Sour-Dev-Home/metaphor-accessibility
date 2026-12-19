@@ -91,6 +91,32 @@
         { "map": 223, "field": "f_0156_013", "place": "Hull", "draft": true, "description": "A vast space inside the hull, climbing as it runs north, with drops to fall from. You start at the far south end; the way on, to Louis's Quarters, is far to the north." },
         { "map": 232, "field": "f_0156_022", "place": "Officers' Lobby", "draft": true, "description": "A short room running east to west. Coming from Louis's Quarters you enter at the east end; the door to the Level 2 Passage is at the west end." }
       ]
+    },
+    {
+      "chapter": 8,
+      "maps": [
+        { "map": 14, "field": "f_0005_001", "place": "Lunlumo Approach", "draft": true, "description": "An approach in two parts. The runner stops low at the south-east; a gate just west of it leads up to the city's entrance. From there the road runs north to the bridges; the barracks' door is on its west side, a little north of the middle." },
+        { "map": 15, "field": "f_0005_002", "place": "Blue Sky Bridge", "draft": true, "description": "A town of bridges on several levels. You come in from the approach on the east side; the way up to the street is at the north. The weapon, armour and general shops are on the west side, and the magic shop is on a lower level near the middle." },
+        { "map": 16, "field": "f_0005_003", "place": "Dia Franco Street", "draft": true, "description": "A street climbing around the mountainside. You come up from the bridges at the south-east; the way up to the square is at the north-east. The inn's door is on a lower level to the north-west." },
+        { "map": 17, "field": "f_0005_004", "place": "Opera House Square", "draft": true, "description": "A wide square at the summit, much longer east to west. You come in from the street at the west end. The opera house's doors are on the north side of the middle." },
+        { "map": 43, "field": "f_0014_001", "place": "Rooster Inn", "draft": true, "description": "A small inn room. The door out to the village is on the north side; the bed is just west of the middle." },
+        { "map": 44, "field": "f_0014_002", "place": "Golden Deer Hearth", "draft": true, "description": "An inn room, longer north to south. The door out to the village is at the north end; someone to talk to stands toward the south-east." },
+        { "map": 49, "field": "f_0015_001", "place": "Skyward Tavern Guest Room", "draft": true, "description": "A guest room. The door to the tavern is on the west side; the bed is in the north-east corner." },
+        { "map": 50, "field": "f_0015_002", "place": "Skyward Tavern", "draft": true, "description": "A tavern room. The door out to the street is on the north side; the door to the guest room is in the south-east corner." },
+        { "map": 203, "field": "f_0157_001", "place": "Temple Entrance", "draft": true, "description": "A long way running north and climbing high. From the low south end the way rises to an upper level; a scene starts toward the north end, and the way on is at the far north end." },
+        { "map": 204, "field": "f_0157_002", "place": "Corridor", "draft": true, "description": "A long corridor running north. You come in from the temple entrance at the south end; the door on is at the north end." },
+        { "map": 205, "field": "f_0157_003", "place": "Labyrinthine Path", "draft": true, "description": "A wide maze on two levels, with drops and steps between them. You come in at the middle of the south side; the door on to the next chamber is deep below the middle." },
+        { "map": 206, "field": "f_0157_004", "place": "Canopy Chamber", "draft": true, "description": "A chamber falling far down. You come in at the top, toward the south; the way on, at the very bottom, is a door west of the middle." },
+        { "map": 207, "field": "f_0157_005", "place": "A Bounty of Relics", "draft": true, "description": "A great hall, wider east to west. You come in from the chamber above on the north side. Lifts stand on the east and west walls; passages to the next hall leave from the south-west, south-east and north-east corners; shut doors line the south side." },
+        { "map": 208, "field": "f_0157_006", "place": "The Steel Rendezvous", "draft": true, "description": "A hall like the one before it. Passages back to the relic hall are at the south-west, south-east and north-east corners, with lifts on the east and west walls; two passages on the west side, at its north and south ends, lead to the ghost town." },
+        { "map": 209, "field": "f_0157_007", "place": "Altar of the Twelve", "draft": true, "description": "A long hall running north and rising toward an altar. You come in at the south end; the altar is up at the north end." },
+        { "map": 210, "field": "f_0157_008", "place": "Ghost Town of Dreams", "draft": true, "description": "A wide space, wider east to west. Two passages back to the steel hall are on the west side, at its north and south ends; a lift on the west wall leads to the relic hall." },
+        { "map": 197, "field": "f_0157_010", "place": "The Moment of Epiphany", "draft": true, "description": "A wide hall, wider east to west. You come up by the lift on the east wall; the way on, to the altar path, is north of the middle." },
+        { "map": 194, "field": "f_0157_011", "place": "Divine Altar Path", "draft": true, "description": "A long path running north and stepping down. You come in at the south end; a door partway along leads on, and at the far north end a door leads back to the temple entrance." },
+        { "map": 198, "field": "f_0158_001", "place": "Backstage Passage", "draft": true, "description": "A backstage passage running north, with doors along its west side. A scene starts at the north end, by the door there." },
+        { "map": 199, "field": "f_0158_002", "place": "Canopy Passage", "draft": true, "description": "Walkways climbing high above the stage. You start at the bottom by the south door; the way on is at the top, near the middle." },
+        { "map": 200, "field": "f_0158_003", "place": "Theatre Rooftop", "draft": true, "description": "A rooftop running north. A scene starts by the door at the north end, and another near the middle once that one is done." }
+      ]
     }
   ]
 }

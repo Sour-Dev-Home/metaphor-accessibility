@@ -254,6 +254,58 @@
     ]},
     {"field": "f_0156_022", "maps": [232], "mechanisms": [
       {"kind": "warp", "source": "door", "name": "door1", "at": [-2040.0, 0.0, 0.0], "area": null, "script": "door/door_0156_022", "function": "door1", "needs": {"flags": ["0x2e31"], "items": [], "quests": [], "side": false}, "sets": ["0x2e31"], "targets": [], "maps": []}
+    ]},
+    {"field": "f_0157_005", "maps": [207], "mechanisms": [
+      {"kind": "warp", "source": "door", "name": "ele_1", "at": [11632.6, 0.0, -12322.1], "area": null, "script": "door/door_0157_005", "function": "ele_1", "needs": {"flags": ["0x2f28", "0x2fa5", "0x2fb3"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "ele_2", "at": [-11632.6, 0.0, -12322.1], "area": null, "script": "door/door_0157_005", "function": "ele_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "ele_3", "at": [11632.6, 0.0, -10622.1], "area": null, "script": "door/door_0157_005", "function": "ele_3", "needs": {"flags": ["0x2f28"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "ele_4", "at": [-11632.6, 0.0, -10622.1], "area": null, "script": "door/door_0157_005", "function": "ele_4", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_2", "at": [13609.2, -16.9, -21399.0], "area": 0, "script": "collision/f_0157_005", "function": "w_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_3", "at": [-13586.3, -17.2, -21399.6], "area": 0, "script": "collision/f_0157_005", "function": "w_3", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_4", "at": [-13583.1, -16.4, -2402.1], "area": 0, "script": "collision/f_0157_005", "function": "w_4", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_5", "at": [2890.9, 75.7, -420.4], "area": 0, "script": "collision/f_0157_005", "function": "w_5", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0013", "at": [-5100.8, 0.0, -17425.0], "area": null, "script": "door/door_0157_005", "function": "door_0013", "needs": {"flags": ["0x2fb3"], "items": [], "quests": [], "side": false}, "sets": ["0x2fb3"], "targets": [], "maps": []}
+    ]},
+    {"field": "f_0157_006", "maps": [208], "mechanisms": [
+      {"kind": "warp", "source": "door", "name": "ele_1", "at": [11632.0, 0.0, -12325.0], "area": null, "script": "door/door_0157_006", "function": "ele_1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "ele_2", "at": [-11632.0, 0.0, -12325.0], "area": null, "script": "door/door_0157_006", "function": "ele_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_2", "at": [13609.2, 85.2, -21349.8], "area": 7, "script": "collision/f_0157_006", "function": "w_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_3", "at": [-13586.3, 86.7, -21352.2], "area": 1, "script": "collision/f_0157_006", "function": "w_3", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_4", "at": [-13583.1, 86.1, -2448.7], "area": 8, "script": "collision/f_0157_006", "function": "w_4", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_7", "at": [11899.9, -79.2, -597.4], "area": 5, "script": "collision/f_0157_006", "function": "w_7", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_8", "at": [11900.0, -76.6, -23202.2], "area": 0, "script": "collision/f_0157_006", "function": "w_8", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_4", "at": [8075.0, 0.0, -10624.1], "area": null, "script": "gimmick/gimmick_0157_006", "function": "s_4", "needs": {"flags": ["0x2f34"], "items": [], "quests": [], "side": false}, "sets": ["0x2f34", "0x2fa7"], "targets": ["s_6"], "maps": []}
+    ]},
+    {"field": "f_0157_008", "maps": [210], "mechanisms": [
+      {"kind": "warp", "source": "door", "name": "ele_1", "at": [11632.0, 0.0, -10625.0], "area": null, "script": "door/door_0157_008", "function": "ele_1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_7", "at": [11899.9, 76.7, -749.3], "area": 3, "script": "collision/f_0157_008", "function": "w_7", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": ".hit", "name": "w_8", "at": [11900.0, 77.2, -23051.7], "area": 2, "script": "collision/f_0157_008", "function": "w_8", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_5", "at": [-6795.1, 0.0, -19549.8], "area": null, "script": "gimmick/gimmick_0157_008", "function": "s_5", "needs": {"flags": ["0x2f4d", "0x2fab"], "items": [], "quests": [], "side": false}, "sets": ["0x2fab"], "targets": ["s_3", "s_5", "s_6", "shu_3", "shu_4", "shu_5", "shu_6"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_6", "at": [-8010.2, 0.0, -21677.0], "area": null, "script": "gimmick/gimmick_0157_008", "function": "s_6", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": ["shu_6"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_8", "at": [2927.1, 0.0, -23374.9], "area": null, "script": "gimmick/gimmick_0157_008", "function": "s_8", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": ["shu_7"], "maps": []}
+    ]},
+    {"field": "f_0157_010", "maps": [197], "mechanisms": [
+      {"kind": "warp", "source": "door", "name": "ele_1", "at": [-11632.0, 0.0, -10625.0], "area": null, "script": "door/door_0157_010", "function": "ele_1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []}
+    ]},
+    {"field": "f_0158_001", "maps": [198], "mechanisms": [
+      {"kind": "lock", "source": "door", "name": "door_0002", "at": [-866.1, 0.0, 11725.0], "area": null, "script": "door/door_0158_001", "function": "door_0002", "needs": {"flags": ["0x300f", "0x3015"], "items": [], "quests": [], "side": false}, "sets": ["0x3002", "0x300f"], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0003", "at": [2210.7, -40.0, 9225.0], "area": null, "script": "door/door_0158_001", "function": "door_0003", "needs": {"flags": ["0x3006", "0x300e"], "items": [], "quests": [], "side": false}, "sets": ["0x300e"], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0004", "at": [2210.7, -40.0, 7275.0], "area": null, "script": "door/door_0158_001", "function": "door_0004", "needs": {"flags": ["0x3006", "0x300d"], "items": [], "quests": [], "side": false}, "sets": ["0x300d"], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0005", "at": [2210.7, -40.0, 5325.0], "area": null, "script": "door/door_0158_001", "function": "door_0005", "needs": {"flags": ["0x300a", "0x3010", "0x3011"], "items": [], "quests": [], "side": false}, "sets": ["0x3011"], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0006", "at": [1201.9, -40.0, 5325.0], "area": null, "script": "door/door_0158_001", "function": "door_0006", "needs": {"flags": ["0x3006", "0x300c"], "items": [], "quests": [], "side": false}, "sets": ["0x300c"], "targets": [], "maps": []},
+      {"kind": "lock", "source": "door", "name": "door_0007", "at": [1201.7, -40.0, 9225.0], "area": null, "script": "door/door_0158_001", "function": "door_0007", "needs": {"flags": ["0x3006", "0x300b", "0x3015"], "items": [], "quests": [], "side": false}, "sets": ["0x300b"], "targets": [], "maps": []}
+    ]},
+    {"field": "f_0158_002", "maps": [199], "mechanisms": [
+      {"kind": "drop", "source": ".act", "name": "d_1", "at": [-493.9, 2000.0, -207.8], "area": 3, "land": [-493.0, 1500.0, -36.0], "landArea": 1, "flag": null},
+      {"kind": "drop", "source": ".act", "name": "d_2", "at": [-1508.1, 3000.0, -237.4], "area": 4, "land": [-1498.3, 2500.0, 112.8], "landArea": 8, "flag": null},
+      {"kind": "drop", "source": ".act", "name": "d_3", "at": [4.5, 3000.0, -216.2], "area": 4, "land": [-5.5, 2500.0, 113.1], "landArea": 6, "flag": null},
+      {"kind": "drop", "source": ".act", "name": "d_4", "at": [758.2, 4010.0, 1062.5], "area": 9, "land": [558.5, 3500.0, 1076.6], "landArea": 2, "flag": null},
+      {"kind": "drop", "source": ".act", "name": "d_5", "at": [-1.7, 4010.0, 1816.7], "area": 10, "land": [-15.6, 3500.0, 1600.0], "landArea": 2, "flag": null},
+      {"kind": "drop", "source": ".act", "name": "d_6", "at": [-1005.4, 5010.0, -717.7], "area": 13, "land": [-999.4, 4500.0, -465.8], "landArea": 7, "flag": null},
+      {"kind": "drop", "source": ".act", "name": "d_7", "at": [1498.7, 5010.0, -721.0], "area": 12, "land": [1496.3, 4500.0, -498.2], "landArea": 0, "flag": null}
+    ]},
+    {"field": "f_0158_003", "maps": [200], "mechanisms": [
+      {"kind": "trigger", "source": ".hit", "name": "e_2", "at": [-58.9, 0.0, 7031.3], "area": 0, "script": "collision/f_0158_003", "function": "e_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x302e", "0x3c53"], "targets": ["add_col"], "maps": []}
     ]}
   ],
   "setters": {
@@ -310,6 +362,22 @@
     "0x2e33": ["seek_check (2 scripts)"],
     "0x2e37": ["door/door_0156_002 door3", "door/door_0156_002 door4", "door/door_0156_015 ele_1"],
     "0x2e38": ["door/door_0156_005 door2", "door/door_0156_015 ele_2"],
-    "0x2e39": ["door/door_0156_007 door2", "door/door_0156_015 ele_2"]
+    "0x2e39": ["door/door_0156_007 door2", "door/door_0156_015 ele_2"],
+    "0x2f28": ["collision/f_0157_005 e_2", "gimmick/gimmick_0157_005 s_1"],
+    "0x2f34": ["gimmick/gimmick_0157_006 s_4"],
+    "0x2f4d": [],
+    "0x2fa5": [],
+    "0x2fab": ["gimmick/gimmick_0157_008 s_5"],
+    "0x2fb3": ["door/door_0157_005 door_0013"],
+    "0x3006": ["collision/f_0158_001 e_1"],
+    "0x300a": ["gather/gather_0158_001 gather_pos_003"],
+    "0x300b": ["door/door_0158_001 door_0007"],
+    "0x300c": ["door/door_0158_001 door_0006"],
+    "0x300d": ["door/door_0158_001 door_0004"],
+    "0x300e": ["door/door_0158_001 door_0003"],
+    "0x300f": ["door/door_0158_001 door_0002"],
+    "0x3010": ["npc/npc_D09_01_11 talk01"],
+    "0x3011": ["door/door_0158_001 door_0005"],
+    "0x3015": ["npc/npc_D09_01_05 talk01"]
   }
 }

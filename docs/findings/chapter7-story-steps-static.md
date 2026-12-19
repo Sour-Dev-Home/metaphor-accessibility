@@ -140,7 +140,7 @@ No map of the chapter is in `data/fields/failed-maps.json` (#2265): none of its 
 - **Place descriptions** (`area-descriptions.json`, chapter 7, all `draft`): maps 12, 35, 212 to 223 and 232, named
   from `MapName.msg`. Compass as before: north is +`z`, east is -`x`. Map 203 has none: a description would place
   `f_0157`'s floors in this chapter through the dungeon join, and they are chapter 8's
-  ([chapter 5](chapter5-story-steps-static.md#the-dungeon-is-the-waterway-not-f_0157)).
+  ([chapter 5](chapter5-story-steps-static.md#the-dungeon-is-the-waterway-not-f_0157)); chapter 8 describes it.
 
 Route check (`--objective-routes 49-61`) over the chapter's 27 fields, the lines that changed:
 
@@ -211,7 +211,12 @@ Left, each with why:
 - **Rows 53 and 56 in the dungeon**: no marker; a waypoint gate could hold dungeon flags `0x3c41` and `0x3c44`, but
   where they lead (the talk, the enemies, the first corridor) is a guess left for a by-ear run.
 - **Rows 59 to 61**: map 12's #59 on an unjoined area; how the player reaches map 203 on the night of 08-17 and where
-  they are between the temple point and 08-18 `yoru` aren't in the scripts read.
+  they are between the temple point and 08-18 `yoru` aren't in the scripts read. [Chapter
+  8](chapter8-story-steps-static.md#chapter-7s-last-rows) narrows both: `day_17_yoru` sets `0x1b1e` (6942), which
+  opens the travel map's temple point (Virga destination 1, map 203), and map 203's `init` plays `e08_059_002m`, the
+  scene after the slot's `e08_059_001` (that the scene itself moves the player there is a guess); the temple point
+  sets `0x11c5` and then calls `Point_GoTo()`, the travel to map 203. Where the player waits after 08-18 `yoru` is
+  still unread.
 
 ### Chapter 6's finding, checked
 
