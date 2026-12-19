@@ -14,7 +14,10 @@ namespace Metaphor.Features.Field;
 /// the nearest, never while anything is being said, queued behind nothing (a callout, not an interrupt). A thing said
 /// is not said again until the player is <see cref="LeaveUnits"/> from every spot of it, so walking along a ledge or
 /// standing at stairs is said once per approach (#1462: the speech load). Whether the game lets the player off a ledge
-/// it says, or an invisible wall stops them, is [NEEDS VERIFICATION by ear] (#2215).</para></summary>
+/// it says, or an invisible wall stops them, is [NEEDS VERIFICATION by ear] (#2215).</para>
+/// <para>With <see cref="SoundFeature.DropRumble"/> (#2288, testing) a drop said also pulses the controller, at the same
+/// moment and never without the words (<see cref="RumblePatterns.ForLedge"/>): harder the nearer the drop.</para>
+/// </summary>
 [Metaphor.Core.Settings.FeatureSetting<SoundFeature>(SoundFeature.DropCallouts, SoundFeature.StairsCallouts)]
 public sealed class EdgeCallouts : IInputControls
 {
@@ -30,6 +33,7 @@ public sealed class EdgeCallouts : IInputControls
     private readonly Func<bool> speaking;
     private readonly Func<int?, bool> usable;
     private readonly Action<string>? log;
+    private readonly IPadRumble rumble;
     private readonly FreeRoamGate roam;
     private readonly OncePerApproach said = new(LeaveUnits);
     private int? map;
@@ -39,10 +43,12 @@ public sealed class EdgeCallouts : IInputControls
     /// by <paramref name="milliseconds"/>, tell drops and crossings while <paramref name="drops"/> says so and stairs
     /// while <paramref name="stairs"/> does, take each map's data from <paramref name="places"/>, wait while
     /// <paramref name="speaking"/>, tell a crossing only when <paramref name="usable"/> says its story flag lets it be
-    /// used, and write each callout to <paramref name="log"/> when there is one (dev mode).</summary>
+    /// used, write each callout to <paramref name="log"/> when there is one (dev mode), and pulse each drop said on
+    /// <paramref name="rumble"/> (#2288, none when null).</summary>
     public EdgeCallouts(
         IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool> drops, Func<bool> stairs,
-        Func<int, Task<EdgePlaces?>> places, Func<bool> speaking, Func<int?, bool> usable, Action<string>? log = null)
+        Func<int, Task<EdgePlaces?>> places, Func<bool> speaking, Func<int?, bool> usable, Action<string>? log = null,
+        IPadRumble? rumble = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -60,6 +66,7 @@ public sealed class EdgeCallouts : IInputControls
         this.speaking = speaking;
         this.usable = usable;
         this.log = log;
+        this.rumble = rumble ?? NoPadRumble.Instance;
         roam = new FreeRoamGate(field, SidePaths.FreeRoamSettleMilliseconds, milliseconds);
     }
 
@@ -101,12 +108,12 @@ public sealed class EdgeCallouts : IInputControls
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it goes quiet.")]
     public void Tick()
     {
-        string? text;
+        EdgeCallout? told;
         lock (gate)
         {
             try
             {
-                text = Look();
+                told = Look();
             }
             catch (Exception)
             {
@@ -114,14 +121,18 @@ public sealed class EdgeCallouts : IInputControls
                 return;
             }
         }
-        if (text is not null)
+        if (told is { Text: { } text })
         {
             announcer.Announce(new Announcement(text, Interrupt: false) { Kind = SpeechKind.Callout });
+            if (told.Band is { } band)
+            {
+                rumble.Play(RumblePatterns.ForLedge(band, told.Distance, EdgeCalloutScan.Reach));
+            }
         }
     }
 
     // Under the gate: what to say now, if anything.
-    private string? Look()
+    private EdgeCallout? Look()
     {
         var dropsOn = drops();
         var stairsOn = stairs();
@@ -166,7 +177,7 @@ public sealed class EdgeCallouts : IInputControls
             }
             log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                 $"edgeCallouts: map={mapId} {callout.Key} \"{callout.Text}\" {callout.Distance:F0} away from ({at.X:F0}, {at.Y:F0})"));
-            return callout.Text;
+            return callout;
         }
         return null;
     }

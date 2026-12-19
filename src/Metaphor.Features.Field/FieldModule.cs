@@ -1,6 +1,7 @@
 using Metaphor.Core;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -21,10 +22,12 @@ public sealed class FieldModule : IFeatureModule
             .Concat(Enum.GetValues<SoundFeature>().Select(feature => (Enum)feature))
             .Concat(Enum.GetValues<WalkFeature>().Select(feature => (Enum)feature));
 
-    // Core's sampled-sounds switch (#636) is listed here, beside the sound set it refines; the battle reads it too.
+    // Core's sampled-sounds switch (#636) is listed here, beside the sound set it refines; the battle reads it too. So
+    // is Core's rumble switch (#2288), beside the field's rumble cues.
     public IEnumerable<Enum> Settings =>
         AllFeatures
-            .Concat(Enum.GetValues<SampledSoundSetting>().Select(setting => (Enum)setting));
+            .Concat(Enum.GetValues<SampledSoundSetting>().Select(setting => (Enum)setting))
+            .Concat(Enum.GetValues<RumbleSetting>().Select(setting => (Enum)setting));
 
     // The field's sliders, and the volumes of the two kinds of sound only the field plays.
     public IEnumerable<SliderLimit> Limits =>
@@ -33,7 +36,7 @@ public sealed class FieldModule : IFeatureModule
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
         CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider,
         EnemyCloseWarning.RangeSlider, SightZoneWarning.Height,
-        .. SonarLimits.Sliders,
+        .. SonarLimits.Sliders, RumbleSettings.Strength,
     ];
 
     // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693); the side paths' (#2170).

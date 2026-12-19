@@ -9,7 +9,7 @@ namespace Metaphor.Settings.Tests;
 
 /// <summary>The blocked bump's rumble (#915), composed as the mod composes it: the motors the hook layer hands over
 /// (<see cref="GameReads.PadMotors"/>) run when move input is held against a wall in free roam while the testing
-/// setting is on, and never while it is off. Fails if that wiring is removed. The mod's clock and the timers that
+/// setting and the rumble switch (#2288) are on, and never while either is off. Fails if that wiring is removed. The mod's clock and the timers that
 /// start the motors are manual ones the test steps, so no sleep and no thread-pool thread decides the outcome (#2018:
 /// the real timer failed in the merge queue; with the pool starved it failed on demand).</summary>
 [Trait("Category", "Unit")]
@@ -18,8 +18,10 @@ public sealed class BumpRumbleWiringTests
     private const int KeyW = 0x57;
 
     [Theory]
-    [InlineData("""{"field":{"blockedBump":false,"bumpRumble":true}}""", true)]
-    [InlineData("""{"field":{"blockedBump":true,"bumpRumble":false}}""", false)]
+    [InlineData("""{"field":{"blockedBump":false,"bumpRumble":true,"rumble":true}}""", true)]
+    [InlineData("""{"field":{"blockedBump":true,"bumpRumble":false,"rumble":true}}""", false)]
+    // The rumble switch (#2288) turns every cue's rumble off.
+    [InlineData("""{"field":{"blockedBump":true,"bumpRumble":true,"rumble":false}}""", false)]
     public void HeldAgainstAWallThePadRumblesOnlyWhileItsSettingIsOn(string settingsFile, bool rumbles)
     {
         var announcer = new RecordingAnnouncer();

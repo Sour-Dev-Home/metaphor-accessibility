@@ -83,7 +83,8 @@ public sealed class BlockedBumpTests
     {
         public List<(int Low, int High, TimeSpan Length)> Pulses { get; } = [];
 
-        public void Pulse(ushort low, ushort high, TimeSpan length) => Pulses.Add((low, high, length));
+        public void Play(RumblePattern pattern) =>
+            Pulses.AddRange(pattern.Steps.Select(step => ((int)step.Low, (int)step.High, step.Length)));
     }
 
     [Fact]

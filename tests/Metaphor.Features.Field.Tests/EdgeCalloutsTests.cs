@@ -1,3 +1,4 @@
+using Metaphor.Core.Input;
 using Metaphor.Core.Navigation;
 
 namespace Metaphor.Features.Field.Tests;
@@ -11,6 +12,7 @@ public sealed class EdgeCalloutsTests
     private readonly NavField field = new();
     private readonly SaidList announcer = new();
     private readonly List<string> logged = [];
+    private readonly RecordingRumble rumble = new();
     private bool drops = true;
     private bool stairs = true;
     private bool speaking;
@@ -24,7 +26,7 @@ public sealed class EdgeCalloutsTests
 
     private EdgeCallouts Callouts() => new(
         field, announcer, () => now, () => drops, () => stairs, _ => Task.FromResult<EdgePlaces?>(places),
-        () => speaking, _ => usable, logged.Add);
+        () => speaking, _ => usable, logged.Add, rumble);
 
     [Theory]
     [InlineData(LedgeBand.Fall, EdgeCalloutScan.DropText)]
@@ -223,6 +225,49 @@ public sealed class EdgeCalloutsTests
         Assert.Same(load(1), load(1));
         Assert.Null(await load(2));
         Assert.Equal(2, named);
+    }
+
+    [Theory]
+    [InlineData(LedgeBand.Fall)]
+    [InlineData(LedgeBand.High)]
+    [InlineData(LedgeBand.Open)]
+    public void ADropSaidPulsesItsBandsPatternOnceAtTheSameMoment(LedgeBand band)
+    {
+        places = new([Across(band: band)], [], []);
+        var callouts = Callouts();
+
+        // Said on the first step, to z 100, at the reach, 300 short of the ledge across the way (#2288).
+        Walk(callouts, 0, 1);
+        Assert.Single(Said());
+        var played = Assert.Single(rumble.Played);
+        Walk(callouts, 2, 3);
+
+        Assert.Single(rumble.Played);
+        Assert.Equal(Steps(RumblePatterns.ForLedge(band, 300, EdgeCalloutScan.Reach)), Steps(played));
+    }
+
+    [Fact]
+    public void NoRumbleWithoutWordsOrForAWayToTake()
+    {
+        // The game's own jump down is said, as a way to take, with no rumble; a drop held back while speaking pulses
+        // nothing either (#2288: alongside sound, never instead).
+        places = new([Across()], [], [new(new(0, 0, 400), new(0, -300, 600), 100, null, CrossingKind.JumpDown)]);
+        Walk(Callouts(), 0, 1, 2, 3);
+        places = new([Across()], [], []);
+        speaking = true;
+        Walk(Callouts(), 0, 1, 2, 3);
+
+        Assert.Equal(["Jump down ahead"], Said());
+        Assert.Empty(rumble.Played);
+    }
+
+    private static List<RumbleStep> Steps(RumblePattern pattern) => [.. pattern.Steps];
+
+    private sealed class RecordingRumble : IPadRumble
+    {
+        public List<RumblePattern> Played { get; } = [];
+
+        public void Play(RumblePattern pattern) => Played.Add(pattern);
     }
 
     private void Walk(EdgeCallouts callouts, params int[] steps)
