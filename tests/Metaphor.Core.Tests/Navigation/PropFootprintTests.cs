@@ -141,6 +141,14 @@ public sealed class PropFootprintTests
         Assert.Equal(detail, planner.Plan(1, Vector3.Zero, Vector3.One, null, floorKnown: true, floor: null).Detail);
     }
 
+    // The shipped mine data (data/fields/footprints/f_0151_007.json): its 19 props each have a box.
+    [Fact]
+    public void TheShippedMineFieldHasItsPropsAndAnotherFieldNone()
+    {
+        Assert.Equal(19, PropFootprints.For(151, 7).Count);
+        Assert.Empty(PropFootprints.For(9999, 999));
+    }
+
     private sealed class Fixed(RouteOutcome outcome, string detail) : IRoutePlanner
     {
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => new(outcome, [], detail);

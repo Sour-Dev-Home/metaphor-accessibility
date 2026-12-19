@@ -47,6 +47,18 @@ public static partial class FieldGeometryCommand
         {
             return ChapterScore.RunFiles([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
         }
+        if (args.Count > 0 && args[0] == "--footprints")
+        {
+            // The props' footprints (#2189), a stage of its own over the world model's files.
+            if (args is not ([_, _] or [_, _, "--out-dir", _]) || ArchivePath(args[1], environment) is not { } footprintArchive)
+            {
+                error.WriteLine(PropFootprintsRun.Usage);
+                return 2;
+            }
+            using var footprintStream = new FileStream(footprintArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return PropFootprintsRun.Run(ArchiveCache.Of(footprintStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
+                args.Count == 4 ? args[3] : PropFootprintsRun.Folder, output, error);
+        }
         string? archiveName = null;
         string? outPath = null;
         string? interactablesPath = null;

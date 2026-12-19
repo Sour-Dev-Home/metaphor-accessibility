@@ -60,7 +60,7 @@ internal sealed class FieldWiring
 
     public Func<int, (int A, int B)?> NavFiles { get; private set; } = null!;
 
-    public NavRoutePlanner Routes { get; private set; } = null!;
+    public IRoutePlanner Routes { get; private set; } = null!;
 
     public NavFloor Floor { get; set; } = null!;
 
@@ -183,10 +183,13 @@ internal sealed class FieldWiring
             () => settings.Current.IsOn(WalkFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
         context.AddControls(crossings);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
-        w.Routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For,
+        NavRoutePlanner Planner(Func<int, int, Task<WalkGraph?>?> load) => new(navFiles, load, FieldLinks.For,
             () => settings.Current.IsOn(WalkFeature.RouteGapBridges),
             (a, b) => settings.Current.IsOn(WalkFeature.RouteCrossings) ? FieldLinks.ForCrossings(a, b) : null,
             crossings.Usable);
+        // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
+        w.Routes = new PropRoutePlanner(Planner(new PropGraphs(navMeshes.Load, PropFootprints.For).Load),
+            Planner(navMeshes.Load), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
         return w;
     }
 }
