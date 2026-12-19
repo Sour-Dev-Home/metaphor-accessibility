@@ -137,6 +137,33 @@
     ]},
     {"field": "f_0155_002", "maps": [184], "mechanisms": [
       {"kind": "trigger", "source": ".hit", "name": "e_1", "at": [3207.5, 0.0, 3543.0], "area": 0, "script": "collision/f_0155_002", "function": "e_1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x2d05"], "targets": ["boss"], "maps": []}
+    ]},
+    {"field": "f_0155_003", "maps": [185], "mechanisms": [
+      {"kind": "switch", "source": ".gmk", "name": "boss", "at": [0.0, 0.0, 0.0], "area": null, "script": "gimmick/gimmick_0155_003", "function": "boss", "needs": {"flags": ["0x2d5b", "0x2d5c", "0x2d6c"], "items": [], "quests": [], "side": false}, "sets": ["0x2d12", "0x2d14", "0x2d16", "0x2d17", "0x2d18", "0x2d6b", "0x2d6c", "0x3c2f", "0x3c31"], "targets": ["COL1", "COL2", "boss"], "maps": []},
+      {"kind": "trigger", "source": ".hit", "name": "e_2", "at": [-2307.1, 684.0, 5649.6], "area": 0, "script": "collision/f_0155_003", "function": "e_2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x2d12", "0x2d16", "0x3c2f"], "targets": ["COL1", "boss"], "maps": []},
+      {"kind": "trigger", "source": ".hit", "name": "e_3", "at": [-3827.2, 684.0, 19453.3], "area": 0, "script": "collision/f_0155_003", "function": "e_3", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x2906", "0x2d13", "0x2d5c", "0x3c30"], "targets": ["COL2", "boss"], "maps": []},
+      {"kind": "trigger", "source": ".hit", "name": "e_4", "at": [-5585.4, 1026.1, 24708.8], "area": 0, "script": "collision/f_0155_003", "function": "e_4", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x2d14", "0x2d17", "0x2d18", "0x3c31"], "targets": ["COL2", "boss"], "maps": []}
+    ]},
+    {"field": "f_0155_005", "maps": [187], "mechanisms": [
+      {"kind": "switch", "source": ".gmk", "name": "boss", "at": [0.0, 0.0, 0.0], "area": null, "script": "gimmick/gimmick_0155_005", "function": "boss", "needs": {"flags": ["0x2d6c"], "items": [], "quests": [], "side": false}, "sets": ["0x2d6c"], "targets": ["boss", "obj_117", "obj_118", "obj_119", "obj_120", "obj_121", "obj_122", "obj_123", "obj_124", "obj_125", "obj_126", "obj_127", "obj_128", "obj_129", "obj_130", "obj_131", "obj_132", "obj_133"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_1", "at": [5549.6, -642.0, 4024.8], "area": 0, "script": "gimmick/gimmick_0155_005", "function": "s_1", "needs": {"flags": ["0x2d1f", "0x2d20", "0x2d41", "0x2d42", "0x2d43", "0x2d44", "0x2d45", "0x2d46", "0x2d58", "0x2d59", "0x2d5a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d1f", "0x2d20", "0x2d58", "0x2d59", "0x2d5a", "0x3c35"], "targets": ["s_2", "suimen"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_2", "at": [2827.6, -650.0, 6991.5], "area": 0, "script": "gimmick/gimmick_0155_005", "function": "s_2", "needs": {"flags": ["0x2d1f", "0x2d20", "0x2d41", "0x2d42", "0x2d43", "0x2d44", "0x2d45", "0x2d46", "0x2d58", "0x2d59", "0x2d5a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d1f", "0x2d20", "0x2d58", "0x2d59", "0x2d5a", "0x3c35"], "targets": ["s_2", "suimen"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_3", "at": [2827.7, 40.0, 12873.9], "area": 0, "script": "gimmick/gimmick_0155_005", "function": "s_3", "needs": {"flags": ["0x2d1f", "0x2d20", "0x2d41", "0x2d42", "0x2d43", "0x2d44", "0x2d45", "0x2d46", "0x2d58", "0x2d59", "0x2d5a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d1f", "0x2d20", "0x2d58", "0x2d59", "0x2d5a", "0x3c35"], "targets": ["s_2", "suimen"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_4", "at": [9275.5, -665.2, 12872.7], "area": 0, "script": "gimmick/gimmick_0155_005", "function": "s_4", "needs": {"flags": ["0x2d1f", "0x2d20", "0x2d41", "0x2d42", "0x2d43", "0x2d44", "0x2d45", "0x2d46", "0x2d58", "0x2d59", "0x2d5a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d1f", "0x2d20", "0x2d58", "0x2d59", "0x2d5a", "0x3c35"], "targets": ["s_2", "suimen"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_5", "at": [9876.8, -650.0, 8995.1], "area": 0, "script": "gimmick/gimmick_0155_005", "function": "s_5", "needs": {"flags": ["0x2d1f", "0x2d20", "0x2d41", "0x2d42", "0x2d43", "0x2d44", "0x2d45", "0x2d46", "0x2d58", "0x2d59", "0x2d5a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d1f", "0x2d20", "0x2d58", "0x2d59", "0x2d5a", "0x3c35"], "targets": ["s_2", "suimen"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_6", "at": [7144.7, -649.8, 3274.5], "area": 0, "script": "gimmick/gimmick_0155_005", "function": "s_6", "needs": {"flags": ["0x2d1f", "0x2d20", "0x2d41", "0x2d42", "0x2d43", "0x2d44", "0x2d45", "0x2d46", "0x2d58", "0x2d59", "0x2d5a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d1f", "0x2d20", "0x2d58", "0x2d59", "0x2d5a", "0x3c35"], "targets": ["s_2", "suimen"], "maps": []},
+      {"kind": "trigger", "source": ".hit", "name": "e_3", "at": [2445.4, 745.0, 22119.3], "area": 1, "script": "collision/f_0155_005", "function": "e_3", "needs": {"flags": ["0x2d6c"], "items": [], "quests": [], "side": false}, "sets": ["0x2d21", "0x3907", "0x3c38"], "targets": ["boss"], "maps": []},
+      {"kind": "trigger", "source": ".hit", "name": "e_4", "at": [-6312.7, 745.0, 22020.8], "area": 1, "script": "collision/f_0155_005", "function": "e_4", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x2d02"], "targets": ["baku_4", "boss", "ki_4"], "maps": []},
+      {"kind": "dash-jump", "source": ".act", "name": "in_1", "at": [4542.0, 760.0, 21976.7], "area": 1, "land": [3921.6, 760.0, 22043.1], "landArea": 1, "flag": null},
+      {"kind": "dash-jump", "source": ".act", "name": "in_2", "at": [4128.2, 760.0, 22018.5], "area": 1, "land": [4722.5, 760.0, 21962.1], "landArea": 1, "flag": null}
+    ]},
+    {"field": "f_0155_006", "maps": [188], "mechanisms": [
+      {"kind": "lock", "source": "door", "name": "door_0006", "at": [19938.3, 655.1, -1000.0], "area": null, "script": "door/door_0155_006", "function": "door_0006", "needs": {"flags": ["0x2d04", "0x2d27"], "items": [], "quests": [], "side": false}, "sets": ["0x11a8", "0x2905", "0x2d04", "0x2d27", "0x2d61", "0x2d62", "0x2d63", "0x2d64"], "targets": [], "maps": []}
+    ]},
+    {"field": "f_0155_007", "maps": [189], "mechanisms": [
+      {"kind": "switch", "source": ".gmk", "name": "s_2", "at": [9305.2, 0.0, -1896.4], "area": 0, "script": "gimmick/gimmick_0155_007", "function": "s_2", "needs": {"flags": ["0x2d4a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d31", "0x2d36", "0x2d4a"], "targets": ["saku_2"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_3", "at": [9896.3, 0.0, 1898.7], "area": 0, "script": "gimmick/gimmick_0155_007", "function": "s_3", "needs": {"flags": ["0x2d4a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d30", "0x2d35", "0x2d4a"], "targets": ["saku_3"], "maps": []},
+      {"kind": "switch", "source": ".gmk", "name": "s_6", "at": [6706.8, 0.0, -705.2], "area": 0, "script": "gimmick/gimmick_0155_007", "function": "s_6", "needs": {"flags": ["0x2d4a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d32", "0x2d37", "0x2d4a"], "targets": ["saku_6"], "maps": []}
     ]}
   ],
   "setters": {
@@ -159,6 +186,23 @@
     "0x2b3e": ["gimmick/gimmick_0153_013 gimmick_035"],
     "0x2b54": ["gimmick/gimmick_0153_013 setup"],
     "0x2b55": ["gather/gather_0153_013 gather_pos_003"],
-    "0x2cfd": []
+    "0x2cfd": [],
+    "0x2d04": ["door/door_0155_006 door_0006"],
+    "0x2d1f": ["gimmick/gimmick_0155_005 endcheck"],
+    "0x2d20": ["gimmick/gimmick_0155_005 endcheck"],
+    "0x2d27": ["door/door_0155_006 door_0006"],
+    "0x2d41": [],
+    "0x2d42": [],
+    "0x2d43": [],
+    "0x2d44": [],
+    "0x2d45": [],
+    "0x2d46": [],
+    "0x2d4a": ["gimmick/gimmick_0155_007 s_2", "gimmick/gimmick_0155_007 s_3", "gimmick/gimmick_0155_007 s_6", "init/fini_0155_007 post_fadein_init"],
+    "0x2d58": ["gimmick/gimmick_0155_005 suimencheck"],
+    "0x2d59": ["gimmick/gimmick_0155_005 suimencheck"],
+    "0x2d5a": ["gimmick/gimmick_0155_005 suimencheck"],
+    "0x2d5b": ["init/fini_0155_003 post_fadein_init"],
+    "0x2d5c": ["collision/f_0155_003 e_3"],
+    "0x2d6c": ["boss (3 scripts)"]
   }
 }

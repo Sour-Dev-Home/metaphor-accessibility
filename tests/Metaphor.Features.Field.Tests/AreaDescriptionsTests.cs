@@ -179,6 +179,18 @@ public sealed class AreaDescriptionsTests
     // sandworm's floors on its path and the waterway's first two.
     private static readonly int[] ChapterFourMaps = [7, 177, 181, 182, 183, 184, 192, 193];
 
+    // Chapter 5's new maps (#2231, docs/findings/chapter5-story-steps-static.md): the waterway's floors past map 184,
+    // with map 186, the Old Waterway's second floor that no read script loads, so its report lines count in chapter 5.
+    private static readonly int[] ChapterFiveMaps = [185, 186, 187, 188, 189];
+
+    [Fact]
+    public void EveryChapterFiveMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterFiveMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterFourMapListedHasADraftDescription()
     {
@@ -211,7 +223,7 @@ public sealed class AreaDescriptionsTests
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Order(), shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

@@ -330,7 +330,7 @@ public static class GuidanceReport
         return rows;
     }
 
-    // row-setters.json: each row, its start flag and its setters' fields.
+    // row-setters.json: each row, its start flag and its setters' fields, but for a setter in a shared clear function.
     private static IEnumerable<(int Row, int Start, IReadOnlyList<string> Fields)> RowSetters(string? json)
     {
         if (json is null)
@@ -340,9 +340,29 @@ public static class GuidanceReport
         using var document = JsonDocument.Parse(json);
         return [.. document.RootElement.GetProperty("rows").EnumerateArray().Select(r => (r.GetProperty("row").GetInt32(),
             Hex(r.GetProperty("starts").GetString()),
-            (IReadOnlyList<string>)[.. r.GetProperty("setters").EnumerateArray()
+            (IReadOnlyList<string>)[.. r.GetProperty("setters").EnumerateArray().Where(s => !InSharedClear(s))
                 .Select(s => s.TryGetProperty("field", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null)
                 .OfType<string>()]))];
+    }
+
+    // Whether a setter's id (<script>:<function>[#n][:+flag]) names a shared dungeon-clear function,
+    // [common_]D<n>_clear_*: every field script read holds a copy (the 26 waterway scripts on game build 548ddc95,
+    // docs/findings/chapter5-story-steps-static.md), so the script it was found in isn't where the player is.
+    private static bool InSharedClear(JsonElement setter)
+    {
+        if (!setter.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String ||
+            id.GetString()!.Split(':') is not [_, var function, ..])
+        {
+            return false;
+        }
+        var name = function.StartsWith("common_", StringComparison.Ordinal) ? function["common_".Length..] : function;
+        if (!name.StartsWith('D'))
+        {
+            return false;
+        }
+        var dungeon = name[1..];
+        var digits = dungeon.Length - dungeon.TrimStart("0123456789".ToCharArray()).Length;
+        return digits > 0 && dungeon[digits..].StartsWith("_clear_", StringComparison.Ordinal);
     }
 
     // story-triggers.json: each trigger's field and the step flag it sets.

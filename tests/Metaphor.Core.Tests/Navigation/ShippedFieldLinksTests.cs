@@ -9,7 +9,8 @@ namespace Metaphor.Core.Tests.Navigation;
 /// every chapter 1 map's gaps, map ids and doors, as the mod reads them, hash to the value the chapter file gave. Chapter
 /// 2 (#2186) adds the cathedral dungeon's floors on its path, among maps 156 to 176 (<c>f_0153_001</c> to
 /// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps. Chapter 4
-/// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two.</summary>
+/// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two. Chapter 5
+/// (#2231) adds the waterway's floors past them.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -32,6 +33,12 @@ public sealed class ShippedFieldLinksTests
 
     private static readonly int[] SandwormSideMaps = [178, 191, 195];
 
+    // Chapter 5's fields on its path (docs/findings/chapter5-story-steps-static.md): the waterway's f_0155_003, _005,
+    // _006 and _007. Map 186 (f_0155_004) and 190 (_008) load from no read script and no exit, so they stay out.
+    private static readonly int[] ChapterFiveMaps = [185, 187, 188, 189];
+
+    private static readonly int[] WaterwaySideMaps = [186, 190];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -40,7 +47,7 @@ public sealed class ShippedFieldLinksTests
         for (var map = 0; map < MapIds; map++)
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
-                ChapterFourMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
+                ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -93,6 +100,16 @@ public sealed class ShippedFieldLinksTests
         Assert.All(SandwormSideMaps, map => Assert.Null(FieldLinks.ForMap(map)));
         // The waterway's door to its rest area can be named by where it leads.
         Assert.Contains(FieldLinks.ForMap(184)!.Doors, door => door.Name == "door_0001" && door.ToMap == 495);
+    }
+
+    [Fact]
+    public void ChapterFivesFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterFiveMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        Assert.All(WaterwaySideMaps, map => Assert.Null(FieldLinks.ForMap(map)));
+        // The passage's door into the cells, and the reservoir's to its rest area, can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(188)!.Doors, door => door.Name == "door_0001" && door.ToMap == 189);
+        Assert.Contains(FieldLinks.ForMap(187)!.Doors, door => door.Name == "door_0002" && door.ToMap == 497);
     }
 
     [Fact]
