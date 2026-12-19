@@ -99,7 +99,23 @@
     { "field": "f_0002_003", "row": 40, "x": 5727.7, "y": 1006.9, "z": 4829.6, "build": "548ddc95", "draft": true },
     { "field": "f_0002_001", "row": 40, "x": -4836.1, "y": 181, "z": 4137.3, "build": "548ddc95", "draft": true },
     { "field": "f_0012_002", "row": 40, "x": -520, "y": 0, "z": 670, "build": "548ddc95", "draft": true },
-    { "field": "f_0012_001", "row": 40, "x": -155.6, "y": 22.8, "z": -184.6, "build": "548ddc95", "draft": true }
+    { "field": "f_0012_001", "row": 40, "x": -155.6, "y": 22.8, "z": -184.6, "build": "548ddc95", "draft": true },
+    { "field": "f_0012_001", "row": 41, "x": 89.9, "y": 0, "z": 358.8, "build": "548ddc95", "draft": true },
+    { "field": "f_0012_002", "row": 41, "x": 165, "y": 0, "z": 0, "build": "548ddc95", "draft": true },
+    { "field": "f_0002_001", "row": 41, "x": 5692.4, "y": 872.3, "z": 4929.3, "build": "548ddc95", "draft": true },
+    { "field": "f_0002_002", "row": 41, "x": 7283.9, "y": 3138.3, "z": 13983.9, "build": "548ddc95", "draft": true },
+    { "field": "f_0002_004", "row": 41, "x": 4994, "y": -99.8, "z": -4648, "build": "548ddc95", "draft": true },
+    { "field": "f_0002_003", "row": 41, "x": 11398.3, "y": 1217.2, "z": 4006.4, "build": "548ddc95", "draft": true },
+    { "field": "f_0155_001", "row": 41, "x": -462, "y": 199.9, "z": 2888.6, "build": "548ddc95", "draft": true },
+    { "field": "f_0155_005", "row": 41, "x": 7144.7, "y": -649.8, "z": 3274.5, "before": "0x3c35", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_005", "row": 41, "x": 5549.6, "y": -642, "z": 4024.8, "before": "0x3c35", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_005", "row": 41, "x": 2827.6, "y": -650, "z": 6991.5, "before": "0x3c35", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_005", "row": 41, "x": 2827.7, "y": 40, "z": 12873.9, "before": "0x3c35", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_005", "row": 41, "x": 9275.5, "y": -665.2, "z": 12872.7, "before": "0x3c35", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_005", "row": 41, "x": 9876.8, "y": -650, "z": 8995.1, "before": "0x3c35", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_007", "row": 41, "x": 9896.3, "y": 0, "z": 1898.7, "before": "0x3c3d", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_007", "row": 41, "x": 9305.2, "y": 0, "z": -1896.4, "before": "0x3c3d", "build": "548ddc95", "draft": true },
+    { "field": "f_0155_007", "row": 41, "x": 6706.8, "y": 0, "z": -705.2, "before": "0x3c3d", "build": "548ddc95", "draft": true }
   ],
   "menus": [
     { "field": "f_3020_001", "row": 7, "menu": "rest", "build": "548ddc95" }

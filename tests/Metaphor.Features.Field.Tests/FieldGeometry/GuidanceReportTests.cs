@@ -135,6 +135,28 @@ public sealed class GuidanceReportTests
             ["f_0001_001=1", "f_0009_001=2", "f_0153_001=2", "f_0153_002=2"],
             GuidanceReport.Chapters(ByRow()).OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key}={c.Value}"));
 
+    // A shared dungeon-clear function ([common_]D<n>_clear_*) is compiled into every field script, so the script a setter
+    // was found in says nothing of where the player is: tbox_0157_004's copy put map 206's dungeon in chapter 5 (#2231).
+    [Theory]
+    [InlineData("COMMON/field/source/script/tbox/tbox_0157_004.cnut:common_D6_clear_yugata", false)]
+    [InlineData("COMMON/field/source/script/gem/gem_0150_002.cnut:common_D7_clear_yoru#1:+0x11a9", false)]
+    [InlineData("COMMON/field/source/script/tbox/tbox_0157_004.cnut:D11_clear_yoru", false)]
+    [InlineData("COMMON/field/source/script/collision/f_0153_004.cnut:e_2", true)]
+    [InlineData("COMMON/scheduler/script/schedule_01_07.cnut:D6_yoru", true)]
+    public void ASetterInASharedClearFunctionPlacesNoField(string id, bool placed)
+    {
+        var inputs = ByRow() with
+        {
+            RowSetters = $$"""
+                {"rows": [{"row": 8, "starts": "0x1173", "setters": []},
+                  {"row": 9, "starts": "0x1174", "setters": [{"id": "{{id}}", "field": "f_0009_001"}]}]}
+                """,
+            StoryTriggers = null,
+        };
+
+        Assert.Equal(placed, GuidanceReport.Chapters(inputs).ContainsKey("f_0009_001"));
+    }
+
     [Fact]
     public void ATownsChainToALaterChaptersDungeonCountsInThatChapter()
     {
