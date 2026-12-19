@@ -67,19 +67,23 @@ internal static class SoundWiring
             clock, () => settings.Current.IsOn(SoundFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, w.Floor, w.FieldLog, samples,
             placement, w.Listener, () => WallNoise.From(settings.Current));
-        // The openings, forks and dead ends ahead (#2170), testing, from the same cells as the walls, on each keyboard read.
+        // The edges data, shared by the edge callouts and the side paths' edges beside a branch (#2217).
+        var edgePlaces = EdgeCallouts.Loader(w.NavFiles, BackgroundRun.On<EdgePlaces?>(context.Background));
+        // The openings, forks and dead ends ahead (#2170), testing, from the same cells as the walls, on each keyboard read;
+        // with the drop callouts on too, an opening's words name a drop beside it (#2217).
         var sidePaths = new SidePaths(
             field, context.Output(SoundFeature.SidePaths).Now, context.Output(SoundFeature.SidePaths).Cues, clock,
             () => settings.Current.IsOn(SoundFeature.SidePaths), edges.For,
             () => context.SpeechProgress.IsSpeaking() is true, () => SidePaths.SoundFrom(settings.Current),
-            w.FieldLog);
+            w.FieldLog,
+            new SidePathEdges(() => settings.Current.IsOn(SoundFeature.DropCallouts), edgePlaces, w.Crossings.Usable));
         context.AddControls(sidePaths);
         // Drops, the game's own drops and jumps, and stairs ahead (#2215, #2216), testing, from the shipped edges data.
         context.AddControls(new EdgeCallouts(
             field, context.Output(SoundFeature.DropCallouts, SoundFeature.StairsCallouts).Now, clock,
             () => settings.Current.IsOn(SoundFeature.DropCallouts),
             () => settings.Current.IsOn(SoundFeature.StairsCallouts),
-            EdgeCallouts.Loader(w.NavFiles, BackgroundRun.On<EdgePlaces?>(context.Background)),
+            edgePlaces,
             () => context.SpeechProgress.IsSpeaking() is true, w.Crossings.Usable, w.FieldLog));
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
