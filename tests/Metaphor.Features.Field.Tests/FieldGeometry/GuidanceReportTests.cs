@@ -161,6 +161,26 @@ public sealed class GuidanceReportTests
         ], GuidanceReport.Build(Inputs).Select(l => l.ToString()));
 
     [Fact]
+    public void ADoorWhoseScriptTestsTheCalendarSaysItsConditions()
+    {
+        // The calendar data's shape (data/calendar/time-gates.json, #2190); a field script's gate is not a door's.
+        var inputs = Inputs with
+        {
+            TimeGates = """
+                {"gates": [
+                  {"script": "door/door_0001_001", "function": "INN", "at": 20, "tests": ["time == yoru", "0x10 on"], "any": false},
+                  {"script": "door/door_0001_001", "function": "INN", "at": 42, "tests": ["weekday == 4", "holiday"], "any": true},
+                  {"script": "npc/npc_0001_001_A", "function": "INN", "at": 9, "tests": ["time == hiru"], "any": false}
+                ]}
+                """,
+        };
+
+        var lines = GuidanceReport.Build(inputs).Where(l => l.Check == GuidanceReport.DoorTime).Select(l => l.ToString());
+
+        Assert.Equal(["door-time f_0001_001: INN to f_0009_001: its script tests time == yoru and 0x10 on; weekday == 4 and/or holiday"], lines);
+    }
+
+    [Fact]
     public void AStepThatRisesWithoutAWallJoinsAnIsland()
     {
         var stairs = Dungeon.Replace("\"wall\": true, \"rise\": 800", "\"wall\": false, \"rise\": 190", StringComparison.Ordinal)
@@ -375,7 +395,7 @@ public sealed class GuidanceReportTests
         var json = GuidanceReportRun.Write(GuidanceReport.Build(Inputs));
 
         Assert.Contains("\"totals\": {\"no-marker\": 2, \"flat-marker\": 1, \"marker-off-ground\": 1, \"waypoint-far\": 1, " +
-            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"large\": 0, \"edge-near\": 0}", json, StringComparison.Ordinal);
+            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"door-time\": 0, \"large\": 0, \"edge-near\": 0}", json, StringComparison.Ordinal);
         Assert.Contains("{\"chapter\": 2, \"counts\": {\"no-marker\": 1, ", json, StringComparison.Ordinal);
         Assert.Contains("{\"field\": \"f_0153_001\", \"maps\": [3], \"chapter\": 1, \"check\": \"flat-marker\"", json, StringComparison.Ordinal);
     }

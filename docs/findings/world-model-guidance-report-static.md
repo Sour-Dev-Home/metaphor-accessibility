@@ -45,6 +45,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `island` | a group of areas joined by crossable gaps, other than the main floor (the biggest group an arrival stands on), holding an exit, marker, chest, examine point or gimmick, with what may join it: an action spot with an end on it, a gimmick on it, a gap that rises without a wall, or a narrow hole; else "none found". A marker with a known floor counts only on that floor's areas | walkable islands (#1580, #2021, #2054, #2057, #2102) |
 | `chain` | a town field (kind 4 markers) with no way by exits to a floor of a dungeon (kind 5) of its chapter marked at every step, by a marker or waypoint within 600 units of the exit or a dungeon marker past it; the shortest way is named | town to dungeon with no marker (#2110) |
 | `door-check` | in a chapter's fields, a door to a field with a marker or waypoint; whether it can be shut isn't in the files | shut doors (#2056, #2109) |
+| `door-time` | in a chapter's fields, a door whose script tests the calendar, with its conditions from `data/calendar/time-gates.json` ([calendar](calendar-schedule-and-time-gates-static.md), #2190) | doors shut by the slot (#2109) |
 | `large` | a navmesh of more cells than the route search closes (4,194,304 since #2035, the most a file holds, so in effect retired), with its largest area | search limits (#2035, #2040) |
 | `edge-near` | an objective marker (in the ledge's area) or waypoint (within 300 of its height) within the agent's radius plus 100 of a fall, high or open ledge in `data/fields/edges` | ledges ([edges and heights](field-edges-and-heights-static.md), #2197) |
 
@@ -72,6 +73,7 @@ first, so a `chain` line counts in its dungeon's chapter. 21 fields carry a chap
 | island | 191 (133 "none found") | 21 (12 "none found") | 15 (8 "none found") |
 | chain | 4 | 0 | 4 |
 | door-check | 29 | 18 | 11 |
+| door-time (added for #2190) | 4 | 4 | 0 |
 | large | 79 | 5 | 10 |
 | edge-near | 2 | 1 | 1 |
 
