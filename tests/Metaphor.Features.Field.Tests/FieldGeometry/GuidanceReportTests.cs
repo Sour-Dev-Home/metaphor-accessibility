@@ -244,6 +244,42 @@ public sealed class GuidanceReportTests
         Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
     }
 
+    // Chapter 4's town (maps 5, 6, 7 and 152, #2230): the game's field mission markers stand 686 to 953 units past the
+    // exit they lead through, beyond twice the reach, on the far side from where the player arrives.
+    [Fact]
+    public void ATownMarkerPastItsExitMarksAChainsStep()
+    {
+        var town = Town.Replace("\"x\": 0, \"z\": 4000", "\"x\": 5800, \"z\": 100", StringComparison.Ordinal);
+        var pass = Pass.Replace("\"doors\": []", "\"doors\": [], \"markers\": [{\"kind\": 4, \"index\": 3, \"variant\": 0, \"x\": 1900, \"z\": -100, \"ground\": true, \"areas\": [0], \"levels\": 1}]", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town, ["f_0002_001"] = pass } };
+
+        Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
+    }
+
+    // The same distance on the near side, between the arrival and the exit, marks nothing: it stands before the way on.
+    [Fact]
+    public void ATownMarkerShortOfItsExitDoesNotMarkIt()
+    {
+        var town = Town.Replace("\"x\": 0, \"z\": 4000", "\"x\": 4200, \"z\": 100", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town } };
+
+        var chain = Assert.Single(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
+        Assert.Contains("f_0001_001 (e_1)", chain.Detail, StringComparison.Ordinal);
+    }
+
+    // Map 5's #34 stands off the ground 953 units past the runner's exit (#2230), and the route check reaches it there.
+    [Fact]
+    public void ATownMarkerOffTheGroundPastItsExitIsNotOffGround()
+    {
+        var past = Town.Replace("\"x\": 0, \"z\": 4000", "\"x\": 5900, \"z\": 0", StringComparison.Ordinal);
+        var away = Town.Replace("\"x\": 0, \"z\": 4000", "\"x\": 5000, \"z\": 1900", StringComparison.Ordinal);
+
+        Assert.DoesNotContain(GuidanceReport.Build(Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = past } }),
+            l => l.Check == GuidanceReport.MarkerOffGround);
+        Assert.Contains(GuidanceReport.Build(Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = away } }),
+            l => l.Check == GuidanceReport.MarkerOffGround);
+    }
+
     // The town's short way is to a floor by an event's exit with nothing marked; its marked way is to another floor of
     // the same dungeon (#2110: towns 1 to 3 lead to map 157, not map 156's entry by the row 11 event).
     [Fact]

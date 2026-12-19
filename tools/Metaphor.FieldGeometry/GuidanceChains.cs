@@ -20,7 +20,7 @@ internal static class GuidanceChains
         var found = new Dictionary<string, (string, int)>(StringComparer.Ordinal);
         var dungeons = DungeonPrefixes(fields.Values);
         bool Marked(GuidanceField from, (string Name, Vector3? At, string To) e) => e.At is { } at &&
-            (from.Objective.Any(m => Across(m.X, m.Z, at) <= GuidanceReport.ByTheWay) ||
+            (from.Objective.Any(m => Across(m.X, m.Z, at) <= GuidanceReport.ByTheWay || PastTheExit(from, m, at)) ||
             waypoints[from.Name].Any(w => Across(w.X, w.Z, at) <= GuidanceReport.ByTheWay));
         foreach (var town in fields.Values.Where(f => chapters.ContainsKey(f.Name) && f.Objective.Any(m => m.Kind == 4)))
         {
@@ -110,6 +110,18 @@ internal static class GuidanceChains
     // leads through. Only on a dungeon's floors: a town has exits everywhere.
     public static bool PastAnExit(GuidanceField f, FieldMarker m) =>
         f.Exits.Any(e => e.At is { } at && Across(m.X, m.Z, at) <= GuidanceReport.PastExit);
+
+    // Whether a field mission marker (kind 4) stands past the exit at `at`: within PastTownExit of it, and farther than
+    // the exit from the field's arrival nearest it (where the game sets the player down coming back through it).
+    public static bool PastTheExit(GuidanceField f, FieldMarker m, Vector3 at)
+    {
+        if (m.Kind != 4 || Across(m.X, m.Z, at) > GuidanceReport.PastTownExit || f.Arrivals.Count == 0)
+        {
+            return false;
+        }
+        var arrival = f.Arrivals.MinBy(a => Across(a.At.X, a.At.Z, at)).At;
+        return Across(m.X, m.Z, arrival) > Across(at.X, at.Z, arrival);
+    }
 
     private static float Across(float x, float z, Vector3 at) => MathF.Sqrt(((x - at.X) * (x - at.X)) + ((z - at.Z) * (z - at.Z)));
 
