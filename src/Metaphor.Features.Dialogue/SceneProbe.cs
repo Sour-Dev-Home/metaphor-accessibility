@@ -26,6 +26,15 @@ public static class SceneProbe
         return $"scene-card scene={card.Scene} kind={kind} anchors={anchors}";
     }
 
+    /// <summary>An event scene's message file compiled with no card: <c>scene-file scene=e01_001_001 card=none</c>. Without it the
+    /// probe is silent for every scene that has no card, so a play-through could not list the scenes still to describe
+    /// (#1019).</summary>
+    public static string NoCard(string scene)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        return $"scene-file scene={scene} card=none";
+    }
+
     /// <summary>A line of the scene played: <c>scene-line scene=e01_007_001 line=005 showing=1
     /// anchor=box:MES_e01_007_001_005:1</c>, the anchor the line put in effect or <c>-</c>. The line index is what the
     /// label holds after the scene's name: <c>@MES_e01_007_001_001</c> to <c>_018</c> match the EVT's <c>Msg_</c>
