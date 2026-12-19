@@ -38,6 +38,25 @@ public enum SoundFeature
         "area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead.")]
     SidePaths,
 
+    /// <summary>Drops ahead, and the game's own drops and jumps, said while walking (#2215, <see cref="EdgeCallouts"/>).
+    /// </summary>
+    [SettingKey("field", "dropCallouts", "Drops ahead", Testing = true, Order = 2104, Description = "While you " +
+        "walk, by hand or with auto-walk, says \"Drop ahead\", \"High drop ahead\" or \"Edge ahead\" (no floor below, " +
+        "maybe the map's border) as you walk toward a ledge a few steps off. Where the game lets you jump down, up or " +
+        "across instead, it says that as a way to take: \"Jump down ahead\", \"Jump across on the left\". Each is " +
+        "said once until you walk away from it; quiet while anything is being said, and in battles and menus. With " +
+        "`sidePaths` on in words, an opening also names a drop beside it: \"Opening on the left, drop beside it\". It " +
+        "reads the area's shipped edges data.")]
+    DropCallouts,
+
+    /// <summary>Stairs nearby, said while walking (#2216, <see cref="EdgeCallouts"/>).</summary>
+    [SettingKey("field", "stairsCallouts", "Stairs nearby", Testing = true, Order = 2106, Description = "While " +
+        "you walk, by hand or with auto-walk, says \"Stairs up on the right\", \"Stairs down ahead\" and so on as you " +
+        "come within a few steps of the bottom or top of a run of stairs, ahead or to a side. Each end is said once " +
+        "until you walk away from it; quiet while anything is being said, and in battles and menus. Towns' stairs " +
+        "may be missing: the data finds few there.")]
+    StairsCallouts,
+
     /// <summary>The route ping toward the place the nearby list steps to (#831).</summary>
     [SettingKey("field", "routePings", "Route pings", Order = 2110, Description = "A ping from the " +
         "direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes " +

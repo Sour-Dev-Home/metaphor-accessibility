@@ -19,6 +19,12 @@ public enum SidePathSound
     Cue,
 }
 
+/// <summary>What the side paths need to say an edge beside a side path (#2217): whether to (<paramref name="On"/>, the
+/// drop callouts' setting), each map's <see cref="EdgePlaces"/> (<paramref name="Places"/>, as
+/// <see cref="EdgeCallouts.Loader"/>), and whether a crossing's story flag lets it be used (<paramref name="Usable"/>).
+/// </summary>
+public sealed record SidePathEdges(Func<bool> On, Func<int, Task<EdgePlaces?>> Places, Func<int?, bool> Usable);
+
 /// <summary>While walking, says the openings, forks and dead ends of the corridor ahead (#2170), once per spot, so side
 /// paths can be found without bumping into them. It reads the map's walk cells (<see cref="NavEdges.Floor"/>, the same
 /// <c>.NAV</c> cells the guidance routes use, #1580, #1869) on the player's floor, along the way the player has walked
@@ -27,7 +33,12 @@ public enum SidePathSound
 /// screen reader is speaking (guidance, dialogue or anything else), and only after the player has moved, so standing
 /// still is quiet. A spot said is not said again, by any kind, until the player is <see cref="LeaveUnits"/> from it.
 /// What the game does at the spots it finds is [NEEDS VERIFICATION] by ear: props are not in the cells
-/// (docs/findings/mine-props-not-in-walk-cells-static.md).</para></summary>
+/// (docs/findings/mine-props-not-in-walk-cells-static.md).</para>
+/// <para>In words, with <see cref="SidePathEdges"/> on, an opening or fork says the nearest drop or game's own way down
+/// beside its branch (<see cref="EdgeCalloutScan.BesidePath"/> in the shipped edges data,
+/// docs/findings/field-edges-and-heights-static.md, game build 548ddc95…): "Opening on the left, drop beside it". The
+/// same drop is said beside a side path once per approach (<see cref="EdgeCallouts.LeaveUnits"/>), and nothing is
+/// added when the map's data is not loaded or holds nothing there (#2217).</para></summary>
 [FeatureSetting<SoundFeature>(SoundFeature.SidePaths)]
 public sealed class SidePaths : IInputControls
 {
@@ -75,8 +86,10 @@ public sealed class SidePaths : IInputControls
     private readonly Func<bool> speaking;
     private readonly Func<SidePathSound> sound;
     private readonly Action<string>? log;
+    private readonly SidePathEdges? besides;
     private readonly FreeRoamGate roam;
     private readonly List<Vector2> said = [];
+    private readonly OncePerApproach edgesSaid = new(EdgeCallouts.LeaveUnits);
     private int? map;
     private Vector2? anchor;
     private Vector2? heading;
@@ -84,12 +97,12 @@ public sealed class SidePaths : IInputControls
     /// <summary>Side paths that read <paramref name="field"/>, speak through <paramref name="announcer"/> or play on
     /// <paramref name="cues"/> as <paramref name="sound"/> says, keep time by <paramref name="milliseconds"/>, tell only
     /// while <paramref name="on"/> says so and <paramref name="speaking"/> says nothing is being said, take each map's
-    /// cells from <paramref name="edges"/>, and write each find to <paramref name="log"/> when there is one (dev mode).
-    /// </summary>
+    /// cells from <paramref name="edges"/>, write each find to <paramref name="log"/> when there is one (dev mode), and
+    /// in words say an edge beside a side path from <paramref name="besides"/> when there is one (#2217).</summary>
     public SidePaths(
         IFieldReads field, IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Func<bool> on,
         Func<int, Task<NavEdges?>> edges, Func<bool> speaking, Func<SidePathSound>? sound = null,
-        Action<string>? log = null)
+        Action<string>? log = null, SidePathEdges? besides = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -106,6 +119,7 @@ public sealed class SidePaths : IInputControls
         this.speaking = speaking;
         this.sound = sound ?? (() => SidePathSound.Words);
         this.log = log;
+        this.besides = besides;
         roam = new FreeRoamGate(field, FreeRoamSettleMilliseconds, milliseconds);
     }
 
@@ -147,7 +161,7 @@ public sealed class SidePaths : IInputControls
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it goes quiet.")]
     public void Tick()
     {
-        (SidePathFind Find, FieldPose Pose, double Walked)? tell = null;
+        (SidePathFind Find, FieldPose Pose, double Walked, string Text)? tell = null;
         lock (gate)
         {
             try
@@ -163,12 +177,12 @@ public sealed class SidePaths : IInputControls
         }
         if (tell is { } t)
         {
-            Tell(t.Find, t.Pose, t.Walked);
+            Tell(t.Find, t.Pose, t.Walked, t.Text);
         }
     }
 
     // Under the gate: what to tell now, if anything.
-    private (SidePathFind, FieldPose, double)? Look()
+    private (SidePathFind, FieldPose, double, string)? Look()
     {
         if (!on() || !roam.Open() || field.MapId() is not { } mapId || field.ReadPose() is not { } pose)
         {
@@ -180,6 +194,7 @@ public sealed class SidePaths : IInputControls
         {
             map = mapId;
             said.Clear();
+            edgesSaid.Clear();
             anchor = null;
             heading = null;
         }
@@ -197,6 +212,7 @@ public sealed class SidePaths : IInputControls
         anchor = at;
         heading = at - from;
         said.RemoveAll(spot => Vector2.Distance(spot, at) > LeaveUnits);
+        edgesSaid.Leave(at);
         if (speaking() || edges(mapId) is not { IsCompletedSuccessfully: true, Result.Floor: { } floor })
         {
             return null;
@@ -211,15 +227,46 @@ public sealed class SidePaths : IInputControls
         said.Add(find.Spot);
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"sidePaths: map={mapId} {find.Kind} at ({find.Spot.X:F0}, {find.Spot.Y:F0}) from ({at.X:F0}, {at.Y:F0})"));
-        return (find, pose, Math.Atan2(heading.Value.X, heading.Value.Y));
+        return (find, pose, Math.Atan2(heading.Value.X, heading.Value.Y), Words(find, mapId, height, heading.Value));
+    }
+
+    // Under the gate: the words for a find, with the nearest edge beside its branch not yet said on this approach.
+    private string Words(SidePathFind find, int mapId, float height, Vector2 walked)
+    {
+        var text = Text(find.Kind);
+        if (sound() != SidePathSound.Words || besides is not { } b || !b.On() ||
+            b.Places(mapId) is not { IsCompletedSuccessfully: true, Result: { } data })
+        {
+            return text;
+        }
+        var ahead = Vector2.Normalize(walked);
+        // Left of the walking line, as SidePathScan's: facing +z, +x is on the left.
+        var left = new Vector2(ahead.Y, -ahead.X);
+        Vector2[] branches = find.Kind switch
+        {
+            SidePathKind.OpeningLeft => [left],
+            SidePathKind.OpeningRight => [-left],
+            SidePathKind.Fork => [left, -left],
+            _ => [],
+        };
+        var edge = branches.Select(branch => EdgeCalloutScan.BesidePath(data, find.Spot, height, branch, b.Usable))
+            .OfType<EdgeCallout>().MinBy(e => e.Distance);
+        if (edge is null || edgesSaid.Told(edge.Key))
+        {
+            return text;
+        }
+        edgesSaid.Mark(edge.Key, edge.Spots);
+        log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+            $"sidePaths: map={mapId} {edge.Key} \"{edge.Text}\" beside, {edge.Distance:F0} from the opening"));
+        return text + ", " + edge.Text + " beside it";
     }
 
     // The walk's direction, walked, is in radians as CameraFrame's headings.
-    private void Tell(SidePathFind find, FieldPose pose, double walked)
+    private void Tell(SidePathFind find, FieldPose pose, double walked, string text)
     {
         if (sound() == SidePathSound.Words)
         {
-            announcer.Announce(new Announcement(Text(find.Kind), Interrupt: false) { Kind = SpeechKind.Callout });
+            announcer.Announce(new Announcement(text, Interrupt: false) { Kind = SpeechKind.Callout });
             return;
         }
         // The cue's side is the opening's as heard from the camera, which may look another way than the walk.

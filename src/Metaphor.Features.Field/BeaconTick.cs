@@ -144,10 +144,11 @@ public sealed partial class Beacon
                             StepLocked(following, now, "route point reached, next point");
                             return;
                         }
-                        reached = $"Reached {Name(guided)}";
+                        // A lift (#2224) says what to do there, on reaching it and while guidance waits at it.
+                        reached = guided.Arrival ?? $"Reached {Name(guided)}";
                         if (CarriesOnPast(guided))
                         {
-                            HoldLocked("reached the exit", $"Already at {Name(guided)}", guided);
+                            HoldLocked("reached the exit", guided.Arrival ?? $"Already at {Name(guided)}", guided);
                         }
                         else
                         {

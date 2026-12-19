@@ -15,7 +15,7 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text, BeaconC
     /// <summary>The answer for a player who already stands at <paramref name="target"/>: an exit that only leads on
     /// toward the objective isn't the objective (#2073).</summary>
     public static ObjectiveAnswer Arrived(BeaconTarget target) => FieldExits.LeadsOn(target)
-        ? new(null, ObjectiveGuide.AtExitText) { Exit = target }
+        ? new(null, target.Arrival ?? ObjectiveGuide.AtExitText) { Exit = target }
         : new(null, ObjectiveGuide.ArrivedText);
 
     /// <summary>Whether it says that the player's time is free (#2111).</summary>

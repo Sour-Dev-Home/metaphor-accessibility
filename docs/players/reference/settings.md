@@ -168,6 +168,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `statusPageDirect` | When a chest or event opens a member's Status page without the Party list, their name and values, as on Y. | `true` |
 | `skillMenuNotEnoughMp` | On the camp Skill list, says "not enough MP" after a skill the member has too little MP for, so it can't be used now. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
 | `equipmentArchetypes` | On the Equipment menu's list for changing archetype, each archetype's name, its rank for the character, and whether it is the current one. Needs `equipmentMenu`. Still being tested. | testing, off |
+| `travelMapTrips` | On the travel map, after each destination, the trip's days and whether the place is open now, as the mod's own travel data gives them; not yet checked against the screen's own count. For now only the first region's map. Needs `travelMap`. Still being tested. | testing, off |
 | `battlePartySynthesis` | The Synthesis list the battle Party screen opens for a member: each Synthesis by name, as the Synthesis list says it. Still being tested. | testing, off |
 | `followerAbilities` | A follower's ability list, opened from the Followers list: each ability's name and the rank that brings it, and "locked" when the bond hasn't reached it ("Kind Words, rank 3, locked, 2 of 8"). Still being tested. | testing, off |
 | `akademeiaMenu` | The Akademeia's menu: "Akademeia" as it opens, then each row's position ("Akademeia, 1 of 4"). Still being tested. | testing, off |
@@ -277,12 +278,15 @@ the game.
 | `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. | `true` |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `sidePaths` | While you walk along a corridor, says "Opening on the left" or "Opening on the right" where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead, once per spot until you leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead. Still being tested. | testing, off |
+| `dropCallouts` | While you walk, by hand or with auto-walk, says "Drop ahead", "High drop ahead" or "Edge ahead" (no floor below, maybe the map's border) as you walk toward a ledge a few steps off. Where the game lets you jump down, up or across instead, it says that as a way to take: "Jump down ahead", "Jump across on the left". Each is said once until you walk away from it; quiet while anything is being said, and in battles and menus. With `sidePaths` on in words, an opening also names a drop beside it: "Opening on the left, drop beside it". It reads the area's shipped edges data. Still being tested. | testing, off |
+| `stairsCallouts` | While you walk, by hand or with auto-walk, says "Stairs up on the right", "Stairs down ahead" and so on as you come within a few steps of the bottom or top of a run of stairs, ahead or to a side. Each end is said once until you walk away from it; quiet while anything is being said, and in battles and menus. Towns' stairs may be missing: the data finds few there. Still being tested. | testing, off |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. | `true` |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
 | `sampledSounds` | In sound set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people and exits (the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change. | `true` |
 | `enemyAwareness` | A sharp sound from the enemy's side and "Enemy noticed you" when a field enemy near you notices you, and a softer falling sound when it gives up the search. Each sound has its own key in `sounds`. | `true` |
 | `objectiveGuidance` | O starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data gives; G stops it. Says "Objective guidance isn't ready for this area" on a map the game gives no minimap, where the mod can't place the marker. | `true` |
 | `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger that works at this point in the story. Where they go to different places, the one into an area with the objective's marker, once that area's markers are read (from the second press); with none, O says there's no marker as before. The sonar's exit sound plays this trigger ahead of the nearest door. | `true` |
+| `objectiveLifts` | Where `objectiveExits` or `objectiveStoryTriggers` looks for the way on, a dungeon lift that stops in the area the objective is in counts too, once the story has turned it on: O says "Guiding to the lift", and auto-walk stops there. At the lift the mod says "Lift here. Interact and choose" and the area's name, or "Lift here. Interact and choose the objective's area" when the name isn't known yet. Off, O works as before. Still being tested. | testing, off |
 | `objectiveStoryTriggers` | When the current objective has no marker or waypoint in this area, O guides to the next story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), such as the rest area's, O says "Use the rest menu". Otherwise O works as before. | `true` |
 | `routeGapBridges` | When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the walking map leaves out, and you're in an area further away, the route leads on through the areas between and down or up to it, instead of saying there's no path and pointing straight. Still being tested. | testing, off |
 | `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow gap in level floor, the beep leads straight on over it, with nothing to press. | `true` |
@@ -483,6 +487,7 @@ read as one list, without its group names.
   - `speech.shopMenu`
   - `speech.travelMap`
   - `speech.travelMapList`
+  - `speech.travelMapTrips`
   - `speech.calendar`
   - `speech.questList`
   - `speech.questRowState`
@@ -665,6 +670,7 @@ read as one list, without its group names.
   - `field.shutDoors`
   - `field.objectiveExits`
   - `field.objectiveStoryTriggers`
+  - `field.objectiveLifts`
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeAroundProps`
@@ -703,6 +709,8 @@ read as one list, without its group names.
   - `field.bumpRumble`
   - `field.sidePaths`
   - `field.sidePathSound`
+  - `field.dropCallouts`
+  - `field.stairsCallouts`
 - Exploring › Enemies
   - `field.stunCallouts`
   - `field.fieldStrikes`

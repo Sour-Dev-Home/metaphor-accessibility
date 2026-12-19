@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -8,8 +9,8 @@ namespace Metaphor.Features.Menus;
 /// (#1872).</summary>
 public interface ITravelMapDestination
 {
-    /// <inheritdoc cref="TravelMapDestination.Shown"/>
-    string? Shown(MessageReference? name, MessageReference? detail);
+    /// <inheritdoc cref="TravelMapDestination.Shown(TravelPlace?, MessageReference?, MessageReference?)"/>
+    string? Shown(TravelPlace? place, MessageReference? name, MessageReference? detail);
 }
 
 /// <summary>Speaks the travel map's destination panel (#545): each time the panel shows a destination, its name and its
@@ -24,6 +25,10 @@ public sealed class TravelMapDestination : ITravelMapDestination
 {
     /// <summary>How long the same destination stays unsaid after it was last shown.</summary>
     public const long RepeatMilliseconds = 2000;
+
+    /// <summary>The trip line for a destination (#2201, <see cref="TravelTrips.Line"/>), said after its detail; null, or
+    /// a null answer, for none.</summary>
+    public Func<TravelPlace, string?>? Trip { get; init; }
 
     /// <summary>Called after each destination is said; the world map's first-time tip hangs on it (#1099), whose store
     /// says it once.</summary>
@@ -66,13 +71,23 @@ public sealed class TravelMapDestination : ITravelMapDestination
         }
     }
 
-    /// <summary>The panel showed a destination named <paramref name="name"/> with the line <paramref name="detail"/>;
-    /// either is null when the panel's reference couldn't be read. Returns what was said, or null.</summary>
-    public string? Shown(MessageReference? name, MessageReference? detail)
+    /// <summary>The panel showed a destination with no place known: <see cref="Shown(TravelPlace?, MessageReference?,
+    /// MessageReference?)"/> with none.</summary>
+    public string? Shown(MessageReference? name, MessageReference? detail) => Shown(null, name, detail);
+
+    /// <summary>The panel showed <paramref name="place"/> (null when unknown), named <paramref name="name"/> with the
+    /// line <paramref name="detail"/>; either reference is null when the panel's couldn't be read. Its
+    /// <see cref="Trip"/> line, if any, follows the detail. Returns what was said, or null.</summary>
+    public string? Shown(TravelPlace? place, MessageReference? name, MessageReference? detail)
     {
         var now = clock();
-        var parts = new[] { TextOf(name), TextOf(detail) }.OfType<string>().ToArray();
-        var said = parts.Length == 0 ? null : string.Join(". ", parts);
+        var parts = new[] { TextOf(name), TextOf(detail) }.OfType<string>().ToList();
+        // The trip line only follows a destination that is said: alone it would name no place.
+        if (parts.Count > 0 && place is { } at && Trip?.Invoke(at) is { Length: > 0 } trip)
+        {
+            parts.Add(trip);
+        }
+        var said = parts.Count == 0 ? null : string.Join(". ", parts);
         bool queued;
         lock (gate)
         {

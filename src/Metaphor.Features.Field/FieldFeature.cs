@@ -100,6 +100,14 @@ public enum FieldFeature
         "such as the rest area's, O says \"Use the rest menu\". Otherwise O works as before.")]
     ObjectiveStoryTriggers,
 
+    /// <summary>The objective key leading to a lift into the objective's area (#2224).</summary>
+    [SettingKey("field", "objectiveLifts", "Objective lifts", Testing = true, Order = 2146, Description = "Where " +
+        "`objectiveExits` or `objectiveStoryTriggers` looks for the way on, a dungeon lift that stops in the area the " +
+        "objective is in counts too, once the story has turned it on: O says \"Guiding to the lift\", and auto-walk " +
+        "stops there. At the lift the mod says \"Lift here. Interact and choose\" and the area's name, or \"" +
+        FieldLifts.HereText + FieldLifts.UnnamedStop + "\" when the name isn't known yet. Off, O works as before.")]
+    ObjectiveLifts,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +

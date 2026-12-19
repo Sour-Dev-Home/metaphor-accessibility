@@ -155,8 +155,7 @@ public sealed partial class Beacon
         var (read, here, pose, answer) = FindAgain(from);
         var moved = map is not null && here != map;
         // On a new map what says where the objective is may still load, so finding nothing there isn't final yet.
-        var none = answer is { Target: null, Choice: null } &&
-            answer.Text is not (ObjectiveGuide.ArrivedText or ObjectiveGuide.AtExitText);
+        var none = answer is { Target: null, Choice: null, Exit: null } && answer.Text is not ObjectiveGuide.ArrivedText;
         if (!read || (moved && none))
         {
             if (now - findingSince < FindLimitMilliseconds)
