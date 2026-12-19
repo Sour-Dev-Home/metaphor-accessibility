@@ -37,7 +37,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
-| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people (testing: `areaOverview`) | `6` | `RB` held, then `Y` | Walking in the field |
+| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people and how many are shopkeepers (testing: `areaOverview`, `areaOverviewShops`) | `6` | `RB` held, then `Y` | Walking in the field |
 | Say the area's doors and exits, nearest first, with where each leads and whether you have been through it (testing: `areaOverview`) | `F3` | `RB` held, then `X` | Walking in the field |
 | Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` | `RB` held, then `B` | Walking in the field |
 | Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` | `RB` held, then `L3` | Walking in the field |
@@ -195,8 +195,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `6`, or `RB` and `Y`, with `areaOverview` on (testing), says what the whole area holds, however far: "This area: 2
   doors, 1 not visited; 3 chests, 1 opened; 4 people." It counts doors and exits, chests, items, people, enemies and
   things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
-  leave out passers-by while `hidePassersBy` is on. Shops aren't counted: the mod can't yet tell a shopkeeper before
-  you open their shop. `F3`, or `RB` and `X`, then says each door and exit, nearest first, as the nearby list does, with "visited"
+  leave out passers-by while `hidePassersBy` is on. With `areaOverviewShops` on too (testing), people say how many
+  of them are shopkeepers, "4 people, 1 of them a shopkeeper": a person standing where the game's people tables name a
+  shop spot. Some areas with shops say none, and someone else standing at a stall may be counted. `F3`, or `RB` and `X`, then says each door and exit, nearest first, as the nearby list does, with "visited"
   or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door counts as visited once you go through it
   either way. The mod remembers this between sessions, per area, in `visited-exits.json` in its config folder; it
   can't tell one save from another, so a new game starts with the doors of the last one.

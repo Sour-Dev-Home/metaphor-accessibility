@@ -89,9 +89,11 @@ public sealed class AreaOverviewControl : IInputControls
     /// <summary>Adds the overview's keys on <paramref name="keys"/> to <paramref name="context"/>, over
     /// <paramref name="field"/> named by <paramref name="names"/>, with the doors gone through kept in the config
     /// folder (<see cref="VisitedExits"/>) and marked as the player goes (<see cref="ExitVisits"/>), only while the
-    /// setting is on.</summary>
+    /// setting is on. <paramref name="shopSpots"/> gives a map's people-table spots, for its shopkeepers
+    /// (<see cref="FieldFeature.AreaOverviewShops"/>).</summary>
     public static void AddTo(
-        FeatureContext context, IFieldReads field, NamesTable names, Func<OverviewBindings> keys)
+        FeatureContext context, IFieldReads field, NamesTable names, Func<OverviewBindings> keys,
+        Func<int, IReadOnlyList<PersonPlacement>> shopSpots)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(names);
@@ -105,11 +107,16 @@ public sealed class AreaOverviewControl : IInputControls
             Visits = new ExitVisits(
                 field, visited, () => settings.Current.IsOn(FieldFeature.AreaOverview), context.Clock,
                 log is null ? null : log.FieldRead, names.Apply),
+            ShopSpots = shopSpots,
         });
     }
 
     /// <summary>What marks the doors gone through, polled on each read of the keys; none when null.</summary>
     public ExitVisits? Visits { get; init; }
+
+    /// <summary>A map's people-table spots, read for its shopkeepers only while
+    /// <see cref="FieldFeature.AreaOverviewShops"/> is on (<see cref="AreaShopkeepers"/>); none when null.</summary>
+    public Func<int, IReadOnlyList<PersonPlacement>>? ShopSpots { get; init; }
 
     /// <summary>Takes one read of the pad: a press of either chord in free roam says its line, and the chord's face
     /// button is hidden while held.</summary>
@@ -162,7 +169,7 @@ public sealed class AreaOverviewControl : IInputControls
     }
 
     /// <summary>What the overview key says now, or that the area can't be read.</summary>
-    public string Summary() => Read(view => AreaOverview.Summary(view, Visited(view), openedKnown()));
+    public string Summary() => Read(view => AreaOverview.Summary(view, Visited(view), openedKnown(), Shopkeepers(view)));
 
     /// <summary>What the details key says now, or that the area can't be read.</summary>
     public string Details() => Read(view => AreaOverview.Details(view, Visited(view)));
@@ -188,6 +195,11 @@ public sealed class AreaOverviewControl : IInputControls
         var view = names(read);
         return line(isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view);
     }
+
+    private Func<FieldUnit, bool>? Shopkeepers(FieldView view) =>
+        ShopSpots is { } spots && isOn(FieldFeature.AreaOverviewShops) && (view.MapId ?? field.MapId()) is { } map
+            ? AreaShopkeepers.Of(spots(map), view.Units)
+            : null;
 
     private Func<FieldUnit, bool> Visited(FieldView view) =>
         (view.MapId ?? field.MapId()) is { } map ? unit => visited.Visited(map, unit.X, unit.Z) : _ => false;

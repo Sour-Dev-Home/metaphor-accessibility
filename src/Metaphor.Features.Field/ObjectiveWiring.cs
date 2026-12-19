@@ -12,7 +12,8 @@ internal static class ObjectiveWiring
 {
     internal static ObjectiveGuide Register(
         FeatureContext context, FieldTablesSource fieldTables, IFieldReads field, Action<string> navLog,
-        NavMeshSource navMeshes, IRoutePlanner routes, FieldMechanisms mechanisms, Func<int, string?> mapName)
+        NavMeshSource navMeshes, IRoutePlanner routes, FieldMechanisms mechanisms, Func<int, string?> mapName,
+        Lazy<PeoplePlacements> placements)
     {
         var settings = context.Settings;
         var log = context.Log;
@@ -26,8 +27,6 @@ internal static class ObjectiveWiring
         // The look-ahead rule (#1593): the fields holding each row's targets, and data/objectives/places.json's links
         // from a field to its travel map place, for the travel map's objective key.
         var targetFields = new ObjectiveFieldIndex(iconPoints, objectiveData.Waypoints, objectiveData.MarkerGates);
-        // Where people stand (#2191), built in and read once for both the objective's people and "where is" (#2246).
-        var placements = new Lazy<PeoplePlacements>(() => PeoplePlacements.Shipped(problem => log?.FieldRead("people: " + problem)));
         Func<GameDate?> today = context.Find<IGameCalendar>() is { } calendar ? calendar.Today : () => null;
         // Where a Follower or a quest's giver is now (#2246), for the Followers and quest lists' details key, which gate
         // it on their own testing setting.
