@@ -166,13 +166,17 @@ public sealed class AreaDescriptionsTests
         Assert.Equal("A wide desert.", descriptions.Of(137));
     }
 
-    // #698: every chapter 1 field up to the first boss whose map data the repository holds has a description.
+    // Chapter 1's maps with a description: the ten up to the first boss (#698), then the camp, the trail, the mine
+    // (maps 139 to 147) and the rest area (#546). The first boss's roads, 148 and 149 and the shops are not described.
+    private static readonly int[] ChapterOneMaps =
+        [1, 2, 3, 26, 58, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 150, 151, 374, 389, 499];
+
     [Fact]
-    public void EveryChapterOneMapUpToTheFirstBossHasADescription()
+    public void EveryChapterOneMapListedHasADescription()
     {
         var shipped = AreaDescriptions.Shipped(_ => { });
 
-        Assert.All([1, 2, 3, 26, 58, 137, 138, 150, 151, 389], map => Assert.False(string.IsNullOrWhiteSpace(shipped.Of(map))));
+        Assert.All(ChapterOneMaps, map => Assert.False(string.IsNullOrWhiteSpace(shipped.Of(map))));
     }
 
     [Fact]
@@ -183,7 +187,7 @@ public sealed class AreaDescriptionsTests
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal([1, 2, 3, 26, 58, 137, 138, 150, 151, 389], shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>
