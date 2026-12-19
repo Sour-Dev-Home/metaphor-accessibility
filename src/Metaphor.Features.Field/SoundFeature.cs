@@ -44,7 +44,8 @@ public enum SoundFeature
         "walk, by hand or with auto-walk, says \"Drop ahead\", \"High drop ahead\" or \"Edge ahead\" (no floor below, " +
         "maybe the map's border) as you walk toward a ledge a few steps off. Where the game lets you jump down, up or " +
         "across instead, it says that as a way to take: \"Jump down ahead\", \"Jump across on the left\". Each is " +
-        "said once until you walk away from it; quiet while anything is being said, and in battles and menus. It " +
+        "said once until you walk away from it; quiet while anything is being said, and in battles and menus. With " +
+        "`sidePaths` on in words, an opening also names a drop beside it: \"Opening on the left, drop beside it\". It " +
         "reads the area's shipped edges data.")]
     DropCallouts,
 

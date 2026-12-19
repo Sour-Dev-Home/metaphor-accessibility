@@ -71,6 +71,15 @@ public static class EdgeCalloutScan
     /// degrees), leaves that end, which is not said: walking up the stairs never says their top.</summary>
     public const float Leaving = 0.5f;
 
+    /// <summary>How far across a side path's line a drop or crossing may lie and still be beside it (#2217): two
+    /// steps, the mod's own [NEEDS VERIFICATION by ear].</summary>
+    public const float BesideUnits = 200;
+
+    /// <summary>How far along a side path from the walker's line a place must lie to be beside the path rather than on
+    /// the corridor walked, whose drops the drop callouts say ahead (#2217): two of the side paths' samples, about half
+    /// a corridor's walkable strip and a cell; the mod's own [NEEDS VERIFICATION by ear].</summary>
+    public const float BranchStart = 100;
+
     /// <summary>What is said for a fall ledge.</summary>
     public const string DropText = "Drop ahead";
 
@@ -139,11 +148,7 @@ public static class EdgeCalloutScan
                 var ledge = places.Ledges[i];
                 if (Nearest(ledge, crossings) is { } distance)
                 {
-                    // A ledge at one of the game's own ways down is that way's: one key for both.
-                    var owner = Enumerable.Range(0, places.Crossings.Count).Cast<int?>().FirstOrDefault(n =>
-                        usable(places.Crossings[n!.Value].Flag) && ledge.Points.Any(p => Taken(places.Crossings[n.Value], p)));
-                    var key = owner is { } n ? Key("crossing", n) : Key("ledge", i);
-                    found.Add(new(key, DropWords(ledge.Band), distance,
+                    found.Add(new(LedgeKey(places, i, usable), DropWords(ledge.Band), distance,
                         [.. ledge.Points.Select(Ground)]));
                 }
             }
@@ -224,6 +229,87 @@ public static class EdgeCalloutScan
         // The angle from the way walked to an offset, left positive, as CameraFrame's bearings.
         double Bearing(Vector2 offset) =>
             CameraFrame.Normalised(Math.Atan2(offset.X, offset.Y) - Math.Atan2(way.X, way.Y));
+    }
+
+    /// <summary>What lies beside a side path (#2217) that leaves the walker's line at <paramref name="spot"/> (x, z)
+    /// along <paramref name="branch"/> (x, z, any length but zero), on the walker's floor at <paramref name="height"/>:
+    /// the nearest usable crossing or drop ledge point (as <see cref="Find"/>'s, by the same keys) within
+    /// <see cref="Reach"/> along the path, past <see cref="BranchStart"/>, and <see cref="BesideUnits"/> across it, with lower-case words ("drop",
+    /// "jump down"), or null for none. A ledge point counts only with the path on its inside, and a usable crossing
+    /// takes the ledge points at it, as in <see cref="Find"/>; one waiting for a flag not set leaves them drops.</summary>
+    public static EdgeCallout? BesidePath(
+        EdgePlaces places, Vector2 spot, float height, Vector2 branch, Func<int?, bool> usable)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        ArgumentNullException.ThrowIfNull(usable);
+        if (branch.LengthSquared() < 1e-6f || !float.IsFinite(branch.X) || !float.IsFinite(branch.Y))
+        {
+            return null;
+        }
+        var way = Vector2.Normalize(branch);
+        EdgeCallout? best = null;
+        for (var i = 0; i < places.Crossings.Count; i++)
+        {
+            var crossing = places.Crossings[i];
+            if (usable(crossing.Flag) && Near(crossing.At, Vector2.Zero) is { } distance &&
+                (best is null || distance < best.Distance))
+            {
+                best = new(Key("crossing", i), CrossingWords(crossing.Kind).ToLowerInvariant(), distance,
+                    [Ground(crossing.At)]);
+            }
+        }
+        var crossings = places.Crossings.Where(c => usable(c.Flag)).ToList();
+        for (var i = 0; i < places.Ledges.Count; i++)
+        {
+            var ledge = places.Ledges[i];
+            foreach (var point in ledge.Points)
+            {
+                if (!crossings.Any(c => Taken(c, point)) && Near(point, ledge.Out) is { } distance &&
+                    (best is null || distance < best.Distance))
+                {
+                    best = new(LedgeKey(places, i, usable), BesideWords(ledge.Band), distance,
+                        [.. ledge.Points.Select(Ground)]);
+                }
+            }
+        }
+        return best;
+
+        // How far from the spot a place beside the path lies, or null when it is not beside it.
+        float? Near(Vector3 place, Vector2 outward)
+        {
+            if (MathF.Abs(place.Y - height) > FloorHeight)
+            {
+                return null;
+            }
+            var offset = Ground(place) - spot;
+            var along = Vector2.Dot(offset, way);
+            var across = offset - (way * along);
+            return along < BranchStart || along > Reach || across.Length() > BesideUnits ||
+                (outward != Vector2.Zero && Vector2.Dot(offset, outward) < 0)
+                ? null
+                : offset.Length();
+        }
+    }
+
+    /// <summary>A ledge band's words beside a side path (#2217): "drop", "high drop" or "edge".</summary>
+    public static string BesideWords(LedgeBand band) => band switch
+    {
+        LedgeBand.High => "high drop",
+        LedgeBand.Open => "edge",
+        _ => "drop",
+    };
+
+    // A ledge at one of the game's own usable ways down is that way's: one key for both.
+    private static string LedgeKey(EdgePlaces places, int ledge, Func<int?, bool> usable)
+    {
+        for (var n = 0; n < places.Crossings.Count; n++)
+        {
+            if (usable(places.Crossings[n].Flag) && places.Ledges[ledge].Points.Any(p => Taken(places.Crossings[n], p)))
+            {
+                return Key("crossing", n);
+            }
+        }
+        return Key("ledge", ledge);
     }
 
     // A ledge point at the game's own way down or across is that way, not a drop.
