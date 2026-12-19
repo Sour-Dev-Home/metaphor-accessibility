@@ -1035,6 +1035,23 @@ test_docs_stage_fails_on_no_stable_release_when_one_is_recorded() {
   expect 1 "docs/players/README.md:3: says there is no stable release"
 }
 
+# 2026-12-19: a sed per line made this check take 175 s over the docs tree under Git Bash. It starts no sed per line now.
+test_docs_stage_reads_players_docs_without_a_process_per_line() {
+  docs_repo
+  mkdir -p docs/players fakebin
+  printf '# Log\n\n## 0.1.0 - 2026-12-09\n' > CHANGELOG.md
+  { printf '# Players\n\n'; for i in $(seq 1 300); do printf 'Line %s of plain text.\n\n' "$i"; done; } > docs/players/README.md
+  printf '#!/usr/bin/env bash\necho x >> "%s/sed-calls"\nexec "%s" "$@"\n' "$PWD" "$(command -v sed)" > fakebin/sed
+  chmod +x fakebin/sed
+  git add .
+  PATH="$PWD/fakebin:$PATH" run_check docs
+  local calls
+  calls="$(wc -l < sed-calls 2> /dev/null || echo 0)"
+  code=0 out="sed starts: $calls"
+  [ "$calls" -le 5 ] || code=1
+  expect 0 "sed starts"
+}
+
 test_docs_stage_passes_when_the_newest_version_is_the_latest_stable_release() {
   docs_repo
   mkdir -p docs/players
