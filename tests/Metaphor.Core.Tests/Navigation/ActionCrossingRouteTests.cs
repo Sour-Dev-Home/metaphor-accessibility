@@ -164,6 +164,7 @@ public sealed class ActionCrossingRouteTests
     public void OnlyMap169sFieldShipsHoles()
     {
         var shipped = typeof(FieldLinks).Assembly.GetManifestResourceNames()
+            .Where(name => !name.StartsWith(PropFootprints.ResourcePrefix, StringComparison.Ordinal))
             .Select(name => name.Split('.')[^2].Split('_')).Where(parts => parts is ["f", _, _])
             .Select(parts => (A: int.Parse(parts[1], CultureInfo.InvariantCulture), B: int.Parse(parts[2], CultureInfo.InvariantCulture)))
             .Where(field => FieldLinks.ForCrossings(field.A, field.B)!.Holes.Count > 0);

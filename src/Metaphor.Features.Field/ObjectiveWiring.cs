@@ -11,7 +11,7 @@ internal static class ObjectiveWiring
 {
     internal static ObjectiveGuide Register(
         FeatureContext context, FieldTablesSource fieldTables, IFieldReads field, Action<string> navLog,
-        NavMeshSource navMeshes, NavRoutePlanner routes)
+        NavMeshSource navMeshes, IRoutePlanner routes)
     {
         var settings = context.Settings;
         var log = context.Log;
