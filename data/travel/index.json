@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
+  "regions": [
+    {
+      "region": "Grand",
+      "status": "parsed",
+      "destinations": 24,
+      "routes": 19
+    },
+    {
+      "region": "Martyra",
+      "status": "parsed",
+      "destinations": 19,
+      "routes": 13
+    },
+    {
+      "region": "Brilhaven",
+      "status": "parsed",
+      "destinations": 21,
+      "routes": 21
+    },
+    {
+      "region": "Virga",
+      "status": "parsed",
+      "destinations": 17,
+      "routes": 22
+    },
+    {
+      "region": "Altavely",
+      "status": "parsed",
+      "destinations": 18,
+      "routes": 15
+    },
+    {
+      "region": "Intercity",
+      "status": "parsed",
+      "destinations": 29,
+      "routes": 29
+    },
+    {
+      "region": "Amaurot",
+      "status": "unused",
+      "reason": "the exe names no table prefix for it",
+      "destinations": 0,
+      "routes": 0
+    },
+    {
+      "region": "Mount",
+      "status": "unused",
+      "reason": "the exe names no table prefix for it",
+      "destinations": 0,
+      "routes": 0
+    },
+    {
+      "region": "Paran",
+      "status": "unused",
+      "reason": "the exe names no table prefix for it",
+      "destinations": 0,
+      "routes": 0
+    }
+  ]
+}

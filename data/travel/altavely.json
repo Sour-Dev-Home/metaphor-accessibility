@@ -1,0 +1,497 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
+  "region": "Altavely",
+  "unverified": [
+    "days",
+    "type",
+    "roadMap"
+  ],
+  "destinations": [
+    {
+      "id": 0,
+      "type": 0,
+      "map": 14,
+      "field": "f_0005_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_01",
+      "script": "Altavely_GoTo_town",
+      "x": 11544,
+      "y": 8117,
+      "roadMap": 532,
+      "days": 2,
+      "needs": [
+        7204
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "type": 6,
+      "map": 238,
+      "field": "f_0159_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_02",
+      "script": "Altavely_GoTo_Akademeia",
+      "x": 9694,
+      "y": 3114,
+      "roadMap": 533,
+      "days": 3,
+      "needs": [
+        6960
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "type": 22,
+      "map": 359,
+      "field": "f_0177_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_03",
+      "script": "Altavely_GoTo_D1",
+      "x": 10914,
+      "y": 6906,
+      "roadMap": 528,
+      "days": 1,
+      "needs": [
+        6961
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 3,
+      "type": 23,
+      "map": 269,
+      "field": "f_0172_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_04",
+      "script": "Altavely_GoTo_D2",
+      "x": 10520,
+      "y": 9930,
+      "roadMap": 532,
+      "days": 3,
+      "needs": [
+        6962
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 4,
+      "type": 24,
+      "map": 272,
+      "field": "f_0179_011",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_05",
+      "script": "Altavely_GoTo_D3",
+      "x": 12329,
+      "y": 5585,
+      "roadMap": 533,
+      "days": 3,
+      "needs": [
+        6963
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 5,
+      "type": 26,
+      "map": 344,
+      "field": "f_0186_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_06",
+      "script": "Altavely_GoTo_D5",
+      "x": 10429,
+      "y": 5441,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [
+        6964
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 6,
+      "type": 37,
+      "map": 516,
+      "field": "f_0050_017",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_07",
+      "script": "Altavely_GoTo_ZEKKEI1",
+      "x": 12081,
+      "y": 7183,
+      "roadMap": 528,
+      "days": 1,
+      "needs": [
+        6966
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 7,
+      "type": 38,
+      "map": 517,
+      "field": "f_0050_018",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_08",
+      "script": "Altavely_GoTo_ZEKKEI2",
+      "x": 10440,
+      "y": 7499,
+      "roadMap": 528,
+      "days": 1,
+      "needs": [
+        6965
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 8,
+      "type": 11,
+      "map": 515,
+      "field": "f_0050_016",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_09",
+      "script": "Altavely_GoTo_village1",
+      "x": 11809,
+      "y": 9406,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [],
+      "needsOff": []
+    },
+    {
+      "id": 9,
+      "type": 21,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_10",
+      "script": "Altavely_Stop_Cathelina",
+      "x": 10125,
+      "y": 8130,
+      "roadMap": 528,
+      "days": 2,
+      "needs": [
+        7008,
+        7008
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 10,
+      "type": 13,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_11",
+      "script": "Altavely_Stop_rival1",
+      "x": 12325,
+      "y": 6623,
+      "roadMap": 533,
+      "days": 3,
+      "needs": [
+        7009,
+        7009
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 11,
+      "type": 15,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_12",
+      "script": "Altavely_Stop_rival3",
+      "x": 11480,
+      "y": 9149,
+      "roadMap": 532,
+      "days": 2,
+      "needs": [
+        7010,
+        7010
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 12,
+      "type": 14,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_13",
+      "script": "Altavely_Stop_rival2",
+      "x": 10023,
+      "y": 6802,
+      "roadMap": 528,
+      "days": 2,
+      "needs": [
+        7011,
+        7011
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 13,
+      "type": 10,
+      "map": 465,
+      "field": "f_1044_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_14",
+      "script": "Altavely_Stop_yaei1",
+      "x": 11349,
+      "y": 9980,
+      "roadMap": 532,
+      "days": 3,
+      "needs": [
+        6962
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 14,
+      "type": 10,
+      "map": 465,
+      "field": "f_1044_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_15",
+      "script": "Altavely_Stop_yaei2",
+      "x": 12176,
+      "y": 7358,
+      "roadMap": 528,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 15,
+      "type": 10,
+      "map": 465,
+      "field": "f_1044_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_16",
+      "script": "Altavely_Stop_yaei3",
+      "x": 12232,
+      "y": 6462,
+      "roadMap": 533,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 16,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 12081,
+      "y": 7183,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [],
+      "needsOff": [
+        6966
+      ]
+    },
+    {
+      "id": 17,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 10510,
+      "y": 7451,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [],
+      "needsOff": [
+        6965
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": 0,
+      "from": 0,
+      "to": 8,
+      "type": 0,
+      "roadMap": 532,
+      "days": 2,
+      "needs": [],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "from": 8,
+      "to": 13,
+      "type": 0,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [
+        6962
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "from": 0,
+      "to": 9,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        7008,
+        7008
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 3,
+      "from": 0,
+      "to": 4,
+      "type": 1,
+      "roadMap": 534,
+      "days": 3,
+      "needs": [
+        6963
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 4,
+      "from": 6,
+      "to": 15,
+      "type": 0,
+      "roadMap": 528,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 5,
+      "from": 0,
+      "to": 11,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        7010
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 6,
+      "from": 0,
+      "to": 10,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        7009,
+        7009
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 7,
+      "from": 0,
+      "to": 1,
+      "type": 1,
+      "roadMap": 534,
+      "days": 3,
+      "needs": [
+        6960
+      ],
+      "needsOff": [
+        4579
+      ]
+    },
+    {
+      "id": 8,
+      "from": 0,
+      "to": 2,
+      "type": 1,
+      "roadMap": 534,
+      "days": 3,
+      "needs": [
+        6961
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 9,
+      "from": 0,
+      "to": 7,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 10,
+      "from": 0,
+      "to": 5,
+      "type": 1,
+      "roadMap": 534,
+      "days": 3,
+      "needs": [
+        6971
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 11,
+      "from": 0,
+      "to": 12,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        7011,
+        7011
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 12,
+      "from": 13,
+      "to": 3,
+      "type": 0,
+      "roadMap": 532,
+      "days": 3,
+      "needs": [
+        6962
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 13,
+      "from": 14,
+      "to": 15,
+      "type": 0,
+      "roadMap": 533,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 14,
+      "from": 15,
+      "to": 4,
+      "type": 0,
+      "roadMap": 533,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    }
+  ]
+}

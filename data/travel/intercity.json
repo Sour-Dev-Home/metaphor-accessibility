@@ -1,0 +1,876 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
+  "region": "Intercity",
+  "unverified": [
+    "days",
+    "type",
+    "roadMap"
+  ],
+  "destinations": [
+    {
+      "id": 0,
+      "type": 0,
+      "map": 1,
+      "field": "f_0001_001",
+      "released": true,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "script": "Grand_GoTo_town",
+      "x": 7476,
+      "y": 4948,
+      "roadMap": 525,
+      "days": 1,
+      "needs": [
+        7200
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "type": 1,
+      "map": 5,
+      "field": "f_0002_001",
+      "released": false,
+      "name": "Map_Martira_SPOT_NAME_00",
+      "script": "Martyra_GoTo_town",
+      "x": 6610,
+      "y": 6880,
+      "roadMap": 526,
+      "days": 1,
+      "needs": [
+        7201
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "type": 2,
+      "map": 8,
+      "field": "f_0003_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_00",
+      "script": "Brilhaven_GoTo_town",
+      "x": 4870,
+      "y": 10502,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        7202
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 3,
+      "type": 3,
+      "map": 12,
+      "field": "f_0004_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_00",
+      "script": "Virga_GoTo_town",
+      "x": 7649,
+      "y": 11700,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        7203
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 4,
+      "type": 4,
+      "map": 14,
+      "field": "f_0005_001",
+      "released": false,
+      "name": "Map_Altavely_SPOT_NAME_01",
+      "script": "Altavely_GoTo_town",
+      "x": 11549,
+      "y": 8111,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [
+        7204
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 5,
+      "type": 10,
+      "map": 461,
+      "field": "f_1040_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_20",
+      "script": "Intercity_Travel_GoTo",
+      "x": 7638,
+      "y": 5719,
+      "roadMap": 525,
+      "days": 1,
+      "needs": [
+        7201
+      ],
+      "needsOff": [
+        4499
+      ]
+    },
+    {
+      "id": 6,
+      "type": 10,
+      "map": 462,
+      "field": "f_1041_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_21",
+      "script": "Intercity_Travel_GoTo",
+      "x": 7502,
+      "y": 6189,
+      "roadMap": 525,
+      "days": 3,
+      "needs": [
+        7201
+      ],
+      "needsOff": [
+        4499
+      ]
+    },
+    {
+      "id": 7,
+      "type": 10,
+      "map": 462,
+      "field": "f_1041_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_22",
+      "script": "Intercity_Travel_GoTo",
+      "x": 7100,
+      "y": 6613,
+      "roadMap": 526,
+      "days": 2,
+      "needs": [
+        7201
+      ],
+      "needsOff": [
+        4499
+      ]
+    },
+    {
+      "id": 8,
+      "type": 10,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_23",
+      "script": "Intercity_Travel_GoTo",
+      "x": 5503,
+      "y": 7793,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        7202
+      ],
+      "needsOff": [
+        4526
+      ]
+    },
+    {
+      "id": 9,
+      "type": 10,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_24",
+      "script": "Intercity_Travel_GoTo",
+      "x": 4791,
+      "y": 8434,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        7202
+      ],
+      "needsOff": [
+        4526
+      ]
+    },
+    {
+      "id": 10,
+      "type": 10,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_25",
+      "script": "Intercity_Travel_GoTo",
+      "x": 4203,
+      "y": 9401,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [
+        7202
+      ],
+      "needsOff": [
+        4526
+      ]
+    },
+    {
+      "id": 11,
+      "type": 10,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_26",
+      "script": "Intercity_Travel_GoTo",
+      "x": 5551,
+      "y": 11192,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        7203
+      ],
+      "needsOff": [
+        4546
+      ]
+    },
+    {
+      "id": 12,
+      "type": 10,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_27",
+      "script": "Intercity_Travel_GoTo",
+      "x": 5506,
+      "y": 12531,
+      "roadMap": 531,
+      "days": 3,
+      "needs": [
+        7203
+      ],
+      "needsOff": [
+        4546
+      ]
+    },
+    {
+      "id": 13,
+      "type": 10,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_28",
+      "script": "Intercity_Travel_GoTo",
+      "x": 6753,
+      "y": 12667,
+      "roadMap": 531,
+      "days": 2,
+      "needs": [
+        7203
+      ],
+      "needsOff": [
+        4546
+      ]
+    },
+    {
+      "id": 14,
+      "type": 10,
+      "map": 465,
+      "field": "f_1044_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_29",
+      "script": "Intercity_Travel_GoTo",
+      "x": 9611,
+      "y": 10788,
+      "roadMap": 532,
+      "days": 3,
+      "needs": [
+        7204
+      ],
+      "needsOff": [
+        4568
+      ]
+    },
+    {
+      "id": 15,
+      "type": 10,
+      "map": 465,
+      "field": "f_1044_001",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_30",
+      "script": "Intercity_Travel_GoTo",
+      "x": 9932,
+      "y": 9036,
+      "roadMap": 532,
+      "days": 2,
+      "needs": [
+        7204
+      ],
+      "needsOff": [
+        4568
+      ]
+    },
+    {
+      "id": 16,
+      "type": 37,
+      "map": 504,
+      "field": "f_0050_005",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_31",
+      "script": "Intercity_Travel_GoTo",
+      "x": 8118,
+      "y": 5919,
+      "roadMap": 525,
+      "days": 1,
+      "needs": [
+        7044
+      ],
+      "needsOff": [
+        4499
+      ]
+    },
+    {
+      "id": 17,
+      "type": 38,
+      "map": 506,
+      "field": "f_0050_007",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_32",
+      "script": "Intercity_Travel_GoTo",
+      "x": 5372,
+      "y": 8353,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        7045
+      ],
+      "needsOff": [
+        4526
+      ]
+    },
+    {
+      "id": 18,
+      "type": 38,
+      "map": 1,
+      "field": "f_0001_001",
+      "released": true,
+      "name": "Map_Grand_SPOT_NAME_33",
+      "script": "Intercity_Travel_GoTo",
+      "x": 4004,
+      "y": 8607,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 19,
+      "type": 40,
+      "map": 509,
+      "field": "f_0050_010",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_34",
+      "script": "Intercity_Travel_GoTo",
+      "x": 4993,
+      "y": 11942,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        7047
+      ],
+      "needsOff": [
+        4546
+      ]
+    },
+    {
+      "id": 20,
+      "type": 41,
+      "map": 514,
+      "field": "f_0050_015",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_35",
+      "script": "Intercity_Travel_GoTo",
+      "x": 9551,
+      "y": 9850,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [
+        7048
+      ],
+      "needsOff": [
+        4568
+      ]
+    },
+    {
+      "id": 21,
+      "type": 42,
+      "map": 514,
+      "field": "f_0050_015",
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_36",
+      "script": "Intercity_Travel_GoTo",
+      "x": 10589,
+      "y": 8757,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [
+        7049
+      ],
+      "needsOff": [
+        4568
+      ]
+    },
+    {
+      "id": 22,
+      "type": 29,
+      "map": 1,
+      "field": "f_0001_001",
+      "released": true,
+      "name": "Map_Brilhaven_SPOT_NAME_18",
+      "script": "Grand_GoTo_NINGEN",
+      "x": 3590,
+      "y": 4922,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 23,
+      "type": 21,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Martira_SPOT_NAME_10",
+      "script": "Intercity_Travel_GoTo",
+      "x": 4185,
+      "y": 9011,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        7202
+      ],
+      "needsOff": [
+        7015
+      ]
+    },
+    {
+      "id": 24,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 7964,
+      "y": 5962,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [
+        7201
+      ],
+      "needsOff": [
+        7044
+      ]
+    },
+    {
+      "id": 25,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 5319,
+      "y": 8318,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [
+        7202
+      ],
+      "needsOff": [
+        7045
+      ]
+    },
+    {
+      "id": 26,
+      "type": 48,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 5121,
+      "y": 11872,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [
+        7203
+      ],
+      "needsOff": [
+        7047
+      ]
+    },
+    {
+      "id": 27,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 9546,
+      "y": 9843,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [
+        7204
+      ],
+      "needsOff": [
+        7048
+      ]
+    },
+    {
+      "id": 28,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 10639,
+      "y": 8769,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [
+        7204
+      ],
+      "needsOff": [
+        7049
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": 0,
+      "from": 0,
+      "to": 5,
+      "type": 0,
+      "roadMap": 525,
+      "days": 1,
+      "needs": [
+        7201
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "from": 5,
+      "to": 6,
+      "type": 0,
+      "roadMap": 525,
+      "days": 3,
+      "needs": [
+        7201
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "from": 6,
+      "to": 7,
+      "type": 0,
+      "roadMap": 526,
+      "days": 1,
+      "needs": [
+        7201
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 3,
+      "from": 7,
+      "to": 1,
+      "type": 0,
+      "roadMap": 526,
+      "days": 1,
+      "needs": [
+        7201
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 4,
+      "from": 5,
+      "to": 16,
+      "type": 0,
+      "roadMap": 525,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 5,
+      "from": 16,
+      "to": 6,
+      "type": 0,
+      "roadMap": 525,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 6,
+      "from": 1,
+      "to": 8,
+      "type": 0,
+      "roadMap": 526,
+      "days": 2,
+      "needs": [
+        7202
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 7,
+      "from": 8,
+      "to": 9,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        7202
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 8,
+      "from": 9,
+      "to": 10,
+      "type": 0,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        7202
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 9,
+      "from": 10,
+      "to": 2,
+      "type": 0,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [
+        7202
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 10,
+      "from": 8,
+      "to": 17,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 11,
+      "from": 17,
+      "to": 9,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 12,
+      "from": 9,
+      "to": 18,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 13,
+      "from": 18,
+      "to": 10,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 14,
+      "from": 2,
+      "to": 11,
+      "type": 2,
+      "roadMap": 530,
+      "days": 3,
+      "needs": [
+        7203
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 15,
+      "from": 11,
+      "to": 12,
+      "type": 2,
+      "roadMap": 530,
+      "days": 3,
+      "needs": [
+        7203
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 16,
+      "from": 12,
+      "to": 13,
+      "type": 2,
+      "roadMap": 530,
+      "days": 2,
+      "needs": [
+        7203
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 17,
+      "from": 13,
+      "to": 3,
+      "type": 2,
+      "roadMap": 531,
+      "days": 2,
+      "needs": [
+        7203
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 18,
+      "from": 11,
+      "to": 19,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 19,
+      "from": 19,
+      "to": 12,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 20,
+      "from": 3,
+      "to": 14,
+      "type": 2,
+      "roadMap": 531,
+      "days": 3,
+      "needs": [
+        7204
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 21,
+      "from": 14,
+      "to": 15,
+      "type": 0,
+      "roadMap": 532,
+      "days": 3,
+      "needs": [
+        7204
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 22,
+      "from": 15,
+      "to": 4,
+      "type": 0,
+      "roadMap": 532,
+      "days": 2,
+      "needs": [
+        7204
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 23,
+      "from": 14,
+      "to": 20,
+      "type": 0,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 24,
+      "from": 20,
+      "to": 15,
+      "type": 0,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 25,
+      "from": 15,
+      "to": 21,
+      "type": 0,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 26,
+      "from": 21,
+      "to": 4,
+      "type": 0,
+      "roadMap": 532,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 27,
+      "from": 4,
+      "to": 0,
+      "type": 0,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6970,
+        6970
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 28,
+      "from": 0,
+      "to": 22,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [],
+      "needsOff": [],
+      "disabled": true
+    }
+  ]
+}
