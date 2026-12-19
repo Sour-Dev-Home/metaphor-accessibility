@@ -19,6 +19,8 @@
     <EmbeddedResource Include="../../data/quests/quests.json" LogicalName="Metaphor.Features.Field.quests.json" />
     <!-- The placed sound emitters (#2196, #2259), our own data from tools/Metaphor.FieldGeometry: ids, kinds and positions. -->
     <EmbeddedResource Include="../../data/fields/ambient/ambient.json" LogicalName="Metaphor.Features.Field.ambient.json" />
+    <!-- The calendar's slots (#2190, #192), our own data from tools/Metaphor.StoryFlags: ids, flags and day limits. -->
+    <EmbeddedResource Include="../../data/calendar/schedule.json" LogicalName="Metaphor.Features.Field.schedule.json" />
     <ProjectReference Include="..\Metaphor.Core\Metaphor.Core.csproj" />
   </ItemGroup>
 

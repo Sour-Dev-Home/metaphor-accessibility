@@ -4,8 +4,8 @@ namespace Metaphor.Features.Field;
 
 /// <summary>"Where am I" (#181, #658, #828, #724): the place's name, then the current mission when there is one, and the
 /// camera tilt's line apart while <see cref="FieldFeature.CameraTilt"/> is on. The date follows as its own line while
-/// <see cref="FieldFeature.HudDate"/> is on (#192): joined by a full stop, the mission and the weekday still ran
-/// together by ear on 2026-12-04. With a log it writes the press's record: the main-mission flags when
+/// <see cref="FieldFeature.HudDate"/> is on (#192): the mission and the weekday ran together by ear on 2026-12-04, so
+/// the line ends with a full stop whenever another follows it. With a log it writes the press's record: the main-mission flags when
 /// <c>storyFlag</c> is given, and the objective's marker walk. <see cref="FieldControls"/> takes the reads and speaks
 /// the lines.</summary>
 internal sealed class WhereAmIControl(
@@ -37,6 +37,9 @@ internal sealed class WhereAmIControl(
         var line = current is null ? said : $"{said}. {MissionLine.Spoken(current)}";
         dateLine = date is not null && isOn(FieldFeature.HudDate) ? date.Line() : null;
         tiltLine = tilt is not null && isOn(FieldFeature.CameraTilt) ? tilt.Line() : null;
-        return line;
+        // #192 (2026-12-04): a full stop before the line that follows, so the reader pauses.
+        return dateLine is null && tiltLine is null ? line : Sentence(line);
     }
+
+    private static string Sentence(string text) => text.Length > 0 && text[^1] is '.' or '?' or '!' ? text : text + ".";
 }

@@ -234,6 +234,13 @@ public enum FieldFeature
         "day or the time of day changes. \"Where am I\" ends with it too.")]
     HudDate,
 
+    /// <summary>The story deadline's countdown after the date (#192, <see cref="Deadlines"/>), testing until a by-ear
+    /// session hears it match the game's.</summary>
+    [SettingKey("field", "deadlineCountdown", "Deadline countdown", Testing = true, Order = 2486, Description = "While " +
+        "a story deadline runs, the date (`hudDate`) ends with the days left to it, such as \"8 days left\", when you " +
+        "take control after loading, on each new day or time of day, and in \"Where am I\". Not yet checked by ear.")]
+    DeadlineCountdown,
+
     /// <summary>The area description key (#698, <see cref="AreaDescriptionControl"/>).</summary>
     [SettingKey("field", "areaDescription", "Area description", Order = 2025, Description = "P " +
         "says a short, hand-written description of the place you are in, or its name when it has no description " +

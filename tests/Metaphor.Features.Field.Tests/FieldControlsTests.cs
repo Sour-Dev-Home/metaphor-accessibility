@@ -408,10 +408,11 @@ public sealed class FieldControlsTests
     {
         Tilted("""{ "field": { "cameraTilt": true } }""").Keys([KeyL]);
 
-        // #856: the tilt is its own queued line, so the reader pauses between it and the place and mission line.
+        // #856: the tilt is its own queued line, so the reader pauses between it and the place and mission line, which
+        // ends with a full stop (#192).
         Assert.Equal(
             [
-                new Announcement("Place not known yet", Interrupt: true),
+                new Announcement("Place not known yet.", Interrupt: true),
                 new Announcement("Camera looking down, 45 degrees", Interrupt: false),
             ],
             announcer.Said);
@@ -441,14 +442,29 @@ public sealed class FieldControlsTests
     {
         Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
 
-        // #192 (2026-12-04): the mission and the weekday ran together, a full stop between them notwithstanding, so
-        // the date is its own queued line, as the tilt is (#856).
+        // #192 (2026-12-04): the mission and the weekday ran together, so the date is its own queued line, as the tilt
+        // is (#856), and the line before it ends with a full stop, as the maintainer asked.
         Assert.Equal(
             [
-                new Announcement("Place not known yet", Interrupt: true),
+                new Announcement("Place not known yet.", Interrupt: true),
                 new Announcement("Watersday, month 6, day 2, Afternoon", Interrupt: false),
             ],
             announcer.Said);
+    }
+
+    [Fact]
+    public void WhereAmIEndsWithTheDatesCountdown()
+    {
+        var settings = Parse("""{ "field": { "hudDate": true } }""");
+        var library = new MessageLibrary();
+        var date = new HudDate(
+            new FixedCalendar(), library, new TextCleaner(TextCleanerRules.None), new RecordingAnnouncer(),
+            new FreeRoamGate(field), () => now, countdown: _ => "8 days left");
+        new FieldControls(
+            () => FieldBindings.Default, feature => settings.IsOn(feature), field, place, announcer, cues, () => now,
+            date: date).Keys([KeyL]);
+
+        Assert.Equal(["Place not known yet.", "month 6, day 2. 8 days left"], Said());
     }
 
     [Fact]
