@@ -1495,6 +1495,38 @@ test_pre_push_rejects_a_long_subject_even_when_only_docs_changed() {
   expect 1 "subject is 73 characters; the limit is 72"
 }
 
+# #2264: a merge queue's squash commit ("<title> (#N)") is GitHub's, over 72 characters on main already; not judged.
+test_pre_push_ignores_commits_origin_main_already_holds() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  git update-ref refs/remotes/origin/main HEAD
+  HEAD="$(git rev-parse HEAD)"
+  run_pre_push "$HEAD" "$BASE"
+  expect 0 "no code changes"
+  expect_absent "characters"
+}
+
+test_pre_push_ignores_the_queue_squash_commit_in_ci() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  HEAD="$(git rev-parse HEAD)"
+  out="$(printf 'refs/heads/topic %s refs/heads/topic %s\n' "$HEAD" "$BASE" |
+    GITHUB_ACTIONS=true METAPHOR_CHECK_LOCK="$PWD/test-build.lock" METAPHOR_CHECK_SLOTS=2 check_stage pre-push 2>&1)"
+  code=$?
+  expect 0 "no code changes"
+  expect_absent "characters"
+}
+
+# #2264: an agent's own over-long commit, not on origin/main, is still judged when origin/main exists.
+test_pre_push_still_rejects_a_long_subject_not_on_origin_main() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  git update-ref refs/remotes/origin/main "$BASE"
+  HEAD="$(git rev-parse HEAD)"
+  run_pre_push "$HEAD" "$BASE"
+  expect 1 "subject is 73 characters; the limit is 72"
+}
+
 test_pre_push_accepts_good_messages_for_a_docs_push() {
   push_repo docs/notes.md
   run_pre_push "$HEAD" "$BASE"
