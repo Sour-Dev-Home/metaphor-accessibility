@@ -330,7 +330,7 @@ the game.
 | `examinePoints` | The places the game lets you examine, such as a shop window, a flower bed or a building you can't enter, are listed under Examine in the nearby list by the game's name for them, even with nothing else there, and the sonar plays them as objects. | `true` |
 | `peopleNames` | A person in the nearby list is called by the name the game gives them, such as their trade, instead of "Person". Someone the game gives no name is still "Person", and names you add to the names table still come first. | `true` |
 | `doorNames` | A door in the nearby list is called by the place the game says it leads to, as "Door to" a shop, street or room, instead of "Door". A door the game gives no name is still "Door", and names you add to the names table still come first. | `true` |
-| `doorDestinations` | With names for doors on, a door the game gives no name is named by where our chapter 1 map data says it leads, such as "Door to the barracks". A door the data doesn't know is still "Door". | `true` |
+| `doorDestinations` | With names for doors on, a door the game gives no name is named by where our map data says it leads, such as "Door to the barracks". A door the data doesn't know is still "Door". | `true` |
 | `shutDoors` | While the guidance leads you, says "Shut door ahead" when the next door on the way is shut, with "marked locked" when the game shows it as locked. The way still leads to the door, where you open it. Nothing is said about a door the mod can't read. | `true` |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
@@ -661,6 +661,7 @@ read as one list, without its group names.
   - `field.objectiveStoryTriggers`
   - `field.routeGapBridges`
   - `field.routeCrossings`
+  - `field.routeAroundProps`
   - `field.lockPause`
   - `field.turnPings`
   - `limits.field.turnPingDegrees`
