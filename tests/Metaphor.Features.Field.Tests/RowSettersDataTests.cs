@@ -60,6 +60,35 @@ public sealed class RowSettersDataTests
         Assert.Equal(["f_0002_001", "f_0011_007", "f_0013_007", "f_0015_007"], fields);
     }
 
+    // The calendar's slots in schedule_01_06.cnut's file order (docs/findings/story-order-from-scripts-static.md).
+    private static readonly string[] Slots = ["yoake", "asa", "gozen", "hiru", "yugata", "yoru", "shinya"];
+
+    [Fact]
+    public void RowsTheCalendarEndsEndInCalendarOrder()
+    {
+        // Part of (b) for the rows no trail saw end live (docs/findings/story-events-from-scripts-static.md item 15):
+        // a row a calendar slot ends never ends on an earlier slot than the row before. Two rows may share one slot
+        // (row 24 ends through row 25's flag).
+        (string Day, int Slot)? previous = null;
+        foreach (var row in Rows.Value.RootElement.GetProperty("rows").EnumerateArray())
+        {
+            var slots = row.GetProperty("setters").EnumerateArray()
+                .Where(s => s.GetProperty("trigger").GetString() == "calendar")
+                .Select(s => s.GetProperty("when").GetString()!.Split(' '))
+                .Select(w => (Day: w[0], Slot: Array.IndexOf(Slots, w[1])))
+                .ToList();
+            if (slots.Count == 0)
+            {
+                continue;
+            }
+            Assert.DoesNotContain(slots, s => s.Slot < 0);
+            var first = slots.OrderBy(s => s.Day, StringComparer.Ordinal).ThenBy(s => s.Slot).First();
+            Assert.True(previous is not { } p || string.CompareOrdinal(first.Day, p.Day) > 0 ||
+                (first.Day == p.Day && first.Slot >= p.Slot), $"row {row.GetProperty("row")} ends before the row before it");
+            previous = first;
+        }
+    }
+
     [Fact]
     public void Row24EndsOnlyThroughALaterRowsFlag()
     {

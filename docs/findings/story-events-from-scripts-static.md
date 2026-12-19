@@ -100,6 +100,21 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
     on 2026-12-05 end at most row 1, and no trail goes past row 5, so the order past row 4 is untested. The trail holds
     game text, so it isn't committed; another new-game trail re-checks these rows with step 10.
 
+15. **Played order across sessions (validation (b), 2026-12-18).** No one trail plays a chapter from a new game, so
+    `story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...` orders each pair of neighbouring
+    rows by the trails' live stretches. It reads the `storyflag` lines (#1889) when a trail has them, else its `story`
+    lines. A load, a clear of a row's flag, a falling row or a snapshot that sets more than three rows' flags at once
+    ends a stretch and counts for nothing: trails before #1923 tag a load with the last scene, and the most one
+    script sets live is three (rows 11 to 13, `door_0153_004`'s `door_0004`). Over the maintainer's 8 local trails of
+    2026-12-05 to 2026-12-17 (not committed: they hold game text), chapter 1 (rows 1 to 8): 4 of 7 pairs in order
+    (1 to 2, 2 to 3, 3 to 4, 7 to 8), 0 out of order; 4 to 5, 5 to 6 and 6 to 7 were never seen live, as every
+    session loaded a save past them. Chapter 2 (rows 9 to 18): no pair seen, and 8 to 9 neither; no trail plays it
+    live. The rows the calendar ends (3 to 8, 10, 14, 15, 19, 21, 22, 24, 25, 27, 28) end in calendar order (day,
+    then slot in `schedule_01_06`'s file order, [story order](story-order-from-scripts-static.md)); the field test
+    `RowsTheCalendarEndsEndInCalendarOrder` holds it, beside the existing check against `story-triggers.json`
+    (`EveryStoryTriggerEndingARowIsOneOfItsSettersInRowOrder`, rows 1 to 28). So the unplayed chapter 1 pairs are
+    ordered statically only, by calendar slot; the next new-game session with the playthrough probes on closes them.
+
 ## Steps
 
 .NET SDK 9.0, 2026-12-09; `METAPHOR_GAME_EXE` set to the Steam install's exe. In Git Bash from the repository root, with
@@ -131,4 +146,9 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
 10. Played order (item 14): `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --played <session
     folder>/trail.txt data/objectives/row-setters.json` prints a line per row and `rows ended 4 of 28; in predicted
     order: yes; at a setter's field 1, elsewhere 1, unplaced 2; snapshots cut short 1`.
-11. Delete `extracted/` afterwards; nothing from it is committed.
+11. Played pairs (item 15): `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --played-pairs
+    data/objectives/row-setters.json 1-8 <trail.txt>...`, and `9-18`, with every `trail.txt` under the sessions
+    folder's `2026-12-05`, `2026-12-09`, `2026-12-15` and `2026-12-17` session logs (8 trails; `2026-12-17 scenes`
+    holds the same story lines as `14.59.17` and is left out). Prints `rows 1 to 8: pairs in order 4, out of order 0,
+    together 0, not seen 3` and `rows 9 to 18: pairs in order 0, out of order 0, together 0, not seen 9`.
+12. Delete `extracted/` afterwards; nothing from it is committed.

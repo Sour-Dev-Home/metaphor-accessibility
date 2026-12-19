@@ -162,10 +162,10 @@ public static class PlayedOrder
 
     private static string Join(IReadOnlyList<string> names) => names.Count == 0 ? "none" : string.Join(',', names);
 
-    private static string? Text(JsonElement element, string name) =>
+    internal static string? Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private static bool TryFlag(string text, out int flag) =>
+    internal static bool TryFlag(string text, out int flag) =>
         int.TryParse(text.StartsWith("0x", StringComparison.Ordinal) ? text[2..] : "", NumberStyles.HexNumber,
             CultureInfo.InvariantCulture, out flag);
 }
