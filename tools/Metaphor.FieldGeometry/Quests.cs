@@ -8,7 +8,7 @@ namespace Metaphor.FieldGeometry;
 /// <summary>A quest person (a <c>QuestNpcLayout.bin</c> row): the field its map names, its name, script and talks,
 /// whether it is the giver (its NpcID is the quest's), and where the world model places that name on that field.</summary>
 public sealed record QuestPerson(int? Map, string? Field, string Name, string Script, IReadOnlyList<string> Talks,
-    bool Giver, IReadOnlyList<Vector3> At);
+    bool Giver, IReadOnlyList<Vector3> At, IReadOnlyList<string> Slots, string Weekdays, string Weather);
 
 /// <summary>A target to defeat: its <c>EnemyID</c> row, how many, and the <c>Encount.TBL</c> rows naming it.</summary>
 public sealed record QuestEnemy(int Id, int Count, IReadOnlyList<int> Encounters);
@@ -119,7 +119,8 @@ public static class Quests
                 o.GetProperty("name").GetString() == row.Npc && o.GetProperty("at").ValueKind == JsonValueKind.Array)
                 .Select(o => QuestSites.Vec(o.GetProperty("at")))]
             : [];
-        return new(row.Map, field, row.Npc, row.Script, row.Talks, npc is { } n && row.NpcId == n, at);
+        return new(row.Map, field, row.Npc, row.Script, row.Talks, npc is { } n && row.NpcId == n, at,
+            row.Slots ?? [], row.Weekdays, row.Weather);
     }
 
     /// <summary>The field a travel-map site's destination script leads to: the site's function less <c>_Inner</c>
@@ -183,7 +184,8 @@ public static class Quests
 
     private static string Person(QuestPerson p) =>
         $"{{\"map\": {Opt(p.Map)}, \"field\": {OptStr(p.Field)}, \"name\": {Str(p.Name)}, \"script\": {Str(p.Script)}, " +
-        $"\"talks\": [{string.Join(", ", p.Talks.Select(Str))}], \"at\": [{string.Join(", ", p.At.Select(Vec))}]}}";
+        $"\"talks\": [{string.Join(", ", p.Talks.Select(Str))}], \"at\": [{string.Join(", ", p.At.Select(Vec))}], " +
+        $"\"slots\": [{string.Join(", ", p.Slots.Select(Str))}], \"weekdays\": {Str(p.Weekdays)}, \"weather\": {Str(p.Weather)}}}";
 
     private static string Site(QuestSite s, QuestJoins joins) =>
         $"{{\"field\": {Str(s.Field)}, \"script\": {Str(s.Script)}, \"function\": {Str(s.Function)}, " +
