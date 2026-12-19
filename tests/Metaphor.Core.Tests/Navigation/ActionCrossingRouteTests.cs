@@ -194,20 +194,27 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal((2, (int?)null, (int?)Flag), (links.Crossings.Count, links.Crossings[0].Flag, links.Crossings[^1].Flag));
     }
 
-    // Map 143's field and the other dungeon floors with breaks ship their crossings alone: their gaps and doors still
-    // reach nothing else.
+    // Map 143's field ships its crossings alone: its gaps and doors still reach nothing else.
+    [Fact]
+    public void TheMineFloorWithBreaksShipsItsCrossingsAlone()
+    {
+        Assert.Null(FieldLinks.For(151, 5));
+        Assert.Equal(8, FieldLinks.ForCrossings(151, 5)!.Crossings.Count);
+    }
+
+    // The cathedral dungeon's floors with breaks are released fields since chapter 2 (#2186): their crossings come with
+    // their links.
     [Theory]
-    [InlineData(151, 5, 8)]
     [InlineData(153, 3, 4)]
     [InlineData(153, 4, 2)]
     [InlineData(153, 10, 2)]
     [InlineData(153, 12, 26)]
     [InlineData(153, 13, 8)]
     [InlineData(153, 14, 0)]
-    public void TheDungeonFloorsWithBreaksShipTheirCrossingsAlone(int a, int b, int count)
+    public void TheCathedralDungeonsFloorsWithBreaksComeWithTheirLinks(int a, int b, int count)
     {
-        Assert.Null(FieldLinks.For(a, b));
-        Assert.Equal(count, FieldLinks.ForCrossings(a, b)!.Crossings.Count);
+        Assert.Same(FieldLinks.For(a, b), FieldLinks.ForCrossings(a, b));
+        Assert.Equal(count, FieldLinks.For(a, b)!.Crossings.Count);
     }
 
     [Fact]
