@@ -197,7 +197,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field or are handed one in a scene. | `true` |
-| `newArchetype` | A short sound, then "New archetype", the member and the archetype's name when a member awakens to or learns an archetype; several at once are one line. | `true` |
+| `newArchetype` | A sound, then "New archetype", the member and the archetype's name when a member gains one; several at once, one line. | `true` |
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
 | `tutorialList` | Each tutorial's title on the Tutorials lists of the System menu and the quick menu. Needs `menus`. | `true` |

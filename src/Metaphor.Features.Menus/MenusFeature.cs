@@ -243,9 +243,8 @@ public enum MenusFeature
     ItemGetNotice,
 
     /// <summary>A member gaining an archetype (#625): its sound, then its line.</summary>
-    [SettingKey("speech", "newArchetype", "New archetypes", Order = 1157, Description = "A short sound, then \"New " +
-        "archetype\", the member and the archetype's name when a member awakens to or learns an archetype; several " +
-        "at once are one line.")]
+    [SettingKey("speech", "newArchetype", "New archetypes", Order = 1157, Description = "A sound, then \"New " +
+        "archetype\", the member and the archetype's name when a member gains one; several at once, one line.")]
     NewArchetype,
 
     /// <summary>Tutorial pop-ups and the repeat of their page (#118).</summary>
