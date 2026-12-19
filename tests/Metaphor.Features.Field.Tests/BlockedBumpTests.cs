@@ -181,4 +181,22 @@ public sealed class BlockedBumpTests
         bump.Keys([KeyW]);
         Assert.Single(cues.Held(ToneChannel.Bump));
     }
+
+    [Fact]
+    public void EachBumpIsHandedOnWithItsMapAndPosition()
+    {
+        var handed = new List<(int? Map, FieldPose Pose)>();
+        var watched = new BlockedBump(
+            field, cues, () => now, () => on, new NavSamples(NavSamplesTests.Shipped, () => false),
+            bumped: (map, pose) => handed.Add((map, pose)));
+        field.Pose = new(3, 4, 5, 1.5);
+
+        watched.Keys([KeyW]);
+        now += Threshold;
+        watched.Keys([KeyW]);
+        now += 100;
+        watched.Keys([KeyW]);
+
+        Assert.Equal([(field.Map, new FieldPose(3, 4, 5, 1.5))], handed);
+    }
 }

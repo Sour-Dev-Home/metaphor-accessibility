@@ -1,9 +1,29 @@
+using System.Numerics;
+using Metaphor.Core.Navigation;
+
 namespace Metaphor.Features.Field;
 
 /// <summary>The auto-walk and map-cursor stages of <see cref="FieldModule.Register"/> (#2185): the map cursor with its
 /// bookmarks, and auto-walk with the enemy cues it pauses for. A new walking feature's wiring goes here.</summary>
 internal static class WalkWiring
 {
+    /// <summary>The blocked-bump log and its recorder (#2198), set on <paramref name="w"/> (which needs its nav files and
+    /// meshes), and the confirmed spots of a field file, none while <see cref="WalkFeature.RouteAroundBumps"/> is off.
+    /// </summary>
+    public static Func<int, int, IReadOnlyList<Vector3>> BumpSpots(FieldWiring w)
+    {
+        var context = w.Context;
+        var settings = w.Settings;
+        var log = w.Log;
+        var devMode = context.DevMode;
+        var store = BumpObstacles.Load(context.ConfigFolder, problem => log?.FieldRead(problem));
+        w.BumpLog = store;
+        w.BumpRecorder = new BumpRecorder(
+            store, w.NavFiles, w.NavMeshes.Load, PropFootprints.For, () => devMode.IsOn,
+            () => context.Time.GetUtcNow().ToUnixTimeSeconds());
+        return store.SpotsWhen(() => settings.Current.IsOn(WalkFeature.RouteAroundBumps));
+    }
+
     /// <summary>The map cursor with bookmarks, added to the controls (#877, #1028).</summary>
     public static void AddMapCursor(FieldWiring w)
     {

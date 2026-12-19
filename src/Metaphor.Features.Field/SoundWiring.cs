@@ -135,7 +135,7 @@ internal static class SoundWiring
         w.BlockedBump = new BlockedBump(
             field, context.Output(SoundFeature.BlockedBump).Cues, clock,
             () => settings.Current.IsOn(SoundFeature.BlockedBump) || settings.Current.IsOn(SoundFeature.BumpRumble),
-            samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble);
+            samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble, w.BumpRecorder.Observe);
     }
 
     /// <summary>The sonar's controls, its quick toggle and the blocked bump, in their place in the control order
