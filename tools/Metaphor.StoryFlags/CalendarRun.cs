@@ -18,7 +18,7 @@ public static class CalendarRun
     public const string Folder = "data/calendar";
 
     /// <summary>The files' format.</summary>
-    public const int Format = 1;
+    public const int Format = 2;
 
     /// <summary>The files, in the order the run writes them.</summary>
     public static readonly IReadOnlyList<string> Files = ["schedule.json", "time-gates.json", "people-hours.json"];
@@ -181,7 +181,8 @@ public static class CalendarRun
     /// <summary><c>people-hours.json</c>: a line per people table row that names a person.</summary>
     public static string PeopleJson(IReadOnlyList<PersonHours> people) => Lines("people", people, p =>
         $"{{\"field\": {Str(p.Field)}, \"row\": {Int(p.Row)}, \"name\": {Str(p.Name)}, \"script\": {Str(p.Script)}, " +
-        $"\"from\": {Hex(p.From)}, \"until\": {Hex(p.Until)}, \"bits\": {Str(p.Bits)}}}");
+        $"\"from\": {Hex(p.From)}, \"until\": {Hex(p.Until)}, \"dayNight\": {Str(p.DayNight)}, \"weekdays\": {Str(p.Weekdays)}, " +
+        $"\"weather\": {Str(p.Weather)}}}");
 
     private static bool IsLibrary(string script) => script.StartsWith(LibraryFolder + "/", StringComparison.Ordinal);
 
