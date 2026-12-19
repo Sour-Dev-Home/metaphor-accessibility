@@ -108,6 +108,15 @@ public enum FieldFeature
         FieldLifts.HereText + FieldLifts.UnnamedStop + "\" when the name isn't known yet. Off, O works as before.")]
     ObjectiveLifts,
 
+    /// <summary>The objective key leading to a person the game hasn't loaded yet, from where the game's people tables
+    /// place them (#2247).</summary>
+    [SettingKey("field", "objectivePeople", "Objective people not in sight", Testing = true, Order = 2146,
+        Description = "When the objective's marker stands at a person the game hasn't loaded yet, such as one too far " +
+        "away to be read, O guides to where the game's people tables place them now. When they stand there only at " +
+        "another time, O says so after the target, such as \"Guiding to the objective, there at night\". When the mod " +
+        "can't tell, or the person is in sight, O works as before.")]
+    ObjectivePeople,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
