@@ -90,6 +90,18 @@ public static partial class FieldGeometryCommand
             return PropFootprintsRun.Run(ArchiveCache.Of(footprintStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
                 args.Count == 4 ? args[3] : PropFootprintsRun.Folder, output, error);
         }
+        if (args.Count > 0 && args[0] == "--edges")
+        {
+            // The released fields' ledges, stairs and water (#2197), a stage of its own over the archive.
+            if (args is not ([_, _] or [_, _, "--out-dir", _]) || ArchivePath(args[1], environment) is not { } edgeArchive)
+            {
+                error.WriteLine(FieldEdgesRun.Usage);
+                return 2;
+            }
+            using var edgeStream = new FileStream(edgeArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return FieldEdgesRun.Run(ArchiveCache.Of(edgeStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
+                args.Count == 4 ? args[3] : FieldEdgesRun.Folder, output, error);
+        }
         string? archiveName = null;
         string? outPath = null;
         string? interactablesPath = null;
