@@ -15,6 +15,8 @@ public sealed class QuestNpcTableTests
         public int NpcId { get; init; } = 0xffff;
 
         public int[] Flags { get; init; } = [];
+
+        public uint? Gates { get; init; }
     }
 
     [Fact]
@@ -34,6 +36,23 @@ public sealed class QuestNpcTableTests
     }
 
     // The NpcID at +0x2, the appear and leave flags at +0x1c and +0x1e and the phase flags from +0x20, 0xffff for none.
+    // The u32 at +0xc: bit 1 day, bit 2 night, bits 3 to 7 the weekdays, bits 8 to 11 the weather groups.
+    [Fact]
+    public void ARowGivesItsTimeSlotsWeekdaysAndWeatherGroupsFromTheGateBits()
+    {
+        var rows = QuestNpcLayout.Parse(Table(
+            (4, [new Row(1, "npc_001", "s") { Gates = 0b0010_00110_010 },
+                new Row(1, "npc_002", "s") { Gates = 0b1001_11111_100 },
+                new Row(1, "npc_003", "s") { Gates = 0 }])))!;
+
+        Assert.Empty(rows[2].Slots!);
+        Assert.Equal(["asa", "gozen", "hiru", "yugata"], rows[0].Slots!);
+        Assert.Equal(("01100", "0100"), (rows[0].Weekdays, rows[0].Weather));
+        Assert.Equal(["yoake", "yoru", "shinya"], rows[1].Slots!);
+        Assert.Equal(("11111", "1001"), (rows[1].Weekdays, rows[1].Weather));
+        Assert.Equal(("00000", "0000"), (rows[2].Weekdays, rows[2].Weather));
+    }
+
     [Fact]
     public void ARowGivesItsNpcIdAppearAndLeaveFlagsAndPhases()
     {
@@ -130,6 +149,10 @@ public sealed class QuestNpcTableTests
                 for (var f = 0; f < row.Flags.Length; f++)
                 {
                     BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0x1c + (2 * f)), (ushort)row.Flags[f]);
+                }
+                if (row.Gates is { } gates)
+                {
+                    BinaryPrimitives.WriteUInt32LittleEndian(entry.AsSpan(0xc), gates);
                 }
                 Name(entry, 0xec, 0x20, row.Npc);
                 Name(entry, 0x10c, 0x20, row.Script);
