@@ -48,6 +48,12 @@ public enum ToneChannel
 
     /// <summary>The third field enemy's pulse (#1704).</summary>
     SightZoneThird,
+
+    /// <summary>The scan pulse's pings (#2287), taking turns with <see cref="ScanPulseSecond"/>.</summary>
+    ScanPulse,
+
+    /// <summary>The scan pulse's second channel (#2287), so one ping rings on while the next starts.</summary>
+    ScanPulseSecond,
 }
 
 /// <summary>A held tone: a sine at <paramref name="Hertz"/>, placed at <paramref name="Pan"/> from -1 (left) to +1

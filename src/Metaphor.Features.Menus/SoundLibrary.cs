@@ -5,11 +5,12 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>One entry in <see cref="SoundLibrary"/> (#906, #651): what it is called, what it means in short on focus,
-/// and the fuller description (meaning and sound) on the details key.</summary>
+/// and the fuller description (meaning and sound) on the details key. An entry with a <paramref name="Sequence"/>
+/// (#2287) plays the sounds of the entries it names, by their spoken names, one after another.</summary>
 public sealed record SoundLibraryEntry(
     string Spoken, string Meaning, string Description, Cue? Cue = null, ToneChannel? Channel = null,
     string? SampleFile = null, IReadOnlyList<ToneStep>? FallbackSteps = null, double Pan = 0, int Volume = 100,
-    int? ClipMilliseconds = null);
+    int? ClipMilliseconds = null, IReadOnlyList<string>? Sequence = null);
 
 /// <summary>A sound library section in the mod's settings menu (#906, #651): lists every mod sound cue (<see cref="Cue"/>
 /// and the field navigation sounds from <c>docs/players/reference/sound-cues.md</c>) and plays it on focus, and again on
@@ -21,6 +22,10 @@ public sealed class SoundLibrary
 {
     /// <summary>The settings menu section heading.</summary>
     public const string Section = "Hear the sounds";
+
+    /// <summary>How far apart a sequence's sounds start (#2287): the scan pulse's pings come at least 300 ms apart, and
+    /// a little more lets each be told apart here, where the ring's distances can't be heard.</summary>
+    public const int SequenceSpacingMilliseconds = 400;
 
     private readonly ICuePlayer cues;
     private readonly Func<SoundBank> bank;
@@ -159,6 +164,15 @@ public sealed class SoundLibrary
             SampleFile: "sonar-enemies.wav",
             FallbackSteps: [new ToneStep(110, 120), new ToneStep(156, 120)]),
         new(
+            "Scan pulse",
+            "one press pings what is around you, nearest first",
+            "The scan pulse key or chord sends one ring out around you. Each thing it reaches pings once from the side " +
+            "it is on, with its sonar sound, so nearer things ping first and farther ones quieter: here a person, a " +
+            "door, a pickup and an enemy, each farther than the last. A drop pings with the wall's sound and the " +
+            "objective with the guidance beep's note. Testing, off by default.",
+            Channel: ToneChannel.ScanPulse,
+            Sequence: ["Sonar: person", "Sonar: exit", "Sonar: pickup", "Sonar: enemy"]),
+        new(
             "Enemy pulse",
             "a field enemy near you, pulsing from where it stands",
             "A field enemy within 20 steps pulses from where it stands, so you know where enemies are without looking: " +
@@ -259,7 +273,9 @@ public sealed class SoundLibrary
         {
             return;
         }
-        var sample = (entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry);
+        var sample = entry.Sequence is { } sequence
+            ? Sequenced(entry.Spoken, sequence)
+            : (entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry);
         if (sample is not null && entry.ClipMilliseconds is { } clip)
         {
             var kept = Math.Min(sample.Samples.Length, clip * CueWave.SampleRate / 1000);
@@ -277,6 +293,31 @@ public sealed class SoundLibrary
     // has not provided its source (#2067).
     private CueSample? SampleOf(string setOneFile) =>
         source() is { } field ? field.Resolve(setOneFile).Sample : bank().Find(setOneFile);
+
+    // The named entries' sounds, each cut to the spacing and faded out at its end, one spacing apart, each a little
+    // quieter than the one before, as a scan's farther pings are.
+    private CueSample? Sequenced(string name, IReadOnlyList<string> names)
+    {
+        var spacing = SequenceSpacingMilliseconds * CueWave.SampleRate / 1000;
+        var fade = spacing / 4;
+        var mixed = new float[spacing * names.Count];
+        for (var n = 0; n < names.Count; n++)
+        {
+            var entry = Entries.Single(e => e.Spoken == names[n]);
+            if (((entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry)) is not { } part)
+            {
+                continue;
+            }
+            var gain = 1f - (0.15f * n);
+            var length = Math.Min(spacing, part.Samples.Length);
+            for (var i = 0; i < length; i++)
+            {
+                var tail = Math.Min(1f, (length - i) / (float)fade);
+                mixed[(n * spacing) + i] = part.Samples[i] * gain * tail;
+            }
+        }
+        return CueSample.FromSamples(name, mixed);
+    }
 
     /// <summary>Silences any preview channel currently playing.</summary>
     public void Quiet()

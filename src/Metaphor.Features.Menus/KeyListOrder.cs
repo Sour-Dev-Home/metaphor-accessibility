@@ -52,13 +52,14 @@ public static class KeyListOrder
         "field.objectiveKey", "field.nextKey", "field.guideKey", "field.walkKey", "field.placeKey", "field.previousKey",
         "field.nearbyKey", "field.categoryNextKey", "field.categoryPreviousKey", "field.scanKey", "field.areaKey",
         "field.overviewKey", "field.overviewDetailsKey", "field.collectablesGuideKey", "field.collectablesListKey",
-        "field.enemyWeaknessesKey", "field.sonarToggleKey", "field.sonarKey", "field.cursorKey", "field.bookmarkKey",
+        "field.enemyWeaknessesKey", "field.scanPulseKey", "field.sonarToggleKey", "field.sonarKey", "field.cursorKey",
+        "field.bookmarkKey",
     ];
 
     // As the field, but what is around you and the walls come before the list of things, as enemies roam here.
     private static readonly string[] Dungeon =
     [
-        "field.objectiveKey", "field.scanKey", "field.sonarToggleKey", "field.sonarKey", "field.nextKey",
+        "field.objectiveKey", "field.scanKey", "field.scanPulseKey", "field.sonarToggleKey", "field.sonarKey", "field.nextKey",
         "field.guideKey", "field.walkKey", "field.placeKey", "field.previousKey", "field.nearbyKey",
         "field.categoryNextKey", "field.categoryPreviousKey", "field.areaKey", "field.overviewKey",
         "field.overviewDetailsKey", "field.collectablesGuideKey", "field.collectablesListKey", "field.enemyWeaknessesKey",

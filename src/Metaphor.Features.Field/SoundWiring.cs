@@ -69,6 +69,7 @@ internal static class SoundWiring
             placement, w.Listener, () => WallNoise.From(settings.Current));
         // The edges data, shared by the edge callouts and the side paths' edges beside a branch (#2217).
         var edgePlaces = EdgeCallouts.Loader(w.NavFiles, BackgroundRun.On<EdgePlaces?>(context.Background));
+        w.EdgePlaces = edgePlaces;
         // The openings, forks and dead ends ahead (#2170), testing, from the same cells as the walls, on each keyboard read;
         // with the drop callouts on too, an opening's words name a drop beside it (#2217).
         var sidePaths = new SidePaths(
@@ -113,7 +114,8 @@ internal static class SoundWiring
         var sonarSpeech = context.Output(SoundFeature.Sonar).Now;
         var sonar = new Sonar(
             field, context.Output(SoundFeature.Sonar).Cues, clock,
-            () => settings.Current.IsOn(SoundFeature.Sonar),
+            // Quiet while a scan pulse pings (#2287), so the pings are heard alone.
+            () => settings.Current.IsOn(SoundFeature.Sonar) && w.ScanPulse?.Sounding is not true,
             w.FieldLog, w.NearbyNames, w.Floor, samples, w.Placement,
             sonarMode, () => w.SonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), w.Listener,
             () => SonarLimits.From(settings.Current),
@@ -142,6 +144,23 @@ internal static class SoundWiring
                 return setName;
             },
             BackgroundRun.On<string>(context.Background));
+        // The scan pulse (#2287), testing: the sonar's range, sounds and placement, the edges data's ledges as drops and
+        // the objective key's target.
+        w.ScanPulse = new ScanPulseControl(
+            field, context.Output(SoundFeature.ScanPulse).Cues, context.Output(SoundFeature.ScanPulse).Now, clock,
+            () => settings.Current.IsOn(SoundFeature.ScanPulse), settings.Live(ScanPulseBindings.From),
+            () => SonarLimits.RangeFrom(settings.Current), () => SonarLimits.From(settings.Current),
+            () => ScanPulseLimits.From(settings.Current))
+        {
+            Ledges = map => map is { } id && w.EdgePlaces(id) is { IsCompletedSuccessfully: true } loaded
+                && loaded.Result is { } places ? places.Ledges : [],
+            Objective = view => settings.Current.IsOn(FieldFeature.ObjectiveGuidance)
+                ? objective.Find(view.MapId, view.Pose).Target?.Unit : null,
+            Samples = samples,
+            Placement = w.Placement,
+            Listener = w.Listener,
+            Log = w.FieldLog,
+        };
         // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
         w.BlockedBump = new BlockedBump(
             field, context.Output(SoundFeature.BlockedBump).Cues, clock,
@@ -149,8 +168,8 @@ internal static class SoundWiring
             samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble, w.BumpRecorder.Observe);
     }
 
-    /// <summary>The sonar's controls, its quick toggle and the blocked bump, in their place in the control order
-    /// (#1727, #915).</summary>
+    /// <summary>The sonar's controls, its quick toggle, the scan pulse and the blocked bump, in their place in the
+    /// control order (#1727, #2287, #915).</summary>
     public static void AddControls(FieldWiring w)
     {
         var context = w.Context;
@@ -160,6 +179,7 @@ internal static class SoundWiring
         context.AddControls(new SonarToggle(
             w.Field, context.Output(SoundFeature.SonarToggle).Now, () => settings.Current,
             new SettingsEditor(context.SettingsStore, settings).SetAll, w.SonarKeys, w.FieldKeys));
+        context.AddControls(w.ScanPulse);
         context.AddControls(w.BlockedBump);
     }
 }

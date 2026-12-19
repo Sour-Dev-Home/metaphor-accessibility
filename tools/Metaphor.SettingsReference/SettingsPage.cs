@@ -244,6 +244,8 @@ public static class SettingsPage
         | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
         | `field.enemyWeaknessesKey` | Says the nearest field enemy's fight: each enemy's level and weaknesses (`enemyWeaknesses`). | `"Home"` |
         | `field.enemyWeaknessesButtons` | The same on the pad. | `"LB+A"` |
+        | `field.scanPulseKey` | Sends a scan pulse: what is around you pings once each, nearest first, from its side (`scanPulse`). | `"PageDown"` |
+        | `field.scanPulseButtons` | The same on the pad. | `"LT+RT+X"` |
         | `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
         | `field.objectiveButton` | With the held button: the same. | `"Start"` |
         | `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |

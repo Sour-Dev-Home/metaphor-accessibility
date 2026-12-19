@@ -33,7 +33,7 @@ public sealed class FieldModule : IFeatureModule
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
         CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider,
         EnemyCloseWarning.RangeSlider, SightZoneWarning.Height,
-        .. SonarLimits.Sliders,
+        .. SonarLimits.Sliders, .. ScanPulseLimits.Sliders,
     ];
 
     // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693); the side paths' (#2170).
