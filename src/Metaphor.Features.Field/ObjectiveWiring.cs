@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Features;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Navigation;
@@ -47,6 +48,12 @@ internal static class ObjectiveWiring
                 TriggerVolumeSource.FromArchive(context.OpenArchive, navLog, context.Background).For,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
             new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)),
-            BackgroundRun.On<BeaconTarget>(context.Background), objectiveData.FreeRows);
+            BackgroundRun.On<BeaconTarget>(context.Background), objectiveData.FreeRows,
+            // A person the game hasn't loaded, from data/people/placements.json (#2247), testing: built in, read on first
+            // use; with no calendar read the date is unknown, so only gates that need no date are told.
+            new ObjectivePeople(
+                () => PeoplePlacements.Shipped(problem => log?.FieldRead("people: " + problem)),
+                context.Find<IGameCalendar>() is { } calendar ? calendar.Today : () => null, context.StoryFlag,
+                () => field.Read()?.Units, () => settings.Current.IsOn(FieldFeature.ObjectivePeople)));
     }
 }

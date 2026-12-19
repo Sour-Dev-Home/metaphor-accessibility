@@ -76,6 +76,7 @@ public sealed class ObjectiveGuide
     private readonly ObjectiveMenuRows menus;
     private readonly ObjectiveFreeTime free;
     private readonly ObjectiveRecords records;
+    private readonly ObjectivePeople? people;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -91,13 +92,15 @@ public sealed class ObjectiveGuide
     /// guess: the next story trigger here, or the exit toward the field holding it (#652). A row in <paramref name="menus"/>
     /// with no marker or waypoint says to use its menu (#1863), and one in <paramref name="free"/> that the time is free
     /// (#2111). <paramref name="run"/> plans the story guess's routes (on
-    /// the thread pool unless given, #2040).</summary>
+    /// the thread pool unless given, #2040). With <paramref name="people"/>, a target that stands at a person the game
+    /// hasn't loaded leads to where they are placed now, or says when they stand there (#2247).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
-        Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null)
+        Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null,
+        ObjectivePeople? people = null)
     {
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -114,6 +117,7 @@ public sealed class ObjectiveGuide
         markerFloors = new(toWorld, mesh);
         this.waypoints = waypoints;
         this.menus = menus ?? ObjectiveMenuRows.None;
+        this.people = people;
         this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
@@ -135,6 +139,7 @@ public sealed class ObjectiveGuide
             polledAt = now;
         }
         _ = toWorld.Loading;
+        people?.Warm();
         if (map() is { } id && fieldOf(id) is { } file)
         {
             _ = points.For(file.A, file.B);
@@ -229,15 +234,25 @@ public sealed class ObjectiveGuide
         var room = next is { Room: { } served } && (x, y, z) == (next.X, next.Y, next.Z)
             ? new RoomTarget(at => served.Holds(at) ? null : Find(map, at, route: false).Target, !ReferenceEquals(next, steps[^1]))
             : null;
-        if (room is not { WayOn: true } && WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
-        {
-            return new(null, ArrivedText);
-        }
         // A route point that isn't the route's last is a step on the way (#1796): reaching it says nothing and leads on
         // to the point after, asked again from where the player stands.
         Func<FieldPose, BeaconTarget?>? then = next is not null && (x, y, z) == (next.X, next.Y, next.Z) &&
             !ReferenceEquals(next, open[^1]) ? at => Find(map, at, route: false).Target : null;
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then, onGround, floor, room), null);
+        var name = TargetName;
+        // The person the target stands at, when the game hasn't loaded them (#2247): where they are placed now, or when.
+        if (route && then is null && room is null && people?.At(field, x, z, pose) is { } person)
+        {
+            if (person.Stand is { } stand)
+            {
+                (x, y, z, onGround, floor) = (stand.X, stand.Y, stand.Z, false, null);
+            }
+            name = person.When is { } when ? ObjectivePeople.Named(name, when) : name;
+        }
+        if (room is not { WayOn: true } && WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
+        {
+            return new(null, ArrivedText);
+        }
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, name), null, y, then, onGround, floor, room), null);
     }
 
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door

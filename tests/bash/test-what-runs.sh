@@ -65,6 +65,10 @@ check "an objective data file runs the field tests, which check its schema" has 
   "dotnet tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj data/objectives/waypoints.json changed (the objective data"
 check "an objective data file skips the other feature's tests" lacks "Menus.Tests"
 
+out="$(sel data/people/placements.json)"
+check "the people placements run the field tests, which parse the file they build in" has \
+  "dotnet tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj data/people/placements.json changed (the people placements"
+
 out="$(sel data/travel/grand.json)"
 check "a travel data file runs the menus tests, which parse it for the trip line" has \
   "dotnet tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj data/travel/grand.json changed (the travel data"
