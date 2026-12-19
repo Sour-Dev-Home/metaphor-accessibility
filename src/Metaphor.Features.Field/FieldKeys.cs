@@ -4,7 +4,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The field project's keys, for the help key and the settings menu's key list (#868, #754). Every binding
 /// <see cref="FieldBindings.From"/>, <see cref="StickBindings.From"/>, <see cref="CursorBindings.From"/> and
-/// <see cref="SonarBindings.From"/> and <see cref="OverviewBindings.From"/> and <see cref="CollectableBindings.From"/> and <see cref="EnemyWeaknessBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
+/// <see cref="SonarBindings.From"/> and <see cref="OverviewBindings.From"/> and <see cref="CollectableBindings.From"/> and <see cref="EnemyWeaknessBindings.From"/> and <see cref="ScanPulseBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
 public static class FieldKeys
 {
     private static readonly FieldBindings Defaults = FieldBindings.Default;
@@ -20,6 +20,8 @@ public static class FieldKeys
     private static readonly CollectableBindings Collect = CollectableBindings.Default;
 
     private static readonly EnemyWeaknessBindings Weakness = EnemyWeaknessBindings.Default;
+
+    private static readonly ScanPulseBindings Scan = ScanPulseBindings.Default;
 
     private static readonly BoundKey Hold = new("field", "holdButtons", Defaults.HoldButtons);
 
@@ -77,6 +79,9 @@ public static class FieldKeys
         new(KeyPlaces.Field, SoundFeature.SonarToggle, new(
             "Turn the sonar on or off", new("field", "sonarToggleKey", SonarKeys.ToggleKey),
             new("field", "sonarToggleButton", SonarKeys.ToggleButton), Hold)),
+        new(KeyPlaces.Field, SoundFeature.ScanPulse, new(
+            "Send a scan pulse: what is around pings in turn, nearest first", new("field", "scanPulseKey", Scan.Key),
+            new("field", "scanPulseButtons", Scan.Buttons))),
         new(KeyPlaces.Field, SoundFeature.SoundFiles, new(
             "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))
         {

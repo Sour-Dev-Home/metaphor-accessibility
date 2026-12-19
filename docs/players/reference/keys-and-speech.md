@@ -47,6 +47,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Next or previous nearby category | `]` and `[` | `RB` held, then D-pad `Down` and `Up` | Walking in the field |
 | Hold to hear the sonar in held mode | `Z` held | `LB` held, then `X` | Walking in the field |
 | Turn the sonar on or off, saying "Sonar on" or "Sonar off" | `End` | `LB` held, then `B` | Walking in the field |
+| Send a scan pulse: what is around you pings once each, nearest first, from its side (testing: `scanPulse`) | `PageDown` | `LT` and `RT` held, then `X` | Walking in the field |
 | Reload the navigation sound files | `F5` | none | Walking in the field |
 | Move the map cursor | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |

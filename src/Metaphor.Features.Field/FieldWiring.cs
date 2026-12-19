@@ -103,6 +103,13 @@ internal sealed class FieldWiring
 
     public SonarControls SonarControls { get; set; } = null!;
 
+    /// <summary>The scan pulse (#2287), made with the sonar, whose voices it quiets while it pings.</summary>
+    public ScanPulseControl ScanPulse { get; set; } = null!;
+
+    /// <summary>The edges data of each map (#2215), shared by the edge callouts, the side paths and the scan pulse.
+    /// </summary>
+    public Func<int, Task<EdgePlaces?>> EdgePlaces { get; set; } = null!;
+
     public BlockedBump BlockedBump { get; set; } = null!;
 
     public SightZoneWarning? EnemyPulse { get; set; }

@@ -49,6 +49,7 @@ public sealed class KeysPageTests
         ("Next or previous nearby category", ["Next nearby category", "Category before"], true),
         ("Hold to hear the sonar", ["Hold to hear the sonar in held mode"], true),
         ("Turn the sonar on or off", ["Turn the sonar on or off"], true),
+        ("Send a scan pulse", ["Send a scan pulse: what is around pings in turn, nearest first"], true),
         ("Reload the navigation sound files", ["Reload the navigation sound files"], true),
         ("Move the map cursor", ["Hold to move the map cursor with the arrows or the right stick"], true),
         ("With the map cursor out: bookmark",

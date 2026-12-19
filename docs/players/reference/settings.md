@@ -279,6 +279,7 @@ the game.
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
 | `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; someone you have talked to goes quiet until the story moves on or you enter the area again, except shopkeepers, and stays in the nearby list; the tip names the keys to pick and guide to them), a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). | `true` |
 | `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. | `true` |
+| `scanPulse` | In free roam, Page Down, or LT and RT held then X on the pad, sends one ring out to the sonar's range (`limits.field.sonarRange`) over about 2 seconds. Each thing it reaches pings once from its direction, nearer things first, with the sonar's sound for its kind: people, objects, exits, pickups and enemies, the wall's sound for a drop, and the guidance beep's note for the objective, which is always in. At most 8 pings, at least 0.3 seconds apart: the nearest of each kind first, then the rest, nearest first. The continuous sonar goes quiet while it plays. "Nothing nearby" when there is nothing. The time and the most pings are in `limits`. Still being tested. | testing, off |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `sidePaths` | While you walk along a corridor, says "Opening on the left" or "Opening on the right" where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead, once per spot until you leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead. Still being tested. | testing, off |
 | `dropCallouts` | While you walk, by hand or with auto-walk, says "Drop ahead", "High drop ahead" or "Edge ahead" (no floor below, maybe the map's border) as you walk toward a ledge a few steps off. Where the game lets you jump down, up or across instead, it says that as a way to take: "Jump down ahead", "Jump across on the left". Each is said once until you walk away from it; quiet while anything is being said, and in battles and menus. With `sidePaths` on in words, an opening also names a drop beside it: "Opening on the left, drop beside it". It reads the area's shipped edges data. Still being tested. | testing, off |
@@ -433,7 +434,9 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.enemyVoiceRange` | How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the sonar's own range. 3 to 40, in steps of 1. | `30` |
 | `field.squadBattleReach` | How near, in game units (100 is a step), a field enemy must be for the Squad Battle cue (`squadBattleCue`). The game's own distance isn't known yet; 400 is inside every engage logged so far. 100 to 1000, in steps of 50. | `400` |
 | `field.enemyCloseRange` | How near, in game units (100 is a step), a field enemy must be for the enemy close warning (`enemyClose`). 200 to 2000, in steps of 100. | `800` |
+| `field.scanPulseTime` | How long, in milliseconds, the scan pulse's ring (`scanPulse`) takes to reach the sonar's range. Nearer things ping sooner; pings never start less than 300 milliseconds apart, so a full scan can run a little longer. 1000 to 5000, in steps of 250. | `2000` |
 | `field.rumbleStrength` | How hard the mod's controller rumble (`rumble`) is, in percent of each cue's own strength. 10 to 100, in steps of 10. | `100` |
+| `field.scanPulsePings` | The most things one scan pulse (`scanPulse`) pings. The objective is always one of them. 1 to 12, in steps of 1. | `8` |
 | `cues.otherVolume` | How loud the one-shot sounds are (hits and the mark sound), as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
@@ -732,6 +735,9 @@ read as one list, without its group names.
   - `field.sidePathSound`
   - `field.dropCallouts`
   - `field.stairsCallouts`
+  - `field.scanPulse`
+  - `limits.field.scanPulseTime`
+  - `limits.field.scanPulsePings`
 - Exploring › Enemies
   - `field.stunCallouts`
   - `field.fieldStrikes`
@@ -944,6 +950,8 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
 | `field.enemyWeaknessesKey` | Says the nearest field enemy's fight: each enemy's level and weaknesses (`enemyWeaknesses`). | `"Home"` |
 | `field.enemyWeaknessesButtons` | The same on the pad. | `"LB+A"` |
+| `field.scanPulseKey` | Sends a scan pulse: what is around you pings once each, nearest first, from its side (`scanPulse`). | `"PageDown"` |
+| `field.scanPulseButtons` | The same on the pad. | `"LT+RT+X"` |
 | `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
 | `field.objectiveButton` | With the held button: the same. | `"Start"` |
 | `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |
