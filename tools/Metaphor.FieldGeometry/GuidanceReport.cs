@@ -210,11 +210,17 @@ public static class GuidanceReport
         var dungeons = GuidanceChains.DungeonPrefixes(fields.Values);
         var gates = DoorGates(inputs.TimeGates);
         var (mechanisms, setters) = GuidanceMechanisms.Parse(inputs.Mechanisms);
+        var rows = RowChapters(inputs.ChapterRows);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
             int? chapter = chapters.TryGetValue(f.Name, out var c) ? c : null;
             void Add(string check, string detail, int? into = null) => lines.Add(new(f.Name, f.Maps, into ?? chapter, check, detail));
+            // A field mission marker's number is its objective row (docs/findings/objective-map-icon-points-static.md):
+            // a placed field's line about markers of one chapter's rows counts in that chapter (#2232).
+            int? RowsChapter(IReadOnlyList<FieldMarker> ms) => chapter is not null && rows is not null && ms.Count > 0 &&
+                ms.All(m => m.Kind == 4 && rows.ContainsKey(m.Index)) && ms.Select(m => rows[m.Index]).Distinct().Count() == 1
+                ? rows[ms[0].Index] : null;
             var exits = f.Exits.ToList();
             if (exits.Count > 0 && !f.Objective.Any())
             {
@@ -223,12 +229,14 @@ public static class GuidanceReport
             }
             foreach (var m in f.Objective.Where(m => m.Levels > 1 && m.Floor is null))
             {
-                Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"));
+                Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"),
+                    RowsChapter([m]));
             }
             foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
                 !exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at))))
             {
-                Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"));
+                Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"),
+                    RowsChapter([m]));
             }
             foreach (var w in waypoints[f.Name])
             {
@@ -248,7 +256,7 @@ public static class GuidanceReport
             var here = mechanisms.GetValueOrDefault(f.Name) ?? [];
             foreach (var island in GuidanceIslands.Find(f, here))
             {
-                Add(Island, island);
+                Add(Island, island.Detail, RowsChapter(island.OnlyMarkers));
             }
             if (chains.TryGetValue(f.Name, out var chain))
             {
@@ -260,8 +268,9 @@ public static class GuidanceReport
                     (into.Objective.Any() || waypoints[to].Any())))
                 {
                     var lockOn = GuidanceMechanisms.LockDetail(here, door.Name, setters);
+                    // A door into a later chapter's field is gone through in that chapter (#2232).
                     Add(DoorCheck, $"{door.Name} to {door.To}, which has a marker or waypoint: whether it can be shut isn't in the files" +
-                        (lockOn is null ? "" : "; " + lockOn));
+                        (lockOn is null ? "" : "; " + lockOn), chapters.TryGetValue(door.To!, out var to) && to > chapter ? to : null);
                 }
                 foreach (var door in f.Doors)
                 {

@@ -60,6 +60,17 @@
         { "map": 188, "field": "f_0155_006", "place": "Underground Passage", "draft": true, "description": "A long passage running far to the west. You come in at the east end, with a rest area's door just west of you. A door about a third of the way along leads to the cells; the way on is a door about three quarters of the way along." },
         { "map": 189, "field": "f_0155_007", "place": "Sinners' Dungeon", "draft": true, "description": "A prison, wider west to east. You start in a cell on the south side, west of the middle. Three cell switches stand further east: one on the north side, one on the south side and one near the east end. The way back is at the far west end." }
       ]
+    },
+    {
+      "chapter": 6,
+      "maps": [
+        { "map": 8, "field": "f_0003_001", "place": "Seabreeze Street", "draft": true, "description": "A long street, much longer north to south. You arrive at the runner's stop, south, on the west side. A ferry pier is on the west side half way along. The way to the Merchants' Bazaar is at the far north, on the east side." },
+        { "map": 9, "field": "f_0003_002", "place": "Merchants' Bazaar", "draft": true, "description": "A market street on several levels, longer north to south. You come in from Seabreeze Street at the south end. Two ferry piers are on the west side: one south of the middle, one at the north end. The barracks door is east, toward the north." },
+        { "map": 10, "field": "f_0003_003", "place": "Angler's Inn Square", "draft": true, "description": "A large square on two levels, longer north to south. The Spider's Den's door is at the south end. Ferry piers: on the east side south of the middle, on the east side toward the north, and at the far north, beside the club." },
+        { "map": 34, "field": "f_0013_001", "place": "Spider's Den", "draft": true, "description": "A small inn room, a little wider east to west. You come in on the east side, by the door out to Angler's Inn Square. The bed, where you sleep to end the day, is a few steps west, near the middle." },
+        { "map": 211, "field": "f_0156_001", "place": "Warship Harbour, Charadrius", "draft": true, "description": "A long harbour running far to the north, rising as it goes. You arrive by boat at the south end, beside the ferryman. The way into the warship is at the far north end, west of the middle." },
+        { "map": 225, "field": "f_0156_015", "place": "Crew Quarters Hallway", "draft": true, "description": "A long hallway running north. You come in at the south end, with the way back to the harbour behind you. A scene starts near the north end. Two lifts stand at the far north end; a door on the east side before them leads to the crew quarters." }
+      ]
     }
   ]
 }

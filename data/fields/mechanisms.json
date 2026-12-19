@@ -4,6 +4,9 @@
   "source": "tools/Metaphor.FieldGeometry --mechanisms, docs/findings/dungeon-mechanisms-static.md",
   "unverified": ["needs", "targets", "switch", "trigger", "warp"],
   "fields": [
+    {"field": "f_0003_002", "maps": [9], "mechanisms": [
+      {"kind": "drop", "source": ".act", "name": "down_001", "at": [6852.0, -1698.2, 27881.0], "area": 9, "land": [6922.0, -1698.0, 27881.0], "landArea": 9, "flag": "0x19d6"}
+    ]},
     {"field": "f_0150_002", "maps": [138], "mechanisms": [
       {"kind": "lock", "source": "door", "name": "door_0012", "at": [-8350.3, -1461.6, 2271.6], "area": null, "script": "door/door_0150_002", "function": "door_0012", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []}
     ]},
@@ -164,9 +167,17 @@
       {"kind": "switch", "source": ".gmk", "name": "s_2", "at": [9305.2, 0.0, -1896.4], "area": 0, "script": "gimmick/gimmick_0155_007", "function": "s_2", "needs": {"flags": ["0x2d4a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d31", "0x2d36", "0x2d4a"], "targets": ["saku_2"], "maps": []},
       {"kind": "switch", "source": ".gmk", "name": "s_3", "at": [9896.3, 0.0, 1898.7], "area": 0, "script": "gimmick/gimmick_0155_007", "function": "s_3", "needs": {"flags": ["0x2d4a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d30", "0x2d35", "0x2d4a"], "targets": ["saku_3"], "maps": []},
       {"kind": "switch", "source": ".gmk", "name": "s_6", "at": [6706.8, 0.0, -705.2], "area": 0, "script": "gimmick/gimmick_0155_007", "function": "s_6", "needs": {"flags": ["0x2d4a"], "items": [], "quests": [], "side": false}, "sets": ["0x2d32", "0x2d37", "0x2d4a"], "targets": ["saku_6"], "maps": []}
+    ]},
+    {"field": "f_0156_015", "maps": [225], "mechanisms": [
+      {"kind": "warp", "source": "door", "name": "door1", "at": [0.0, 0.0, -417.1], "area": null, "script": "door/door_0156_015", "function": "door1", "needs": {"flags": ["0x2e01"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "door2", "at": [-1655.8, 0.0, 5731.7], "area": null, "script": "door/door_0156_015", "function": "door2", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "ele_1", "at": [-254.4, 0.0, 6147.5], "area": null, "script": "door/door_0156_015", "function": "ele_1", "needs": {"flags": ["0x2e03", "0x2e37"], "items": [], "quests": [], "side": false}, "sets": ["0x2e37"], "targets": [], "maps": []},
+      {"kind": "warp", "source": "door", "name": "ele_2", "at": [250.0, 0.0, 6147.5], "area": null, "script": "door/door_0156_015", "function": "ele_2", "needs": {"flags": ["0x2e04", "0x2e05", "0x2e38", "0x2e39"], "items": [], "quests": [], "side": false}, "sets": ["0x2e38", "0x2e39"], "targets": [], "maps": []},
+      {"kind": "trigger", "source": ".hit", "name": "e_1", "at": [-2.3, 0.0, 5244.2], "area": 0, "script": "collision/f_0156_015", "function": "e_1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x11b3", "0x2e01", "0x3c40"], "targets": ["s_1"], "maps": []}
     ]}
   ],
   "setters": {
+    "0x19d6": [],
     "0x2902": ["DNG_G_HanyoD_Start (21 scripts)", "DNG_G_HanyoD_StartMSG (7 scripts)", "DNG_G_SetIsDungeonEntered (640 scripts)", "DNG_G_Start (28 scripts)", "entry/entry_0195_001 DNG_G_Start_SAFEROOM", "init/fini_0151_002 init", "init/fini_0156_001 post_fadein_init", "talk01 (9 scripts)"],
     "0x2a29": ["collision/f_0151_008 check_player"],
     "0x2b03": ["door/door_0153_003 door_0001"],
@@ -203,6 +214,13 @@
     "0x2d5a": ["gimmick/gimmick_0155_005 suimencheck"],
     "0x2d5b": ["init/fini_0155_003 post_fadein_init"],
     "0x2d5c": ["collision/f_0155_003 e_3"],
-    "0x2d6c": ["boss (3 scripts)"]
+    "0x2d6c": ["boss (3 scripts)"],
+    "0x2e01": ["DNG_G_DBG_FLAGON (640 scripts)", "collision/f_0156_015 e_1"],
+    "0x2e03": ["init/fini_0156_003 GKTALK_OWARI"],
+    "0x2e04": ["init/fini_0156_006 GKTALK_OWARI"],
+    "0x2e05": ["init/fini_0156_008 GKTALK_OWARI"],
+    "0x2e37": ["door/door_0156_002 door3", "door/door_0156_002 door4", "door/door_0156_015 ele_1"],
+    "0x2e38": ["door/door_0156_005 door2", "door/door_0156_015 ele_2"],
+    "0x2e39": ["door/door_0156_007 door2", "door/door_0156_015 ele_2"]
   }
 }

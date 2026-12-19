@@ -135,6 +135,81 @@ public sealed class GuidanceReportTests
             ["f_0001_001=1", "f_0009_001=2", "f_0153_001=2", "f_0153_002=2"],
             GuidanceReport.Chapters(ByRow()).OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key}={c.Value}"));
 
+    // A field mission marker's number is its objective row (docs/findings/objective-map-icon-points-static.md), so a
+    // line about it counts in that row's chapter, not the field's: Brilhaven's map 8 is chapter 6's, and its #54 and
+    // #55, off the ground past the way north, are rows 54 and 55, chapter 7's (#2232). With no row known, the field's.
+    [Theory]
+    [InlineData("""{"chapters": [{"chapter": 1, "rows": [1, 2]}, {"chapter": 2, "rows": [3, 5]}]}""", 2)]
+    [InlineData("""{"chapters": [{"chapter": 1, "rows": [1, 5]}]}""", 1)]
+    [InlineData("""{"chapters": [{"chapter": 2, "rows": [6, 9]}]}""", 1)]
+    public void AMarkersLineCountsInItsRowsChapter(string chapterRows, int chapter)
+    {
+        var line = Assert.Single(GuidanceReport.Build(Inputs with { ChapterRows = chapterRows }),
+            l => l.Check == GuidanceReport.MarkerOffGround && l.Field == "f_0001_001");
+
+        Assert.Equal(chapter, line.Chapter);
+    }
+
+    // An island whose only reason is such markers counts in their rows' chapter (map 10's steps where row 54's marker
+    // stands, #2232); one with anything else on it stays in the field's.
+    [Theory]
+    [InlineData("[]", 2)]
+    [InlineData("""[{"kind": "chest", "name": "tbox_000", "at": [4300, 0, 100], "area": 1}]""", 1)]
+    public void AnIslandOfOnlyLaterRowsMarkersCountsInTheirChapter(string objects, int chapter)
+    {
+        var town = Town.Replace("\"max\": [5000, 0, 5000]}]", "\"max\": [5000, 0, 5000]}, {\"id\": 1, \"cells\": 50, \"min\": [4200, 0, 0], \"max\": [4600, 0, 200]}]", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000, \"ground\": false, \"areas\": []", "\"x\": 4400, \"z\": 100, \"ground\": true, \"areas\": [1]", StringComparison.Ordinal)
+            .Replace("\"objects\": []", "\"objects\": " + objects, StringComparison.Ordinal);
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town },
+            ChapterRows = """{"chapters": [{"chapter": 1, "rows": [1, 2]}, {"chapter": 2, "rows": [3, 5]}]}""",
+        };
+
+        var island = Assert.Single(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Island && l.Field == "f_0001_001");
+        Assert.Equal(chapter, island.Chapter);
+    }
+
+    // One marker over several unjoined steps is one place to reach, so one island line: map 10's row 44 marker by the
+    // third hotel stands over four (areas 14, 37, 92 and 100, #2232). A second marker on the second step still counts.
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData(""", {"kind": 4, "index": 4, "variant": 0, "x": 4900, "z": 150, "ground": true, "areas": [2], "levels": 1}""", 2)]
+    public void OneMarkerOverSeveralStepsIsOneIsland(string second, int islands)
+    {
+        Assert.Equal(islands, IslandsOverTwoSteps(second, "[]"));
+    }
+
+    // A step with a chest on it counts for itself, so the marker's other step still makes its line (map 10's club
+    // quay, after the pier with the ferry prompt, #2232).
+    [Fact]
+    public void AStepWithMoreThanTheMarkerHidesNoOtherStep() =>
+        Assert.Equal(2, IslandsOverTwoSteps("", """[{"kind": "chest", "name": "tbox_000", "at": [4300, 0, 100], "area": 1}]"""));
+
+    private static int IslandsOverTwoSteps(string second, string objects)
+    {
+        var town = Town.Replace("\"max\": [5000, 0, 5000]}]", "\"max\": [5000, 0, 5000]}, {\"id\": 1, \"cells\": 50, \"min\": [4200, 0, 0], \"max\": [4600, 0, 200]}, {\"id\": 2, \"cells\": 50, \"min\": [4700, 0, 0], \"max\": [5100, 0, 200]}]", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000, \"ground\": false, \"areas\": [], \"levels\": 0}", "\"x\": 4650, \"z\": 100, \"ground\": true, \"areas\": [1, 2], \"levels\": 1}" + second, StringComparison.Ordinal)
+            .Replace("\"objects\": []", "\"objects\": " + objects, StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town } };
+
+        return GuidanceReport.Build(inputs).Count(l => l.Check == GuidanceReport.Island && l.Field == "f_0001_001");
+    }
+
+    // A door into a later chapter's field is gone through in that chapter: map 225's lifts and crew quarters door lead
+    // to chapter 7's floors, while chapter 6's scene moves the player away first (#2232). A door back to an earlier
+    // chapter's field stays in the field's own.
+    [Fact]
+    public void ADoorIntoALaterChaptersFieldIsCheckedInThatChapter()
+    {
+        var inputs = Inputs with { ChapterRows = """{"chapters": [{"chapter": 1, "rows": [1, 3]}, {"chapter": 2, "rows": [4, 9]}]}""" };
+
+        var lines = GuidanceReport.Build(inputs).Where(l => l.Check == GuidanceReport.DoorCheck).ToList();
+
+        Assert.Equal(2, Assert.Single(lines, l => l.Field == "f_0001_001" && l.Detail.StartsWith("INN ", StringComparison.Ordinal)).Chapter);
+        Assert.Equal(2, Assert.Single(lines, l => l.Field == "f_0009_001").Chapter);
+    }
+
     // A shared dungeon-clear function ([common_]D<n>_clear_*) is compiled into every field script read (26 waterway
     // scripts), so the script a setter was found in says nothing of where the player is: tbox_0157_004's copy put map
     // 206's dungeon in chapter 5 (#2231).
