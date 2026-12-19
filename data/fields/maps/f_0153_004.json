@@ -185,9 +185,9 @@
         {"id": 3, "name": "in_2", "at": [1383.7, 2440.9, 6434.4], "size": [140.0, 140.0, 140.0], "turn": 0.0, "land": [1389.3, 2440.9, 6963.3], "kind": 3, "flag": null, "area": 15, "landArea": 9}
       ],
       "markers": [
-        {"kind": 5, "index": 11, "variant": 2, "x": 2100.0, "z": 6470.0, "ground": true, "areas": [1, 2, 3], "levels": 3},
-        {"kind": 5, "index": 12, "variant": 3, "x": -8.0, "z": 4175.0, "ground": true, "areas": [0, 1, 8, 14], "levels": 2},
-        {"kind": 5, "index": 13, "variant": 4, "x": -42.0, "z": 24150.0, "ground": true, "areas": [0], "levels": 1}
+        {"kind": 5, "index": 11, "variant": 2, "x": 2100.0, "z": 6470.0, "ground": true, "areas": [1, 2, 3], "levels": 3, "floor": 2400.0, "floorTop": 3000.0, "lowest": false},
+        {"kind": 5, "index": 12, "variant": 3, "x": -8.0, "z": 4175.0, "ground": true, "areas": [0, 1, 8, 14], "levels": 2, "floor": 3000.0, "floorTop": 3800.0, "lowest": false},
+        {"kind": 5, "index": 13, "variant": 4, "x": -42.0, "z": 24150.0, "ground": true, "areas": [0], "levels": 1, "floor": 3800.0, "floorTop": null, "lowest": false}
       ],
       "volumes": [
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2b08", "at": [3581.2, 1141.0, 7862.5], "size": [609.0, 100.0, 100.0], "turn": 0.0, "area": 3, "to": null},

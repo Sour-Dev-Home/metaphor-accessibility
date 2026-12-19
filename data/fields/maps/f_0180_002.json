@@ -50,7 +50,7 @@
         {"id": 6, "name": "act_006", "at": [3000.0, -5343.8, 9600.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [3000.0, -5343.8, 8200.0], "kind": 3, "flag": null, "area": 2, "landArea": 0}
       ],
       "markers": [
-        {"kind": 6, "index": 0, "variant": 0, "x": 0.0, "z": 15000.0, "ground": true, "areas": [0], "levels": 1}
+        {"kind": 6, "index": 0, "variant": 0, "x": 0.0, "z": 15000.0, "ground": true, "areas": [0], "levels": 1, "floor": -7900.0, "floorTop": -6800.0, "lowest": true}
       ],
       "volumes": [
         {"name": "collision_000", "function": "c000_body", "kind": 2, "requires": null, "done": null, "at": [-2225.5, -843.8, 13842.2], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},

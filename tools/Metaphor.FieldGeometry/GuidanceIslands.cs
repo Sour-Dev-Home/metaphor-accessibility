@@ -3,9 +3,10 @@ using System.Globalization;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>The guidance report's islands (#1869; #1580, #2021, #2054, #2057, #2102): a field's walkable areas grouped
-/// by the gaps a player walks across (<c>crossable</c>), then each group other than the biggest that holds a way on,
-/// a marker, a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
-/// (a lift or contraption), or a step or stair (a gap that rises without a wall). "none found" when nothing does.
+/// by the gaps a player walks across (<c>crossable</c>), then each group other than the main floor that holds a way on,
+/// a marker (on its own floor, where known), a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
+/// (a lift or contraption), a step or stair (a gap that rises without a wall), or a narrow hole in level floor that a
+/// route walks over with <c>field.routeCrossings</c> (#1580, #2082: map 169's stair head). "none found" when nothing does.
 /// </summary>
 internal static class GuidanceIslands
 {
@@ -41,8 +42,11 @@ internal static class GuidanceIslands
             yield break;
         }
         int? GroupOf(int? area) => area is { } a && group.ContainsKey(a) ? Root(a) : null;
-        // The main floor is the biggest group, not arrival 0's: arrival 0 may stand on a ledge (f_2000_002).
-        var first = groups.OrderByDescending(g => g.Value.Sum(id => f.Areas.First(a => a.Id == id).Cells))
+        // The main floor is the biggest group that an arrival stands on, or the biggest when none does: not arrival
+        // 0's, which may stand on a ledge (f_2000_002), nor a bigger side room no one arrives in (map 156's is bigger
+        // than the corridor with its way on). Arrival counts aren't compared: cutscene places count as arrivals too.
+        var first = groups.OrderByDescending(g => f.Arrivals.Any(a => GroupOf(a.Area) == g.Key))
+            .ThenByDescending(g => g.Value.Sum(id => f.Areas.First(a => a.Id == id).Cells))
             .ThenBy(g => g.Value[0]).First().Key;
         foreach (var (root, ids) in groups.Where(g => g.Key != first).OrderBy(g => g.Value[0]))
         {
@@ -52,7 +56,9 @@ internal static class GuidanceIslands
             {
                 things.Add(Inv($"{exits} exits"));
             }
-            var markers = f.Objective.Count(m => m.Areas.Any(a => GroupOf(a) == root));
+            // A marker counts on each group with ground of its own floor near it, the main floor's too: map 138's ledge
+            // (#1580) is on one floor with the ground below it.
+            var markers = f.Objective.Count(m => OwnFloor(m, f).Any(a => GroupOf(a) == root));
             if (markers > 0)
             {
                 things.Add(Inv($"{markers} markers"));
@@ -76,12 +82,23 @@ internal static class GuidanceIslands
             {
                 joins.Add(Inv($"{steps.Count} steps or stairs, the lowest rising {steps.Min():0}"));
             }
+            var holes = f.Gaps.Count(g => g.Hole && ((GroupOf(g.From) == root) != (GroupOf(g.To) == root)));
+            if (holes > 0)
+            {
+                joins.Add(Inv($"{holes} narrow holes"));
+            }
             var cells = ids.Sum(id => f.Areas.First(a => a.Id == id).Cells);
             yield return Inv($"areas {string.Join(" ", ids)} ({cells} cells") +
                 (arrivals.Count > 0 ? Inv($", arrivals {string.Join(" ", arrivals)}") : "") +
                 $"): {string.Join(", ", things)}; joined by {(joins.Count > 0 ? string.Join(", ", joins) : "none found")}";
         }
     }
+
+    // The areas near a marker on its own floor: with its floor known, those with ground from that floor's height up to
+    // the next floor's, the lowest floor reaching down without limit (the mod aims it there, #2048); else all of them.
+    private static IEnumerable<int> OwnFloor(FieldMarker m, GuidanceField f) => m.Floor is { } floor
+        ? m.Areas.Where(id => f.Areas.Any(a => a.Id == id && (m.Lowest || a.Max.Y >= floor) && (m.FloorTop is not { } top || a.Min.Y < top)))
+        : m.Areas;
 
     private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }

@@ -10,7 +10,7 @@ internal sealed record GuidanceField(
     IReadOnlyList<int> Maps,
     int Cells,
     IReadOnlyList<WalkArea> Areas,
-    IReadOnlyList<(int From, int To, bool Crossable, bool Wall, float Rise)> Gaps,
+    IReadOnlyList<(int From, int To, bool Crossable, bool Wall, float Rise, bool Hole)> Gaps,
     IReadOnlyList<(string Name, int Kind, int? Area, int? LandArea, Vector3 At)> Crossings,
     IReadOnlyList<(string Name, Vector3 At, int? Area, string? To)> Volumes,
     IReadOnlyList<(int Index, Vector3 At, int? Area)> Arrivals,
@@ -46,7 +46,8 @@ internal sealed record GuidanceField(
             [.. All("areas").Select(a => new WalkArea(a.GetProperty("id").GetInt32(), a.GetProperty("cells").GetInt32(),
                 V(a.GetProperty("min")), V(a.GetProperty("max"))))],
             [.. All("gaps").Select(g => (g.GetProperty("from").GetInt32(), g.GetProperty("to").GetInt32(),
-                B(g, "crossable"), B(g, "wall"), g.GetProperty("rise").GetSingle()))],
+                B(g, "crossable"), B(g, "wall"), g.GetProperty("rise").GetSingle(),
+                g.TryGetProperty("hole", out var hole) && hole.ValueKind == JsonValueKind.Object))],
             [.. All("crossings").Select(c => (c.GetProperty("name").GetString() ?? "", c.GetProperty("kind").GetInt32(),
                 I(c, "area"), I(c, "landArea"), V(c.GetProperty("at"))))],
             [.. All("volumes").Select(v => (v.GetProperty("name").GetString() ?? "", V(v.GetProperty("at")), I(v, "area"), To(v)))],
@@ -58,6 +59,9 @@ internal sealed record GuidanceField(
             [.. All("markers").Select(m => new FieldMarker(m.GetProperty("kind").GetInt32(), m.GetProperty("index").GetInt32(),
                 m.GetProperty("variant").GetInt32(), m.GetProperty("x").GetSingle(), m.GetProperty("z").GetSingle(),
                 m.GetProperty("ground").GetBoolean(), [.. m.GetProperty("areas").EnumerateArray().Select(a => a.GetInt32())],
-                m.GetProperty("levels").GetInt32()))]);
+                m.GetProperty("levels").GetInt32(),
+                m.TryGetProperty("floor", out var floor) && floor.ValueKind == JsonValueKind.Number ? floor.GetSingle() : null,
+                m.TryGetProperty("floorTop", out var top) && top.ValueKind == JsonValueKind.Number ? top.GetSingle() : null,
+                B(m, "lowest")))]);
     }
 }

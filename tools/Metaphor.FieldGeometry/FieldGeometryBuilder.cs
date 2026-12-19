@@ -141,12 +141,12 @@ public static class FieldGeometryBuilder
         var mapIds = maps is null ? [] : Enumerable.Range(0, maps.Count).Where(m => maps.FileOf(m) == (a, b)).ToList();
         var markerList = markers is not null && markers.Variants.TryGetValue((a, b), out var variants) &&
             mapIds.Select(m => markers.Frames.FrameFor(m, null)).FirstOrDefault(f => f is not null) is { } frame
-            ? FieldMarkers.Build(
+            ? FieldMarkers.WithFloors(FieldMarkers.Build(
                 variants.SelectMany(v => read(MapIconPoints.ArchivePath(a, b, v)) is { } bytes &&
                     MapIconPoints.Parse(bytes) is { } points ? points.Select(p => (v, p)) : []),
                 frame, graph is not null && areas is not null
                     ? FieldMarkers.Column(graph, areas)
-                    : (_, _) => [])
+                    : (_, _) => []), mapIds.Select(markers.Frames.Floors).FirstOrDefault(f => f.Count > 0) ?? [])
             : null;
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,
             nav.File?.CellSize ?? 0, graph?.Climb ?? 0, nav.File?.WalkableRadius ?? 0, nav.Source?.MaxSlope,

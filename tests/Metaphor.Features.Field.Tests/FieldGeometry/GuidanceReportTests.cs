@@ -1,3 +1,4 @@
+using Metaphor.Core.Navigation;
 using Metaphor.FieldGeometry;
 
 namespace Metaphor.Features.Field.Tests.FieldGeometry;
@@ -124,7 +125,6 @@ public sealed class GuidanceReportTests
             "marker-off-ground f_0001_001: kind 4 #3 at (0, 4000): no walkable ground within 160",
             "chain f_0001_001: to f_0153_001 over 2 exits (f_0001_001 > f_0002_001 > f_0153_001); no marker by the way on at f_0001_001 (e_1), f_0002_001 (e_1)",
             "door-check f_0001_001: INN to f_0009_001, which has a marker or waypoint: whether it can be shut isn't in the files",
-            "large f_0001_001: 250000 cells, the largest area 240000",
             "no-marker f_0002_001: 2 exits to 2 fields, no marker; 0 story triggers, 0 waypoints",
             "no-marker f_0009_001: 1 exits to 1 fields, no marker; 0 story triggers, 2 waypoints",
             "waypoint-far f_0009_001: row 4 at (900, 900): nearest arrival 0 at 1273; nearest exit OUT to f_0001_001 at 1273",
@@ -147,12 +147,150 @@ public sealed class GuidanceReportTests
     }
 
     [Fact]
+    public void AMarkerWhoseFloorIsKnownIsNotFlat()
+    {
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string>
+            {
+                ["f_0153_001"] = Dungeon.Replace("\"levels\": 2}", "\"levels\": 2, \"floor\": 800}", StringComparison.Ordinal),
+            }
+        };
+
+        Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.FlatMarker);
+    }
+
+    // The game's dungeon points stand about 2,000 units past the doorway they lead through, off the walkable ground
+    // (maps 156, 157, 165, 167 and 171); a town has exits everywhere, so there it counts for nothing.
+    [Fact]
+    public void AMarkerOffTheGroundPastADungeonsExitIsNotOffGround()
+    {
+        var dungeon = Dungeon.Replace("\"x\": 500, \"z\": 500, \"ground\": true", "\"x\": 500, \"z\": 2500, \"ground\": false", StringComparison.Ordinal);
+        var town = Town.Replace("\"x\": 0, \"z\": 4000", "\"x\": 5000, \"z\": 2000", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0153_001"] = dungeon, ["f_0001_001"] = town } };
+
+        Assert.Equal(["f_0001_001"], GuidanceReport.Build(inputs).Where(l => l.Check == GuidanceReport.MarkerOffGround).Select(l => l.Field));
+    }
+
+    // Map 157: a floor of the dungeon with a field mission marker (kind 4) leads only to other floors of its own dungeon.
+    [Fact]
+    public void ADungeonFloorWithAFieldMissionMarkerHasNoChainWithinItsDungeon()
+    {
+        var floor = Town.Replace("f_0001_001", "f_0153_009", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000", "\"x\": 5000, \"z\": 2000", StringComparison.Ordinal)
+            .Replace("\"field\": \"f_0002_001\"", "\"field\": \"f_0153_001\"", StringComparison.Ordinal);
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string>(Inputs.Models) { ["f_0153_009"] = floor },
+            Waypoints = """{"waypoints": [{"field": "f_0153_009", "row": 1, "x": 0, "y": 0, "z": 0}]}""",
+        };
+
+        Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain && l.Field == "f_0153_009");
+    }
+
+    [Fact]
+    public void AWaypointByAnExitMarksAChainsStep()
+    {
+        var inputs = Inputs with { Waypoints = """
+            {"waypoints": [{"field": "f_0001_001", "row": 16, "x": 4900, "y": 0, "z": 0},
+              {"field": "f_0002_001", "row": 16, "x": 1000, "y": 0, "z": 100}]}
+            """ };
+
+        Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
+    }
+
+    // The town's short way is to a floor by an event's exit with nothing marked; its marked way is to another floor of
+    // the same dungeon (#2110: towns 1 to 3 lead to map 157, not map 156's entry by the row 11 event).
+    [Fact]
+    public void AWayMarkedAtEveryStepToAnyFloorOfTheDungeonIsNoChain()
+    {
+        var town = Town.Replace("\"doors\": [", "\"doors\": [{\"name\": \"IN\", \"at\": [0, 0, 3900], \"to\": {\"map\": 4, \"position\": 0, \"field\": \"f_0153_002\"}}, ", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town } };
+
+        Assert.DoesNotContain(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Chain);
+    }
+
+    // Map 156: the side room is bigger than the corridor the player arrives on, which holds the way on.
+    [Fact]
+    public void TheMainFloorIsTheBiggestGroupAnArrivalStandsOn()
+    {
+        var dungeon = Dungeon.Replace("{\"id\": 1, \"cells\": 100,", "{\"id\": 1, \"cells\": 500,", StringComparison.Ordinal)
+            .Replace("\"arrivals\": [{\"index\": 0, \"at\": [0, 0, 0], \"area\": 0}]",
+                "\"arrivals\": [{\"index\": 0, \"at\": [0, 0, 0], \"area\": 0}, {\"index\": 1, \"at\": [10, 0, 0], \"area\": 0}]", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string> { ["f_0153_001"] = dungeon } };
+
+        Assert.Contains("island f_0153_001: areas 1 (500 cells): 1 exits, 1 markers; joined by action spot up_1 (kind 1, onto it)",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
+    // A marker whose floor is known counts only on the areas of that floor: here area 0's, not the island's above.
+    [Fact]
+    public void AMarkerOnItsKnownFloorCountsOnlyOnThatFloorsAreas() =>
+        Assert.Contains("island f_0153_001: areas 1 (100 cells): 1 exits; joined by action spot up_1 (kind 1, onto it)",
+            GuidanceReport.Build(Inputs with
+            {
+                Models = new Dictionary<string, string>
+                {
+                    ["f_0153_001"] = Dungeon.Replace("\"levels\": 2}", "\"levels\": 2, \"floor\": -100, \"floorTop\": 700}", StringComparison.Ordinal),
+                },
+            }).Select(l => l.ToString()));
+
+    // #2035: the route search closes up to every cell a navmesh file holds; a map is large only past that.
+    [Fact]
+    public void AMapIsLargeOnlyPastTheRouteSearchsBound()
+    {
+        var big = Town.Replace("\"cells\": 250000}", $"\"cells\": {PathFinder.DefaultMaxVisited + 1}}}", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = big } };
+
+        Assert.DoesNotContain(GuidanceReport.Build(Inputs), l => l.Check == GuidanceReport.Large);
+        Assert.Single(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.Large);
+    }
+
+    // Map 168, chapter 2's largest at 730,292 cells, and every other map is under the bound.
+    [Fact]
+    public void EveryWorldModelMapFitsTheRouteSearchsBound()
+    {
+        var maps = Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "fields", "maps");
+        var largest = Directory.GetFiles(maps, "f_*.json").Select(p => GuidanceFieldCells(File.ReadAllText(p))).Max();
+
+        Assert.InRange(largest, 730_292, PathFinder.DefaultMaxVisited);
+    }
+
+    private static int GuidanceFieldCells(string json)
+    {
+        using var d = System.Text.Json.JsonDocument.Parse(json);
+        return d.RootElement.GetProperty("fields")[0].TryGetProperty("nav", out var nav) ? nav.GetProperty("cells").GetInt32() : 0;
+    }
+
+    // Map 169: markers #21 and #22 are on the upper floor (#2048), though the ground floor lies within reach below.
+    [Fact]
+    public void AMarkerWithItsFloorKnownIsOnTheAreasOfThatFloor()
+    {
+        var upper = Dungeon.Replace("\"levels\": 2}", "\"levels\": 2, \"floor\": 700, \"floorTop\": null}", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string> { ["f_0153_001"] = upper } };
+
+        Assert.Contains("island f_0153_001: areas 1 (100 cells): 1 exits, 1 markers; joined by action spot up_1 (kind 1, onto it)",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
+    // Map 169: the stair to the upper floor ends at a hole a route walks over (#2082).
+    [Fact]
+    public void ANarrowHoleJoinsAnIsland()
+    {
+        var holed = Dungeon.Replace("\"wall\": true, \"rise\": 800}", "\"wall\": false, \"rise\": 0, \"hole\": {\"from\": [0, 0, 0], \"to\": [0, 0, 50]}}", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string> { ["f_0153_001"] = holed } };
+
+        Assert.Contains("island f_0153_001: areas 1 (100 cells): 1 exits, 1 markers; joined by action spot up_1 (kind 1, onto it), 1 narrow holes",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
+    [Fact]
     public void TheFileHoldsTheTotalsEachChaptersCountsAndALinePerFlag()
     {
         var json = GuidanceReportRun.Write(GuidanceReport.Build(Inputs));
 
         Assert.Contains("\"totals\": {\"no-marker\": 2, \"flat-marker\": 1, \"marker-off-ground\": 1, \"waypoint-far\": 1, " +
-            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"large\": 1}", json, StringComparison.Ordinal);
+            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"large\": 0}", json, StringComparison.Ordinal);
         Assert.Contains("{\"chapter\": 2, \"counts\": {\"no-marker\": 1, ", json, StringComparison.Ordinal);
         Assert.Contains("{\"field\": \"f_0153_001\", \"maps\": [3], \"chapter\": 1, \"check\": \"flat-marker\"", json, StringComparison.Ordinal);
     }
