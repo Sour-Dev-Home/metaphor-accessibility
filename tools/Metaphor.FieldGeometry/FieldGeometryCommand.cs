@@ -32,7 +32,10 @@ public static partial class FieldGeometryCommand
         "  --check-icons puts each field's minimap icons in the world and names the nearest model feature (#1869), from the repo root\n" +
         "       field-geometry --field-enemies <cpk> [--check]\n" +
         "  --field-enemies writes (or checks) data/fields/field-enemies.json: the released fields' enemy spawns, sight,\n" +
-        "  encounters, levels and weaknesses (#2193), from the repo root";
+        "  encounters, levels and weaknesses (#2193), from the repo root\n" +
+        "       field-geometry --mechanisms <cpk> [--check]\n" +
+        "  --mechanisms writes (or checks) data/fields/mechanisms.json: the released fields' lifts, locks, switches,\n" +
+        "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -77,6 +80,20 @@ public static partial class FieldGeometryCommand
             using var enemyStream = new FileStream(enemyArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return FieldEnemiesRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(enemyStream, p, MaxFileSize),
                 Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--mechanisms")
+        {
+            // The dungeon mechanisms (#2192), over the world model's files and the fields' scripts.
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } mechanismArchive)
+            {
+                error.WriteLine(DungeonMechanismsRun.Usage);
+                return 2;
+            }
+            using var mechanismStream = new FileStream(mechanismArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var scripts = (CpkArchive.List(mechanismStream) ?? []).Select(e => e.Path)
+                .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
+            return DungeonMechanismsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(mechanismStream, p, MaxFileSize),
+                scripts, Directory.GetCurrentDirectory(), output, error);
         }
         if (args.Count > 0 && args[0] == "--footprints")
         {

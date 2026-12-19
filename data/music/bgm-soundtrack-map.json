@@ -1,0 +1,14 @@
+{
+  "checkedOn": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "finding": "docs/findings/bgm-cue-soundtrack-keys.md",
+  "tracks": "docs/raw-sources/metaphor-special-soundtrack-video-tracks-2026-12-05.md",
+  "note": "bgm.acb cues matched to the special soundtrack's tracks, by the track list's index. match is likely for every row: none is heard by ear yet. The finding gives each match's evidence. tools/Metaphor.BgmCues' soundtrack command applies them to bgm-tempo.json. Numbers only.",
+  "matches": [
+    { "cue": 1012, "track": 13, "match": "likely" },
+    { "cue": 1045, "track": 10, "match": "likely" },
+    { "cue": 1057, "track": 11, "match": "likely" },
+    { "cue": 1087, "track": 55, "match": "likely" },
+    { "cue": 1095, "track": 3, "match": "likely" },
+    { "cue": 1100, "track": 23, "match": "likely" }
+  ]
+}

@@ -6,7 +6,8 @@ namespace Metaphor.FieldGeometry;
 /// by the gaps a player walks across (<c>crossable</c>), then each group other than the main floor that holds a way on,
 /// a marker (on its own floor, where known), a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
 /// (a lift or contraption), a step or stair (a gap that rises without a wall), or a narrow hole in level floor that a
-/// route walks over with <c>field.routeCrossings</c> (#1580, #2082: map 169's stair head). "none found" when nothing does.
+/// route walks over with <c>field.routeCrossings</c> (#1580, #2082: map 169's stair head), and from the dungeon mechanisms
+/// (#2192) a lift on it or an action spot landing beside it. "none found" when nothing does.
 /// </summary>
 internal static class GuidanceIslands
 {
@@ -17,7 +18,7 @@ internal static class GuidanceIslands
         PlacedObjects.Chest, PlacedObjects.Examine, PlacedObjects.Gimmick,
     };
 
-    public static IEnumerable<string> Find(GuidanceField f)
+    public static IEnumerable<string> Find(GuidanceField f, IReadOnlyList<GuidanceMechanism> mechanisms)
     {
         if (f.Areas.Count < 2)
         {
@@ -82,6 +83,7 @@ internal static class GuidanceIslands
             {
                 joins.Add(Inv($"{steps.Count} steps or stairs, the lowest rising {steps.Min():0}"));
             }
+            joins.AddRange(GuidanceMechanisms.Joins(mechanisms, f.Areas, a => GroupOf(a) == root));
             var holes = f.Gaps.Count(g => g.Hole && ((GroupOf(g.From) == root) != (GroupOf(g.To) == root)));
             if (holes > 0)
             {
