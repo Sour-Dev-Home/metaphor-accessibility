@@ -105,4 +105,63 @@ public sealed class RowSettersTests
         Assert.Contains("\"key\": \"a\"", json, StringComparison.Ordinal);
         Assert.Contains("\"testedUnset\": [\n    \"0x61\"", json, StringComparison.Ordinal);
     }
+    [Fact]
+    public void ARowAPlacedEventEndsIsProven()
+    {
+        var rows = RowSetters.For(Flags, [Event("a", sets: [0x102])], 1, 1);
+
+        Assert.Equal("proven", RowSetters.Proof(rows[0]));
+    }
+
+    [Fact]
+    public void ARowEndedByACalendarSlotIsProven()
+    {
+        var slot = new StoryEvent(new StoryNode("schedule.cnut", "day_03_asa", [], [], [0x102], [], [], "06-03 asa"), "calendar", null);
+
+        Assert.Equal("proven", RowSetters.Proof(RowSetters.For(Flags, [slot], 1, 1)[0]));
+    }
+
+    [Fact]
+    public void ARowEndedOnlyThroughALaterFlagAnUnplacedCallOrNothingIsGuessed()
+    {
+        var call = new StoryEvent(new StoryNode("*", "common", [], [], [0x103], [], [], null), "call", null);
+
+        Assert.Equal("guessed", RowSetters.Proof(RowSetters.For(Flags, [Event("a", sets: [0x103])], 1, 1)[0]));
+        Assert.Equal("guessed", RowSetters.Proof(RowSetters.For(Flags, [call], 2, 2)[0]));
+        Assert.Equal("guessed", RowSetters.Proof(RowSetters.For(Flags, [], 1, 1)[0]));
+        Assert.Equal("guessed", RowSetters.Proof(RowSetters.For(Flags, [], 3, 3)[0]));
+    }
+
+    [Fact]
+    public void TheJsonMarksEachRowProvenOrGuessed()
+    {
+        var events = new[] { Event("a", sets: [0x102]) };
+        var rows = RowSetters.For(Flags, events, 1, 2);
+
+        using var doc = System.Text.Json.JsonDocument.Parse(RowWriter.Json(rows, RowSetters.Needed(rows, events), [], []));
+
+        Assert.Equal(["proven", "guessed"], doc.RootElement.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("proof").GetString()));
+    }
+    [Fact]
+    public void TheJsonMarksTheTablesLastRowAsAnExplicitUnknown()
+    {
+        var rows = RowSetters.For(Flags, [], 3, 3);
+
+        using var doc = System.Text.Json.JsonDocument.Parse(RowWriter.Json(rows, RowSetters.Needed(rows, []), [], []));
+
+        Assert.Equal("the table's last row: no later row ends it",
+            doc.RootElement.GetProperty("rows")[0].GetProperty("unknown").GetProperty("reason").GetString());
+    }
+    [Fact]
+    public void ToEndWritesEveryRowFromTheFirstToTheTablesLast() =>
+        Assert.Equal([1, 2, 3], RowSetters.ToEnd(Flags, [], 1).Select(r => r.Row));
+
+    [Fact]
+    public void AlsoSetOverRowsSpansTheFirstRowsFlagToTheLastRowsFlag()
+    {
+        var events = new[] { Event("a", sets: [0x100, 0x300]), Event("b", sets: [0x103, 0x301]), Event("c", sets: [0x104, 0x302]) };
+
+        Assert.Equal([0x100, 0x103, 0x300, 0x301], RowSetters.AlsoSet(events, RowSetters.ToEnd(Flags, events, 0)));
+        Assert.Empty(RowSetters.AlsoSet(events, []));
+    }
 }

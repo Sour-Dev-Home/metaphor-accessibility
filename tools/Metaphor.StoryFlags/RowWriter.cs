@@ -18,7 +18,7 @@ public static class RowWriter
 
     /// <summary>The rows and the flags their setters need. A row no event ends is an explicit unknown, with the count
     /// of all unknown <c>BitOn</c> call sites, any of which might.</summary>
-    /// <remarks><paramref name="alsoSet"/> is <see cref="RowSetters.AlsoSet"/>. <paramref name="testedUnset"/> lists every flag any script event tests that no event sets, the explicit
+    /// <remarks><paramref name="alsoSet"/> is <see cref="RowSetters.AlsoSet(IReadOnlyList{StoryEvent}, IReadOnlyList{RowSetter})"/>. <paramref name="testedUnset"/> lists every flag any script event tests that no event sets, the explicit
     /// unknowns of validation (a).</remarks>
     public static string Json(IReadOnlyList<RowSetter> rows, NeededFlags needed, IReadOnlyList<UnknownSetter> unknowns,
         IReadOnlyList<int> testedUnset, IReadOnlyList<int>? alsoSet = null)
@@ -43,6 +43,8 @@ public static class RowWriter
                 endedBy = r.EndedBy is { } e ? Hex(e) : null,
                 // No event sets endedBy: the setters are those of this later row's flag, which also ends the row.
                 later = r.Later is { } later ? Hex(later) : null,
+                // Whether an event with a place or a calendar slot is known to end the row (RowSetters.Proof).
+                proof = RowSetters.Proof(r),
                 // One entry per candidate field of an event (#1871 row 23's clerk is in two fields): consumers treat
                 // the list as "any of these sets it".
                 setters = r.Setters.SelectMany(s => Places(s).Select(p => new
@@ -59,9 +61,13 @@ public static class RowWriter
                     calendar = s.Node.Calendar,
                     afterChoice = s.Node.AfterChoice,
                 })),
-                unknown = r.Setters.Count > 0 || r.EndedBy is null
+                unknown = r.Setters.Count > 0
                     ? null
-                    : new { reason = "no event sets it or any later row flag", allUnknownBitOnCallSites = unknownSets },
+                    : new
+                    {
+                        reason = r.EndedBy is null ? "the table's last row: no later row ends it" : "no event sets it or any later row flag",
+                        allUnknownBitOnCallSites = unknownSets,
+                    },
             }),
             needed = new
             {

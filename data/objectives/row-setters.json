@@ -4,14 +4,52 @@
   "generatedBy": "tools/Metaphor.StoryFlags --events --rows, docs/findings/story-events-from-scripts-static.md",
   "alsoSet": [
     "0x87",
+    "0x105",
+    "0x129",
+    "0x12a",
+    "0x12b",
+    "0x12c",
+    "0x12d",
+    "0x12e",
+    "0x12f",
+    "0x130",
+    "0x131",
+    "0x132",
+    "0x133",
+    "0x134",
+    "0x13d",
+    "0x13e",
+    "0x13f",
+    "0x140",
+    "0x141",
+    "0x142",
+    "0x143",
+    "0x145",
+    "0x146",
+    "0x147",
+    "0x148",
     "0x17a",
+    "0x211",
     "0x90f",
+    "0x911",
+    "0x913",
     "0x914",
     "0x917",
     "0x91e",
+    "0x923",
+    "0x969",
     "0x979",
     "0x97f",
     "0x980",
+    "0x981",
+    "0x98b",
+    "0x98c",
+    "0x98d",
+    "0x98e",
+    "0x98f",
+    "0x990",
+    "0x994",
+    "0x998",
     "0x1163",
     "0x1165",
     "0x1166",
@@ -59,15 +97,153 @@
     "0x1191",
     "0x1192",
     "0x1193",
+    "0x1194",
+    "0x1195",
+    "0x1196",
+    "0x1197",
+    "0x1198",
+    "0x1199",
+    "0x119a",
+    "0x119b",
+    "0x119c",
+    "0x119d",
+    "0x119e",
+    "0x119f",
+    "0x11a0",
+    "0x11a1",
+    "0x11a2",
+    "0x11a3",
+    "0x11a4",
+    "0x11a5",
+    "0x11a6",
+    "0x11a7",
+    "0x11a8",
+    "0x11a9",
+    "0x11aa",
+    "0x11ab",
+    "0x11ac",
+    "0x11ad",
+    "0x11ae",
+    "0x11af",
+    "0x11b0",
+    "0x11b1",
+    "0x11b2",
+    "0x11b3",
+    "0x11b4",
+    "0x11b5",
+    "0x11b6",
+    "0x11b7",
+    "0x11b8",
+    "0x11b9",
+    "0x11ba",
+    "0x11bb",
+    "0x11bc",
+    "0x11bd",
+    "0x11be",
+    "0x11bf",
+    "0x11c0",
+    "0x11c1",
+    "0x11c2",
+    "0x11c3",
+    "0x11c4",
+    "0x11c5",
+    "0x11c6",
+    "0x11c7",
+    "0x11c8",
+    "0x11c9",
+    "0x11ca",
+    "0x11cb",
+    "0x11cc",
+    "0x11cd",
+    "0x11ce",
+    "0x11cf",
+    "0x11d0",
+    "0x11d1",
+    "0x11d2",
+    "0x11d3",
+    "0x11d4",
+    "0x11d5",
+    "0x11d6",
+    "0x11d7",
+    "0x11d8",
+    "0x11d9",
+    "0x11da",
+    "0x11db",
+    "0x11dc",
+    "0x11dd",
+    "0x11de",
+    "0x11df",
+    "0x11e0",
+    "0x11e1",
+    "0x11e2",
+    "0x11e3",
+    "0x11e4",
+    "0x11e5",
+    "0x11e6",
+    "0x11e7",
+    "0x11e8",
+    "0x11e9",
+    "0x11ea",
+    "0x11eb",
+    "0x11ec",
+    "0x11ed",
+    "0x11ee",
+    "0x11ef",
+    "0x11f0",
+    "0x11f1",
+    "0x11f2",
+    "0x11f3",
+    "0x11f4",
+    "0x11f5",
+    "0x11f6",
+    "0x11f7",
+    "0x11f8",
+    "0x11f9",
+    "0x11fa",
+    "0x11fb",
+    "0x11fc",
+    "0x11fd",
+    "0x11fe",
+    "0x11ff",
+    "0x1200",
+    "0x1201",
+    "0x1202",
+    "0x1203",
+    "0x1204",
+    "0x1205",
+    "0x1206",
+    "0x1207",
+    "0x1208",
+    "0x1209",
     "0x1904",
     "0x190e",
     "0x1914",
     "0x1915",
+    "0x1920",
+    "0x1923",
+    "0x1924",
     "0x1929",
     "0x1a59",
+    "0x1b0f",
+    "0x1b1e",
+    "0x1b30",
+    "0x1b3a",
+    "0x1b43",
+    "0x1b4c",
+    "0x1b50",
+    "0x1b8d",
+    "0x1b96",
+    "0x1b98",
+    "0x1b99",
+    "0x1c0a",
     "0x1c0d",
+    "0x1c23",
+    "0x1c24",
     "0x1c2a",
+    "0x1c5b",
+    "0x1c95",
     "0x2905",
+    "0x2906",
     "0x2910",
     "0x2928",
     "0x2a02",
@@ -81,13 +257,59 @@
     "0x2b2a",
     "0x2b4c",
     "0x2b5f",
+    "0x2c05",
+    "0x2c28",
+    "0x2d01",
+    "0x2d03",
+    "0x2d04",
+    "0x2d61",
+    "0x2d62",
+    "0x2d63",
+    "0x2d64",
+    "0x2e01",
+    "0x2e09",
+    "0x2efc",
+    "0x2f03",
+    "0x2f05",
+    "0x2f06",
+    "0x2f0a",
+    "0x2f2e",
+    "0x2f3c",
+    "0x2f3d",
+    "0x2f4e",
+    "0x2f57",
+    "0x2f96",
+    "0x2f97",
+    "0x2fa2",
+    "0x2fd2",
+    "0x3004",
+    "0x3102",
+    "0x3103",
+    "0x310b",
+    "0x3133",
+    "0x3144",
+    "0x314a",
+    "0x3208",
     "0x3909",
     "0x3949",
+    "0x394d",
     "0x3996",
+    "0x3998",
     "0x39ee",
+    "0x3a0d",
+    "0x3add",
+    "0x3adf",
     "0x3c1b",
     "0x3c1d",
-    "0x3c22"
+    "0x3c22",
+    "0x3c29",
+    "0x3c2d",
+    "0x3c3d",
+    "0x3c40",
+    "0x3c4d",
+    "0x3c5a",
+    "0x3c5e",
+    "0x3c61"
   ],
   "rows": [
     {
@@ -95,6 +317,7 @@
       "starts": "0x1166",
       "endedBy": "0x1168",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/collision/f_0150_004.cnut:c001",
@@ -141,6 +364,7 @@
       "starts": "0x1168",
       "endedBy": "0x116a",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/collision/f_0001_003.cnut:Col_e02_002_002m",
@@ -169,6 +393,7 @@
       "starts": "0x116a",
       "endedBy": "0x116c",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_03_asa",
@@ -191,6 +416,7 @@
       "starts": "0x116c",
       "endedBy": "0x116e",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_05_yoru",
@@ -213,6 +439,7 @@
       "starts": "0x116e",
       "endedBy": "0x116f",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_05_shinya",
@@ -235,6 +462,7 @@
       "starts": "0x116f",
       "endedBy": "0x1170",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_06_asa",
@@ -257,6 +485,7 @@
       "starts": "0x1170",
       "endedBy": "0x1173",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_06_shinya",
@@ -279,6 +508,7 @@
       "starts": "0x1173",
       "endedBy": "0x1174",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_10_yugata",
@@ -301,6 +531,7 @@
       "starts": "0x1174",
       "endedBy": "0x1176",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/door/door_0001_002.cnut:KING02_INN01",
@@ -325,6 +556,7 @@
       "starts": "0x1176",
       "endedBy": "0x1177",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_11_yoake",
@@ -347,6 +579,7 @@
       "starts": "0x1177",
       "endedBy": "0x117a",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/door/door_0153_004.cnut:door_0004",
@@ -371,6 +604,7 @@
       "starts": "0x117a",
       "endedBy": "0x117b",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/door/door_0153_004.cnut:door_0004",
@@ -395,6 +629,7 @@
       "starts": "0x117b",
       "endedBy": "0x117c",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/door/door_0153_004.cnut:door_0004",
@@ -419,6 +654,7 @@
       "starts": "0x117c",
       "endedBy": "0x117d",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_11_yoru",
@@ -441,6 +677,7 @@
       "starts": "0x117d",
       "endedBy": "0x117e",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_12_yoake",
@@ -463,6 +700,7 @@
       "starts": "0x117e",
       "endedBy": "0x1183",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/collision/f_0153_014.cnut:e_1",
@@ -567,6 +805,7 @@
       "starts": "0x1183",
       "endedBy": "0x1184",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "*:common_D4_clear_yoru#1:\u002B0x1184",
@@ -693,6 +932,7 @@
       "starts": "0x1184",
       "endedBy": "0x1185",
       "later": null,
+      "proof": "guessed",
       "setters": [
         {
           "id": "*:common_D4_clear_yoru#1:\u002B0x1184",
@@ -806,6 +1046,7 @@
       "starts": "0x1185",
       "endedBy": "0x1186",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/game/title/script/title_alpha2.cnut:test_marutoutyaku",
@@ -841,6 +1082,7 @@
       "starts": "0x1186",
       "endedBy": "0x1187",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/collision/f_0001_003.cnut:Col_e05_002_001m",
@@ -869,6 +1111,7 @@
       "starts": "0x1187",
       "endedBy": "0x1188",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_23_asa",
@@ -891,6 +1134,7 @@
       "starts": "0x1188",
       "endedBy": "0x1189",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_23_hiru",
@@ -913,6 +1157,7 @@
       "starts": "0x1189",
       "endedBy": "0x118a",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/npc/npc_BARRACK.cnut:talk01#1:\u002B0x1a59",
@@ -990,6 +1235,7 @@
       "starts": "0x118a",
       "endedBy": "0x118b",
       "later": "0x118c",
+      "proof": "guessed",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_24_hiru",
@@ -1012,6 +1258,7 @@
       "starts": "0x118b",
       "endedBy": "0x118c",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_24_hiru",
@@ -1034,6 +1281,7 @@
       "starts": "0x118c",
       "endedBy": "0x118f",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/field/source/script/collision/f_0030_001.cnut:Col_e07_004_003m",
@@ -1077,6 +1325,7 @@
       "starts": "0x118f",
       "endedBy": "0x1193",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_27_yugata",
@@ -1099,6 +1348,7 @@
       "starts": "0x1193",
       "endedBy": "0x1194",
       "later": null,
+      "proof": "proven",
       "setters": [
         {
           "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_28_hiru",
@@ -1115,6 +1365,2925 @@
         }
       ],
       "unknown": null
+    },
+    {
+      "row": 29,
+      "starts": "0x1194",
+      "endedBy": "0x1195",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/npc/13_Bardon.cnut:f13_e07_011_001#2:e07_011_001",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": true
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 30,
+      "starts": "0x1195",
+      "endedBy": "0x1196",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:call_e07_011_002m",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": true,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 31,
+      "starts": "0x1196",
+      "endedBy": "0x1197",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_29_asa",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "06-29 asa",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 32,
+      "starts": "0x1197",
+      "endedBy": "0x1199",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_06.cnut:day_29_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "06-29 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 33,
+      "starts": "0x1199",
+      "endedBy": "0x119a",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_01_shinya",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-01 shinya",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 34,
+      "starts": "0x119a",
+      "endedBy": "0x119b",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:Martyra_GoTo_azito_Inner",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/game/sortie/script/sortie_town_map_event.cnut:Martyra_GoTo_azito_Inner",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 35,
+      "starts": "0x119b",
+      "endedBy": "0x11a0",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_03_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-03 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 36,
+      "starts": "0x11a0",
+      "endedBy": "0x11a1",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "*:common_D6_clear_yugata~2",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/gem/gem_0150_002.cnut:common_D6_clear_yugata",
+          "trigger": "gem",
+          "field": "f_0150_002",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D6_clear_yugata",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/obj/obj_0150_002.cnut:common_D6_clear_yugata",
+          "trigger": "obj",
+          "field": "f_0150_002",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D6_clear_yugata~2",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_04_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-04 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 37,
+      "starts": "0x11a1",
+      "endedBy": "0x11a2",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_04_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-04 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 38,
+      "starts": "0x11a2",
+      "endedBy": "0x11a3",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0155_002.cnut:e_2",
+          "trigger": "walk-in",
+          "field": "f_0155_002",
+          "object": "volume",
+          "key": "e_2",
+          "names": [
+            "e_2"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x2d01"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 39,
+      "starts": "0x11a3",
+      "endedBy": "0x11a4",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0155_002.cnut:e_2",
+          "trigger": "walk-in",
+          "field": "f_0155_002",
+          "object": "volume",
+          "key": "e_2",
+          "names": [
+            "e_2"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x2d01"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 40,
+      "starts": "0x11a4",
+      "endedBy": "0x11a5",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_05_yoake",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-05 yoake",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 41,
+      "starts": "0x11a5",
+      "endedBy": "0x11a9",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11a9",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x2e07"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/gem/gem_0150_002.cnut:common_D7_clear_yoru#1:\u002B0x11a9",
+          "trigger": "gem",
+          "field": "f_0150_002",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x2e07"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11a9",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x2e07"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/obj/obj_0150_002.cnut:common_D7_clear_yoru#1:\u002B0x11a9",
+          "trigger": "obj",
+          "field": "f_0150_002",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x2e07"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/tbox/tbox_0157_004.cnut:common_D6_clear_yugata",
+          "trigger": "tbox",
+          "field": "f_0157_004",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11a9",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x2e07"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 42,
+      "starts": "0x11a9",
+      "endedBy": "0x11aa",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_17_asa",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-17 asa",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 43,
+      "starts": "0x11aa",
+      "endedBy": "0x11ae",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_20_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-20 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 44,
+      "starts": "0x11ae",
+      "endedBy": "0x11af",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_20_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-20 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 45,
+      "starts": "0x11af",
+      "endedBy": "0x11b1",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_22_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-22 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 46,
+      "starts": "0x11b1",
+      "endedBy": "0x11b2",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/entry/entry_0195_001.cnut:common_D7_clear_yoru#1:\u002B0x11b2",
+          "trigger": "entry",
+          "field": "f_0195_001",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x2e07"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_22_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-22 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 47,
+      "starts": "0x11b2",
+      "endedBy": "0x11b3",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0156_015.cnut:e_1",
+          "trigger": "walk-in",
+          "field": "f_0156_015",
+          "object": "volume",
+          "key": "e_1",
+          "names": [
+            "e_1"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x2e01"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 48,
+      "starts": "0x11b3",
+      "endedBy": "0x11b4",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_07.cnut:day_23_yoake",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "07-23 yoake",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 49,
+      "starts": "0x11b4",
+      "endedBy": "0x11b5",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "entry",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "gather",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "gem",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "obj",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D7_clear_yoru#1:\u002B0x11b5",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 50,
+      "starts": "0x11b5",
+      "endedBy": "0x11b6",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_13_asa",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-13 asa",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 51,
+      "starts": "0x11b6",
+      "endedBy": "0x11b8",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/init/fini_0156_009.cnut:post_fadein_init#2:e08_025_001",
+          "trigger": "call",
+          "field": "f_0156_009",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [
+            "0x11b6",
+            "0x2e30"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": true
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 52,
+      "starts": "0x11b8",
+      "endedBy": "0x11b9",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/door/door_0001_001.cnut:KING01_CHURCH01",
+          "trigger": "interact",
+          "field": "f_0001_001",
+          "object": "door",
+          "key": "KING01_CHURCH01",
+          "names": [
+            "KING01_CHURCH01"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 53,
+      "starts": "0x11b9",
+      "endedBy": "0x11ba",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_14_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-14 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 54,
+      "starts": "0x11ba",
+      "endedBy": "0x11bc",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0003_002.cnut:Col_e08_042_001",
+          "trigger": "walk-in",
+          "field": "f_0003_002",
+          "object": "volume",
+          "key": "Col_e08_042_001",
+          "names": [
+            "collision_011"
+          ],
+          "when": null,
+          "needs": [
+            "0x11bb"
+          ],
+          "needsOff": [
+            "0x11bc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya~2",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/npc/npc_0003_002_OCEAN_16.cnut:Col_e08_042_001",
+          "trigger": "call",
+          "field": "f_0003_002",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya~2",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya~2",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 55,
+      "starts": "0x11bc",
+      "endedBy": "0x11bd",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:D8_asa~2",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/npc/09_Neueirus_normal.cnut:NormalTalk",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D8_asa~2",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D8_asa~2",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 56,
+      "starts": "0x11bd",
+      "endedBy": "0x11c0",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_15_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-15 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 57,
+      "starts": "0x11c0",
+      "endedBy": "0x11c1",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_16_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-16 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 58,
+      "starts": "0x11c1",
+      "endedBy": "0x11c2",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_17_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-17 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 59,
+      "starts": "0x11c2",
+      "endedBy": "0x11c4",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_18_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-18 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 60,
+      "starts": "0x11c4",
+      "endedBy": "0x11c5",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:Virga_GoTo_shinden_Inner",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/game/sortie/script/sortie_town_map_event.cnut:Virga_GoTo_shinden_Inner",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 61,
+      "starts": "0x11c5",
+      "endedBy": "0x11c7",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/entry/entry_0195_001.cnut:common_D8_clear_yoru#1:\u002B0x11c7",
+          "trigger": "entry",
+          "field": "f_0195_001",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/scheduler/script/schedule_01_08.cnut:day_19_yoake",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "08-19 yoake",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 62,
+      "starts": "0x11c7",
+      "endedBy": "0x11c8",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/npc/npc_0004_001_PAGAN_EDENI.cnut:talk01#2:\u002B0x11c8",
+          "trigger": "talk",
+          "field": "f_0004_001",
+          "object": "npc",
+          "key": "npc_0004_001_PAGAN_EDENI",
+          "names": [
+            "npc_0004_001_PAGAN_01"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": true
+        },
+        {
+          "id": "COMMON/field/source/script/entry/entry_0195_001.cnut:common_D8_clear_shinya",
+          "trigger": "entry",
+          "field": "f_0195_001",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 63,
+      "starts": "0x11c8",
+      "endedBy": "0x11cc",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/shop/shop_script.cnut:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "entry",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "gather",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "gem",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "obj",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/tbox/tbox_0157_004.cnut:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "tbox",
+          "field": "f_0157_004",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [
+            "0x11cc"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/ui/follower/follower_rankup_script.cnut:common_D8_clear_yoru#1:\u002B0x11cc",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 64,
+      "starts": "0x11cc",
+      "endedBy": "0x11cd",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "entry",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "gather",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "gem",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "obj",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:common_D8_clear_shinya",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 65,
+      "starts": "0x11cd",
+      "endedBy": "0x11d2",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_06_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-06 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 66,
+      "starts": "0x11d2",
+      "endedBy": "0x11d3",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_07_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-07 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 67,
+      "starts": "0x11d3",
+      "endedBy": "0x11d4",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0004_001.cnut:Col_Goto_Vehicle",
+          "trigger": "interact",
+          "field": "f_0004_001",
+          "object": "volume",
+          "key": "Col_Goto_Vehicle",
+          "names": [
+            "collision_025"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/npc/npc_0004_001_PAGAN_047_01.cnut:Col_Goto_Vehicle",
+          "trigger": "call",
+          "field": "f_0004_001",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 68,
+      "starts": "0x11d4",
+      "endedBy": "0x11d8",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_09_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-09 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 69,
+      "starts": "0x11d8",
+      "endedBy": "0x11d9",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/door/door_0005_003.cnut:MOUNT03_INN01",
+          "trigger": "interact",
+          "field": "f_0005_003",
+          "object": "door",
+          "key": "MOUNT03_INN01",
+          "names": [
+            "MOUNT03_INN01"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 70,
+      "starts": "0x11d9",
+      "endedBy": "0x11da",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_10_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-10 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 71,
+      "starts": "0x11da",
+      "endedBy": "0x11db",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0158_003.cnut:e_3",
+          "trigger": "walk-in",
+          "field": "f_0158_003",
+          "object": "volume",
+          "key": "e_3",
+          "names": [
+            "e_3"
+          ],
+          "when": null,
+          "needs": [
+            "0x302e"
+          ],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 72,
+      "starts": "0x11db",
+      "endedBy": "0x11dc",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_11_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-11 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 73,
+      "starts": "0x11dc",
+      "endedBy": "0x11dd",
+      "later": null,
+      "proof": "guessed",
+      "setters": [
+        {
+          "id": "*:init",
+          "trigger": "entry",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 74,
+      "starts": "0x11dd",
+      "endedBy": "0x11de",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_12_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-12 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 75,
+      "starts": "0x11de",
+      "endedBy": "0x11df",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/init/fini_0159_001.cnut:init",
+          "trigger": "entry",
+          "field": "f_0159_001",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": true,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 76,
+      "starts": "0x11df",
+      "endedBy": "0x11e2",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_12_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-12 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 77,
+      "starts": "0x11e2",
+      "endedBy": "0x11e3",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_13_yoake",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-13 yoake",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 78,
+      "starts": "0x11e3",
+      "endedBy": "0x11f0",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_23_gozen",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-23 gozen",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 79,
+      "starts": "0x11f0",
+      "endedBy": "0x11f1",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_23_yugata",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-23 yugata",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 80,
+      "starts": "0x11f1",
+      "endedBy": "0x11f2",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_24_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-24 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 81,
+      "starts": "0x11f2",
+      "endedBy": "0x11f3",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0001_003.cnut:Col_e11_005_001",
+          "trigger": "walk-in",
+          "field": "f_0001_003",
+          "object": "volume",
+          "key": "Col_e11_005_001",
+          "names": [
+            "collision_e11_005_001"
+          ],
+          "when": null,
+          "needs": [
+            "0x11f2"
+          ],
+          "needsOff": [
+            "0x11f3"
+          ],
+          "calendar": false,
+          "afterChoice": true
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 82,
+      "starts": "0x11f3",
+      "endedBy": "0x11f6",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/collision/f_0006_003.cnut:Col_e12_004_001",
+          "trigger": "walk-in",
+          "field": "f_0006_003",
+          "object": "volume",
+          "key": "Col_e12_004_001",
+          "names": [
+            "collision_002"
+          ],
+          "when": null,
+          "needs": [
+            "0x11f5"
+          ],
+          "needsOff": [
+            "0x11f6"
+          ],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 83,
+      "starts": "0x11f6",
+      "endedBy": "0x11f8",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_24_yugata",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-24 yugata",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 84,
+      "starts": "0x11f8",
+      "endedBy": "0x11f9",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/npc/npc_0006_006_FOREST_001_01.cnut:talk01",
+          "trigger": "talk",
+          "field": "f_0006_006",
+          "object": "npc",
+          "key": "npc_0006_006_FOREST_001_01",
+          "names": [
+            "npc_0006_006_FOREST_06_01",
+            "npc_0006_006_FOREST_01"
+          ],
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 85,
+      "starts": "0x11f9",
+      "endedBy": "0x11fa",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/field/source/script/init/fini_0006_004.cnut:pre_fadein_init",
+          "trigger": "call",
+          "field": "f_0006_004",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": true,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 86,
+      "starts": "0x11fa",
+      "endedBy": "0x11fb",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_25_hiru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-25 hiru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 87,
+      "starts": "0x11fb",
+      "endedBy": "0x11fc",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_25_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-25 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 88,
+      "starts": "0x11fc",
+      "endedBy": "0x11fd",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_09.cnut:day_26_yoake",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "09-26 yoake",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 89,
+      "starts": "0x11fd",
+      "endedBy": "0x1202",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "entry",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "gather",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "gem",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "gimmick",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "obj",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "tbox",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/tbox/tbox_0157_004.cnut:D11_clear_yoru",
+          "trigger": "tbox",
+          "field": "f_0157_004",
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:D11_clear_yoru",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 90,
+      "starts": "0x1202",
+      "endedBy": "0x1203",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_10.cnut:day_25_yoru",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "10-25 yoru",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 91,
+      "starts": "0x1203",
+      "endedBy": "0x1204",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "*:F02_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F03_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F04_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F05_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F07_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F08_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F09_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F10_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F11_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F12_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F13_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F14_FinalBattle",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F02_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F03_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F04_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F05_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F07_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F08_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F09_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F10_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F11_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F12_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F13_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F14_FinalBattle",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/scheduler/script/schedule_01_10.cnut:day_26_asa",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "10-26 asa",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 92,
+      "starts": "0x1204",
+      "endedBy": "0x1205",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_01_10.cnut:day_26_asa",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "10-26 asa",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 93,
+      "starts": "0x1205",
+      "endedBy": "0x1208",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "COMMON/scheduler/script/schedule_02_12.cnut:day_35_asa",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "12-35 asa",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 94,
+      "starts": "0x1208",
+      "endedBy": "0x1209",
+      "later": null,
+      "proof": "proven",
+      "setters": [
+        {
+          "id": "*:F02_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F03_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F04_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F05_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F07_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F08_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F09_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F11_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F12_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F13_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F14_SayHello#1:\u002B0x1209",
+          "trigger": "call",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F02_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F03_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F04_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F05_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F07_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F08_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F09_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F11_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F12_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F13_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "*:F14_SayHello#1:\u002B0x1209",
+          "trigger": "menu",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": null,
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/scheduler/script/schedule_03_01.cnut:day_01_yoake",
+          "trigger": "calendar",
+          "field": null,
+          "object": null,
+          "key": null,
+          "names": null,
+          "when": "01-01 yoake",
+          "needs": [],
+          "needsOff": [],
+          "calendar": false,
+          "afterChoice": false
+        }
+      ],
+      "unknown": null
+    },
+    {
+      "row": 95,
+      "starts": "0x1209",
+      "endedBy": null,
+      "later": null,
+      "proof": "guessed",
+      "setters": [],
+      "unknown": {
+        "reason": "the table\u0027s last row: no later row ends it",
+        "allUnknownBitOnCallSites": 126
+      }
     }
   ],
   "needed": {
@@ -1125,8 +4294,21 @@
       "0x1186": 2,
       "0x1187": 1,
       "0x118e": 2,
+      "0x11b6": 1,
+      "0x11bb": 5,
+      "0x11bc": 5,
+      "0x11cc": 11,
+      "0x11f2": 1,
+      "0x11f3": 1,
+      "0x11f5": 1,
+      "0x11f6": 1,
       "0x2928": 2,
-      "0x2b5f": 1
+      "0x2b5f": 1,
+      "0x2d01": 1,
+      "0x2e01": 8,
+      "0x2e07": 2,
+      "0x2e30": 1,
+      "0x302e": 1
     },
     "unset": [
       "0x118b"

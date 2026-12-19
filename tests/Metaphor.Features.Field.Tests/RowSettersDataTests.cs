@@ -9,7 +9,7 @@ namespace Metaphor.Features.Field.Tests;
 [Trait("Category", "Unit")]
 public sealed class RowSettersDataTests
 {
-    private const int FirstRow = 1, LastRow = 28;
+    private const int FirstRow = 1, LastRow = 95;
 
     private static readonly Lazy<JsonDocument> Rows = new(() => Load("row-setters.json"));
 
@@ -49,6 +49,20 @@ public sealed class RowSettersDataTests
         Assert.Equal(["0x118b"], unset);
     }
 
+    private static readonly string[] Proofs = ["proven", "guessed"];
+
+    [Fact]
+    public void EveryRowIsMarkedProvenOrGuessedAndTheLastRowIsAnExplicitUnknown()
+    {
+        var rows = Rows.Value.RootElement.GetProperty("rows").EnumerateArray().ToList();
+
+        Assert.All(rows, r => Assert.Contains(r.GetProperty("proof").GetString(), Proofs));
+        Assert.Equal(JsonValueKind.Null, rows[^1].GetProperty("endedBy").ValueKind);
+        Assert.Equal("guessed", rows[^1].GetProperty("proof").GetString());
+        // The counts docs/findings/chapters-whole-game-static.md reports.
+        Assert.Equal(84, rows.Count(r => r.GetProperty("proof").GetString() == "proven"));
+    }
+
     [Fact]
     public void Row23ListsEveryFieldWhoseTableNamesTheBarracksClerk()
     {
@@ -69,13 +83,15 @@ public sealed class RowSettersDataTests
         // Part of (b) for the rows no trail saw end live (docs/findings/story-events-from-scripts-static.md item 15):
         // a row a calendar slot ends never ends on an earlier slot than the row before. Two rows may share one slot
         // (row 24 ends through row 25's flag).
+        // The day is the scheduler script's two numbers (schedule_01_06: year 1, month 6) and the slot's day, so the
+        // year's turn (schedule_02_12, then schedule_03_01) sorts after the months before it (#2226).
         (string Day, int Slot)? previous = null;
         foreach (var row in Rows.Value.RootElement.GetProperty("rows").EnumerateArray())
         {
             var slots = row.GetProperty("setters").EnumerateArray()
                 .Where(s => s.GetProperty("trigger").GetString() == "calendar")
-                .Select(s => s.GetProperty("when").GetString()!.Split(' '))
-                .Select(w => (Day: w[0], Slot: Array.IndexOf(Slots, w[1])))
+                .Select(s => (Script: s.GetProperty("id").GetString()!.Split(':')[0], When: s.GetProperty("when").GetString()!.Split(' ')))
+                .Select(w => (Day: $"{Path.GetFileNameWithoutExtension(w.Script)}-{w.When[0].Split('-')[1]}", Slot: Array.IndexOf(Slots, w.When[1])))
                 .ToList();
             if (slots.Count == 0)
             {
