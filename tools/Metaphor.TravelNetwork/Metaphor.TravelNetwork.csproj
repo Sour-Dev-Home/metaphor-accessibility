@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The travel network (#2195): reads the travel map's point and path tables from base.cpk and writes each region's
+       destinations, routes and unlock flags as our own JSON (docs/findings/travel-network-static.md). A local tool,
+       never shipped in the mod. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Core\Metaphor.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,592 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
+  "region": "Virga",
+  "unverified": [
+    "days",
+    "type",
+    "roadMap"
+  ],
+  "destinations": [
+    {
+      "id": 0,
+      "type": 0,
+      "map": 12,
+      "field": "f_0004_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_00",
+      "script": "Virga_GoTo_town",
+      "x": 7654,
+      "y": 11697,
+      "roadMap": 531,
+      "days": 3,
+      "needs": [
+        7203
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "type": 6,
+      "map": 203,
+      "field": "f_0157_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_01",
+      "script": "Virga_GoTo_shinden",
+      "x": 7523,
+      "y": 9583,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6942
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "type": 22,
+      "map": 1,
+      "field": "f_0001_001",
+      "released": true,
+      "name": "Map_Virga_SPOT_NAME_02",
+      "script": "Virga_GoTo_D1",
+      "x": 8951,
+      "y": 12168,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 3,
+      "type": 23,
+      "map": 329,
+      "field": "f_0185_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_03",
+      "script": "Virga_GoTo_D2",
+      "x": 8566,
+      "y": 9027,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6943
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 4,
+      "type": 22,
+      "map": 1,
+      "field": "f_0001_001",
+      "released": true,
+      "name": "Map_Virga_SPOT_NAME_04",
+      "script": "Virga_GoTo_D3",
+      "x": 8899,
+      "y": 12408,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 5,
+      "type": 25,
+      "map": 311,
+      "field": "f_0183_041",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_05",
+      "script": "Virga_GoTo_D4",
+      "x": 7049,
+      "y": 10581,
+      "roadMap": 531,
+      "days": 2,
+      "needs": [
+        6940
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 6,
+      "type": 26,
+      "map": 362,
+      "field": "f_0178_011",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_06",
+      "script": "Virga_GoTo_D5",
+      "x": 7581,
+      "y": 13202,
+      "roadMap": 531,
+      "days": 2,
+      "needs": [
+        6944
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 7,
+      "type": 27,
+      "map": 1,
+      "field": "f_0001_001",
+      "released": true,
+      "name": "Map_Virga_SPOT_NAME_07",
+      "script": "Virga_GoTo_D6",
+      "x": 9086,
+      "y": 12034,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 8,
+      "type": 37,
+      "map": 511,
+      "field": "f_0050_012",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_08",
+      "script": "Virga_GoTo_ZEKKEI1",
+      "x": 8267,
+      "y": 10364,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6945
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 9,
+      "type": 38,
+      "map": 512,
+      "field": "f_0050_013",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_09",
+      "script": "Virga_GoTo_ZEKKEI2",
+      "x": 6535,
+      "y": 11511,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6946
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 10,
+      "type": 11,
+      "map": 510,
+      "field": "f_0050_011",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_10",
+      "script": "Virga_GoTo_village1",
+      "x": 6675,
+      "y": 9085,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6947
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 11,
+      "type": 10,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_11",
+      "script": "Virga_Stop_yaei1",
+      "x": 6187,
+      "y": 9685,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6944
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 12,
+      "type": 10,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_12",
+      "script": "Virga_Stop_yaei2",
+      "x": 6755,
+      "y": 12667,
+      "roadMap": 531,
+      "days": 2,
+      "needs": [
+        6944
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 13,
+      "type": 44,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_13",
+      "script": "Virga_Stop_yaei3",
+      "x": 8937,
+      "y": 11995,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 14,
+      "type": 10,
+      "map": 464,
+      "field": "f_1043_001",
+      "released": false,
+      "name": "Map_Virga_SPOT_NAME_14",
+      "script": "Virga_Stop_yaei3",
+      "x": 7666,
+      "y": 10426,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6940
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 15,
+      "type": 48,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 8223,
+      "y": 10501,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [],
+      "needsOff": [
+        6945
+      ]
+    },
+    {
+      "id": 16,
+      "type": 48,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 6535,
+      "y": 11511,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [],
+      "needsOff": [
+        6946
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": 0,
+      "from": 0,
+      "to": 1,
+      "type": 2,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6942
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "from": 0,
+      "to": 14,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6940
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "from": 0,
+      "to": 9,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 3,
+      "from": 9,
+      "to": 14,
+      "type": 2,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 4,
+      "from": 0,
+      "to": 3,
+      "type": 2,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6943
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 5,
+      "from": 3,
+      "to": 10,
+      "type": 2,
+      "roadMap": 531,
+      "days": 3,
+      "needs": [
+        6953
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 6,
+      "from": 10,
+      "to": 11,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6944
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 7,
+      "from": 11,
+      "to": 12,
+      "type": 2,
+      "roadMap": 530,
+      "days": 3,
+      "needs": [
+        6944
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 8,
+      "from": 11,
+      "to": 8,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 9,
+      "from": 8,
+      "to": 12,
+      "type": 2,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 10,
+      "from": 12,
+      "to": 6,
+      "type": 2,
+      "roadMap": 530,
+      "days": 2,
+      "needs": [
+        6944
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 11,
+      "from": 12,
+      "to": 12,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 12,
+      "from": 12,
+      "to": 12,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 13,
+      "from": 12,
+      "to": 12,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 14,
+      "from": 12,
+      "to": 12,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 15,
+      "from": 12,
+      "to": 12,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 16,
+      "from": 12,
+      "to": 12,
+      "type": 0,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 17,
+      "from": 12,
+      "to": 12,
+      "type": 0,
+      "roadMap": 531,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 18,
+      "from": 12,
+      "to": 12,
+      "type": 0,
+      "roadMap": 530,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 19,
+      "from": 0,
+      "to": 10,
+      "type": 2,
+      "roadMap": 530,
+      "days": 3,
+      "needs": [
+        6954
+      ],
+      "needsOff": [
+        6943
+      ]
+    },
+    {
+      "id": 20,
+      "from": 14,
+      "to": 5,
+      "type": 2,
+      "roadMap": 530,
+      "days": 2,
+      "needs": [
+        6940
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 21,
+      "from": 0,
+      "to": 6,
+      "type": 1,
+      "roadMap": 534,
+      "days": 2,
+      "needs": [
+        6955
+      ],
+      "needsOff": []
+    }
+  ]
+}

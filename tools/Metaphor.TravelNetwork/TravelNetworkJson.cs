@@ -1,0 +1,153 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Metaphor.TravelNetwork;
+
+/// <summary>A region's line in the travel network's index: its name, whether it was read, why not, and its counts.
+/// </summary>
+public sealed record TravelIndexEntry(string Region, string Status, string? Reason, int Destinations, int Routes);
+
+/// <summary>Writes the travel network (#2195) as the world model writes its files (#1869): each file carries the format
+/// version, the game build and the source.</summary>
+public static class TravelNetworkJson
+{
+    /// <summary>The files' format; bump it when a key changes meaning.</summary>
+    public const int Format = 1;
+
+    /// <summary>The game build the tables were read from.</summary>
+    public const string Build = "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504";
+
+    /// <summary>What wrote the files and the finding that explains them.</summary>
+    public const string Source = "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md";
+
+    // Keys whose meaning the finding leaves [NEEDS VERIFICATION].
+    private static readonly string[] Unverified = ["days", "type", "roadMap"];
+
+    private static readonly JsonWriterOptions Options = new() { Indented = true };
+
+    /// <summary>The file name of region <paramref name="region"/>.</summary>
+    public static string FileName(string region)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        return region.ToLowerInvariant() + ".json";
+    }
+
+    /// <summary>One region's file.</summary>
+    public static string Region(TravelRegion region)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        return Write(json =>
+        {
+            Header(json);
+            json.WriteString("region", region.Name);
+            json.WriteStartArray("unverified");
+            foreach (var key in Unverified)
+            {
+                json.WriteStringValue(key);
+            }
+            json.WriteEndArray();
+            json.WriteStartArray("destinations");
+            foreach (var d in region.Destinations)
+            {
+                json.WriteStartObject();
+                json.WriteNumber("id", d.Id);
+                json.WriteNumber("type", d.Type);
+                json.WriteNumber("map", d.Map);
+                Optional(json, "field", d.Field);
+                json.WriteBoolean("released", d.Released);
+                Optional(json, "name", d.Name);
+                Optional(json, "script", d.Script);
+                json.WriteNumber("x", d.X);
+                json.WriteNumber("y", d.Y);
+                json.WriteNumber("roadMap", d.RoadMap);
+                json.WriteNumber("days", d.Days);
+                When(json, d.When);
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
+            json.WriteStartArray("routes");
+            foreach (var r in region.Routes)
+            {
+                json.WriteStartObject();
+                json.WriteNumber("id", r.Id);
+                json.WriteNumber("from", r.From);
+                json.WriteNumber("to", r.To);
+                json.WriteNumber("type", r.Type);
+                json.WriteNumber("roadMap", r.RoadMap);
+                json.WriteNumber("days", r.Days);
+                When(json, r.When);
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
+        });
+    }
+
+    /// <summary>The index of every region.</summary>
+    public static string Index(IEnumerable<TravelIndexEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        return Write(json =>
+        {
+            Header(json);
+            json.WriteStartArray("regions");
+            foreach (var e in entries)
+            {
+                json.WriteStartObject();
+                json.WriteString("region", e.Region);
+                json.WriteString("status", e.Status);
+                Optional(json, "reason", e.Reason);
+                json.WriteNumber("destinations", e.Destinations);
+                json.WriteNumber("routes", e.Routes);
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
+        });
+    }
+
+    private static void Header(Utf8JsonWriter json)
+    {
+        json.WriteNumber("format", Format);
+        json.WriteString("build", Build);
+        json.WriteString("source", Source);
+    }
+
+    private static void When(Utf8JsonWriter json, TravelCondition when)
+    {
+        json.WriteStartArray("needs");
+        foreach (var flag in when.Needs)
+        {
+            json.WriteNumberValue(flag);
+        }
+        json.WriteEndArray();
+        json.WriteStartArray("needsOff");
+        foreach (var flag in when.NeedsOff)
+        {
+            json.WriteNumberValue(flag);
+        }
+        json.WriteEndArray();
+        if (when.Disabled)
+        {
+            json.WriteBoolean("disabled", true);
+        }
+    }
+
+    private static void Optional(Utf8JsonWriter json, string key, string? value)
+    {
+        if (value is not null)
+        {
+            json.WriteString(key, value);
+        }
+    }
+
+    private static string Write(Action<Utf8JsonWriter> body)
+    {
+        using var stream = new MemoryStream();
+        using (var json = new Utf8JsonWriter(stream, Options))
+        {
+            json.WriteStartObject();
+            body(json);
+            json.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray()).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
+    }
+}

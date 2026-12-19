@@ -1,0 +1,662 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
+  "region": "Brilhaven",
+  "unverified": [
+    "days",
+    "type",
+    "roadMap"
+  ],
+  "destinations": [
+    {
+      "id": 0,
+      "type": 0,
+      "map": 8,
+      "field": "f_0003_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_00",
+      "script": "Brilhaven_GoTo_town",
+      "x": 4870,
+      "y": 10502,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        7202
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "type": 22,
+      "map": 254,
+      "field": "f_0171_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_01",
+      "script": "Brilhaven_GoTo_D1",
+      "x": 5068,
+      "y": 9128,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        6924
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 2,
+      "type": 44,
+      "map": 320,
+      "field": "f_0185_021",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_02",
+      "script": "Brilhaven_GoTo_D2",
+      "x": 3400,
+      "y": 11091,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 3,
+      "type": 24,
+      "map": 371,
+      "field": "f_0178_041",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_03",
+      "script": "Brilhaven_GoTo_D3",
+      "x": 3182,
+      "y": 6848,
+      "roadMap": 527,
+      "days": 3,
+      "needs": [
+        6925
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 4,
+      "type": 25,
+      "map": 302,
+      "field": "f_0174_011",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_04",
+      "script": "Brilhaven_GoTo_D4",
+      "x": 3354,
+      "y": 8412,
+      "roadMap": 529,
+      "days": 3,
+      "needs": [
+        6921
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 5,
+      "type": 44,
+      "map": 296,
+      "field": "f_0181_041",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_05",
+      "script": "Brilhaven_GoTo_D5",
+      "x": 3502,
+      "y": 10787,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 6,
+      "type": 44,
+      "map": 326,
+      "field": "f_0185_041",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_06",
+      "script": "Brilhaven_GoTo_D6",
+      "x": 3460,
+      "y": 10935,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 7,
+      "type": 28,
+      "map": 332,
+      "field": "f_0181_011",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_07",
+      "script": "Brilhaven_GoTo_D7",
+      "x": 3258,
+      "y": 11438,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        6928
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 8,
+      "type": 37,
+      "map": 508,
+      "field": "f_0050_009",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_08",
+      "script": "Brilhaven_GoTo_ZEKKEI1",
+      "x": 3640,
+      "y": 8927,
+      "roadMap": 529,
+      "days": 3,
+      "needs": [
+        6926
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 9,
+      "type": 11,
+      "map": 507,
+      "field": "f_0050_008",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_09",
+      "script": "Brilhaven_GoTo_village1",
+      "x": 3757,
+      "y": 9632,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [],
+      "needsOff": []
+    },
+    {
+      "id": 10,
+      "type": 21,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_10",
+      "script": "Brilhaven_Stop_Cathelina1",
+      "x": 3904,
+      "y": 7363,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [
+        7003,
+        7003
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 11,
+      "type": 21,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_11",
+      "script": "Brilhaven_Stop_Cathelina2",
+      "x": 5414,
+      "y": 9788,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 12,
+      "type": 19,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_12",
+      "script": "Brilhaven_Stop_rival7",
+      "x": 4552,
+      "y": 8328,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        7005,
+        7005
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 13,
+      "type": 18,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_13",
+      "script": "Brilhaven_Stop_rival6",
+      "x": 3904,
+      "y": 8059,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        7006,
+        7006
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 14,
+      "type": 20,
+      "map": 555,
+      "field": "f_0265_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_14",
+      "script": "Brilhaven_Stop_rival8",
+      "x": 3905,
+      "y": 10442,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [
+        7007,
+        7007
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 15,
+      "type": 10,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_15",
+      "script": "Brilhaven_Stop_yaei1",
+      "x": 3346,
+      "y": 9364,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6921
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 16,
+      "type": 10,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_16",
+      "script": "Brilhaven_Stop_yaei2",
+      "x": 4970,
+      "y": 9633,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        6924
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 17,
+      "type": 44,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_17",
+      "script": "Brilhaven_Follower_Hulkenberg_4",
+      "x": 3620,
+      "y": 10927,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 18,
+      "type": 29,
+      "map": 19,
+      "field": "f_0006_002",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_18",
+      "script": "Brilhaven_GoTo_D8",
+      "x": 3591,
+      "y": 4922,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        6898
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 19,
+      "type": 10,
+      "map": 463,
+      "field": "f_1042_001",
+      "released": false,
+      "name": "Map_Brilhaven_SPOT_NAME_19",
+      "script": "Brilhaven_Stop_yaei3",
+      "x": 4332,
+      "y": 7994,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        6929
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 20,
+      "type": 47,
+      "map": -1,
+      "released": false,
+      "name": "Map_Grand_SPOT_NAME_00",
+      "x": 3640,
+      "y": 8927,
+      "roadMap": -1,
+      "days": 1,
+      "needs": [],
+      "needsOff": [
+        6926
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": 0,
+      "from": 0,
+      "to": 9,
+      "type": 0,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [],
+      "needsOff": []
+    },
+    {
+      "id": 1,
+      "from": 9,
+      "to": 15,
+      "type": 0,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6921
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 2,
+      "from": 16,
+      "to": 1,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        6924
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 3,
+      "from": 17,
+      "to": 17,
+      "type": 0,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 4,
+      "from": 1,
+      "to": 19,
+      "type": 0,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        6935
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 5,
+      "from": 15,
+      "to": 4,
+      "type": 0,
+      "roadMap": 529,
+      "days": 3,
+      "needs": [
+        6921
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 6,
+      "from": 4,
+      "to": 19,
+      "type": 0,
+      "roadMap": 527,
+      "days": 1,
+      "needs": [
+        6936
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 7,
+      "from": 0,
+      "to": 16,
+      "type": 0,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [
+        6924
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 8,
+      "from": 8,
+      "to": 15,
+      "type": 0,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [
+        6979
+      ],
+      "disabled": true
+    },
+    {
+      "id": 9,
+      "from": 17,
+      "to": 17,
+      "type": 0,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 10,
+      "from": 17,
+      "to": 17,
+      "type": 1,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 11,
+      "from": 0,
+      "to": 7,
+      "type": 1,
+      "roadMap": 534,
+      "days": 2,
+      "needs": [
+        6928
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 12,
+      "from": 0,
+      "to": 3,
+      "type": 1,
+      "roadMap": 534,
+      "days": 3,
+      "needs": [
+        6932
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 13,
+      "from": 17,
+      "to": 17,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 14,
+      "from": 0,
+      "to": 4,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6937
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 15,
+      "from": 0,
+      "to": 11,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 16,
+      "from": 17,
+      "to": 17,
+      "type": 0,
+      "roadMap": 529,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [],
+      "disabled": true
+    },
+    {
+      "id": 17,
+      "from": 0,
+      "to": 1,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6934
+      ],
+      "needsOff": []
+    },
+    {
+      "id": 18,
+      "from": 0,
+      "to": 18,
+      "type": 1,
+      "roadMap": 534,
+      "days": 1,
+      "needs": [
+        6899
+      ],
+      "needsOff": [
+        4603
+      ],
+      "disabled": true
+    },
+    {
+      "id": 19,
+      "from": 19,
+      "to": 3,
+      "type": 0,
+      "roadMap": 529,
+      "days": 2,
+      "needs": [
+        6929
+      ],
+      "needsOff": [
+        6979
+      ]
+    },
+    {
+      "id": 20,
+      "from": 4,
+      "to": 1,
+      "type": 0,
+      "roadMap": 527,
+      "days": 2,
+      "needs": [
+        6938
+      ],
+      "needsOff": [
+        6979
+      ]
+    }
+  ]
+}
