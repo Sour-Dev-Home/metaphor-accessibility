@@ -33,6 +33,31 @@ public sealed class RumblePatternTests
     }
 
     [Fact]
+    public void ScalingKeepsAPatternYielding()
+    {
+        Assert.False(RumblePatterns.Fall.Yields);
+        Assert.True(RumblePatterns.Heartbeat.Yields);
+        Assert.True(RumblePatterns.Heartbeat.Scaled(0.5).Yields);
+        Assert.Equal(TimeSpan.FromMilliseconds(310), RumblePatterns.High.Length);
+    }
+
+    [Fact]
+    public void TheHeartbeatIsOneSoftLowPulseAndItsDemoSlowsThenQuickens()
+    {
+        // #2296, the mod's own choices as literals: softer than a drop's thump, on the low motor alone.
+        Assert.Equal([new RumbleStep(0x3000, 0, Ms(100))], Steps(RumblePatterns.Heartbeat));
+        Assert.Equal((2400, 1200, 600), (RumblePatterns.HeartbeatFarMilliseconds,
+            RumblePatterns.HeartbeatMidMilliseconds, RumblePatterns.HeartbeatNearMilliseconds));
+        // Two far beats, two mid and three near: each beat starts one band's gap after the one before.
+        var beat = new RumbleStep(0x3000, 0, Ms(100));
+        Assert.Equal(
+            [beat, Gap(2300), beat, Gap(2300), beat, Gap(1100), beat, Gap(1100), beat, Gap(500), beat, Gap(500), beat],
+            Steps(RumblePatterns.HeartbeatDemo));
+
+        static RumbleStep Gap(int ms) => new(0, 0, Ms(ms));
+    }
+
+    [Fact]
     public void APatternNeedsStepsThatEachLast()
     {
         Assert.Throws<ArgumentException>(() => new RumblePattern());

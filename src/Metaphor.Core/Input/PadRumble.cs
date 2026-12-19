@@ -16,7 +16,8 @@ public interface IPadMotors
 public interface IPadRumble
 {
     /// <summary>Runs the motors through <paramref name="pattern"/>'s steps, then stops them. A pattern during another
-    /// replaces it.</summary>
+    /// replaces it, except that one that yields (<see cref="RumblePattern.Yields"/>) is dropped during or just after one
+    /// that doesn't (#2296).</summary>
     void Play(RumblePattern pattern);
 }
 
@@ -62,6 +63,10 @@ public sealed class RumblePulse : IPadRumble, IDisposable
     private readonly TimeProvider time;
     private readonly ITimer timer;
     private RumblePattern? pending;
+    // When the last alert (a pattern that doesn't yield) was asked for, and how long yielding ones are dropped after
+    // that; set under the gate.
+    private long alertAt;
+    private TimeSpan alertHold;
     // The running pattern, its step, and that step's start (a TimeProvider timestamp) and length; set under the gate.
     private RumblePattern? playing;
     private int step;
@@ -70,6 +75,11 @@ public sealed class RumblePulse : IPadRumble, IDisposable
     // Written only while holding motorGate.
     private bool running;
     private bool disposed;
+
+    /// <summary>How long after an alert ends that a yielding pattern is still dropped (#2296), so the two are felt as
+    /// separate things: about three of the heartbeat's beats' length, the mod's own choice, <c>[NEEDS VERIFICATION]</c>
+    /// by hand.</summary>
+    public static readonly TimeSpan QuietAfterAlert = TimeSpan.FromMilliseconds(300);
 
     public RumblePulse(IPadMotors motors, TimeProvider time, Action<string>? log = null)
     {
@@ -87,6 +97,14 @@ public sealed class RumblePulse : IPadRumble, IDisposable
         lock (gate)
         {
             if (disposed)
+            {
+                return;
+            }
+            if (!pattern.Yields)
+            {
+                (alertAt, alertHold) = (time.GetTimestamp(), pattern.Length + QuietAfterAlert);
+            }
+            else if (time.GetElapsedTime(alertAt) < alertHold)
             {
                 return;
             }

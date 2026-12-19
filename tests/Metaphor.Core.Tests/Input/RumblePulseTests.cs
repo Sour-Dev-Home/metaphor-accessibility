@@ -127,6 +127,56 @@ public sealed class RumblePulseTests : IDisposable
         Assert.Equal([(0x7000, 0), (0, 0x4000), (0, 0)], motors.Calls);
     }
 
+    // #2296: the beacon's heartbeat yields to the drop pulses, so a drop is never cut short or blurred by it.
+    [Fact]
+    public void AYieldingPatternDuringOrJustAfterAnAlertIsDropped()
+    {
+        var beat = RumblePattern.Once(0x3000, 0, TimeSpan.FromMilliseconds(100)).Yielding();
+        pulse.Pulse(0x5000, 0, TimeSpan.FromMilliseconds(140));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(50));
+        pulse.Play(beat); // During the alert.
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(90));
+        clock.Tick();
+        clock.Advance(RumblePulse.QuietAfterAlert - TimeSpan.FromMilliseconds(1));
+        pulse.Play(beat); // In the quiet after it.
+        clock.Tick();
+
+        Assert.Equal([(0x5000, 0), (0, 0)], motors.Calls);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        pulse.Play(beat); // Past the quiet: it plays.
+        clock.Tick();
+        Assert.Equal([(0x5000, 0), (0, 0), (0x3000, 0)], motors.Calls);
+    }
+
+    [Fact]
+    public void AnAlertDuringAYieldingPatternReplacesIt()
+    {
+        pulse.Play(RumblePattern.Once(0x3000, 0, TimeSpan.FromMilliseconds(100)).Yielding());
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(40));
+        pulse.Pulse(0, 0x5000, TimeSpan.FromMilliseconds(100));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(100));
+        clock.Tick();
+
+        Assert.Equal([(0x3000, 0), (0, 0x5000), (0, 0)], motors.Calls);
+    }
+
+    [Fact]
+    public void AYieldingPatternReplacesAnotherYieldingOne()
+    {
+        var beat = RumblePattern.Once(0x3000, 0, TimeSpan.FromMilliseconds(100)).Yielding();
+        pulse.Play(beat);
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(40));
+        pulse.Play(RumblePattern.Once(0, 0x3000, TimeSpan.FromMilliseconds(100)).Yielding());
+        clock.Tick();
+
+        Assert.Equal([(0x3000, 0), (0, 0x3000)], motors.Calls);
+    }
+
     [Fact]
     public void AFailedMotorCallIsLoggedNotThrown()
     {
