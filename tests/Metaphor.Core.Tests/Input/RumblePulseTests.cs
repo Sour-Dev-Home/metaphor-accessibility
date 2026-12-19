@@ -86,6 +86,48 @@ public sealed class RumblePulseTests : IDisposable
     }
 
     [Fact]
+    public void APatternPlaysEachStepInTurnThenStops()
+    {
+        // #2288: a high drop's two thumps with a gap between.
+        pulse.Play(new RumblePattern(
+            new RumbleStep(0x7000, 0, TimeSpan.FromMilliseconds(110)),
+            new RumbleStep(0, 0, TimeSpan.FromMilliseconds(90)),
+            new RumbleStep(0x7000, 0, TimeSpan.FromMilliseconds(110))));
+
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(50));
+        clock.Tick(); // Early: the first step keeps running.
+        Assert.Equal([(0x7000, 0)], motors.Calls);
+        clock.Advance(TimeSpan.FromMilliseconds(60));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(90));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(110));
+        clock.Tick();
+
+        Assert.Equal([(0x7000, 0), (0, 0), (0x7000, 0), (0, 0)], motors.Calls);
+        clock.Tick();
+        Assert.Equal(4, motors.Calls.Count);
+    }
+
+    [Fact]
+    public void APatternDuringAnotherReplacesItFromItsFirstStep()
+    {
+        pulse.Play(new RumblePattern(
+            new RumbleStep(0x7000, 0, TimeSpan.FromMilliseconds(100)),
+            new RumbleStep(0x7000, 0x7000, TimeSpan.FromMilliseconds(100))));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(40));
+        pulse.Pulse(0, 0x4000, TimeSpan.FromMilliseconds(80));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(80));
+        clock.Tick();
+
+        // The first pattern's second step never runs.
+        Assert.Equal([(0x7000, 0), (0, 0x4000), (0, 0)], motors.Calls);
+    }
+
+    [Fact]
     public void AFailedMotorCallIsLoggedNotThrown()
     {
         motors.Fail = true;

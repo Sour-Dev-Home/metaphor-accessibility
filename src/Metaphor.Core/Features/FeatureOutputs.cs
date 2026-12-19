@@ -21,7 +21,8 @@ public sealed class FeatureOutputs
 
     /// <summary>Outputs over <paramref name="now"/> (straight to speech), <paramref name="reader"/> (the reader
     /// switch, #58), <paramref name="cues"/> and <paramref name="rumble"/> (#915, none when null), gated by
-    /// <paramref name="settings"/>.</summary>
+    /// <paramref name="settings"/>; the rumble passes the rumble switch and strength too
+    /// (<see cref="RumbleSettings.Behind"/>, #2288).</summary>
     public FeatureOutputs(
         SettingsReloader settings, IAnnouncer now, IAnnouncer reader, ICuePlayer cues, IPadRumble? rumble = null)
     {
@@ -33,7 +34,7 @@ public sealed class FeatureOutputs
         this.now = now;
         this.reader = reader;
         this.cues = cues;
-        this.rumble = rumble ?? NoPadRumble.Instance;
+        this.rumble = RumbleSettings.Behind(() => settings.Current, rumble ?? NoPadRumble.Instance);
     }
 
     /// <summary>The outputs of a feature class that serves <paramref name="features"/>: on while any of them is on.
@@ -103,11 +104,11 @@ public sealed class FeatureOutput
 
     private sealed class GatedRumble(Func<bool> on, IPadRumble inner) : IPadRumble
     {
-        public void Pulse(ushort low, ushort high, TimeSpan length)
+        public void Play(RumblePattern pattern)
         {
             if (on())
             {
-                inner.Pulse(low, high, length);
+                inner.Play(pattern);
             }
         }
     }

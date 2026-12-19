@@ -1,3 +1,4 @@
+field.rumble | Controller rumble | off | testing
 field.sampledSounds | Sampled sounds | on | done
 sounds.allyHit | Ally hit sound | on | done
 sounds.deadEnd | Dead end sound | on | done

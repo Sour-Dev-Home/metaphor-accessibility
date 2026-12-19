@@ -51,7 +51,9 @@ internal static class SettingsMenuWiring
             // What the field plays under the settings now (#2067), provided by the field after this module is wired.
             context.Find<INavSoundSource>,
             () => settings.Current);
-        var libraryRows = soundLibrary.Rows();
+        // The rumble rows after the sounds (#2288), on the library's own rumble.
+        IReadOnlyList<PlayerSetting> libraryRows =
+            [.. soundLibrary.Rows(), .. new RumbleRows(context.Output(MenusFeature.SoundLibrary).Rumble).Rows()];
         KeyRebinding? rebinding = null;
         var settingsMenu = new SettingsMenu(
             () =>
