@@ -21,7 +21,9 @@ One command runs every check, locally (Git Bash on Windows) and in CI:
 last line is the verdict, `full: passed` or `full: FAILED (exit 1), failing steps: tests` (the same for `pre-push`,
 `slow` and `signatures`), so a run's tail always says how it ended (#1786). The log has one
 line per run in the worktree's git folder (the last 50). Each line is also copied to `check-run-history` in the common
-git folder (the last 500, kept after a worktree is removed). Both hold step names, branch and times only. Locally the
+git folder (the last 500, kept after a worktree is removed). Both hold step names, branch and times only.
+`check-stage-history` beside it holds pre-commit and `commit-msg` runs
+([how to read it](../explanation/check-stage-costs.md#where-the-fast-stages-times-are-kept)). Locally the
 pre-push build covers only the test projects the change selects (and any changed project or
 dependent of one that no test reaches); a build-wide file or an unplaceable change builds the solution.
 `tests/check/test-check.sh` runs its tests in parallel (`METAPHOR_TEST_JOBS=1` runs them one at a time), as does

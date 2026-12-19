@@ -148,6 +148,20 @@ log_run() { # log_run EXIT_CODE
   common="$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null)" || return 0
   [ -z "$common" ] || prepend_bounded "$common/check-run-history" "$line" 500
 }
+# The fast stages' history (#2282): pre-commit and commit-msg runs, one line each, in the common git dir's
+# check-stage-history (the last 500), a file of its own so their many runs never push the full stage's runs out of
+# check-run-history. "<stage> <branch> <start> <end> <pass|fail> took=<N>s budget=<N>s|-". No per-step times: these
+# stages have no timed steps.
+log_stage_run() { # log_stage_run EXIT_CODE
+  local common result=pass from to budget=- took=$((EPOCHSECONDS - started))
+  [ "$1" -eq 0 ] || result=fail
+  [ "${#timed[@]}" -lt 2 ] || budget="${timed[1]}s"
+  common="$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null)" || return 0
+  [ -n "$common" ] || return 0
+  TZ=UTC0 printf -v from '%(%Y-%m-%dT%H:%M:%SZ)T' "$started"
+  TZ=UTC0 printf -v to '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+  prepend_bounded "$common/check-stage-history" "$stage $(current_branch) $from $to $result took=${took}s budget=$budget" 500
+}
 # watchdog_start LABEL: until watchdog_stop, say on stderr what the run waits on after METAPHOR_WATCHDOG_SECONDS
 # (default 60) without a result, then again after twice as long each time, six times at most, so no step hangs in
 # silence and none floods a log (#1119, #1130). The sleep holds no pipe of the caller's, so a killed watchdog never
@@ -189,6 +203,7 @@ finish() {
   [ "${#timed[@]}" -eq 0 ] ||
     bash "$timing_script" report "${timed[0]}" "${timed[1]}" "$started" "$EPOCHSECONDS" \
       "${timed[@]:2}"
+  case "$stage" in pre-commit | commit-msg) log_stage_run "$code" || true ;; esac
   # The verdict, last, so output cut to its tail still says how the run ended (#1786: a failing full's one report line
   # sat above the later steps' passing output, and the run was read as a pass).
   if [ -n "$run_logged" ] && { [ "$code" -ne 0 ] || [ "${#step_times[@]}" -gt 0 ]; }; then
