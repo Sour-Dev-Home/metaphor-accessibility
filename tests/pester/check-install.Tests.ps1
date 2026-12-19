@@ -1,4 +1,4 @@
-# reads: scripts/player/ src/Metaphor.Hooks/Metaphor.Hooks.csproj src/Metaphor.Hooks/PrismSpeech.cs
+# reads: scripts/player/ src/Metaphor.Hooks/Metaphor.Hooks.csproj src/Metaphor.Hooks/PrismSpeech.cs data/travel/grand.json
 # Of the mod's source only the two files the tests open (#1607); nothing here builds it.
 # Tests for scripts/player/check-install.ps1 and the check in scripts/player/MetaphorInstall.psm1 (#283), against
 # stand-ins in the test folder: a release folder laid out as the package is, a Reloaded-II config with its apps and
@@ -297,6 +297,7 @@ Describe 'the package' {
         $project | Should -Match ([regex]::Escape('<None Include="prism.json" CopyToPublishDirectory'))
         $project | Should -Match ([regex]::Escape('<None Include="../../data/names/*.json" Link="data/names/%(Filename)%(Extension)"'))
         $project | Should -Match ([regex]::Escape('<None Include="../../data/objectives/*.json" Link="data/objectives/%(Filename)%(Extension)"'))
+        $project | Should -Match ([regex]::Escape('<None Include="../../data/travel/grand.json" Link="data/travel/grand.json"'))
         $project | Should -Match ([regex]::Escape('<None Include="../../data/fields/*-interactables.json" Link="data/fields/%(Filename)%(Extension)"'))
         $project | Should -Match ([regex]::Escape('<None Include="../../data/sounds/*.wav" Link="data/sounds/%(Filename)%(Extension)"'))
         $project | Should -Not -Match 'scripts/dev/ReloadedDev\.psm1'

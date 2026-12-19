@@ -179,6 +179,57 @@ public sealed class AreaDescriptionsTests
     // sandworm's floors on its path and the waterway's first two.
     private static readonly int[] ChapterFourMaps = [7, 177, 181, 182, 183, 184, 192, 193];
 
+    // Chapter 5's new maps (#2231, docs/findings/chapter5-story-steps-static.md): the waterway's floors past map 184,
+    // with map 186, the Old Waterway's second floor that no read script loads, so its report lines count in chapter 5.
+    private static readonly int[] ChapterFiveMaps = [185, 186, 187, 188, 189];
+
+    // Chapter 6's new maps (#2232, docs/findings/chapter6-story-steps-static.md): Brilhaven's Seabreeze Street, Merchants'
+    // Bazaar and Angler's Inn Square, the Spider's Den, and the warship's harbour and first hallway.
+    private static readonly int[] ChapterSixMaps = [8, 9, 10, 34, 211, 225];
+
+    // Chapter 7's new maps (#2233, docs/findings/chapter7-story-steps-static.md): the warship's floors past its first
+    // hallway, Brilhaven's tavern and the village the runner reaches. Map 224, a second hull no read script loads, stays
+    // out; so does map 203, the next dungeon's entrance, whose floors are chapter 8's.
+    private static readonly int[] ChapterSevenMaps = [12, 35, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 232];
+
+    // Chapter 8's new maps (#2234, docs/findings/chapter8-story-steps-static.md): the temple's entrance and its floors on
+    // the chapter's path, the village's two inns, the mountain town's four maps and its tavern, and the theatre's three
+    // floors. Map 196, a temple floor with no arrival that no read script loads, stays out.
+    private static readonly int[] ChapterEightMaps = [14, 15, 16, 17, 43, 44, 49, 50, 194, 197, 198, 199, 200, 203, 204, 205,
+        206, 207, 208, 209, 210];
+
+    [Fact]
+    public void EveryChapterEightMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterEightMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
+    [Fact]
+    public void EveryChapterSevenMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterSevenMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
+    [Fact]
+    public void EveryChapterSixMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterSixMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
+    [Fact]
+    public void EveryChapterFiveMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterFiveMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterFourMapListedHasADraftDescription()
     {
@@ -211,7 +262,8 @@ public sealed class AreaDescriptionsTests
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Order(), shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
+            .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

@@ -4,7 +4,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The field project's keys, for the help key and the settings menu's key list (#868, #754). Every binding
 /// <see cref="FieldBindings.From"/>, <see cref="StickBindings.From"/>, <see cref="CursorBindings.From"/> and
-/// <see cref="SonarBindings.From"/> and <see cref="OverviewBindings.From"/> and <see cref="CollectableBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
+/// <see cref="SonarBindings.From"/> and <see cref="OverviewBindings.From"/> and <see cref="CollectableBindings.From"/> and <see cref="EnemyWeaknessBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
 public static class FieldKeys
 {
     private static readonly FieldBindings Defaults = FieldBindings.Default;
@@ -18,6 +18,8 @@ public static class FieldKeys
     private static readonly OverviewBindings Overview = OverviewBindings.Default;
 
     private static readonly CollectableBindings Collect = CollectableBindings.Default;
+
+    private static readonly EnemyWeaknessBindings Weakness = EnemyWeaknessBindings.Default;
 
     private static readonly BoundKey Hold = new("field", "holdButtons", Defaults.HoldButtons);
 
@@ -60,6 +62,9 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.Collectables, new(
             "Say the chests and items left in the area", new("field", "collectablesListKey", Collect.ListKey),
             new("field", "collectablesListButtons", Collect.ListButtons))),
+        new(KeyPlaces.Field, FieldFeature.EnemyWeaknesses, new(
+            "Say the nearest enemy's level and weaknesses", new("field", "enemyWeaknessesKey", Weakness.Key),
+            new("field", "enemyWeaknessesButtons", Weakness.Buttons))),
         new(KeyPlaces.Field, FieldFeature.Guidance, new(
             "Start or stop the guidance beep", new("field", "guideKey", Defaults.GuideKey),
             new("field", "guideButton", Defaults.GuideButton), Hold)),

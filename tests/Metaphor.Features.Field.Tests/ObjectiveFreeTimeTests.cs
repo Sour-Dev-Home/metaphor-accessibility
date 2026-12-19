@@ -107,9 +107,24 @@ public sealed class ObjectiveFreeTimeTests
         // Chapter 4 (#2230): the second town, its tavern and the runner before the sandworm, the runner after it.
         string[] second = ["f_0002_001", "f_0002_002", "f_0002_003", "f_0002_004", "f_0012_001", "f_0012_002", "f_0030_001",
             "f_0031_001"];
+        // Chapter 7 (#2233): Brilhaven's three streets, the Spider's Den and the tavern.
+        string[] brilhaven = ["f_0003_001", "f_0003_002", "f_0003_003", "f_0013_001", "f_0013_002"];
+        // Chapter 8 (#2234): the village and its two inns.
+        string[] village = ["f_0004_001", "f_0014_001", "f_0014_002"];
         Assert.Equal(
             [.. town.Select(field => new FreeRow(field, 19)), new("f_0030_001", 27, Extra), new("f_0031_001", 27, Extra),
-                .. second.Select(field => new FreeRow(field, 33)), new("f_0030_001", 35), new("f_0031_001", 35)],
+                .. second.Select(field => new FreeRow(field, 33)), new("f_0030_001", 35), new("f_0031_001", 35),
+                // Chapter 6 (#2232): the days after the waterway in the second town, then the runner's trip to Brilhaven.
+                .. second.Select(field => new FreeRow(field, 42)), new("f_0030_001", 43, Extra), new("f_0031_001", 43, Extra),
+                // Chapter 7 (#2233): the days after the warship and the day of its second night in Brilhaven, then the
+                // runner's two trips to the village.
+                .. brilhaven.Select(field => new FreeRow(field, 50)), new("f_0030_001", 50), new("f_0031_001", 50),
+                .. brilhaven.Select(field => new FreeRow(field, 51)),
+                new("f_0030_001", 56), new("f_0031_001", 56), new("f_0030_001", 58), new("f_0031_001", 58),
+                // Chapter 8 (#2234): the days after the temple in the village, its two inns and the runner, then the
+                // runner's trip to the mountain town.
+                .. village.Select(field => new FreeRow(field, 65)), new("f_0030_001", 65), new("f_0031_001", 65),
+                new("f_0030_001", 68), new("f_0031_001", 68)],
             data.FreeRows);
     }
 

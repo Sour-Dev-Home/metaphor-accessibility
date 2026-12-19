@@ -111,6 +111,10 @@ holds one. Passing by ear means a flip PR that removes `Testing = true` and rege
   (`gh pr close <n> && gh pr reopen <n>`), then turn auto-merge on again. The
   [queue watch](../contributors/explanation/how-a-change-reaches-main.md) comments on such a PR, and on one the merge
   queue dropped.
+- Merging `main` into your branch when `data/fields/guidance-report.json` changed on both: git merges it by union
+  (`.gitattributes`, #2252), so there is no conflict, but the file may be garbled or stale, and the merge commit is
+  refused until you regenerate it (`dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report`,
+  then `git add` it). Never keep a side by hand.
 - GitHub down (a 5xx, a timeout, no connection): follow
   [handle a GitHub outage](../contributors/how-to/handle-a-github-outage.md).
 - A draft PR behind `main`: [merge main into a draft PR](../contributors/how-to/merge-main-into-a-draft-pr.md).

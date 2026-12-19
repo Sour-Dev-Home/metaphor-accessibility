@@ -8,7 +8,7 @@
   [`field-geometry-script-exits-static.md`](field-geometry-script-exits-static.md),
   [`script-inventory-for-the-flag-graph-static.md`](script-inventory-for-the-flag-graph-static.md),
   [`travel-network-static.md`](travel-network-static.md) and
-  `cutscene-scene-list-static.md` (PR #2263, not yet on `main`)
+  [`cutscene-scene-list-static.md`](cutscene-scene-list-static.md)
 - **Functions:** none
 
 For #2202. `field-geometry --failed-maps base.cpk` lists every map of
@@ -59,11 +59,8 @@ The travel scripts arrive through wrappers whose map is a variable (`goToTravel_
 quest 70 `f_0050_008` and quest 114 `f_0050_016`.
 
 **By chapter.** The file places a map in the chapters of its callers: a quest's, a person's, and an event's from the
-scene list (`data/scenes/scene-list.json`, PR #2263, not yet on `main`). The committed file is generated on `main`
-without it, so it places only three: the walkable
-villages of quests 17 (chapter 4), 70 (6) and 114 (9); regenerating after #2263 merges adds the events' chapters.
-With PR #2263's scene list (head `6ef6570d`, copied in for a
-one-off run, not committed):
+scene list (`data/scenes/scene-list.json`, on `main`). The committed file now holds all of them, counted from its
+`chapters` and `noChapter` fields:
 
 | Chapter | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | none |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -71,9 +68,9 @@ one-off run, not committed):
 | `walkable-missing-geometry` | | | | 1 | | 1 | | | 1 | | | 17 |
 | `never-loaded` | | | | | | | | | | | | 171 |
 
-A map counts once in each of its chapters. Part of that list's chapters are inferred (its `series` and `field` bases),
-so these counts are `[NEEDS VERIFICATION]` where they rest on them. The travel points carry no chapter: their opening
-flags are not story steps (`0x1b36` for `f_0050_017`), though the intercity ones close on story steps (`0x1193`,
+A map counts once in each of its chapters. Part of the scene list's chapters are inferred (its `series` and `field`
+bases), so these counts are `[NEEDS VERIFICATION]` where they rest on them. The travel points carry no chapter: their
+opening flags are not story steps (`0x1b36` for `f_0050_017`), though the intercity ones close on story steps (`0x1193`,
 `0x11ae`, `0x11c2`, `0x11d8`).
 
 **What this doesn't rule out.** 16,599 of the scripts' map loads take the map from a variable (travel, the area menu,
@@ -96,7 +93,7 @@ depth.
    data/fields/failed-maps.json: 231 maps, 40 cutscene-stage, 171 never-loaded, 20 walkable-missing-geometry, 0 unknown`.
 3. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` adds the 20
    `walkable-no-file` lines.
-4. The chapter table: `git show 6ef6570d:data/scenes/scene-list.json > data/scenes/scene-list.json`, step 2 again,
-   then count `chapters` by `use` in the file; delete the copy after.
+4. The chapter table: count `chapters` by `use` in `data/fields/failed-maps.json` (step 2 reads
+   `data/scenes/scene-list.json` from `main`).
 5. The EVT check: for each `.EVT`, read the object table (count, offset, record size at `+0x30`/`+0x34`/`+0x38`) and
    count type-3 objects whose `f_<+0x10>_<+0x16>` is in the index.

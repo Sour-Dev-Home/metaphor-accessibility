@@ -30,7 +30,8 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names, Fiel
     // NpcID.bin: 0x20-byte entries, up to 0x99d, the CharaID index a u16 at +0x4 (0xffff for none).
     private const int NpcEntrySize = 0x20;
     private const int NpcLast = 0x99d;
-    // fldEnemy's u16 at +0x3634 indexes the enemy row (FldEnemyGetEnemyID's 0x65f8c0); logged only.
+    // fldEnemy's u16 at +0x3634 indexes the enemy row (FldEnemyGetEnemyID's 0x65f8c0): logged, and the enemy's
+    // encounter for the weaknesses line (#2211, EnemyEncounter).
     private const int EnemyRow = 0x3634;
     // fldEnemy's break byte, 1 while stunned: what FldEnemyIsBreak (0x8dc160) returns (#772;
     // docs/findings/enemy-stun-break-and-battle-condition-static.md). That it is the stun the player sees is [NEEDS
@@ -66,7 +67,7 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names, Fiel
                 return (chara is { } character ? names.Character(character) : null, raw, id);
             case FieldKind.Enemy:
                 var enemyRow = string.Create(CultureInfo.InvariantCulture,
-                    $"enemyRow={Number(ModuleMemoryReader.ReadInt32(unit + EnemyRow) & 0xffff)} break={(EnemyStunned(unit) ? 1 : 0)}");
+                    $"enemyRow={Number(EnemyEncounter(unit))} break={(EnemyStunned(unit) ? 1 : 0)}");
                 // Dev mode only (#649): the AI state and HP are logged to settle #649's and #696's leads in a session,
                 // and never in a player's run (DevOnlyFieldEnemyStateTests).
                 if (enemies is not null)
@@ -107,6 +108,10 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names, Fiel
         var value = new byte[1];
         return ModuleMemoryReader.ReadBytes(unit + NpcTalkPrompt, value) && value[0] != 0;
     }
+
+    // The enemy's encounter (#2211): the u16 at +0x3634, as the dev log's enemyRow, or null when unreadable. A bounded
+    // read through ModuleMemoryReader, as the HP and break byte.
+    public static int? EnemyEncounter(nint unit) => ModuleMemoryReader.ReadInt32(unit + EnemyRow) & 0xffff;
 
     // The break byte read whole; any value but 1 (or an unreadable one) is not stunned.
     public static bool EnemyStunned(nint unit)

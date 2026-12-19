@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Navigation;
 using Metaphor.Features.Field;
 

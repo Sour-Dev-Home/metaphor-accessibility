@@ -11,6 +11,10 @@
     <!-- The hand-written area descriptions (#698), our own text, built in so the test reads the file that ships. -->
     <EmbeddedResource Include="../../data/fields/area-descriptions.json"
                       LogicalName="Metaphor.Features.Field.area-descriptions.json" />
+    <!-- The dungeon mechanisms (#2223), our own data from tools/Metaphor.FieldGeometry: ids, flags and positions. -->
+    <EmbeddedResource Include="../../data/fields/mechanisms.json" LogicalName="Metaphor.Features.Field.mechanisms.json" />
+    <!-- Where people stand (#2191, #2247), our own data from tools/Metaphor.StoryFlags: ids, flags and positions. -->
+    <EmbeddedResource Include="../../data/people/placements.json" LogicalName="Metaphor.Features.Field.placements.json" />
     <ProjectReference Include="..\Metaphor.Core\Metaphor.Core.csproj" />
   </ItemGroup>
 

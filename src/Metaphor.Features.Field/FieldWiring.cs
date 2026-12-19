@@ -60,6 +60,9 @@ internal sealed class FieldWiring
 
     public Func<int, (int A, int B)?> NavFiles { get; private set; } = null!;
 
+    /// <summary>The story flags the action crossings wait for (#2054), for the edge callouts (#2215).</summary>
+    public CrossingFlags Crossings { get; private set; } = null!;
+
     public IRoutePlanner Routes { get; private set; } = null!;
 
     /// <summary>The blocked-bump log (#2198), made with the route planner and fed by the blocked bump.</summary>
@@ -112,6 +115,10 @@ internal sealed class FieldWiring
 
     public FieldTrail? Trail { get; set; }
 
+    /// <summary>The released fields' mechanisms (#2192), read once for the gate waits (#2223) and the objective's lifts
+    /// (#2224).</summary>
+    public FieldMechanisms Mechanisms { get; set; } = FieldMechanisms.Empty;
+
     /// <summary>The field's own controls, made by <see cref="GuidanceWiring.BuildControls"/>; null until then, which the
     /// navigation floor reads as no guiding beep.</summary>
     public FieldControls? Controls { get; set; }
@@ -125,6 +132,9 @@ internal sealed class FieldWiring
     public Func<OverviewBindings> OverviewKeys { get; set; } = null!;
 
     public Func<CollectableBindings> CollectKeys { get; set; } = null!;
+
+    /// <summary>The enemy weaknesses key's bindings (#2211), live.</summary>
+    public Func<EnemyWeaknessBindings> WeaknessKeys { get; set; } = null!;
 
     /// <summary>The walk key, for the map cursor and auto-walk to share (#1028).</summary>
     public WalkBindings WalkKeys() => new(StickKeys().WalkKey, FieldKeys().HoldButtons, StickKeys().WalkButton);
@@ -187,6 +197,7 @@ internal sealed class FieldWiring
         // nothing else finds a route, and a spot that waits for a story flag only while that reads set.
         var crossings = new CrossingFlags(
             () => settings.Current.IsOn(WalkFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
+        w.Crossings = crossings;
         context.AddControls(crossings);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         NavRoutePlanner Planner(Func<int, int, Task<WalkGraph?>?> load) => new(navFiles, load, FieldLinks.For,
@@ -196,8 +207,16 @@ internal sealed class FieldWiring
         // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
         // and round the spots blocked bumps confirmed (#2198), testing too.
         var bumpSpots = WalkWiring.BumpSpots(w);
-        w.Routes = new PropRoutePlanner(Planner(new PropGraphs(navMeshes.Load, PropFootprints.For, bumpSpots).Load),
-            Planner(navMeshes.Load), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
+        var props = new PropGraphs(navMeshes.Load, PropFootprints.For, bumpSpots);
+        IRoutePlanner AroundProps(Func<int, int, Task<WalkGraph?>?> aroundProps, Func<int, int, Task<WalkGraph?>?> cells) =>
+            new PropRoutePlanner(Planner(aroundProps), Planner(cells), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
+        // And a step back from the ledges (#2218), testing, but by the game's own drops and jumps, planned as before
+        // when the margin changes the way.
+        LedgeGraphs Ledges(Func<int, int, Task<WalkGraph?>?> load) =>
+            new(load, FieldLedges.For, (a, b) => FieldLedges.Intended(FieldLinks.ForCrossings(a, b)));
+        w.Routes = new LedgeRoutePlanner(
+            AroundProps(Ledges(props.Load).Load, Ledges(navMeshes.Load).Load), AroundProps(props.Load, navMeshes.Load),
+            () => settings.Current.IsOn(WalkFeature.RouteAroundLedges));
         return w;
     }
 }

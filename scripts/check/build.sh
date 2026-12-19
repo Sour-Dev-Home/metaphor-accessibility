@@ -381,7 +381,14 @@ pre_push_stage() {
     fi
     # CI judges every message; the commit-msg hook doesn't run for a rebase, a cherry-pick or a clone without hooks
     # (#2251), so a push is the last local place to catch one, docs-only or not.
-    commit_messages_check "$base..$local_sha"
+    # Not in CI (the queue's squash commit is GitHub's, #2264) and not what origin/main holds (older queue squashes).
+    if [ "${GITHUB_ACTIONS:-}" != true ]; then
+      if git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null; then
+        commit_messages_check "$base..$local_sha" refs/remotes/origin/main
+      else
+        commit_messages_check "$base..$local_sha"
+      fi
+    fi
     changed+="$(git diff --name-only "$base" "$local_sha")"$'\n' || die "could not list the files changed in $local_ref"
   done
   [ "$pushed" -eq 1 ] || return 0

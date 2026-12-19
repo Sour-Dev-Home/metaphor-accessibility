@@ -128,7 +128,7 @@ Quest givers (kind 1) stand at `QuestNpcLayout.bin`'s records, which #2194's `da
 calendar gates are the people table's: `0x55d5e0` fills the time list (`+0xa0`) from the record's `u32` at `+0xc`,
 bit 2, bit 1 ×4, bit 2 ×2 (bit 1 day, bit 2 night); the weekday list (`+0xb8`) from bits 3 to 7; and the weather list
 (`+0xd0`) from bits 8 to 11, in the same order as `+0x85` to `+0x88`. `0x55ce20` tests those lists with the same
-getters, so these are proven too. The quest data doesn't carry them yet.
+getters, so these are proven too. `data/quests/quests.json` carries them as each person's `slots`, `weekdays` and `weather` (#2248).
 
 ## Steps
 

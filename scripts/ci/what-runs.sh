@@ -196,6 +196,14 @@ select_runs() {
     if [[ "$f" == data/fields/* ]]; then
       mark tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj "$f changed (the field data, which these tests check)"
     fi
+    # And where people stand (#2247), which the field assembly builds in and its tests parse.
+    if [[ "$f" == data/people/* ]]; then
+      mark tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj "$f changed (the people placements, which these tests parse)"
+    fi
+    # The travel network (#2195), whose Grand file the menus tests parse for the trip line (#2201).
+    if [[ "$f" == data/travel/* ]]; then
+      mark tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj "$f changed (the travel data, which these tests check)"
+    fi
     # Metaphor.Core embeds the released fields' links (#1869), which its own tests read.
     if [[ "$f" == data/fields/maps/* || "$f" == data/fields/released-fields.txt ]]; then
       mark tests/Metaphor.Core.Tests/Metaphor.Core.Tests.csproj "$f changed (the field links Metaphor.Core ships)"

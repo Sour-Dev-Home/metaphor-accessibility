@@ -222,9 +222,13 @@ git config core.hooksPath scripts/githooks"
 
 # commit_messages_check BASE..HEAD: every non-merge commit's message against the agreed shape. Merge messages are
 # skipped: git writes them, and PRs are squash-merged. The commits stage and pre-push both run it.
+# An optional second argument is a ref whose history is left out. The rule for what is judged (#2264): CI's commits stage
+# judges a pull request's own commits; pre-push judges the commits an agent wrote locally, so it leaves out what origin/main
+# already holds, and does nothing in CI, where the merge queue's squash commit ("<PR title> (#N)", written by GitHub) is
+# the only commit pushed and CI's commits stage has already judged the PR's own.
 commit_messages_check() {
   local shas sha short
-  shas="$(git rev-list --no-merges "$1" --)" || die "could not list the commits in $1"
+  shas="$(git rev-list --no-merges "$1" ${2:+--not "$2"} --)" || die "could not list the commits in $1"
   for sha in $shas; do
     # The short hash on the first line, then the message: one git start where two were. --no-show-signature: a
     # contributor's log.showSignature would print the signature check first (#455).
@@ -261,6 +265,19 @@ pre_commit_checks() {
         report "format: files need formatting (run: dotnet format whitespace Metaphor.slnx)"
     fi
     staged_growth_check
+  fi
+  # data/fields/guidance-report.json merges by union (.gitattributes, #2252), which never conflicts and can leave a
+  # garbled or stale file; on a merge the staleness check runs here so it can't be committed (the full stage's test
+  # checks it on every other commit).
+  if [[ $'\n'"$staged" == *$'\n'data/fields/guidance-report.json$'\n'* ]] &&
+    { [ "${1:-}" = merge ] || git rev-parse -q --verify MERGE_HEAD > /dev/null; }; then
+    if ! command -v dotnet > /dev/null; then
+      warn "dotnet isn't on PATH, so the merged guidance report wasn't checked (the full stage checks it)"
+    else
+      (cd "$root" && DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+        dotnet run --project tools/Metaphor.FieldGeometry -c Release -v q -- --guidance-report --check) > "$tmp/guidance" 2>&1 ||
+        report "guidance report: stale after the merge (regenerate: dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report, then git add data/fields/guidance-report.json)"
+    fi
   fi
   # Builtin matches on the list, where a grep per check was a start each (#328).
   if [[ $'\n'"$staged"$'\n' == *.md$'\n'* ]]; then

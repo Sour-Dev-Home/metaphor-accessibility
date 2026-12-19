@@ -72,12 +72,17 @@ public enum OptInLists
 /// False when unread.</param>
 /// <param name="Door">For a door, the state the game holds for it (#2056), each part null when unread; null for anything
 /// else.</param>
+/// <param name="Encounter">For an enemy, the <c>u16</c> at <c>+0x3634</c> that <c>FldEnemyIdOf</c> reads as the row of a
+/// <c>0x1c</c>-byte table, its <c>+0x8</c> the first enemy id (docs/findings/field-nearby-unit-names-static.md, game
+/// build 548ddc95…, Steam build 18330018): <c>Encount.TBL</c>'s row size and layout, so taken as the encounter a strike
+/// starts (#2211, docs/findings/field-enemies-static.md); one logged battle agrees, the rest is [NEEDS VERIFICATION].
+/// Null when unread or not an enemy.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
     bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false,
     bool CheckPrompt = false, string? NameKey = null, bool ListenPrompt = false,
-    Metaphor.Core.DoorState? Door = null)
+    Metaphor.Core.DoorState? Door = null, int? Encounter = null)
 {
     /// <summary>What a person is called with their prompt (#1455): "Igniter Shopper, listen" for one to listen to,
     /// else their name or kind word.</summary>

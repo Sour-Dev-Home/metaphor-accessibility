@@ -89,6 +89,10 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         if (!cards.TryGetValue(name, out var card) || Untouched(file))
         {
             var eventFile = file.Path.Replace('\\', '/').Contains("event/", StringComparison.OrdinalIgnoreCase);
+            if (eventFile && !cards.ContainsKey(name))
+            {
+                Probe?.Invoke(SceneProbe.NoCard(name));
+            }
             lock (gate)
             {
                 fileAfterMovie = true;

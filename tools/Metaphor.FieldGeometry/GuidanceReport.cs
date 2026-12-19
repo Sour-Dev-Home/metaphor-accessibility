@@ -56,7 +56,8 @@ public static class GuidanceReport
     /// chapter.</summary>
     public const string Chain = "chain";
 
-    /// <summary>A door the guidance leads through whose open or shut state isn't in the files (#2056, #2109).</summary>
+    /// <summary>A door the guidance leads through whose open or shut state isn't in the files (#2056, #2109): one into a
+    /// field with a marker, or with a waypoint that doesn't stand by that field's way back out through it (#2234).</summary>
     public const string DoorCheck = "door-check";
 
     /// <summary>A door in a chapter's field whose script tests the calendar's time, weekday, day or weather, so it may
@@ -210,30 +211,41 @@ public static class GuidanceReport
         var fields = inputs.Models.OrderBy(m => m.Key, StringComparer.Ordinal)
             .Select(m => GuidanceField.Parse(m.Value)).ToDictionary(f => f.Name, StringComparer.Ordinal);
         var waypoints = Waypoints(inputs.Waypoints).ToLookup(w => w.Field, StringComparer.Ordinal);
+        var off = MarkersOff(inputs.Waypoints);
         var triggers = FieldsNamed(inputs.StoryTriggers, "triggers", null).ToLookup(f => f, StringComparer.Ordinal);
         var chains = GuidanceChains.Find(fields, chapters, waypoints);
         var dungeons = GuidanceChains.DungeonPrefixes(fields.Values);
         var gates = DoorGates(inputs.TimeGates);
         var (mechanisms, setters) = GuidanceMechanisms.Parse(inputs.Mechanisms);
+        var rows = RowChapters(inputs.ChapterRows);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
             int? chapter = chapters.TryGetValue(f.Name, out var c) ? c : null;
             void Add(string check, string detail, int? into = null) => lines.Add(new(f.Name, f.Maps, into ?? chapter, check, detail));
+            // A field mission marker's number is its objective row (docs/findings/objective-map-icon-points-static.md):
+            // a placed field's line about markers of one chapter's rows counts in that chapter (#2232).
+            int? RowsChapter(IReadOnlyList<FieldMarker> ms) => chapter is not null && rows is not null && ms.Count > 0 &&
+                ms.All(m => m.Kind == 4 && rows.ContainsKey(m.Index)) && ms.Select(m => rows[m.Index]).Distinct().Count() == 1
+                ? rows[ms[0].Index] : null;
+            // A field mission marker turned off for its row is never led to, so no line is about it (#2233).
+            var led = f with { Markers = [.. f.Markers.Where(m => !(m.Kind == 4 && off.Contains((f.Name, m.Index))))] };
             var exits = f.Exits.ToList();
             if (exits.Count > 0 && !f.Objective.Any())
             {
                 Add(NoMarker, Inv($"{exits.Count} exits to {exits.Select(e => e.To).Distinct().Count()} fields, no marker; ") +
                     Inv($"{triggers[f.Name].Count()} story triggers, {waypoints[f.Name].Count()} waypoints"));
             }
-            foreach (var m in f.Objective.Where(m => m.Levels > 1 && m.Floor is null))
+            foreach (var m in led.Objective.Where(m => m.Levels > 1 && m.Floor is null))
             {
-                Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"));
+                Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"),
+                    RowsChapter([m]));
             }
-            foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
+            foreach (var m in led.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
                 !exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at))))
             {
-                Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"));
+                Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"),
+                    RowsChapter([m]));
             }
             foreach (var w in waypoints[f.Name])
             {
@@ -251,9 +263,9 @@ public static class GuidanceReport
                 }
             }
             var here = mechanisms.GetValueOrDefault(f.Name) ?? [];
-            foreach (var island in GuidanceIslands.Find(f, here))
+            foreach (var island in GuidanceIslands.Find(led, here))
             {
-                Add(Island, island);
+                Add(Island, island.Detail, RowsChapter(island.OnlyMarkers));
             }
             if (chains.TryGetValue(f.Name, out var chain))
             {
@@ -262,11 +274,12 @@ public static class GuidanceReport
             if (chapter is not null)
             {
                 foreach (var door in f.Doors.Where(d => d.To is { } to && to != f.Name && fields.TryGetValue(to, out var into) &&
-                    (into.Objective.Any() || waypoints[to].Any())))
+                    (into.Objective.Any() || waypoints[to].Any(w => !LeadsBackTo(into, w, f.Name)))))
                 {
                     var lockOn = GuidanceMechanisms.LockDetail(here, door.Name, setters);
+                    // A door into a later chapter's field is gone through in that chapter (#2232).
                     Add(DoorCheck, $"{door.Name} to {door.To}, which has a marker or waypoint: whether it can be shut isn't in the files" +
-                        (lockOn is null ? "" : "; " + lockOn));
+                        (lockOn is null ? "" : "; " + lockOn), chapters.TryGetValue(door.To!, out var to) && to > chapter ? to : null);
                 }
                 foreach (var door in f.Doors)
                 {
@@ -280,7 +293,7 @@ public static class GuidanceReport
             {
                 Add(Large, Inv($"{f.Cells} cells, the largest area {f.Areas.Select(a => a.Cells).DefaultIfEmpty().Max()}"));
             }
-            foreach (var edge in GuidanceEdges.Lines(inputs.Edges?.GetValueOrDefault(f.Name), f.Objective.Where(m => m.Ground),
+            foreach (var edge in GuidanceEdges.Lines(inputs.Edges?.GetValueOrDefault(f.Name), led.Objective.Where(m => m.Ground),
                 waypoints[f.Name].Select(w => (w.Row, w.X, w.Y, w.Z))))
             {
                 Add(EdgeNear, edge);
@@ -316,6 +329,26 @@ public static class GuidanceReport
             w.TryGetProperty("chapter", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : null))];
     }
 
+    // How near a waypoint stands to a field's door back out to count as leading through it: the drafts that do stand 0
+    // to 76 from their doors (#2234), while a shopkeeper in a 340-wide room may stand 250 from it.
+    private const float AtTheDoor = 100;
+
+    // Whether waypoint w stands within AtTheDoor of field into's own exit back to field back: it leads the player out
+    // through that exit, not in, as the village inns' drafts on maps 43 and 44 stand at their doors (#2234).
+    private static bool LeadsBackTo(GuidanceField into, Waypoint w, string back) =>
+        into.Exits.Any(e => e.To == back && e.At is { } at &&
+            MathF.Sqrt(((w.X - at.X) * (w.X - at.X)) + ((w.Z - at.Z) * (w.Z - at.Z))) <= AtTheDoor);
+
+    // waypoints.json's marker gates that are "off": true, by field and row: markers the objective key never leads to.
+    private static HashSet<(string Field, int Row)> MarkersOff(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.TryGetProperty("markers", out var markers)
+            ? [.. markers.EnumerateArray().Where(m => m.TryGetProperty("off", out var o) && o.ValueKind == JsonValueKind.True)
+                .Select(m => (m.GetProperty("field").GetString() ?? "", m.GetProperty("row").GetInt32()))]
+            : [];
+    }
+
     // Each row of chapters.json's chapters ("rows": [first, last]) by its chapter; null with no file.
     private static Dictionary<int, int>? RowChapters(string? json)
     {
@@ -336,7 +369,7 @@ public static class GuidanceReport
         return rows;
     }
 
-    // row-setters.json: each row, its start flag and its setters' fields.
+    // row-setters.json: each row, its start flag and its setters' fields, but for a setter in a shared clear function.
     private static IEnumerable<(int Row, int Start, IReadOnlyList<string> Fields)> RowSetters(string? json)
     {
         if (json is null)
@@ -346,9 +379,29 @@ public static class GuidanceReport
         using var document = JsonDocument.Parse(json);
         return [.. document.RootElement.GetProperty("rows").EnumerateArray().Select(r => (r.GetProperty("row").GetInt32(),
             Hex(r.GetProperty("starts").GetString()),
-            (IReadOnlyList<string>)[.. r.GetProperty("setters").EnumerateArray()
+            (IReadOnlyList<string>)[.. r.GetProperty("setters").EnumerateArray().Where(s => !InSharedClear(s))
                 .Select(s => s.TryGetProperty("field", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null)
                 .OfType<string>()]))];
+    }
+
+    // Whether a setter's id (<script>:<function>[#n][:+flag]) names a shared dungeon-clear function,
+    // [common_]D<n>_clear_*: every field script read holds a copy (the 26 waterway scripts on game build 548ddc95,
+    // docs/findings/chapter5-story-steps-static.md), so the script it was found in isn't where the player is.
+    private static bool InSharedClear(JsonElement setter)
+    {
+        if (!setter.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String ||
+            id.GetString()!.Split(':') is not [_, var function, ..])
+        {
+            return false;
+        }
+        var name = function.StartsWith("common_", StringComparison.Ordinal) ? function["common_".Length..] : function;
+        if (!name.StartsWith('D'))
+        {
+            return false;
+        }
+        var dungeon = name[1..];
+        var digits = dungeon.Length - dungeon.TrimStart("0123456789".ToCharArray()).Length;
+        return digits > 0 && dungeon[digits..].StartsWith("_clear_", StringComparison.Ordinal);
     }
 
     // story-triggers.json: each trigger's field and the step flag it sets.

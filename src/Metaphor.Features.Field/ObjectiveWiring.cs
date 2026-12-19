@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Features;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Navigation;
@@ -11,7 +12,7 @@ internal static class ObjectiveWiring
 {
     internal static ObjectiveGuide Register(
         FeatureContext context, FieldTablesSource fieldTables, IFieldReads field, Action<string> navLog,
-        NavMeshSource navMeshes, IRoutePlanner routes)
+        NavMeshSource navMeshes, IRoutePlanner routes, FieldMechanisms mechanisms, Func<int, string?> mapName)
     {
         var settings = context.Settings;
         var log = context.Log;
@@ -34,9 +35,10 @@ internal static class ObjectiveWiring
             context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog, context.Background)),
             objectiveData.Waypoints, navMeshes.Get,
-            // With no marker for the objective, the exit that leads on (#1215), testing.
+            // With no marker for the objective, the exit that leads on (#1215), or a lift there (#2224, testing).
             new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background),
-                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
+                () => settings.Current.IsOn(FieldFeature.ObjectiveExits),
+                new FieldLifts(mechanisms, () => settings.Current.IsOn(FieldFeature.ObjectiveLifts), mapName)),
             objectiveData.MarkerGates, targetFields,
             // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
             // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.
@@ -46,6 +48,12 @@ internal static class ObjectiveWiring
                 TriggerVolumeSource.FromArchive(context.OpenArchive, navLog, context.Background).For,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
             new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)),
-            BackgroundRun.On<BeaconTarget>(context.Background), objectiveData.FreeRows);
+            BackgroundRun.On<BeaconTarget>(context.Background), objectiveData.FreeRows,
+            // A person the game hasn't loaded, from data/people/placements.json (#2247), testing: built in, read on first
+            // use; with no calendar read the date is unknown, so only gates that need no date are told.
+            new ObjectivePeople(
+                () => PeoplePlacements.Shipped(problem => log?.FieldRead("people: " + problem)),
+                context.Find<IGameCalendar>() is { } calendar ? calendar.Today : () => null, context.StoryFlag,
+                () => field.Read()?.Units, () => settings.Current.IsOn(FieldFeature.ObjectivePeople)));
     }
 }

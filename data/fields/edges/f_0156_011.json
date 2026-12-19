@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0156_011",
+  "nav": {"cellSize": 20.0, "climb": 50.0, "radius": 100.0, "height": 150.0},
+  "ledges": [
+    {"area": null, "band": "fall", "drop": 147.0, "maxDrop": 147.0, "cells": 12, "from": [2250.6, 51.3, 276.3], "to": [2250.6, 51.3, 476.3], "out": [1.00, 0.00], "points": [[2250.6, 51.3, 276.3], [2250.6, 51.3, 476.3]]},
+    {"area": 2, "band": "step", "drop": 87.0, "maxDrop": 87.0, "cells": 29, "from": [2950.6, -8.7, 256.3], "to": [3020.6, -8.7, -233.7], "out": [0.99, 0.16], "points": [[2950.6, -8.7, 256.3], [3020.6, -8.7, -233.7], [3020.6, -8.7, -133.7], [3020.6, -8.7, -33.7], [3020.6, -8.7, 66.3], [3020.6, -8.7, 166.3]]}
+  ],
+  "slopes": [
+    {"kind": "ramp", "area": 0, "cells": 110, "rise": 87.0, "bottom": [1500.6, -83.7, -623.7], "top": [1310.6, 0.3, -623.7], "up": [-1.00, 0.00]},
+    {"kind": "ramp", "area": 0, "cells": 121, "rise": 87.0, "bottom": [1500.6, -83.7, 626.3], "top": [1310.6, 0.3, 626.3], "up": [-1.00, 0.00]}
+  ],
+  "water": []
+}

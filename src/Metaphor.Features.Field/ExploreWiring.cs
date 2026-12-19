@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Navigation;
@@ -79,6 +80,45 @@ internal static class ExploreWiring
         context.AddControls(new CollectablesControl(
             field, nearbyNames.Apply, context.Output(FieldFeature.Collectables).Now, feature => settings.Current.IsOn(feature),
             w.CollectKeys, w.Controls!.GuideTo));
+        AddEnemyWeaknesses(w);
+    }
+
+    /// <summary>The enemy weaknesses key (#2211), testing: the nearest field enemy's fight from the enemy and encounter
+    /// tables, read from the player's own archive on the first press; in dev mode, the log tying an enemy to its battle.
+    /// </summary>
+    private static void AddEnemyWeaknesses(FieldWiring w)
+    {
+        var context = w.Context;
+        var settings = w.Settings;
+        var log = w.FieldLog;
+        var tables = new EnemyTableSource(context.OpenArchive, line => log?.Invoke(line), context.Background);
+        bool On() => settings.Current.IsOn(FieldFeature.EnemyWeaknesses);
+        // The name once the game has compiled it, as a person's (GameNamesGate): the label hash EnemyID.bin gives the id.
+        string? Name(int id) => tables.Tables?.NameHashOf(id) is { } hash &&
+            context.Library.FindByLabelHash(hash) is { } message &&
+            context.Cleaner.Clean(message.Text).Split('\n', 2)[0].Trim() is { Length: > 0 } name
+                ? name
+                : null;
+        w.WeaknessKeys = settings.Live(EnemyWeaknessBindings.From);
+        context.AddControls(new EnemyWeaknessesControl(
+            w.Field, context.Output(FieldFeature.EnemyWeaknesses).Now, On, w.WeaknessKeys,
+            enemy => EnemyWeaknesses.Line(
+                enemy.Encounter, tables.Encounters, tables.Tables is { } read ? read.Row : null, Name),
+            () => _ = tables.Start())
+        {
+            Log = log,
+        });
+        // Dev mode only: the nearest enemy's encounter beside the enemies of the battle that follows.
+        if (log is not null && PlaythroughEvents.In(context) is { } happenings)
+        {
+            var tie = new EncounterTieLog(w.Field, context.Clock, log, () => tables.Encounters)
+            {
+                On = On,
+                Load = () => _ = tables.Start(),
+            };
+            happenings.Raised += tie.Heard;
+            context.AddControls(tie);
+        }
     }
 
     /// <summary>The field's key list and the shoulder hold (#811, #2042).</summary>
@@ -94,7 +134,7 @@ internal static class ExploreWiring
         {
             ScanButtons = () => w.StickKeys().ScanButtons,
             OverviewButtons = () => w.OverviewKeys().Buttons | w.OverviewKeys().DetailsButtons | w.CollectKeys().GuideButtons |
-                w.CollectKeys().ListButtons,
+                w.CollectKeys().ListButtons | w.WeaknessKeys().Buttons,
         };
         context.AddShoulderHold(() => settings.Current.IsOn(FieldFeature.ShoulderHold) ? shoulders.Held() : 0);
     }

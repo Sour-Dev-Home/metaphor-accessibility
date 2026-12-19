@@ -1495,6 +1495,38 @@ test_pre_push_rejects_a_long_subject_even_when_only_docs_changed() {
   expect 1 "subject is 73 characters; the limit is 72"
 }
 
+# #2264: a merge queue's squash commit ("<title> (#N)") is GitHub's, over 72 characters on main already; not judged.
+test_pre_push_ignores_commits_origin_main_already_holds() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  git update-ref refs/remotes/origin/main HEAD
+  HEAD="$(git rev-parse HEAD)"
+  run_pre_push "$HEAD" "$BASE"
+  expect 0 "no code changes"
+  expect_absent "characters"
+}
+
+test_pre_push_ignores_the_queue_squash_commit_in_ci() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  HEAD="$(git rev-parse HEAD)"
+  out="$(printf 'refs/heads/topic %s refs/heads/topic %s\n' "$HEAD" "$BASE" |
+    GITHUB_ACTIONS=true METAPHOR_CHECK_LOCK="$PWD/test-build.lock" METAPHOR_CHECK_SLOTS=2 check_stage pre-push 2>&1)"
+  code=$?
+  expect 0 "no code changes"
+  expect_absent "characters"
+}
+
+# #2264: an agent's own over-long commit, not on origin/main, is still judged when origin/main exists.
+test_pre_push_still_rejects_a_long_subject_not_on_origin_main() {
+  push_repo docs/notes.md
+  git commit -q --amend --no-verify -m "docs(findings): the calendar's schedule, deadlines and time gates (#2190)"
+  git update-ref refs/remotes/origin/main "$BASE"
+  HEAD="$(git rev-parse HEAD)"
+  run_pre_push "$HEAD" "$BASE"
+  expect 1 "subject is 73 characters; the limit is 72"
+}
+
 test_pre_push_accepts_good_messages_for_a_docs_push() {
   push_repo docs/notes.md
   run_pre_push "$HEAD" "$BASE"
@@ -2149,6 +2181,30 @@ test_a_merge_that_commits_itself_runs_the_pre_commit_checks() {
   merge_repo data.cpk "not really an archive"
   merge_main
   expect 1 "game content" "data.cpk"
+}
+
+# #2252: the guidance report merges by union, so two branches that changed it never conflict; a merge that commits itself
+# then runs the report's staleness check, so a garbled or stale file can't be committed.
+guidance_merge() { # DOTNET_EXIT: merge two branches' different guidance reports with a stub dotnet exiting DOTNET_EXIT
+  local path=data/fields/guidance-report.json
+  merge_repo "$path" '{"totals": {"a": 1}}' "$path" '{"totals": {"a": 2}}'
+  cp "$ROOT/.gitattributes" .gitattributes
+  mkdir -p stubbin
+  printf '#!/usr/bin/env bash\necho "stub dotnet $*"\nexit %s\n' "$1" > stubbin/dotnet
+  chmod +x stubbin/dotnet
+  PATH="$PWD/stubbin:$PATH" merge_main
+}
+
+test_a_merge_of_two_guidance_reports_has_no_conflict_but_is_checked_for_staleness() {
+  guidance_merge 1
+  expect 1 "guidance report: stale after the merge"
+  expect_absent "CONFLICT"
+}
+
+test_a_merge_of_two_guidance_reports_passes_when_the_report_is_current() {
+  guidance_merge 0
+  expect 0
+  expect_absent "CONFLICT" "stale"
 }
 
 test_review_passes_a_clean_merge_from_main_and_says_why() {

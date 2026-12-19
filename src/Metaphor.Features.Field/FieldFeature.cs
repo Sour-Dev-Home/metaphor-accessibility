@@ -100,6 +100,23 @@ public enum FieldFeature
         "such as the rest area's, O says \"Use the rest menu\". Otherwise O works as before.")]
     ObjectiveStoryTriggers,
 
+    /// <summary>The objective key leading to a lift into the objective's area (#2224).</summary>
+    [SettingKey("field", "objectiveLifts", "Objective lifts", Testing = true, Order = 2146, Description = "Where " +
+        "`objectiveExits` or `objectiveStoryTriggers` looks for the way on, a dungeon lift that stops in the area the " +
+        "objective is in counts too, once the story has turned it on: O says \"Guiding to the lift\", and auto-walk " +
+        "stops there. At the lift the mod says \"Lift here. Interact and choose\" and the area's name, or \"" +
+        FieldLifts.HereText + FieldLifts.UnnamedStop + "\" when the name isn't known yet. Off, O works as before.")]
+    ObjectiveLifts,
+
+    /// <summary>The objective key leading to a person the game hasn't loaded yet, from where the game's people tables
+    /// place them (#2247).</summary>
+    [SettingKey("field", "objectivePeople", "Objective people not in sight", Testing = true, Order = 2146,
+        Description = "When the objective's marker stands at a person the game hasn't loaded yet, such as one too far " +
+        "away to be read, O guides to where the game's people tables place them now. When they stand there only at " +
+        "another time, O says so after the target, such as \"Guiding to the objective, there at night\". When the mod " +
+        "can't tell, or the person is in sight, O works as before.")]
+    ObjectivePeople,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
@@ -233,6 +250,14 @@ public enum FieldFeature
         "walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count " +
         "as opened only with `openedChests` on.")]
     Collectables,
+
+    /// <summary>The enemy weaknesses key (#2211, <see cref="EnemyWeaknessesControl"/>), testing until a by-ear session
+    /// hears it match three chapter 1 fights.</summary>
+    [SettingKey("field", "enemyWeaknesses", "Enemy weaknesses before a fight", Testing = true, Order = 2028,
+        Description = "Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, " +
+        "its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: \"Enemy, level 6, " +
+        "weak to Fire.\" Every affinity is said, found or not. The name is said once the game has shown it.")]
+    EnemyWeaknesses,
 
     /// <summary>What the timed run on map 146 asks, said as it starts, and the field's other sounds quiet through it
     /// (#2042, <see cref="TimedRunLine"/>, <see cref="TimedRunQuietGate"/>). Passed by ear on 2026-12-17 (#1165).</summary>

@@ -14,8 +14,11 @@ internal static class GuidanceWiring
     public static void BuildObjective(FieldWiring w)
     {
         var context = w.Context;
+        // The mechanisms data (#2192), read once: the objective's lifts (#2224) and the gate waits (#2223) share it.
+        w.Mechanisms = FieldMechanisms.Shipped(problem => w.Log?.FieldRead("mechanisms: " + problem));
         // "Guide me to the objective" (#652), testing, and the objective places the travel map reads (#1593).
-        w.Objective = ObjectiveWiring.Register(context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes);
+        w.Objective = ObjectiveWiring.Register(
+            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf);
         // Who the player has heard out (#1969): they stop pinging, and stay in the nearby list.
         w.Talked = TalkedTo.Register(context, w.Field, () => w.FieldTables.Objectives);
     }
@@ -81,6 +84,11 @@ internal static class GuidanceWiring
             },
             clock, () => FieldTrail.Steps.From(settings.Current) * Nearby.UnitsPerStep);
         w.Trail = trail;
+        // What a locked door, lift or switch waits for (#2223), testing: after the reach callout and, through the reach
+        // callout's, the nearby list's stepped row.
+        var gates = new GateWaits(
+            w.Mechanisms, context.StoryFlag,
+            () => settings.Current.IsOn(ExamineFeature.GateWaits), () => settings.Current.IsOn(FieldFeature.Compass));
         var controls = new FieldControls(
             w.FieldKeys, feature => settings.Current.IsOn(feature), field, place,
             controlsOutput.Now, controlsOutput.Cues, clock, w.FieldLog,
@@ -91,6 +99,7 @@ internal static class GuidanceWiring
                 () => settings.Current.IsOn(FieldFeature.ExamineReach), w.FieldLog)
             {
                 Reached = trail is null ? null : text => trail.Mark("reach", text),
+                Gates = gates,
             },
             mission, log is null ? null : context.StoryFlag, routes,
             // Stun callouts (#772), testing: said through their own setting's gate.

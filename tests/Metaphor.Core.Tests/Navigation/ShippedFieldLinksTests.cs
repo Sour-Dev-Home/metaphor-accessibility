@@ -9,7 +9,11 @@ namespace Metaphor.Core.Tests.Navigation;
 /// every chapter 1 map's gaps, map ids and doors, as the mod reads them, hash to the value the chapter file gave. Chapter
 /// 2 (#2186) adds the cathedral dungeon's floors on its path, among maps 156 to 176 (<c>f_0153_001</c> to
 /// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps. Chapter 4
-/// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two.</summary>
+/// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two. Chapter 5
+/// (#2231) adds the waterway's floors past them. Chapter 6 (#2232) adds Brilhaven's three streets, its inn and the
+/// warship's first two maps. Chapter 7 (#2233) adds the warship's floors past them, Brilhaven's tavern, the village the
+/// runner reaches and the next dungeon's entrance. Chapter 8 (#2234) adds that dungeon's floors on its path, the
+/// village's two inns, the mountain town's four maps and its tavern, and the theatre's three floors.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -32,6 +36,26 @@ public sealed class ShippedFieldLinksTests
 
     private static readonly int[] SandwormSideMaps = [178, 191, 195];
 
+    // Chapter 5's fields on its path (docs/findings/chapter5-story-steps-static.md): the waterway's f_0155_003, _005,
+    // _006 and _007. Map 186 (f_0155_004) and 190 (_008) load from no read script and no exit, so they stay out.
+    private static readonly int[] ChapterFiveMaps = [185, 187, 188, 189];
+
+    private static readonly int[] WaterwaySideMaps = [186, 190];
+
+    // Chapter 6's fields on its path (docs/findings/chapter6-story-steps-static.md): Brilhaven's f_0003_001 to _003, the
+    // Spider's Den f_0013_001, and the warship's harbour f_0156_001 and first hallway f_0156_015.
+    private static readonly int[] ChapterSixMaps = [8, 9, 10, 34, 211, 225];
+
+    // Chapter 7's fields on its path (docs/findings/chapter7-story-steps-static.md): the warship's f_0156_002 to _013 and
+    // _022, the tavern f_0013_002, the village f_0004_001 and the temple's entrance f_0157_001.
+    private static readonly int[] ChapterSevenMaps = [12, 35, 203, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 232];
+
+    // Chapter 8's fields on its path (docs/findings/chapter8-story-steps-static.md): the temple's f_0157_002 to _008, _010
+    // and _011, the village's inns f_0014_001 and _002, the mountain town's f_0005_001 to _004, its tavern f_0015_001 and
+    // _002, and the theatre's f_0158_001 to _003. Map 196 (f_0157_009) has no arrival and loads from no read script.
+    private static readonly int[] ChapterEightMaps = [14, 15, 16, 17, 43, 44, 49, 50, 194, 197, 198, 199, 200, 204, 205, 206,
+        207, 208, 209, 210];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -40,7 +64,8 @@ public sealed class ShippedFieldLinksTests
         for (var map = 0; map < MapIds; map++)
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
-                ChapterFourMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
+                ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
+                ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -96,6 +121,43 @@ public sealed class ShippedFieldLinksTests
     }
 
     [Fact]
-    // f_0003_003 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.
-    public void AFieldOutsideTheReleasedChaptersHasNoLinks() => Assert.Null(FieldLinks.For(3, 3));
+    public void ChapterFivesFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterFiveMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        Assert.All(WaterwaySideMaps, map => Assert.Null(FieldLinks.ForMap(map)));
+        // The passage's door into the cells, and the reservoir's to its rest area, can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(188)!.Doors, door => door.Name == "door_0001" && door.ToMap == 189);
+        Assert.Contains(FieldLinks.ForMap(187)!.Doors, door => door.Name == "door_0002" && door.ToMap == 497);
+    }
+
+    [Fact]
+    public void ChapterSixsFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterSixMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The square's door to the Spider's Den and the harbour's way into the warship can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(10)!.Doors, door => door.Name == "OCEAN03_INN02" && door.ToMap == 34);
+        Assert.Contains(FieldLinks.ForMap(211)!.Doors, door => door.Name == "door1" && door.ToMap == 225);
+    }
+
+    [Fact]
+    public void ChapterSevensFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterSevenMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The way to the boss's room and the tavern's door back to the square can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(219)!.Doors, door => door.Name == "door7" && door.ToMap == 220);
+        Assert.Contains(FieldLinks.ForMap(35)!.Doors, door => door.Name == "INN02_OCEAN03" && door.ToMap == 10);
+    }
+
+    [Fact]
+    public void ChapterEightsFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterEightMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The temple's way down to the relic hall and the mountain town's inn door can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(206)!.Doors, door => door.Name == "door_0003" && door.ToMap == 207);
+        Assert.Contains(FieldLinks.ForMap(16)!.Doors, door => door.Name == "MOUNT03_INN01" && door.ToMap == 49);
+    }
+
+    [Fact]
+    // f_0003_004 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.
+    public void AFieldOutsideTheReleasedChaptersHasNoLinks() => Assert.Null(FieldLinks.For(3, 4));
 }
