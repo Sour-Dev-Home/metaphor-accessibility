@@ -9,7 +9,8 @@
   `EnemyAffinity.TBL`, `EnemyID.bin`, `Encount.TBL`, from `DeathChaos25/metaphor-010-templates` at `cfccaa2f…`),
   [`field-enemy-sight-zones-static.md`](field-enemy-sight-zones-static.md),
   [`field-enemy-sight-sector-angle-static.md`](field-enemy-sight-sector-angle-static.md),
-  [`world-model-objects-static.md`](world-model-objects-static.md) (the `.enm` spawn records)
+  [`world-model-objects-static.md`](world-model-objects-static.md) (the `.enm` spawn records),
+  [`field-nearby-unit-names-static.md`](field-nearby-unit-names-static.md) (`FldEnemyIdOf`'s `+0x3634` row)
 - **Functions:**
   - EnemyParams | 0x140637ef0 | .ecode | Field | known only | The enemy's parameter row: row u32 +0xb4 of 0xb8-byte rows in the field database's table at +0x108. | docs/findings/field-enemy-sight-zones-static.md
 
@@ -17,7 +18,8 @@ For #2193 (the oracle plan, #1869). Every field enemy the game places has a row 
 `COMMON/field/source/layout/enemy/f_0000_000.enmtbl`, keyed by field and the spawn record's id in that field's `.enm`.
 The row names an encounter (an `Encount.TBL` row, whose enemy ids give level, HP and affinities) and a row of
 `COMMON/field/source/bin/AI_Data.bin`, whose fields 8 and 9 are the sight zone's radius and full angle in degrees. The
-sight join is proven against 433 logged enemies; the encounter link is static only. The data is generated into
+sight join is proven against 433 logged enemies; the encounter link is static only, and the live enemy's own encounter
+row (`+0x3634`, #2211) disagrees with it in one field (see "The encounter in memory"). The data is generated into
 `data/fields/field-enemies.json` for the released fields by `tools/Metaphor.FieldGeometry --field-enemies`.
 
 ## Evidence
@@ -105,6 +107,33 @@ encounters the released fields use are empty, and 2,513 of all 4,453 rows name a
 (1,113 name row 0). The link has no log behind it: no session logs which encounter a strike starts, so it stays
 `[NEEDS VERIFICATION]` until one does.
 
+### The encounter in memory
+
+The live enemy's `u16` at `+0x3634`, which `FldEnemyIdOf` reads as a row of a `0x1c`-byte table whose `+0x8` is an
+enemy id ([`field-nearby-unit-names-static.md`](field-nearby-unit-names-static.md)), has `Encount.TBL`'s row size and
+enemy slots, so it is presumably the encounter row `[NEEDS VERIFICATION]` that a table pointer read in a session
+would settle. The Debug build has logged it as `enemyRow` beside each field enemy since #649, and the dev trail's `area`
+events list it; the battle feature's `enemies` event names each battle enemy's `Enemy.TBL` row (#1586). Joining the
+13 local trail files (2026-12-05 to 2026-12-18; one is a copy of another), each `enemies` event to the `enemyRow` values
+of the `area` event before it, gives 15 events in 10 sessions:
+
+| Field | `enemyRow` before | Their `Encount.TBL` enemy ids | Battle rows | Seconds between |
+|---|---|---|---|---|
+| `f_0151_005` | 49 | 188, 188 | 188, 188 | 10 |
+| `f_0151_003` (3 sessions) | 40, 41 | 262, 263 and 263, 262 | 512, 513, 513 | 41 to 210 |
+| `f_0151_006` (2 events) | 46, 47, 53 | 158; 158, 158; 148 | 306 | 234, 450 |
+| `f_0178_042` (8 events) | 252 and 1,540 to 1,564 | not in the data (unreleased field) | 49, 57, 65 or 202 | 5 to 552 |
+| `f_0150_002` | 11 | not in the data | 232 | 615 |
+
+The one event close in time matches exactly. The `f_0151_003` fights don't, but the `area` event lists every enemy in
+range at the map's entry, not the one struck, and that may be a scripted fight `[NEEDS VERIFICATION]`. In `f_0151_003`
+the placement table names only encounter 29, while the live enemies read 40 and 41, so `+0x0e` is not the live encounter
+there `[NEEDS VERIFICATION]` in other fields. The mod's enemy weaknesses key (#2211) therefore reads the live `+0x3634`,
+and in dev mode logs the nearest enemy's row beside the battle's enemies (`encounter tie:` lines) so a by-ear session
+settles it. Its `match=` compares the battle's `Enemy.TBL` rows with the encounter's enemy ids as the same numbers, which
+the `f_0151_005` fight bears out but `f_0151_003`'s 512 and 513 may not `[NEEDS VERIFICATION]`; the line also gives how
+long before the battle the enemy was read, since a scripted battle follows the last enemy read, however old.
+
 ### What the data holds
 
 `data/fields/field-enemies.json` (format 1, the build above, released fields only): per field, each spawn's id, name,
@@ -133,3 +162,6 @@ unit test fails when its build isn't the world model's or it lists a field not r
    above): the row index at `+0xb4` and the `0xb8` row size, as the sight-zones finding has them.
 5. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --field-enemies base.cpk` writes the data; `--check`
    compares it.
+6. The encounter in memory, Python 3.12.10, 2026-12-19, a throwaway script outside the repository: every `trail.txt`
+   under the maintainer's local sessions folder (not committed) read as JSON lines; for each `"why":"enemies"` event,
+   the `enemyRow=` values of the last `area` event's `enemy` field before it, looked up in this data's `encounters`.

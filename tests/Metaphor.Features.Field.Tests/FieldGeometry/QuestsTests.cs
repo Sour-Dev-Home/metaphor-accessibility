@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using Metaphor.Core.Battle;
 using Metaphor.FieldGeometry;
 
 namespace Metaphor.Features.Field.Tests.FieldGeometry;

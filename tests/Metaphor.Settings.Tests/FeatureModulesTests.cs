@@ -90,13 +90,14 @@ public sealed class FeatureModulesTests
         // takes its read after the mark key. The strike-in-reach cue (#186) watches the reads too, then the
         // sight-zone warning (#693), then the enemy-close warning (#2144), last. The Squad Battle cue (#1583) watches
         // them after the strike cue. The area description key (#698) takes its key after the scan's, then the area
-        // overview's (#2169).
+        // overview's (#2169), then the chests and items (#2171) and the enemy weaknesses key (#2211).
         var field = registered.Added[typeof(FieldModule)];
-        Assert.IsType<FieldControls>(field[^11]);
-        Assert.IsType<StickScan>(field[^10]);
-        Assert.IsType<AreaDescriptionControl>(field[^9]);
-        Assert.IsType<AreaOverviewControl>(field[^8]);
-        Assert.IsType<CollectablesControl>(field[^7]);
+        Assert.IsType<FieldControls>(field[^12]);
+        Assert.IsType<StickScan>(field[^11]);
+        Assert.IsType<AreaDescriptionControl>(field[^10]);
+        Assert.IsType<AreaOverviewControl>(field[^9]);
+        Assert.IsType<CollectablesControl>(field[^8]);
+        Assert.IsType<EnemyWeaknessesControl>(field[^7]);
         Assert.IsType<AutoWalk>(field[^6]);
         Assert.IsType<EnemyAwareness>(field[^5]);
         Assert.IsType<StrikeReach>(field[^4]);
@@ -620,6 +621,19 @@ public sealed class FeatureModulesTests
         var registered = Registered(withReport: false, log: log, fieldRoaming: true);
 
         Assert.Equal(trails, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
+    }
+
+    // #2211: the log tying a field enemy to its battle is dev mode's only; the weaknesses key is everyone's.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void TheEncounterTieLogIsOnlyWhereThereIsAMessageLog(bool devMode, int logs)
+    {
+        var log = devMode ? new MessageLog(new StringWriter(), () => 0) : null;
+        var field = Registered(withReport: false, log: log, fieldRoaming: true).Added[typeof(FieldModule)];
+
+        Assert.Equal(logs, field.OfType<EncounterTieLog>().Count());
+        Assert.Single(field.OfType<EnemyWeaknessesControl>());
     }
 
     // #2054: the flags the action crossings wait for are read only while the testing setting is on.
