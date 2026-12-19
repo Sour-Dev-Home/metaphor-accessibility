@@ -22,8 +22,8 @@
       ],
       "volumes": [
         {"name": "collision_003", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [1604.6, 69.0, -140.0], "size": [250.0, 375.0, 100.0], "turn": 0.0, "area": null, "to": null},
-        {"name": "collision_001", "function": "Col_BarToCorridor", "kind": 1, "requires": null, "done": null, "at": [304.3, 150.0, 345.3], "size": [243.0, 182.0, 350.0], "turn": 0.0, "area": null, "to": null},
-        {"name": "collision_002", "function": "Col_CorridorToBar", "kind": 1, "requires": null, "done": null, "at": [1245.3, 92.0, -472.5], "size": [243.0, 182.0, 182.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_001", "function": "Col_BarToCorridor", "kind": 1, "requires": null, "done": null, "at": [304.3, 150.0, 345.3], "size": [243.0, 182.0, 350.0], "turn": 0.0, "area": null, "to": null, "moves": 5},
+        {"name": "collision_002", "function": "Col_CorridorToBar", "kind": 1, "requires": null, "done": null, "at": [1245.3, 92.0, -472.5], "size": [243.0, 182.0, 182.0], "turn": 0.0, "area": null, "to": null, "moves": 2},
         {"name": "collision_004", "function": "Col_action01", "kind": 2, "requires": null, "done": null, "at": [1877.5, 47.9, -401.7], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 4, "to": null},
         {"name": "collision_013", "function": "Col_MariaRoom", "kind": 2, "requires": null, "done": null, "at": [1231.5, 43.0, -771.9], "size": [150.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},
         {"name": "collision_014", "function": "Col_HulkenbergRoom", "kind": 2, "requires": null, "done": null, "at": [1486.7, 43.0, -771.9], "size": [150.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},

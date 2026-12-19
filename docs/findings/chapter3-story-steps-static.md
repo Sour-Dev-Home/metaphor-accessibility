@@ -1,0 +1,207 @@
+# Chapter 3 is field objective rows 19 to 32, from the free days after the cathedral to the runner leaving the second town, and rows 26, 30, 31 and 32 needed new targets
+
+- **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
+- **Method:** Reading the game's own data archives (CPK) offline with our read-only tools (`tools/Metaphor.CpkExtract`,
+  `tools/Metaphor.StoryFlags`, `tools/Metaphor.FieldGeometry`), output kept in git-ignored `extracted/`
+- **Sources:** [`squirrel-3-opcodes-2026-12-05.md`](../raw-sources/squirrel-3-opcodes-2026-12-05.md); builds on
+  [`chapters-whole-game-static.md`](chapters-whole-game-static.md),
+  [`chapter2-story-steps-static.md`](chapter2-story-steps-static.md),
+  [`objective-free-days-and-night-static.md`](objective-free-days-and-night-static.md),
+  [`objective-town-steps-chapter-1-static.md`](objective-town-steps-chapter-1-static.md),
+  [`objective-row-23-bounty-clerk-static.md`](objective-row-23-bounty-clerk-static.md),
+  [`minimap-data-converts-map-points-to-world.md`](minimap-data-converts-map-points-to-world.md),
+  [`map-icon-point-variant-is-the-minimap-floor-static.md`](map-icon-point-variant-is-the-minimap-floor-static.md),
+  [`travel-network-static.md`](travel-network-static.md) and
+  [`cathedral-guidance-report-flags-static.md`](cathedral-guidance-report-flags-static.md)
+- **Functions:** none
+
+For #2229 (chapter 3's tracker, part of #2226). A chapter is one of the game's main missions (ADR 0016; "chapter" is
+our word). Chapter 3 is `Mission_Main_Data.bin` row 2, `MissionText_MainMission_01_0`, flag `0x1185`, and so field
+objective rows 19 (`0x1185`) to 32 (`0x1197`); row 33 (`0x1199`) starts chapter 4. Rows 19 to 28 were fitted under the
+old chapter 1 range (#546); rows 29 to 32 had no data. Each step below says whether its setter is **proven** (an event
+with a place or a calendar slot sets the next row's flag) or a **guess**. Nothing here has been heard in the game.
+
+## Evidence
+
+### The steps
+
+From the story graph over `0x1185` to `0x1199` (190 nodes, 85 edges), the named functions' calls and constant arguments
+(`ScriptCallArgs`), and the calendar (`data/calendar/schedule.json` on PR #2228's branch, commit `40c59c0f`). "Places"
+is the calendar's `Func_CallField_MapID(map, position)`.
+
+| Row | Flag | Proof | Where | What moves the story on | `O`'s target |
+|---|---|---|---|---|---|
+| 19 | `0x1185` | proven | free days in the capital, 06-12 to 06-22 | `common_D4_clear_yoru` sets `0x1185`; `day_22_gozen` sets `0x1186` (scene `e05_002_001`) | "time is free" ([free days](objective-free-days-and-night-static.md)) |
+| 20 | `0x1186` | proven | `day_22_hiru` places map 2 position 4 | `f_0001_003` `Col_e05_002_001m` (needs `0x1186`, sets `0x1187`) | maps 1 and 3: markers; map 2: draft (marker off) |
+| 21, 22 | `0x1187`, `0x1188` | proven | never shown in a field: `day_23_asa` sets `0x1188`, `day_23_hiru` sets `0x1189` | | |
+| 23 | `0x1189` | proven | `day_23_hiru` places map 26 position 2 | `npc_BARRACK` `talk01` on map 26 (sets `0x118a`) | the clerk ([row 23](objective-row-23-bounty-clerk-static.md)) |
+| 24 | `0x118a` | guess | night, `day_23_yoru` places map 20 position 1 | the inn's bed; `day_24_asa` sets `0x118b` through `ElectionRank_Set_flag` | the bed ([town steps](objective-town-steps-chapter-1-static.md)) |
+| 25 | `0x118b` | proven | never shown in a field: `day_24_gozen` sets `0x1c21` and `0x1b99` and opens the world map; `day_24_hiru` sets `0x118c` | | |
+| 26 | `0x118c` | proven | `day_24_hiru` places map 114 position 2 (the runner's corridor) | map 114 `collision_035` `Col_e07_004_003m` (needs `0x118b`, sets `0x118e`, `0x118f`, `0x914`), then position 8 | new: the engine room door, then `collision_035` (below) |
+| 27 | `0x118f` | proven | the runner: maps 114 and 118, 06-24 `yoru` to 06-27 `yugata` | the calendar: `day_25_hiru` (`0x1190`, `0x914`), `day_26_hiru` (`0x1191`, a fight), `day_27_hiru` (`0x1192`, `0x914`), `day_27_yugata` sets `0x1193` | "time is free" while `0x914` is on |
+| 28 | `0x1193` | proven | `day_27_yoru` places map 29 position 0 (the tavern) | the guest room's bed; `day_28_hiru` sets `0x1194` | drafts: the guest room's door, then the bed |
+| 29 | `0x1194` | guess | `day_28_hiru` places map 5 position 4, by the tavern's door | `13_Bardon` `f13_e07_011_001` (scene `e07_011_001`, sets `0x1195`, then `Func_CallField_MapID(152, 2)`) | the game's markers #29 on maps 5, 6 and 152 |
+| 30 | `0x1195` | guess | map 152 position 2 | `npc_0002_001_CLIFF_04` `talk01` on map 5 calls `call_e07_011_002m` (sets `0x1196`, scenes `e07_012_001`, `e07_012_002m`, then `SeqCallCalendar`) | new: drafts from map 152 and 6 back to map 5, then that person |
+| 31 | `0x1196` | guess | never placed: the calendar runs on to night | `day_29_asa` sets `0x1197` | new: drafts to the tavern's guest room and bed |
+| 32 | `0x1197` | proven | `day_29_gozen` places map 114 position 19 | map 114 `collision_026` `Col_Madouki` (needs `0x1197`) calls `access_madouki` (sets `0x1198`, `0x1b8d`, scenes `e07_015_001m`, `e07_016_001`, the world map, `SeqCallCalendar`); `day_29_hiru` sets `0x1199` | new: the engine room door, then `Col_Madouki` |
+
+Rows 24, 29 and 30 are the whole-game note's guesses; row 31 is proven there (by the calendar slot that sets
+`0x1197`) but marked a guess here because nothing in the read scripts says where the player is between row 30's
+`SeqCallCalendar` and that slot.
+
+**Row 29.** `13_Bardon.cnut` holds `f13_e07_011_001`, and no table or script read names it, so it is a guess
+`[NEEDS VERIFICATION]`. But `f_0002_004.npctbl` places `npc_bardon_01` at (7205.8, -3.2, -491.1) on map 152, 4 units
+from the game's own row 29 marker (#29 at (7205, -495)), and the function's last call moves the player to map 152
+position 2, 1,000 units from it. The kind 4 marker #29 also stands on map 5 by the way north to map 6
+(`testCol_SquareToShopArea_N`) and on map 6 by the way on to 152 (`testCol_ShopAreaToCastle`): the game leads there
+itself, so no data is added.
+
+**Row 30.** Only two scripts hold `call_e07_011_002m`: `npc_0002_001_CLIFF_04.cnut`, whose `talk01` reads counter
+`0x32`, sets it to 3 and calls it, and `npc_0002_004_CLIFF_02.cnut`, where no function calls it. Map 5's `.npctbl`
+places that person as `npc_0002_001_CLIFF_04_01` at (-4465.7, 182.6, 4644.4), 560 units north of position 4, where
+row 29 began. Which of `talk01`'s branches counter `0x32` picks is `[NEEDS VERIFICATION]`. There is no marker for
+row 30 on map 5, so `O` gave the exit fallback, the way to the runner (route check below).
+
+**Row 31.** `call_e07_011_002m` ends with `SeqCallCalendar()`. The calendar's `day_28_yoru` and `day_28_shinya` set
+nothing and place nobody; `day_29_asa` sets `0x1197`. So the player is likely free in the town at night until the bed
+`[NEEDS VERIFICATION]`. The tavern's door out (`INN01_CLIFF01`) refuses until `0x1194`, so it opens by then
+([town steps](objective-town-steps-chapter-1-static.md)).
+
+**Rows 26 and 32: the runner's two parts.** Map 114 has two minimap frames, record 1421 and 1422, 4,930 units apart in
+`z` ([minimap note](minimap-data-converts-map-points-to-world.md), "Floors"), and its walkable ground is two parts no
+gap joins: the corridor (area 0, `z` -2,559 to 681) and the engine room (area 1, `z` -7,299 to -4,299). Two walk-ins
+move the player between them within the map: `Col_CorridorToEngine` (`collision_011`, (-266.6, 444.5, -1504.1))
+calls `FldPlayerSetPos(6)` and clears `0x1c97`; `Col_EngineToCorridor` (`collision_012`) calls `FldPlayerSetPos(4)`
+and sets it; both then call `FldMapIconUpdateParam()`. A marker's file number is its minimap floor
+([variant note](map-icon-point-variant-is-the-minimap-floor-static.md)), and each frame fits its own variant:
+
+| Marker | Variant | Under its variant's frame | Lands by |
+|---|---|---|---|
+| #26 (row 26) | 0 | (3, -6341), engine room | `collision_035` `Col_e07_004_003m`, 31 units |
+| #32 (row 32) | 0 | (-6, -7367), engine room | `collision_026` `Col_Madouki`, 31 units |
+| #32 (row 32) | 1 | (-270, -1495), corridor | `collision_011` `Col_CorridorToEngine`, 9 units |
+
+The mod takes, where floors differ, the frame nearest the player. From the corridor, where both rows start, #26 under
+record 1422 lands at (3, -1411), 285 units from the engine room door and by nothing; in the engine room, #32's variant
+1 lands at (-270, -6425), by nothing, nearer position 6 (where `Col_CorridorToEngine` puts the player) than
+`Col_Madouki` is. So `waypoints.json` sets both rows' markers off on `f_0030_001` and gives each two drafts with
+`within` rooms ([how](../contributors/how-to/fit-objective-markers.md#lead-through-rooms-no-ground-joins)): in the
+corridor (`x` -1,000 to 1,000, `z` -3,000 to 1,500) the engine room door, then in the engine room (`z` -8,000 to -4,000)
+the row's volume. The mod's frame choice is unchanged; whether the game draws each variant on its own part is
+`[NEEDS VERIFICATION]` by ear.
+
+### Calendar and travel
+
+No deadline of chapter 3's own: the last `set_day_limit` before it is `day_12_yoake`'s (10), and the next is
+`day_29_hiru`'s (3), chapter 4's. `day_24_gozen` sets `0x1c21` (7201), the flag every leg of the Grand Trad to Martira
+route needs in `data/travel/intercity.json` (routes 0 to 3, destination 0 `f_0001_001` to destination 1 `f_0002_001`;
+the table's days, 6 in all, are `unverified` there, and the calendar's trip is 06-24 to 06-27). The runner's
+travel-time flag `0x914` is on from `Col_e07_004_003m` and again on 06-25 and 06-27 `hiru`, and `day_27_yugata` clears
+it: the [Gauntlet Runner](chapters-whole-game-static.md#the-gauntlet-runner) rows are 26 and 27, and `0x118f` stays on
+from row 27.
+
+Calendar placements in the chapter: map 2 (06-22 `hiru`), 26 and 20 (06-23), 114 position 2 and 118 (06-24), 114
+position 33 and 118 (06-25), 29 (06-27 `yoru`), 5 position 4 (06-28 `hiru`), 114 position 19 (06-29 `gozen`).
+
+### What changed
+
+- **Released fields.** The chapter's new maps ship: `f_0002_001` (5), `f_0002_002` (6), `f_0002_004` (152), the
+  tavern `f_0012_002` (29) and its guest room `f_0012_001` (452), and the runner's `f_0030_001` (114) and `f_0031_001`
+  (118). Their gaps join the route planner, and their doors with a destination are named (`CLIFF01_INN01` to 29,
+  `INN01_CLIFF01` to 5, `INN01_INN02` to 452, `door_GUESTROOMdtoBAR` to 29). `f_0002_003` (7) leads to chapter 4's
+  dungeon and stays out, as do the other towns' recruitment centres `f_0013_007` (40) and `f_0015_007` (55): row 23's
+  setter list names them, but the player can't reach them in chapter 3 (their regions' travel flags, 7202 and 7204,
+  are not set in its rows) `[NEEDS VERIFICATION]`.
+- **Waypoints** (all `draft`): rows 26 and 32 on map 114 (above); row 30 on map 152 (the way back to map 6), map 6
+  (the way down to map 5) and map 5 (the person); row 31 on map 5 (the tavern door), 29 (the guest room door) and 452
+  (the bed, as row 28's).
+- **Place descriptions** (`area-descriptions.json`, chapter 3, all `draft`): maps 5, 6, 152, 29, 452, 114 and 118,
+  named from `MapName.msg` by `MapData.bin`'s label MD5. Compass as before: north is +`z`, east is -`x`.
+
+Route check, before and after (`--objective-routes 19-32`, the changed lines):
+
+| Row | Field (map) | Before | After |
+|---|---|---|---|
+| 26 | `f_0030_001` (114) | marker (3, -1411), some (38/50) | draft (-33, -1514), some (42/50) |
+| 30 | `f_0002_001` (5) | exit fallback to the runner, some (33/34) | draft (-4466, 4644), some (33/34) |
+| 31 | `f_0002_001` (5) | exit fallback to the runner, some (33/34) | draft (-4836, 4137), some (33/34) |
+| 31 | `f_0012_002` (29) | none, no (0/4) | draft (-520, 670), some (1/4), as row 28's |
+| 31 | `f_0012_001` (452) | none, no (0/4) | draft (-156, -185), yes (4/4) |
+| 32 | `f_0030_001` (114) | marker (-270, -1495), some (20/50) | draft (-33, -1514), some (42/50) |
+| 29, 30 | `f_0002_002` (6) | not checked | marker (7829, 19442) and draft (-2021, 12428), some (13/17) |
+| 29, 30 | `f_0002_004` (152) | not checked | marker (7205, -495) and draft (4994, -4648), yes (4/4) |
+
+### The guidance report
+
+Chapter 3 had 30 lines; it now has 36, because it now places three more fields and moves markers (below). Two fixes the report didn't know of, as for chapter 2 (#2220):
+
+- **A marker lands by its variant's frame.** On a map whose minimap floors have frames of their own (maps 14, 15 and
+  114), the world model placed every marker with the first floor's frame. It now takes the frame of the floor the
+  marker's file number names (`FieldMarkers.FrameOf`). Map 114's variant 1 markers (#32, #34, #57, #60, #73) move to
+  the corridor, onto the volumes they stand by. Maps 14 and 15 (`f_0005_001`, `_002`, chapter 4 on) change the same way;
+  that their markers fit is `[NEEDS VERIFICATION]`.
+- **A walk-in that moves the player within the map joins an island.** A volume whose function calls
+  `FldPlayerSetPos(n)` once with a constant now records `"moves": n` in the world model (`FieldGeometryBuilder.PlayerMoves`),
+  and the island check lists it as a join (`move collision_011 (to arrival 6, onto it)`). It is no exit: such a volume
+  stays a placed object, and `to` stays the map calls'. Map 20's bar and corridor (`Col_BarToCorridor` to 5,
+  `Col_CorridorToBar` to 2) are read the same way.
+
+Counts, chapter 3:
+
+| Check | Before | After |
+|---|---|---|
+| no-marker | 4 | 4 |
+| flat-marker | 2 | 2 |
+| marker-off-ground | 1 | 3 |
+| island | 17, none joined | 21, 2 of them joined by the moves |
+| door-check | 6 | 6 |
+| All | 30 | 36 |
+
+Like for like, the 30 lines' fields now give 32: the 2 new lines are map 114's variant 1 markers #53 and #74, which
+the old frame put on engine room ground and the variant's frame puts at (-312, -2026), off the corridor's ground. The
+other 4 are new fields the chapter's drafts place: map 152's 2 islands and map 118's 2. Over the whole report,
+`marker-off-ground` falls from 32 to 31 (maps 14 and 15's #69, #71 and #74 land on ground; 114's #53 and #74 leave it)
+and `chain` rises from 1 to 3, all chapter 4's: map 152, 6 and 5 now released, each chains to `f_0155_001` by
+`f_0002_003`.
+
+Left, each with why:
+
+- **Map 114's islands (14, 12 with no join).** Area 1 (the engine room) and area 18 (the door's step) now list their
+  join; the rest are small parts holding one or two markers or examine points, of later chapters' rows (#53, #57, #60,
+  #73, #74) or none. Rows 26 and 32 lead by drafts and don't need them.
+- **#53 and #74 off ground on map 114.** Later rows'; whether the variant's frame is right for them is
+  `[NEEDS VERIFICATION]`, as is any floor of the corridor the walk map doesn't hold.
+- **#26 and #32 flat.** Both are off for map 114 in `waypoints.json`; the drafts lead instead.
+- **Map 5 and 152's islands, map 118's.** Parts with an examine point only, and on the runner's deck the upper deck
+  (area 4, `y` 1,399) with `Col_UpDeckToCabin`, reached by a ladder the files hold only as door halves
+  (`FrontDeckToCabinLadder`) `[NEEDS VERIFICATION]`. Chapter 3's rows lead to none of them.
+- **No-marker, 4.** The tavern and the guest room are one or two rooms with drafts, flagged as chapter 1's interiors
+  are. Maps 40 and 55 are unreachable in chapter 3 (above).
+- **#34 off ground on map 5.** Row 34's, chapter 4.
+- **Door checks, 6.** Whether a door can be shut isn't in the files: by ear.
+
+## Steps
+
+.NET SDK 9.0.319, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install, its SHA-256 matching the header.
+
+1. The scripts, tables and messages extracted as in [the whole-game note](chapters-whole-game-static.md#steps), step 1,
+   into a git-ignored `extracted/all`.
+2. `dotnet run --project tools/Metaphor.StoryFlags -c Release -- extracted/all/COMMON --from 0x1185 --to 0x1199`:
+   `scripts 2179, unreadable 0`, `graph 190 nodes, 85 edges`.
+3. The named functions' calls and constant arguments listed with `ScriptCallArgs.Read` over `SquirrelScript.Read`
+   (`tools/Metaphor.FieldGeometry`) in a local PowerShell script: `13_Bardon` `f13_e07_011_001`,
+   `npc_0002_001_CLIFF_04` and `npc_0002_004_CLIFF_02` (every function), `collision/f_0030_001` `access_madouki`,
+   `Col_Madouki`, `Col_CorridorToEngine`, `Col_EngineToCorridor`, `collision/f_0011_001` `Col_BarToCorridor`. A byte
+   search of `layout/npc/*.npctbl` for the people's names.
+4. `git show 40c59c0f:data/calendar/schedule.json` (PR #2228) for the slots of `schedule_01_06` days 12 to 30.
+5. A local Python 3.12 script matched `MapData.bin` row `+0x1c` label MD5s against `EN/message/MapName.msg` for the
+   place names.
+6. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --objective-routes 19-32 f_0001_001
+   f_0001_002 f_0001_003 f_0011_001 f_0011_002 f_0011_003 f_0011_004 f_0011_005 f_0011_006 f_0011_007 f_0011_008
+   f_0011_010 f_0012_001 f_0012_002 f_0002_001 f_0002_002 f_0002_004 f_0013_007 f_0015_007 f_0030_001 f_0031_001
+   f_0003_002 f_0005_001`, before and after.
+7. `... -- base.cpk --all`, `... -- --guidance-report` and `... -- --check-world --released`.
+
+## By-ear checklist
+
+On #2229, ordered by the story, each item marked proven or guess.

@@ -441,6 +441,50 @@ public sealed class FieldGeometryTests
     }
 
     [Fact]
+    public void AVolumeThatMovesThePlayerToAnArrivalOfItsOwnMapSaysWhich()
+    {
+        // #2229: map 114's Col_CorridorToEngine calls FldPlayerSetPos(6), which moves the player within the map, past
+        // ground the navmesh doesn't join (docs/findings/chapter3-story-steps-static.md).
+        var table = new byte[0x10 + (8 * NavMapFiles.RowSize)];
+        "MAPD"u8.ToArray().CopyTo(table, 0);
+        BitConverter.GetBytes(8).CopyTo(table, 8);
+        for (var m = 0; m < 8; m++)
+        {
+            BitConverter.GetBytes((ushort)(m == 7 ? 30 : 0xffff)).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 8);
+            BitConverter.GetBytes((ushort)1).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 0xa);
+        }
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldExits.HitPath(30, 1)] = Layout("COL", ("collision_011", new(1, 0, 1), 0, Vector3.One),
+                ("collision_015", new(2, 0, 2), 0, Vector3.One)),
+            [FieldExits.TablePath(30, 1)] = FieldExitsTests.Table(0, ("collision_011", "Col_CorridorToEngine"),
+                ("collision_015", "Col_Toilet")),
+            [FieldExits.ScriptPath(30, 1)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                new SquirrelMapCallsTests.Function("Col_CorridorToEngine", ["FldPlayerSetPos"],
+                    [(0, SquirrelMapCallsTests.PrepCallK), (1, SquirrelMapCallsTests.Call)])
+                {
+                    Exact = [new(0, 8, 2, 0, 3), new(1, 2, 4, 0, 0), new(2, 6, 0, 3, 2)],
+                },
+                new SquirrelMapCallsTests.Function("Col_Toilet", ["FldPlayerSetPos"],
+                    [(0, SquirrelMapCallsTests.PrepCallK), (1, SquirrelMapCallsTests.Call)])
+                {
+                    // The position is a variable: no move is read.
+                    Exact = [new(0, 8, 2, 0, 3), new(0, 6, 4, 9, 0), new(2, 6, 0, 3, 2)],
+                })),
+            [FieldGeometryBuilder.PosPath(30, 1)] = Layout("POS", ("position_000", new(1, 2, 3), 0, Vector3.Zero),
+                ("position_001", new(4, 5, 6), 0, Vector3.Zero)),
+        };
+
+        var field = FieldGeometryBuilder.Build(30, 1, path => files.GetValueOrDefault(path), NavMapFiles.Parse(table));
+
+        Assert.Equal(((Destination?)null, (int?)1), (field.Volumes[0].To, field.Volumes[0].Moves));
+        Assert.Null(field.Volumes[1].Moves);
+        // It is no exit: it stays one of the field's placed objects, and the file says where it moves the player.
+        Assert.Contains(field.Objects!, o => o.Name == "collision_011");
+        Assert.Contains("\"to\": null, \"moves\": 1}", WorldModel.WriteField(field), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void JsonWritesMinusZeroAsZero()
     {
         var field = FieldGeometryBuilder.Build(1, 4, _ => null, maps: null) with

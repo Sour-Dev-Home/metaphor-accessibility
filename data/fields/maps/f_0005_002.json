@@ -54,12 +54,12 @@
         {"kind": 4, "index": 69, "variant": 0, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
         {"kind": 4, "index": 71, "variant": 0, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
         {"kind": 4, "index": 74, "variant": 0, "x": -29.0, "z": 31300.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 2, "index": 97, "variant": 1, "x": 10413.0, "z": 41098.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 2, "index": 96, "variant": 1, "x": 11103.0, "z": 38959.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 2, "index": 98, "variant": 1, "x": 7308.0, "z": 32013.0, "ground": false, "areas": [], "levels": 0},
-        {"kind": 4, "index": 69, "variant": 1, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 4, "index": 71, "variant": 1, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
-        {"kind": 4, "index": 74, "variant": 1, "x": -29.0, "z": 31300.0, "ground": true, "areas": [0], "levels": 1}
+        {"kind": 2, "index": 97, "variant": 1, "x": 10323.0, "z": 41098.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 2, "index": 96, "variant": 1, "x": 11013.0, "z": 38959.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 2, "index": 98, "variant": 1, "x": 7218.0, "z": 32013.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 69, "variant": 1, "x": 4458.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 71, "variant": 1, "x": 4458.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 74, "variant": 1, "x": -119.0, "z": 31300.0, "ground": true, "areas": [0], "levels": 1}
       ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_entrance", "kind": 1, "requires": null, "done": null, "at": [0.0, 39.0, 33473.2], "size": [2316.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 14, "position": 2, "field": "f_0005_001", "at": [-9.0, 0.0, 15263.4]}},

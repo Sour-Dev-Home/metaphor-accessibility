@@ -145,9 +145,9 @@
         {"id": 50, "name": "o_j14", "at": [-32198.8, 8753.5, 13265.2], "size": [6000.0, 200.0, 1000.0], "turn": 178.0, "land": [-30902.3, 7320.9, 15341.4], "kind": 6, "flag": null, "area": 7, "landArea": null}
       ],
       "volumes": [
-        {"name": "d1", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-34731.0, -2990.0, -26946.0], "size": [29997.0, 29997.0, 9000.0], "turn": -30.0, "area": null, "to": null},
-        {"name": "d2", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-38573.0, 1058.0, -10810.0], "size": [29997.0, 29997.0, 9000.0], "turn": 10.0, "area": null, "to": null},
-        {"name": "d3", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-32471.0, 443.0, 10110.0], "size": [29997.0, 29997.0, 9000.0], "turn": 3.0, "area": null, "to": null},
+        {"name": "d1", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-34731.0, -2990.0, -26946.0], "size": [29997.0, 29997.0, 9000.0], "turn": -30.0, "area": null, "to": null, "moves": 0},
+        {"name": "d2", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-38573.0, 1058.0, -10810.0], "size": [29997.0, 29997.0, 9000.0], "turn": 10.0, "area": null, "to": null, "moves": 0},
+        {"name": "d3", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-32471.0, 443.0, 10110.0], "size": [29997.0, 29997.0, 9000.0], "turn": 3.0, "area": null, "to": null, "moves": 0},
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": null, "at": [-34404.9, 2255.1, -27104.3], "size": [6035.0, 1000.0, 1000.0], "turn": -21.0, "area": 6, "to": null},
         {"name": "r_2", "function": "r_1", "kind": 1, "requires": null, "done": null, "at": [-38498.7, 5508.9, -16401.3], "size": [5365.0, 1000.0, 1000.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "r_3", "function": "r_1", "kind": 1, "requires": null, "done": null, "at": [-38900.3, 9750.3, -4044.7], "size": [5853.0, 1000.0, 1000.0], "turn": 16.0, "area": 5, "to": null},

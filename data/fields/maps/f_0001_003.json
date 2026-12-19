@@ -110,7 +110,7 @@
         {"kind": 4, "index": 95, "variant": 0, "x": -27019.0, "z": 41642.0, "ground": true, "areas": [0], "levels": 1}
       ],
       "volumes": [
-        {"name": "collision_e15_004_001", "function": "Col_e15_004_001", "kind": 1, "requires": "0x1208", "done": "0x120a", "at": [-27041.1, 37.7, 39619.3], "size": [1500.0, 100.0, 200.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_e15_004_001", "function": "Col_e15_004_001", "kind": 1, "requires": "0x1208", "done": "0x120a", "at": [-27041.1, 37.7, 39619.3], "size": [1500.0, 100.0, 200.0], "turn": 0.0, "area": 0, "to": null, "moves": 54},
         {"name": "collision_001", "function": "Col_InnToGate", "kind": 1, "requires": null, "done": null, "at": [-12810.5, 0.0, 35143.8], "size": [200.0, 4511.0, 200.0], "turn": 0.0, "area": 0, "to": {"map": 1, "position": 3, "field": "f_0001_001", "at": [-15.6, 0.0, 14623.6]}},
         {"name": "collision_002", "function": "Col_InnToStreet", "kind": 1, "requires": null, "done": null, "at": [-18196.1, 0.0, 26300.7], "size": [1500.0, 200.0, 200.0], "turn": -45.0, "area": 0, "to": {"map": 2, "position": 3, "field": "f_0001_002", "at": [-14134.5, -715.0, 21204.6]}},
         {"name": "collision_003", "function": "Col_InnToDungeon04", "kind": 1, "requires": null, "done": null, "at": [-15592.0, 24.0, 38100.0], "size": [853.0, 200.0, 200.0], "turn": 0.0, "area": 0, "to": {"map": 157, "position": 0, "field": "f_0153_002", "at": [0.0, 5.0, -350.0]}},
@@ -146,7 +146,7 @@
         {"name": "collision_041", "function": "Col_Action04_00", "kind": 1, "requires": null, "done": null, "at": [-24423.8, 0.0, 25415.0], "size": [600.0, 1768.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_042", "function": "Col_Action04_00", "kind": 1, "requires": null, "done": null, "at": [-23886.6, 0.0, 25415.0], "size": [800.0, 1768.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_043", "function": "Col_Action04_00", "kind": 1, "requires": null, "done": null, "at": [-23026.2, 0.0, 25415.0], "size": [800.0, 1768.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_044", "function": "Col_Quest027_Attract", "kind": 1, "requires": "0x1ad3", "done": null, "at": [-24764.9, 0.0, 32257.0], "size": [1500.0, 1450.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_044", "function": "Col_Quest027_Attract", "kind": 1, "requires": "0x1ad3", "done": null, "at": [-24764.9, 0.0, 32257.0], "size": [1500.0, 1450.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 47},
         {"name": "collision_action_005_01", "function": "Col_Action05_01", "kind": 1, "requires": null, "done": null, "at": [-32945.2, 0.0, 35861.4], "size": [200.0, 1400.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_action_005_02", "function": "Col_Action05_02", "kind": 1, "requires": null, "done": null, "at": [-32936.2, 0.0, 33269.5], "size": [200.0, 1200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_011_01", "function": "Col_BarrackStop_011_01", "kind": 1, "requires": "0x1167", "done": "0x116a", "at": [-19952.1, 24.0, 31899.2], "size": [1500.0, 304.0, 100.0], "turn": 0.0, "area": 0, "to": null},

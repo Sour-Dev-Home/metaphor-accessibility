@@ -85,6 +85,35 @@ public sealed class FieldMarkersTests
         Assert.Equal([(3090f, (float?)null, false), (null, null, false)], marked.Select(m => (m.Floor, m.FloorTop, m.Lowest)));
     }
 
+    // #2229: on a map whose floors have frames of their own (map 114, the runner: its two parts at one height), a
+    // marker lands by its variant's floor's frame, not the first floor's
+    // (docs/findings/chapter3-story-steps-static.md).
+    [Theory]
+    [InlineData(0, false, null)]
+    [InlineData(1, false, null)]
+    [InlineData(0, true, 0)]
+    [InlineData(1, true, 1)]
+    [InlineData(7, true, null)]
+    public void AMarkerLandsByItsVariantsFrameWhereTheFloorsFramesDiffer(int variant, bool differ, int? slot)
+    {
+        var frame = new MiniMapFrame(1, 0, 0, 1);
+        MiniMapFloor[] floors = [new(frame, -1000, 0), new(differ ? frame with { Record = 2, OriginZ = 4930 } : frame, 0, 1)];
+
+        Assert.Equal(slot is { } s ? floors[s].Frame : null, FieldMarkers.FrameOf(variant, floors));
+    }
+
+    [Fact]
+    public void EachMarkerIsPlacedByTheFrameItsVariantGives()
+    {
+        var other = Frame with { Record = 1, OriginZ = 6930 };
+
+        var markers = FieldMarkers.Build(
+            [(0, new MapIconPoint(10, 20, 4, 26)), (1, new MapIconPoint(10, 20, 4, 32))],
+            variant => variant == 1 ? other : Frame, (_, _) => []);
+
+        Assert.Equal([(980f, 1960f), (980f, 6890f)], markers.Select(m => (m.X, m.Z)));
+    }
+
     [Fact]
     public void TheFieldFileGivesAMarkersFloorWhenItIsKnown()
     {

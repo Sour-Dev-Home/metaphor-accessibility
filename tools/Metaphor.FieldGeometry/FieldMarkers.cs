@@ -58,13 +58,19 @@ public static class FieldMarkers
     /// <paramref name="column"/>: the walkable floors (height, listed area, distance across) within
     /// <see cref="LevelReach"/> of a world <c>x, z</c>.</summary>
     public static IReadOnlyList<FieldMarker> Build(IEnumerable<(int Variant, MapIconPoint Point)> points,
-        MiniMapFrame frame, Func<float, float, IReadOnlyList<(float Y, int Area, float Across)>> column)
+        MiniMapFrame frame, Func<float, float, IReadOnlyList<(float Y, int Area, float Across)>> column) =>
+        Build(points, _ => frame, column);
+
+    /// <summary>As the build with one frame, each point placed with the frame <paramref name="frameOf"/> gives for its variant.</summary>
+    public static IReadOnlyList<FieldMarker> Build(IEnumerable<(int Variant, MapIconPoint Point)> points,
+        Func<int, MiniMapFrame> frameOf, Func<float, float, IReadOnlyList<(float Y, int Area, float Across)>> column)
     {
         ArgumentNullException.ThrowIfNull(points);
+        ArgumentNullException.ThrowIfNull(frameOf);
         ArgumentNullException.ThrowIfNull(column);
         return [.. points.Select(p =>
         {
-            var (x, z) = frame.ToWorld(p.Point.X, p.Point.Y);
+            var (x, z) = frameOf(p.Variant).ToWorld(p.Point.X, p.Point.Y);
             var floors = column(x, z);
             return new FieldMarker(p.Point.Kind, p.Point.Index, p.Variant, x, z, floors.Any(f => f.Across <= GroundReach),
                 [.. floors.Select(f => f.Area).Distinct().Order()], Levels(floors.Select(f => f.Y)));
@@ -88,6 +94,20 @@ public static class FieldMarkers
         }
         var own = floors.First(f => f.Slot == variant).Height;
         return (own, floors.Where(f => f.Height > own).Select(f => (float?)f.Height).Min(), !floors.Any(f => f.Height < own));
+    }
+
+    /// <summary>The frame of the floor whose slot is <paramref name="variant"/>, on a map whose
+    /// <paramref name="floors"/> don't all share one frame (maps 14, 15 and 114 on game build 548ddc95…); null otherwise,
+    /// where the map's one frame places every marker. Map 114's two parts each fit the markers of their own variant
+    /// (docs/findings/minimap-data-converts-map-points-to-world.md, "Floors";
+    /// docs/findings/chapter3-story-steps-static.md). The mod still takes the frame nearest the player there.</summary>
+    public static MiniMapFrame? FrameOf(int variant, IReadOnlyList<MiniMapFloor> floors)
+    {
+        ArgumentNullException.ThrowIfNull(floors);
+        return floors.Any(f => f.Frame.OriginX != floors[0].Frame.OriginX || f.Frame.OriginZ != floors[0].Frame.OriginZ ||
+            f.Frame.Scale != floors[0].Frame.Scale) && floors.Any(f => f.Slot == variant)
+            ? floors.First(f => f.Slot == variant).Frame
+            : null;
     }
 
     /// <summary><paramref name="markers"/>, each with its floor from <paramref name="floors"/> where
@@ -118,7 +138,9 @@ public static class FieldMarkers
         return levels;
     }
 
-    /// <summary>The probe for <see cref="Build"/> on a real navmesh: for each listed area whose box holds the point
+    /// <summary>The probe for
+    /// <see cref="Build(IEnumerable{ValueTuple{int, MapIconPoint}}, Func{int, MiniMapFrame}, Func{float, float, IReadOnlyList{ValueTuple{float, int, float}}})"/>
+    /// on a real navmesh: for each listed area whose box holds the point
     /// (widened by <see cref="LevelReach"/>), its nearest walkable cell within that reach across and the area's own
     /// height range.</summary>
     public static Func<float, float, IReadOnlyList<(float Y, int Area, float Across)>> Column(WalkGraph graph, AreaGraph areas)

@@ -7,7 +7,8 @@ namespace Metaphor.FieldGeometry;
 /// a marker (on its own floor, where known), a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
 /// (a lift or contraption), a step or stair (a gap that rises without a wall), or a narrow hole in level floor that a
 /// route walks over with <c>field.routeCrossings</c> (#1580, #2082: map 169's stair head), and from the dungeon mechanisms
-/// (#2192) a lift on it or an action spot landing beside it. "none found" when nothing does.
+/// (#2192) a lift on it or an action spot landing beside it, and a walk-in that moves the player within the map (#2229).
+/// "none found" when nothing does.
 /// </summary>
 internal static class GuidanceIslands
 {
@@ -84,6 +85,13 @@ internal static class GuidanceIslands
                 joins.Add(Inv($"{steps.Count} steps or stairs, the lowest rising {steps.Min():0}"));
             }
             joins.AddRange(GuidanceMechanisms.Joins(mechanisms, f.Areas, a => GroupOf(a) == root));
+            // A walk-in that moves the player to an arrival of the field's own map (#2229: map 114's corridor and
+            // engine room).
+            joins.AddRange(f.Volumes.Where(v => v.Moves is not null)
+                .Select(v => (v.Name, Position: v.Moves!.Value, From: GroupOf(v.Area) == root,
+                    Onto: GroupOf(f.Arrivals.FirstOrDefault(a => a.Index == v.Moves).Area) == root))
+                .Where(m => m.From != m.Onto)
+                .Select(m => Inv($"move {m.Name} (to arrival {m.Position}, {(m.From ? "from" : "onto")} it)")));
             var holes = f.Gaps.Count(g => g.Hole && ((GroupOf(g.From) == root) != (GroupOf(g.To) == root)));
             if (holes > 0)
             {

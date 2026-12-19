@@ -171,6 +171,18 @@ public sealed class AreaDescriptionsTests
     private static readonly int[] ChapterOneMaps =
         [1, 2, 3, 26, 58, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 150, 151, 374, 389, 499];
 
+    // Chapter 3's new maps (#2229, docs/findings/chapter3-story-steps-static.md): the second town's square, market and
+    // gate, its tavern and guest room, and the runner's corridor and deck.
+    private static readonly int[] ChapterThreeMaps = [5, 6, 29, 114, 118, 152, 452];
+
+    [Fact]
+    public void EveryChapterThreeMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterThreeMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterOneMapListedHasADescription()
     {
@@ -180,14 +192,14 @@ public sealed class AreaDescriptionsTests
     }
 
     [Fact]
-    public void TheShippedFileLoadsWithinTheCapAndListsChapterOnesMaps()
+    public void TheShippedFileLoadsWithinTheCapAndListsTheChaptersMaps()
     {
         var problems = new List<string>();
 
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal(ChapterOneMaps.Order(), shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

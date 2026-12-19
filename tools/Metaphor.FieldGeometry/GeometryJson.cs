@@ -76,7 +76,8 @@ public static class GeometryJson
         }
         List(text, "volumes", f.Volumes, v => $"{{\"name\": {Str(v.Name)}, \"function\": {OptStr(v.Function)}, " +
             $"\"kind\": {Opt(v.Kind)}, \"requires\": {Flag(v.Requires)}, \"done\": {Flag(v.Done)}, \"at\": {Vec(v.At)}, " +
-            $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");
+            $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}" +
+            (v.Moves is { } moves ? $", \"moves\": {Int(moves)}}}" : "}"));
         List(text, "arrivals", f.Arrivals, p => $"{{\"index\": {Int(p.Index)}, \"at\": {Vec(p.At)}, \"area\": {Opt(p.Area)}}}");
         List(text, "doors", f.Doors, d => $"{{\"id\": {Int(d.Id)}, \"name\": {Str(d.Name)}, \"label\": {OptStr(d.Label)}, " +
             $"\"at\": {(d.At is { } at ? Vec(at) : "null")}, \"to\": {Dest(d.To)}}}", last: f.Objects is null);
