@@ -72,7 +72,8 @@ public enum CampMenusFeature
     [SettingKey("speech", "whereNow", "Where people are now", Testing = true, Order = 1196, Description =
         "On the Followers list and the quest list, the details key (F3, or R3 on the pad) also says where the focused " +
         "follower or quest giver is now, such as \"In the town now\", or when they are around, such as \"Not around now; " +
-        "in the town at night\". A follower's line ends \"unconfirmed\". Says nothing when it can't tell. " +
+        "in the town at night\". A line ends \"unconfirmed\" while its data is guessed, as for every follower. " +
+        "Says nothing when it can't tell. " +
         "Needs `followerList` or `questList`.")]
     WhereNow,
 

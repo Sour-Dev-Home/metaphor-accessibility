@@ -14,8 +14,9 @@ namespace Metaphor.Features.Field;
 /// of those is guessed [NEEDS VERIFICATION], as is that the group key is the follower ID (it holds for group 11 by the
 /// data join in docs/findings/people-placements-static.md), so the line ends ", unconfirmed".</item>
 /// <item>A quest giver's spots are <see cref="QuestGivers"/>' records, whose calendar gates are proven; a record with an
-/// empty list can't be told, as how the game treats one is [NEEDS VERIFICATION]. A quest a follower gives says that
-/// Follower's line.</item>
+/// empty list can't be told, as how the game treats one is [NEEDS VERIFICATION]. A quest whose record has an appear or
+/// leave flag, unread as their meaning is, ends ", unconfirmed" too. A quest a follower gives says that Follower's
+/// line.</item>
 /// </list></summary>
 public sealed class WhereNow : IPeopleWhereNow
 {
@@ -75,7 +76,7 @@ public sealed class WhereNow : IPeopleWhereNow
         {
             return null;
         }
-        return Line([.. giver.Spots.Select(spot => (spot.Map, spot.Gates))], "Giver", confirmed: true);
+        return Line([.. giver.Spots.Select(spot => (spot.Map, spot.Gates))], "Giver", confirmed: !giver.Flagged);
     }
 
     private string? FollowerLine(int follower, string? who)
@@ -96,14 +97,15 @@ public sealed class WhereNow : IPeopleWhereNow
         var checks = spots.Select(spot => (spot.Map, spot.Gates, Check: PlacementCheck.Of(spot.Gates, date, storyFlag)))
             .ToList();
         var end = confirmed ? "." : Unconfirmed + ".";
+        // A spot that can't be told may be where they are, so it says nothing, even beside one placed now.
+        if (checks.Any(c => c.Check.State == PlacementState.Unknown))
+        {
+            return null;
+        }
         var here = checks.Where(c => c.Check.State == PlacementState.Here).ToList();
         if (here.Count > 0)
         {
             return OneName(here.Select(c => c.Map)) is { } name ? Say(who, $"in {name} now{end}") : null;
-        }
-        if (checks.Any(c => c.Check.State == PlacementState.Unknown))
-        {
-            return null;
         }
         var later = checks.Where(c => c.Check.State == PlacementState.NotNow).ToList();
         if (later.Count == 0)

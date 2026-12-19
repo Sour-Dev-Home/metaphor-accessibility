@@ -19,6 +19,7 @@ public sealed class WhereNowTests
     private readonly List<string> quests = [];
     private GameDate? date = GameDate.From(10, 0, Morning);
     private bool flagsRead = true;
+    private readonly HashSet<int> flagsUnread = [];
 
     private static string DaySlots => "[\"asa\", \"gozen\", \"hiru\", \"yugata\"]";
 
@@ -35,11 +36,11 @@ public sealed class WhereNowTests
 
     // Quest `id`'s giver, a person on map `map`, or the follower `follower`.
     private void Quest(int id, int map = TownMap, string slots = "[\"asa\"]", string weekdays = "11111",
-        string weather = "1111", int? follower = null) =>
+        string weather = "1111", int? follower = null, string appears = "null") =>
         quests.Add(follower is { } f
             ? $$$"""{"id": {{{id}}}, "giver": {"npc": null, "follower": {{{f}}}, "people": []}}"""
             : $$$"""
-                {"id": {{{id}}}, "giver": {"npc": 7, "follower": null, "people": [{"map": {{{map}}}, "field": "f_0011_001",
+                {"id": {{{id}}}, "opens": {"appears": {{{appears}}}, "leaves": null}, "giver": {"npc": 7, "follower": null, "people": [{"map": {{{map}}}, "field": "f_0011_001",
                  "name": "npc_test", "script": "-", "talks": [], "at": [[1.0, 0.0, 2.0]], "slots": {{{slots}}},
                  "weekdays": "{{{weekdays}}}", "weather": "{{{weather}}}"}]}}
                 """);
@@ -49,7 +50,7 @@ public sealed class WhereNowTests
             {"format": 1, "build": "test", "source": "test", "people": [], "followers": [{{string.Join(",", followers)}}]}
             """),
         () => QuestGivers.Parse($$"""{"format": 1, "quests": [{{string.Join(",", quests)}}]}"""),
-        () => date, flag => flagsRead ? set.Contains(flag) : null,
+        () => date, flag => flagsRead && !flagsUnread.Contains(flag) ? set.Contains(flag) : null,
         map => mapNames.TryGetValue(map, out var name) ? name : null);
 
     [Fact]
@@ -137,6 +138,42 @@ public sealed class WhereNowTests
         Quest(5, map: InnMap, weekdays: "01111");
 
         Assert.Equal("Giver not around now; in Inn on another day.", Where().QuestGiver(5));
+    }
+
+    [Fact]
+    public void AGiverWithAnAppearFlagIsUnconfirmed()
+    {
+        Quest(5, appears: "\"0x19e\"");
+
+        Assert.Equal("Giver in Town now, unconfirmed.", Where().QuestGiver(5));
+    }
+
+    [Fact]
+    public void ASpotThatCannotBeToldBesideOnePlacedNowSaysNothing()
+    {
+        Follower(3, TownMap, DaySlots);
+        Follower(3, InnMap, DaySlots, from: "0x1172");
+        flagsUnread.Add(0x1172);
+
+        Assert.Null(Where().Follower(3));
+    }
+
+    [Fact]
+    public void LaterSpotsOnMapsOfDifferentNamesSayOnlyWhen()
+    {
+        Follower(3, TownMap, NightSlots);
+        Follower(3, InnMap, NightSlots);
+
+        Assert.Equal("Not around now, only at night, unconfirmed.", Where().Follower(3));
+    }
+
+    [Fact]
+    public void LaterSpotsAtDifferentTimesSayAnotherTime()
+    {
+        Follower(3, InnMap, NightSlots);
+        Follower(3, InnMap, "[\"yugata\"]");
+
+        Assert.Equal("Not around now; in Inn at another time, unconfirmed.", Where().Follower(3));
     }
 
     [Fact]
