@@ -42,7 +42,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `marker-off-ground` | an objective marker with no walkable ground within 160 units | a marker the route can't reach (#1871) |
 | `waypoint-far` | a waypoint with no volume, door, arrival, action spot or object (props and enemy spawns aside) within 300 units, with the nearest exit | a waypoint short of the way on (#2049) |
 | `waypoint-off-ground` | a waypoint outside every walkable area's box | a waypoint off the ground (#1871) |
-| `island` | a group of areas joined by crossable gaps, not the first arrival's, holding an exit, marker, chest, examine point or gimmick, with what may join it: an action spot with an end on it, a gimmick on it, or a gap that rises without a wall; else "none found" | walkable islands (#1580, #2021, #2054, #2057, #2102) |
+| `island` | a group of areas joined by crossable gaps, other than the biggest, holding an exit, marker, chest, examine point or gimmick, with what may join it: an action spot with an end on it, a gimmick on it, or a gap that rises without a wall; else "none found" | walkable islands (#1580, #2021, #2054, #2057, #2102) |
 | `chain` | a town field (kind 4 markers) whose shortest way by exits to a dungeon field (kind 5) of its chapter has a step with no objective marker within 600 units of its exit | town to dungeon with no marker (#2110) |
 | `door-check` | in a chapter's fields, a door to a field with a marker or waypoint; whether it can be shut isn't in the files | shut doors (#2056, #2109) |
 | `large` | a navmesh of more than 200,000 cells, the route search's limit before #2035, with its largest area | search limits (#2035, #2040) |
@@ -55,7 +55,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 Other floors of a dungeon join the chapter of a floor with a kind 5 marker (`f_0153_*`). That join is our inference.
 43 fields carry a chapter 1 line.
 
-**The totals, 2026-12-18** (`main` at `7c5bcbbd` with this branch):
+**The totals, 2026-12-18** (`main` at `01d17fd7` with this branch):
 
 | Check | All fields | Chapter 1 |
 |---|---|---|
@@ -64,7 +64,7 @@ Other floors of a dungeon join the chapter of a floor with a kind 5 marker (`f_0
 | marker-off-ground | 65 | 15 |
 | waypoint-far | 6 | 6 |
 | waypoint-off-ground | 7 | 7 |
-| island | 175 (114 "none found") | 50 (35 "none found") |
+| island | 191 (133 "none found") | 54 (38 "none found") |
 | chain | 4 | 4 |
 | door-check | 35 | 35 |
 | large | 79 | 16 |
@@ -79,21 +79,27 @@ own problem; "map flagged" means another check flags that map.
 |---|---|---|---|
 | #1215 | 137 `f_0150_001` | `no-marker` | yes |
 | #1407 | 26 `f_0011_007` | `no-marker` | yes |
-| #2022 | 159 `f_0153_004` | `flat-marker` and `island` only | no: it has markers, just none for row 11's flag; the report doesn't check rows |
+| #2022 | 159 `f_0153_004` | `flat-marker`, `island`, `door-check` and `large` only | no: it has markers, just none for row 11's flag; the report doesn't check rows |
 | #2023 | 157 `f_0153_002` | `chain` names `w_2`, the exit to map 158, and `marker-off-ground` | yes |
 | #2048 | 159, 169 | `flat-marker` on both | yes |
 | #2049 | 139 `f_0151_001` | `waypoint-far`: row 7, 1,493 from `e_2`, the exit to map 140 (waypoints before #2052) | yes |
 | #1580 | 137, 138 | `island` on 138, joined by a step rising 192; 137 only `large` | half: the stairs, not the cliff |
 | #2054 | 143, 144, 159, 165, 168 | `island` on all five, each with an island joined by action spots | yes |
 | #2021 | 143 | `island`: the exit's area, joined by action spot `in_5` | yes |
-| #2057 | 169 | `island` holding the exit and markers, joined by "steps" rising 24 | no: no lift is found; map flagged |
+| #2057 | 169 | `island`: the upper floor with the exit and markers, apart from the biggest floor, joined by "steps" rising 24 | half: the floors are found apart, the lift isn't |
 | #2102 | 167 `f_0153_012` | `island` (chests) and `marker-off-ground` | no: doors have no area, so `door_0006`'s floor isn't placed; map flagged |
 | #2110 | 1, 2, 3 | `chain` on all three | yes |
 | #2056, #2109 | inns | `door-check` lists every inn door (`KING02_INN01`, `INN02_KING01`, ...) | yes: listed for checking, as asked |
 | #2035, #2040 | 168, and 15 more chapter 1 fields | `large`: map 168 has 730,292 cells, its largest area 362,195 | yes |
 
-Every one of the 16 issues has its map flagged. 12 are flagged for their own cause, #1580 half (its stairs, not its
-cliff; its field-name mismatch isn't map data), and #2022, #2057 and #2102 only by another check on the same map.
+Every one of the 16 issues has its map flagged. 12 are flagged for their own cause; #1580 and #2057 half (#1580's
+stairs, not its cliff, and its field-name mismatch isn't map data; #2057's floors apart, not its lift); #2022 and #2102
+only by another check on the same map.
+
+**Limits.** The marker probe looks only at listed areas, so a marker on a small area reads as off the ground, and
+it takes one cell per column at each area's middle height, so a floor of another area in that range can hide one.
+Chapter 2's fields have no chapter in these inputs yet (their lines have `"chapter": null`); a waypoint row with a
+`"chapter"` places its field.
 
 **Not done:** a dry-run plan time for the large maps. A time differs from run to run, so it can't go in a file the
 full check compares. The cell counts stand in for it.

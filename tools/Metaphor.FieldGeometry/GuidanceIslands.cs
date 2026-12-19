@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>The guidance report's islands (#1869; #1580, #2021, #2054, #2057, #2102): a field's walkable areas grouped
-/// by the gaps a player walks across (<c>crossable</c>), then each group other than the one the player first arrives
-/// in that holds a way on, a marker, a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
+/// by the gaps a player walks across (<c>crossable</c>), then each group other than the biggest that holds a way on,
+/// a marker, a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
 /// (a lift or contraption), or a step or stair (a gap that rises without a wall). "none found" when nothing does.
 /// </summary>
 internal static class GuidanceIslands
@@ -41,8 +41,9 @@ internal static class GuidanceIslands
             yield break;
         }
         int? GroupOf(int? area) => area is { } a && group.ContainsKey(a) ? Root(a) : null;
-        var first = f.Arrivals.OrderBy(a => a.Index).Select(a => GroupOf(a.Area)).FirstOrDefault(g => g is not null)
-            ?? groups.OrderByDescending(g => g.Value.Sum(id => f.Areas.First(a => a.Id == id).Cells)).First().Key;
+        // The main floor is the biggest group, not arrival 0's: arrival 0 may stand on a ledge (f_2000_002).
+        var first = groups.OrderByDescending(g => g.Value.Sum(id => f.Areas.First(a => a.Id == id).Cells))
+            .ThenBy(g => g.Value[0]).First().Key;
         foreach (var (root, ids) in groups.Where(g => g.Key != first).OrderBy(g => g.Value[0]))
         {
             var things = new List<string>();

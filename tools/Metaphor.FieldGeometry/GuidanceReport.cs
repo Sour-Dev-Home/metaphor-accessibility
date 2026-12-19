@@ -71,7 +71,7 @@ public static class GuidanceReport
     private const float BoxUp = FieldGeometryBuilder.AreaVertical;
 
     /// <summary>The chapter of each field the inputs place: the area descriptions' chapters, then any waypoint row's
-    /// <c>chapter</c>; waypoint rows without one, the story triggers and the row setters are chapter 1's (their tools
+    /// <c>chapter</c>; a field placed twice keeps the first; waypoint rows without one, the story triggers and the row setters are chapter 1's (their tools
     /// read chapter 1's rows). A field sharing its dungeon number (<c>f_&lt;a&gt;_*</c>) with a chapter field that has a
     /// dungeon marker (kind 5) joins that chapter: the floors of one dungeon.</summary>
     public static IReadOnlyDictionary<string, int> Chapters(GuidanceInputs inputs)
@@ -96,12 +96,13 @@ public static class GuidanceReport
         {
             chapters.TryAdd(field, 1);
         }
-        var dungeons = inputs.Models.Where(m => m.Value.Contains("\"markers\"", StringComparison.Ordinal))
+        var dungeons = inputs.Models.OrderBy(m => m.Key, StringComparer.Ordinal)
+            .Where(m => m.Value.Contains("\"markers\"", StringComparison.Ordinal))
             .Select(m => GuidanceField.Parse(m.Value)).Where(f => f.Markers.Any(x => x.Kind == 5)).ToList();
         foreach (var (prefix, chapter) in dungeons.Where(f => chapters.ContainsKey(f.Name))
             .Select(f => (Prefix(f.Name), chapters[f.Name])).Distinct().ToList())
         {
-            foreach (var f in inputs.Models.Keys.Where(k => Prefix(k) == prefix))
+            foreach (var f in inputs.Models.Keys.Order(StringComparer.Ordinal).Where(k => Prefix(k) == prefix))
             {
                 chapters.TryAdd(f, chapter);
             }

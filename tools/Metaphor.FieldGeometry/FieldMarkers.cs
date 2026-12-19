@@ -37,8 +37,9 @@ public sealed record MarkerSource(IReadOnlyDictionary<(int A, int B), IReadOnlyL
 public static class FieldMarkers
 {
     /// <summary>How far apart, in world units, two walkable floors under one point must be to count as two levels: four
-    /// times the navmesh's climb of 50, so a ramp or a step is one level. A judgement, not a game value
-    /// [NEEDS VERIFICATION].</summary>
+    /// times the climb of 50 the dungeon fields' navmeshes record (<c>nav.climb</c> in data/fields/maps, e.g.
+    /// f_0153_004), so a ramp or a step is one level. One value for every field, though the climb is per field; a
+    /// judgement, not a game value [NEEDS VERIFICATION].</summary>
     public const float LevelGap = 200;
 
     /// <summary>How far across, in world units, walkable ground may lie for a marker to stand on it: the builder's 8
