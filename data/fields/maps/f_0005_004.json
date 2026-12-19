@@ -54,6 +54,11 @@
         {"from": 0, "to": 20, "start": [-21815.0, 11002.0, 57385.0], "end": [-21815.0, 11203.0, 57565.0], "across": 180.0, "rise": 201.0, "surface": false, "wall": true, "crossable": false},
         {"from": 1, "to": 5, "start": [3605.0, 11032.0, 57005.0], "end": [3125.0, 11023.0, 57485.0], "across": 678.8, "rise": -9.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 71, "variant": 0, "x": -8.6, "z": 59897.3, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 69, "variant": 0, "x": 14259.7, "z": 58989.1, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 74, "variant": 0, "x": 14259.7, "z": 58989.1, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_halfway", "kind": 1, "requires": null, "done": null, "at": [12486.1, 9000.0, 58435.4], "size": [200.0, 2316.0, 557.0], "turn": -18.0, "area": 0, "to": {"map": 16, "position": 1, "field": "f_0005_003", "at": [19051.4, 6789.2, 60734.0]}},
         {"name": "collision_001", "function": "Col_Goto_opera", "kind": 1, "requires": null, "done": null, "at": [0.0, 11200.0, 60000.0], "size": [500.0, 2700.0, 300.0], "turn": 0.0, "area": null, "to": null},

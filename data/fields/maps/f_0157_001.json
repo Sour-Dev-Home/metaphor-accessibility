@@ -135,6 +135,9 @@
         {"from": 25, "to": 27, "start": [1938.0, 2552.3, 23890.0], "end": [1478.0, 3128.3, 23450.0], "across": 636.6, "rise": 576.0, "surface": false, "wall": true, "crossable": false},
         {"from": 25, "to": 28, "start": [1858.0, 2552.3, 23730.0], "end": [1578.0, 2552.3, 23530.0], "across": 344.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 5, "index": 64, "variant": 0, "x": 18.0, "z": 27462.0, "ground": true, "areas": [0, 1], "levels": 2}
+      ],
       "volumes": [
         {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [0.0, 2535.7, 25287.3], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 204, "position": 0, "field": "f_0157_002", "at": [0.0, 0.0, 0.0]}},
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-21.4, 0.0, 4620.6], "size": [3780.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},

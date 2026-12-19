@@ -86,6 +86,17 @@
         {"from": 11, "to": 14, "start": [-111.1, 130.8, -6838.9], "end": [-211.1, 130.8, -6838.9], "across": 100.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 13, "to": 14, "start": [-391.1, 130.8, -6898.9], "end": [-311.1, 130.8, -6898.9], "across": 80.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 32, "variant": 0, "x": -6.0, "z": -7367.0, "ground": true, "areas": [1, 12, 13], "levels": 1},
+        {"kind": 4, "index": 26, "variant": 0, "x": 3.0, "z": -6341.0, "ground": true, "areas": [1, 2, 6, 7, 9, 11, 14], "levels": 2},
+        {"kind": 4, "index": 57, "variant": 1, "x": 219.0, "z": -5402.0, "ground": true, "areas": [1, 2, 4], "levels": 1},
+        {"kind": 4, "index": 60, "variant": 1, "x": 3.0, "z": -4640.0, "ground": true, "areas": [1, 4], "levels": 1},
+        {"kind": 4, "index": 74, "variant": 1, "x": -312.0, "z": -6956.0, "ground": true, "areas": [1, 11, 13, 14], "levels": 1},
+        {"kind": 4, "index": 73, "variant": 1, "x": 219.0, "z": -5402.0, "ground": true, "areas": [1, 2, 4], "levels": 1},
+        {"kind": 4, "index": 32, "variant": 1, "x": -270.0, "z": -6425.0, "ground": true, "areas": [1, 2, 6, 9, 11, 13, 14], "levels": 2},
+        {"kind": 4, "index": 34, "variant": 1, "x": 3.0, "z": -4640.0, "ground": true, "areas": [1, 4], "levels": 1},
+        {"kind": 4, "index": 53, "variant": 1, "x": -312.0, "z": -6956.0, "ground": true, "areas": [1, 11, 13, 14], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "testCol_CabinToDeck", "kind": 2, "requires": "0x1b9b", "done": "0x1b9a", "at": [171.0, 413.3, -467.0], "size": [150.0, 180.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 118, "position": 0, "field": "f_0031_001", "at": [461.0, 595.0, 1630.0]}},
         {"name": "collision_001", "function": "Col_CabinToUpDeck", "kind": 2, "requires": null, "done": null, "at": [282.1, 445.4, 267.5], "size": [100.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},

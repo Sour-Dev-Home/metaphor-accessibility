@@ -140,17 +140,19 @@ public static class WorldModel
         var points = archive.Read(InteractablesBuilder.PointNamesPath) is { } names
             ? InteractablesBuilder.PointLabels(new UTF8Encoding(false).GetString(names))
             : null;
+        var markers = MarkerSource.Read(archive.Read);
         var statuses = new Dictionary<(int A, int B), (MapStatus Status, IReadOnlyList<string> Reasons)>();
         foreach (var (a, b) in FieldsOf(maps))
         {
             var name = MapIconPoints.FieldName(a, b);
-            archive.Prefetch([.. FieldGeometryBuilder.PathsOf(a, b), .. PlacedObjects.PathsOf(a, b)]);
+            archive.Prefetch([.. FieldGeometryBuilder.PathsOf(a, b), .. PlacedObjects.PathsOf(a, b),
+                .. markers?.PathsOf(a, b) ?? []]);
             var (status, reasons) = Check(a, b, archive.Lookup);
             if (status != MapStatus.Failed)
             {
                 try
                 {
-                    write(FileName(name), WriteField(FieldGeometryBuilder.Build(a, b, archive.Read, maps, points)));
+                    write(FileName(name), WriteField(FieldGeometryBuilder.Build(a, b, archive.Read, maps, points, markers)));
                 }
                 // Any fault of one field's bytes fails that field, not the pass; running out of memory still stops it.
                 catch (Exception e) when (e is not (OutOfMemoryException or IOException))

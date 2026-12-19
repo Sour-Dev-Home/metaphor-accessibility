@@ -148,6 +148,10 @@
         {"from": 33, "to": 34, "start": [1100.0, 0.4, 23523.0], "end": [1100.0, 0.4, 23763.0], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 34, "to": 41, "start": [1080.0, 0.4, 23983.0], "end": [1080.0, 0.4, 24243.0], "across": 260.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 5, "index": 32, "variant": 0, "x": -4056.0, "z": 3482.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 5, "index": 33, "variant": 0, "x": -1266.0, "z": 24920.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "w_1", "function": "warp01", "kind": 2, "requires": null, "done": null, "at": [5613.4, 0.0, -278.1], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 183, "position": 1, "field": "f_0155_001", "at": [-113.0, 175.0, 1911.0]}},
         {"name": "w_2", "function": "warp02", "kind": 1, "requires": null, "done": null, "at": [504.7, 684.0, 24922.6], "size": [100.0, 670.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 185, "position": 0, "field": "f_0155_003", "at": [10083.6, 0.0, 5293.3]}},

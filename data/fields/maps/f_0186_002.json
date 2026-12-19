@@ -279,6 +279,9 @@
         {"id": 20, "name": "act_020", "at": [-900.0, -3063.4, 3125.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-2300.0, -3097.3, 3125.0], "kind": 3, "flag": null, "area": 30, "landArea": 13},
         {"id": 22, "name": "act_022", "at": [-2100.0, -3065.3, 3125.0], "size": [150.0, 150.0, 100.0], "turn": 0.0, "land": [-700.0, -3065.3, 3125.0], "kind": 3, "flag": null, "area": 13, "landArea": 30}
       ],
+      "markers": [
+        {"kind": 6, "index": 0, "variant": 0, "x": 0.0, "z": 9000.0, "ground": true, "areas": [0, 6], "levels": 2}
+      ],
       "volumes": [
         {"name": "collision_000", "function": null, "kind": null, "requires": null, "done": null, "at": [-3500.4, 2415.0, 24000.0], "size": [1000.0, 100.0, 100.0], "turn": -90.0, "area": null, "to": null},
         {"name": "collision_001", "function": null, "kind": null, "requires": null, "done": null, "at": [-1500.3, 907.5, 24000.0], "size": [1000.0, 100.0, 100.0], "turn": 90.0, "area": null, "to": null},

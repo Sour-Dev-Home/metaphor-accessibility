@@ -49,6 +49,18 @@
         {"from": 1, "to": 6, "start": [3682.8, 397.2, 34170.0], "end": [3882.8, -67.8, 33710.0], "across": 501.6, "rise": -465.0, "surface": false, "wall": true, "crossable": false},
         {"from": 7, "to": 8, "start": [2562.8, -754.8, 32330.0], "end": [2282.8, -1132.8, 32050.0], "across": 396.0, "rise": -378.0, "surface": false, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 2, "index": 99, "variant": 0, "x": 3605.0, "z": 39051.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 69, "variant": 0, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 71, "variant": 0, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 74, "variant": 0, "x": -29.0, "z": 31300.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 2, "index": 97, "variant": 1, "x": 10413.0, "z": 41098.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 2, "index": 96, "variant": 1, "x": 11103.0, "z": 38959.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 2, "index": 98, "variant": 1, "x": 7308.0, "z": 32013.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 69, "variant": 1, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 71, "variant": 1, "x": 4548.0, "z": 44157.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 74, "variant": 1, "x": -29.0, "z": 31300.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_entrance", "kind": 1, "requires": null, "done": null, "at": [0.0, 39.0, 33473.2], "size": [2316.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 14, "position": 2, "field": "f_0005_001", "at": [-9.0, 0.0, 15263.4]}},
         {"name": "collision_001", "function": "Col_Goto_halfway", "kind": 1, "requires": null, "done": null, "at": [3144.8, 784.1, 42902.8], "size": [800.0, 200.0, 300.0], "turn": 45.0, "area": 0, "to": {"map": 16, "position": 0, "field": "f_0005_003", "at": [16537.8, 5871.6, 52080.3]}},

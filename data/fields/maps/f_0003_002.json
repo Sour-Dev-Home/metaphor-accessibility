@@ -826,6 +826,20 @@
       "crossings": [
         {"id": 0, "name": "down_001", "at": [6852.0, -1698.2, 27881.0], "size": [200.0, 200.0, 100.0], "turn": 0.0, "land": [6922.0, -1698.0, 27881.0], "kind": 2, "flag": "0x19d6", "area": 9, "landArea": 9}
       ],
+      "markers": [
+        {"kind": 2, "index": 48, "variant": 0, "x": -1835.0, "z": 27757.0, "ground": true, "areas": [35, 93], "levels": 1},
+        {"kind": 2, "index": 49, "variant": 0, "x": -1865.0, "z": 26707.0, "ground": true, "areas": [46, 86, 93], "levels": 2},
+        {"kind": 2, "index": 50, "variant": 0, "x": 1195.0, "z": 28147.0, "ground": true, "areas": [13, 80], "levels": 1},
+        {"kind": 2, "index": 52, "variant": 0, "x": -3320.0, "z": 35377.0, "ground": true, "areas": [4], "levels": 1},
+        {"kind": 4, "index": 55, "variant": 0, "x": 2155.0, "z": 38452.0, "ground": true, "areas": [2, 5, 6], "levels": 1},
+        {"kind": 4, "index": 44, "variant": 0, "x": 4510.0, "z": 39232.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 44, "variant": 0, "x": 6730.0, "z": 30052.0, "ground": true, "areas": [2, 9], "levels": 1},
+        {"kind": 4, "index": 46, "variant": 0, "x": 6760.0, "z": 30052.0, "ground": true, "areas": [2, 9], "levels": 1},
+        {"kind": 4, "index": 46, "variant": 0, "x": 4510.0, "z": 39232.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 47, "variant": 0, "x": 6760.0, "z": 30082.0, "ground": true, "areas": [2, 9], "levels": 1},
+        {"kind": 4, "index": 47, "variant": 0, "x": 4540.0, "z": 39232.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 54, "variant": 0, "x": 5305.0, "z": 37807.0, "ground": true, "areas": [2], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Square", "kind": 1, "requires": null, "done": null, "at": [-577.3, -1331.0, 24288.9], "size": [1500.0, 100.0, 100.0], "turn": 0.0, "area": 2, "to": {"map": 8, "position": 1, "field": "f_0003_001", "at": [-4247.3, -775.1, 12665.8]}},
         {"name": "collision_011", "function": "Col_e08_042_001", "kind": 1, "requires": "0x11bb", "done": "0x11bc", "at": [4835.1, -2409.4, 37273.2], "size": [1585.0, 1000.0, 160.0], "turn": 0.0, "area": 2, "to": {"map": 9, "position": 6, "field": "f_0003_002", "at": [3830.6, -2409.4, 37906.1]}},

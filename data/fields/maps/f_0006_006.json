@@ -23,6 +23,11 @@
         {"from": 1, "to": 2, "start": [963.7, -9.6, 10518.3], "end": [503.7, -9.6, 10738.3], "across": 509.9, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
         {"from": 2, "to": 3, "start": [-576.3, -3.6, 10698.3], "end": [-1056.3, -12.6, 10458.3], "across": 536.7, "rise": -9.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 84, "variant": 0, "x": 629.0, "z": 1753.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 85, "variant": 0, "x": -51.0, "z": -2565.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 83, "variant": 0, "x": -51.0, "z": -2565.0, "ground": false, "areas": [], "levels": 0}
+      ],
       "volumes": [
         {"name": "collision_001", "function": "Col_LeftMural_01", "kind": 2, "requires": null, "done": null, "at": [1430.1, -38.3, 1802.0], "size": [1400.0, 400.0, 100.0], "turn": 90.0, "area": 0, "to": null},
         {"name": "collision_002", "function": "Col_LeftMural_02", "kind": 2, "requires": null, "done": null, "at": [1430.0, -32.1, 4100.0], "size": [1400.0, 400.0, 100.0], "turn": 90.0, "area": 0, "to": null},

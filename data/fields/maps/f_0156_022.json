@@ -11,6 +11,9 @@
         {"id": 0, "cells": 2552, "min": [-2460.8, 1.1, -641.4], "max": [59.2, 4.1, 638.6]}
       ],
       "gaps": [],
+      "markers": [
+        {"kind": 5, "index": 63, "variant": 0, "x": -2360.0, "z": 528.0, "ground": false, "areas": [], "levels": 0}
+      ],
       "volumes": [],
       "arrivals": [
         {"index": 0, "at": [-1818.0, 0.0, 0.0], "area": 0},

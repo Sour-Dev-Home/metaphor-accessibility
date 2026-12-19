@@ -11,6 +11,9 @@
         {"id": 0, "cells": 518403, "min": [-7362.0, -2461.0, -4412.7], "max": [20178.0, 68.0, 23907.3]}
       ],
       "gaps": [],
+      "markers": [
+        {"kind": 5, "index": 84, "variant": 0, "x": 5451.0, "z": 21439.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-162.8, -8.8, -1482.3], "size": [300.0, 100.0, 100.0], "turn": 26.0, "area": 0, "to": null},
         {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [5450.3, -2033.6, 20572.0], "size": [300.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 580, "position": 0, "field": "f_0162_004", "at": [283.2, 22.0, -5290.3]}},

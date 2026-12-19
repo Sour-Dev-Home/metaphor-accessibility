@@ -1,0 +1,146 @@
+using Metaphor.FieldGeometry;
+
+namespace Metaphor.Features.Field.Tests.FieldGeometry;
+
+/// <summary>The guidance report (#1869): likely guidance problems from the world model, one check per class of problem
+/// chapter 1 hit. Made-up fields, then the repository's own report kept current.</summary>
+[Trait("Category", "Unit")]
+public sealed class GuidanceReportTests
+{
+    // A town with a field mission marker far from its exit to the pass, which has no marker and leads to the dungeon.
+    private const string Town = """
+        {"fields": [{"field": "f_0001_001", "maps": [1], "nav": {"cells": 250000},
+          "areas": [{"id": 0, "cells": 240000, "min": [0, 0, 0], "max": [5000, 0, 5000]}],
+          "volumes": [{"name": "e_1", "at": [5000, 0, 0], "area": 0, "to": {"map": 2, "position": 0, "field": "f_0002_001"}}],
+          "arrivals": [{"index": 0, "at": [0, 0, 0], "area": 0}],
+          "doors": [{"name": "INN", "at": [100, 0, 100], "to": {"map": 9, "position": 0, "field": "f_0009_001"}}],
+          "objects": [],
+          "markers": [{"kind": 4, "index": 3, "variant": 0, "x": 0, "z": 4000, "ground": false, "areas": [], "levels": 0}]}]}
+        """;
+
+    private const string Pass = """
+        {"fields": [{"field": "f_0002_001", "maps": [2], "nav": {"cells": 100},
+          "areas": [{"id": 0, "cells": 100, "min": [0, 0, 0], "max": [1000, 0, 1000]}],
+          "volumes": [{"name": "e_1", "at": [1000, 0, 0], "area": 0, "to": {"map": 3, "position": 0, "field": "f_0153_001"}},
+            {"name": "e_2", "at": [0, 0, 0], "area": 0, "to": {"map": 1, "position": 0, "field": "f_0001_001"}}],
+          "arrivals": [{"index": 0, "at": [0, 0, 0], "area": 0}], "doors": [], "objects": []}]}
+        """;
+
+    // A dungeon floor in two parts: the upper one, with the exit, joined only by an action spot, and a chest ledge
+    // joined by nothing. Its marker is near two levels.
+    private const string Dungeon = """
+        {"fields": [{"field": "f_0153_001", "maps": [3], "nav": {"cells": 300},
+          "areas": [{"id": 0, "cells": 100, "min": [0, 0, 0], "max": [1000, 0, 1000]},
+            {"id": 1, "cells": 100, "min": [0, 800, 0], "max": [1000, 800, 1000]},
+            {"id": 2, "cells": 100, "min": [2000, 0, 0], "max": [2500, 0, 500]}],
+          "gaps": [{"from": 0, "to": 1, "crossable": false, "wall": true, "rise": 800}],
+          "crossings": [{"name": "up_1", "kind": 1, "area": 0, "landArea": 1, "at": [10, 0, 10]},
+            {"name": "in_1", "kind": 3, "area": null, "landArea": 2, "at": [1500, 0, 100]}],
+          "volumes": [{"name": "e_1", "at": [500, 800, 500], "area": 1, "to": {"map": 2, "position": 0, "field": "f_0002_001"}}],
+          "arrivals": [{"index": 0, "at": [0, 0, 0], "area": 0}], "doors": [],
+          "objects": [{"kind": "chest", "name": "tbox_000", "at": [2100, 0, 100], "area": 2}],
+          "markers": [{"kind": 5, "index": 1, "variant": 0, "x": 500, "z": 500, "ground": true, "areas": [0, 1], "levels": 2}]}]}
+        """;
+
+    // An inn with a waypoint far from everything and one outside its ground.
+    private const string Inn = """
+        {"fields": [{"field": "f_0009_001", "maps": [9], "nav": {"cells": 100},
+          "areas": [{"id": 0, "cells": 100, "min": [0, 0, 0], "max": [1000, 0, 1000]}],
+          "volumes": [], "arrivals": [{"index": 0, "at": [0, 0, 0], "area": 0}],
+          "doors": [{"name": "OUT", "at": [0, 0, 0], "to": {"map": 1, "position": 0, "field": "f_0001_001"}}], "objects": []}]}
+        """;
+
+    private const string Waypoints = """
+        {"waypoints": [
+          {"field": "f_0009_001", "row": 4, "x": 900, "y": 0, "z": 900, "build": "548ddc95"},
+          {"field": "f_0009_001", "row": 5, "x": 100, "y": 3000, "z": 0, "build": "548ddc95"}
+        ]}
+        """;
+
+    private const string Descriptions = """
+        {"chapters": [{"chapter": 1, "maps": [{"map": 1, "field": "f_0001_001", "description": "A town."},
+            {"map": 3, "field": "f_0153_001", "description": "A dungeon."}]},
+          {"chapter": 2, "maps": [{"map": 2, "field": "f_0002_001", "description": "A pass."}]}]}
+        """;
+
+    private static readonly GuidanceInputs Inputs = new(
+        new Dictionary<string, string>
+        {
+            ["f_0001_001"] = Town,
+            ["f_0002_001"] = Pass,
+            ["f_0153_001"] = Dungeon,
+            ["f_0009_001"] = Inn,
+            ["f_0153_002"] = """{"fields": [{"field": "f_0153_002", "maps": [4]}]}""",
+        },
+        Waypoints, Descriptions, null, null);
+
+    [Fact]
+    public void ChaptersComeFromTheDescriptionsTheWaypointsAndTheDungeonsFloors() =>
+        Assert.Equal(
+            ["f_0001_001=1", "f_0002_001=2", "f_0009_001=1", "f_0153_001=1", "f_0153_002=1"],
+            GuidanceReport.Chapters(Inputs).OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key}={c.Value}"));
+
+    [Fact]
+    public void ADungeonFloorJoinsTheChapterOfAnotherFloorWithADungeonMarker()
+    {
+        var inputs = Inputs with { Descriptions = """{"chapters": [{"chapter": 3, "maps": [{"map": 3, "field": "f_0153_001"}]}]}""" };
+
+        Assert.Equal(3, GuidanceReport.Chapters(inputs)["f_0153_002"]);
+    }
+
+    [Fact]
+    public void EachCheckFlagsItsClassOfProblem() =>
+        Assert.Equal(
+        [
+            "marker-off-ground f_0001_001: kind 4 #3 at (0, 4000): no walkable ground within 160",
+            "chain f_0001_001: to f_0153_001 over 2 exits (f_0001_001 > f_0002_001 > f_0153_001); no marker by the way on at f_0001_001 (e_1), f_0002_001 (e_1)",
+            "door-check f_0001_001: INN to f_0009_001, which has a marker or waypoint: whether it can be shut isn't in the files",
+            "large f_0001_001: 250000 cells, the largest area 240000",
+            "no-marker f_0002_001: 2 exits to 2 fields, no marker; 0 story triggers, 0 waypoints",
+            "no-marker f_0009_001: 1 exits to 1 fields, no marker; 0 story triggers, 2 waypoints",
+            "waypoint-far f_0009_001: row 4 at (900, 900): nearest arrival 0 at 1273; nearest exit OUT to f_0001_001 at 1273",
+            "waypoint-off-ground f_0009_001: row 5 at (100, 3000, 0) is outside every walkable area",
+            "door-check f_0009_001: OUT to f_0001_001, which has a marker or waypoint: whether it can be shut isn't in the files",
+            "flat-marker f_0153_001: kind 5 #1 at (500, 500) near 2 levels, areas 0 1",
+            "island f_0153_001: areas 1 (100 cells): 1 exits, 1 markers; joined by action spot up_1 (kind 1, onto it)",
+            "island f_0153_001: areas 2 (100 cells): 1 chest; joined by action spot in_1 (kind 3, onto it)",
+        ], GuidanceReport.Build(Inputs).Select(l => l.ToString()));
+
+    [Fact]
+    public void AStepThatRisesWithoutAWallJoinsAnIsland()
+    {
+        var stairs = Dungeon.Replace("\"wall\": true, \"rise\": 800", "\"wall\": false, \"rise\": 190", StringComparison.Ordinal)
+            .Replace("\"name\": \"up_1\", \"kind\": 1, \"area\": 0, \"landArea\": 1", "\"name\": \"up_1\", \"kind\": 1, \"area\": 0, \"landArea\": 0", StringComparison.Ordinal);
+        var inputs = Inputs with { Models = new Dictionary<string, string> { ["f_0153_001"] = stairs } };
+
+        Assert.Contains("island f_0153_001: areas 1 (100 cells): 1 exits, 1 markers; joined by 1 steps or stairs, the lowest rising 190",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
+    [Fact]
+    public void TheFileHoldsTheTotalsEachChaptersCountsAndALinePerFlag()
+    {
+        var json = GuidanceReportRun.Write(GuidanceReport.Build(Inputs));
+
+        Assert.Contains("\"totals\": {\"no-marker\": 2, \"flat-marker\": 1, \"marker-off-ground\": 1, \"waypoint-far\": 1, " +
+            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"large\": 1}", json, StringComparison.Ordinal);
+        Assert.Contains("{\"chapter\": 2, \"counts\": {\"no-marker\": 1, ", json, StringComparison.Ordinal);
+        Assert.Contains("{\"field\": \"f_0153_001\", \"maps\": [3], \"chapter\": 1, \"check\": \"flat-marker\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARunWithAnUnknownOptionIsAUsageError() =>
+        Assert.Equal(2, GuidanceReportRun.Run(["--all"], ".", TextWriter.Null, TextWriter.Null));
+
+    // The report is regenerated by the --all pass and by --guidance-report; this keeps the committed file in step with
+    // the world model, the waypoints and the descriptions it reads.
+    [Fact]
+    public void TheCommittedReportIsCurrent()
+    {
+        var error = new StringWriter();
+
+        var code = GuidanceReportRun.Run(["--check"], ObjectiveDataTests.RepositoryRoot(), TextWriter.Null, error);
+
+        Assert.True(code == 0, error.ToString());
+    }
+}

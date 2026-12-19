@@ -109,6 +109,9 @@
         {"id": 12, "name": "in_7", "at": [-17434.2, -396.3, -3747.3], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-17430.2, -418.9, -4465.1], "kind": 3, "flag": null, "area": 1, "landArea": 4},
         {"id": 14, "name": "in_8", "at": [-17428.8, -408.8, -4196.8], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-17422.5, -401.1, -3484.8], "kind": 3, "flag": null, "area": 4, "landArea": 1}
       ],
+      "markers": [
+        {"kind": 5, "index": 6, "variant": 0, "x": -29412.0, "z": 4169.0, "ground": true, "areas": [2, 27], "levels": 1}
+      ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-1944.6, 96.4, -331.5], "size": [100.0, 1219.0, 100.0], "turn": -6.0, "area": 0, "to": {"map": 143, "position": 1, "field": "f_0151_005", "at": [-27524.4, -589.0, -1116.0]}},
         {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-27918.4, -1881.8, 4024.1], "size": [100.0, 1219.0, 100.0], "turn": 8.0, "area": 2, "to": {"map": 145, "position": 0, "field": "f_0151_007", "at": [-2017.8, 234.7, 207.0]}},

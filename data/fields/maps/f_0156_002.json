@@ -90,6 +90,11 @@
         {"id": 0, "name": "in_1", "at": [-3128.1, -382.7, 3104.0], "size": [150.0, 150.0, 150.0], "turn": 0.0, "land": [-2673.4, -382.7, 3103.0], "kind": 3, "flag": null, "area": 2, "landArea": 2},
         {"id": 2, "name": "in_2", "at": [-2847.1, -382.7, 3105.7], "size": [150.0, 150.0, 150.0], "turn": 0.0, "land": [-3283.4, -382.7, 3108.2], "kind": 3, "flag": null, "area": 2, "landArea": 2}
       ],
+      "markers": [
+        {"kind": 5, "index": 52, "variant": 0, "x": -3500.0, "z": 2728.0, "ground": true, "areas": [0, 2], "levels": 2},
+        {"kind": 5, "index": 54, "variant": 0, "x": 1156.0, "z": 4760.0, "ground": true, "areas": [1], "levels": 1},
+        {"kind": 5, "index": 55, "variant": 0, "x": 1932.0, "z": 3504.0, "ground": false, "areas": [1], "levels": 1}
+      ],
       "volumes": [
         {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2e3b", "at": [-2600.5, -382.7, 1293.2], "size": [100.0, 731.0, 100.0], "turn": 0.0, "area": 2, "to": null},
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": "0x2e3b", "done": null, "at": [-2702.0, -382.7, 1293.2], "size": [100.0, 731.0, 100.0], "turn": 0.0, "area": 2, "to": null},
