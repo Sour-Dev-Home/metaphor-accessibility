@@ -103,7 +103,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleSkillWeak` | Says "Weak" after a skill in the battle skill list when its element is a weakness you have found on the enemy you are targeting, as the Weak tag on screen shows; with `battleAffinitiesFoundOnly` off, any weakness. Needs `battleLists`. | `true` |
 | `itemMenuCounts` | How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`. | `true` |
 | `itemMenuStats` | A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`. | `true` |
-| `itemTargetVitals` | When you choose who to use an item on, each member's HP and MP after their name. Needs `itemMenu`. Still being tested. | testing, off |
+| `itemTargetVitals` | When you choose who to use an item on, each member's HP and MP after their name; on a refused use, "Can't use" and the target's HP and MP; and after a use, only what changed ("HP up 120 to 300"). Needs `itemMenu`. Still being tested. | testing, off |
 | `statusPoints` | The Status menu's screen for spending stat points: each stat's name, its value now and after the points put in, and the points left; the stat's description on the details key. Needs `menus`. | `true` |
 | `calendar` | The Calendar's day grid. | `true` |
 | `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. | `true` |
@@ -152,7 +152,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. | `true` |
 | `nameEntryKeyboard` | On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B deletes, Y capitals, X reads the name, Menu finishes. It offers a ready name first: Alex for your own name, Will for the protagonist's. The keyboard keeps working beside it. Needs `nameEntry`. | `true` |
-| `equipmentChanges` | On the Equipment item list, each item saying what it changes against the worn one ("Attack up 20, Hit down 5") and who else wears it. Needs `equipmentMenu`. Still being tested. | testing, off |
+| `equipmentChanges` | On the Equipment item list, each item saying what it changes against the worn one ("Attack up 20, Hit down 5") and who else wears it; back on the slots after equipping, what you equipped and who it was swapped with. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `skillMenuBattleOnly` | On the camp Skill list, says "battle only" after a skill that can only be used in battle, such as an attack spell, so it can't be used from the menu. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. | `true` |
 | `skillMenuSynthesisNeeds` | On the camp Skill list, the details key (F3, or R3 on the pad) says after a Synthesis's description which archetypes its partners need, such as "Needs a partner from Knight or Warrior". Needs `skillMenu` and `battleSkillCosts`. | `true` |
