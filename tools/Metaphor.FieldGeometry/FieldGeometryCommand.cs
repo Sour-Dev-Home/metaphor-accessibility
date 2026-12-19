@@ -54,6 +54,16 @@ public static partial class FieldGeometryCommand
         {
             return ChapterScore.RunFiles([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
         }
+        if (args.Count > 0 && args[0] == "--bump-spots")
+        {
+            // The confirmed blocked-bump spots (#2198), from a player's log, for review.
+            if (args is not ([_, _] or [_, _, "--out-dir", _]))
+            {
+                error.WriteLine(BumpSpotsRun.Usage);
+                return 2;
+            }
+            return BumpSpotsRun.Run(args[1], Directory.GetCurrentDirectory(), args.Count == 4 ? args[3] : BumpSpotsRun.Folder, output, error);
+        }
         if (args.Count > 0 && args[0] == "--footprints")
         {
             // The props' footprints (#2189), a stage of its own over the world model's files.
