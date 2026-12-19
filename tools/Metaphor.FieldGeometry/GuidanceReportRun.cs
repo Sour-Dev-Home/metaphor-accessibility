@@ -33,7 +33,8 @@ public static class GuidanceReportRun
             Read("data/fields/area-descriptions.json") ?? """{"chapters": []}""", Read("data/objectives/story-triggers.json"),
             Read("data/objectives/row-setters.json"), Read("data/objectives/chapters.json"), Edges(root),
             Read(DungeonMechanismsRun.DataPath),
-            Read("data/calendar/time-gates.json"), Read(FailedMaps.DataPath));
+            Read("data/calendar/time-gates.json"), Read(FailedMaps.DataPath), Read(FieldAmbienceRun.DataPath),
+            Read(WorldCheckRun.ReleasedList));
     }
 
     // Each released field's edges file (#2197) by field; none when the folder is missing.

@@ -127,6 +127,40 @@ cue's when there's none); `none` is a bed row with no cues (`f_0154_006`, `f_302
 `_003`); a crowd or a bell by flag 3 (`f_0001_001` to `_003`); desert 3 (`f_0150_001`, `f_0150_004`, `f_0195_001`);
 forest 2 (`f_0151_001`, `f_0157_001`); mountain 1 (`f_0153_017`); island, night or noon by flag, 1 (`f_0004_001`).
 
+## Sound landmarks (#2259, #2260)
+
+What the mod makes of the data above; every position, falloff and unit stays `[NEEDS VERIFICATION]` until #2196's
+by-ear check, so the wording names only a kind and a rough side.
+
+**Area descriptions.** A draft row of `data/fields/area-descriptions.json` gained a sentence where its field has
+placed looping emitters (`loops` true, `at` set) of kind fire or ship, or crowd volumes, gathered on one side: the
+side is the cell of a 3 by 3 grid (north is `+z`, east is `-x`, as the drafts use) over the box round the field's
+areas of at least 2% of its cells (`data/fields/maps/`) that holds the most of them; spread over three or more cells
+with none ahead, "throughout" or "in many places". The sentence was written by hand from those counts. 24 rows: `f_0150_002`, `f_0150_005`, `f_0011_007`, `f_0002_001` to `_004`, `f_0030_001`, `f_0031_001`,
+`f_0155_002`, `f_0155_006`, `f_0003_001`, `f_0003_003`, `f_0004_001`, `f_0013_002`, `f_0005_003`, `f_0005_004`,
+`f_0014_002`, `f_0015_001`, `f_0015_002`, `f_0157_004`, `f_0157_007`, `f_0157_011`, `f_0158_001`. Every row is still a
+draft, so no reviewed wording changed. These rows would go over the 250-character cap, so the sentence is proposed
+here for whoever next shortens them: `f_0001_001` "A crowd to the north."; `f_0001_002` "A crowd to the south-west.";
+`f_0001_003` "Crowd noise throughout."; `f_0003_002` "A crowd to the south-east."; `f_0155_003` "Fires to the north,
+water to the north-east."; `f_0155_005` "Fires crackle throughout."; `f_0155_007` "Fires in the middle and west."; `f_0005_001` "A crowd to the west.";
+`f_0005_002` "A crowd to the north."; `f_0161_002` "Crowd noise in the middle."; `f_0161_005` "Crowd noise to the
+west."; `f_0156_002` and `f_0156_015`: a few crowd volumes only, left out. `AreaDescriptionSoundsTests` holds every
+sound word a description names to the data.
+
+**Guidance.** With `field.objectiveSoundLandmarks` (testing, default off), a target within 500 units across the ground
+of a placed looping fire or water emitter is named with the nearest: "Guiding to the objective, by the fire". 500 is
+the mod's choice: 5 of the nearby list's 100-unit steps, wider than the report's 300 for a feature to explain a
+waypoint because `at` is the model's place, not the sound's, and short enough to stay by the target. Fire and water
+only: the other loop kinds (machinery, cooking, a ship, magic) are fewer and less telling. The emitters' falloff is
+unread (`near` and `far` are `-1`, the cue's own), so whether 500 is in earshot is unchecked.
+
+**Report.** `no-sound-landmark` in `data/fields/guidance-report.json` flags a released field (`released-fields.txt`)
+with no placed looping emitter, no crowd volume and no bed of a source kind (crowd, indoor crowd, bell, sea, water,
+waterway, fire, vehicle, volcano; wind, rooms, halls, caves, ruins, dungeons, forest, desert and mountain are general
+air). 66 fields: chapter 1 12, 2 10, 3 1, 4 6, 5 0, 6 1, 7 3, 8 10, 9 6, 10 7, 11 10. By bed: wind 17, dungeon 10,
+hall 8, cave 8, indoor 7, forest 5, ruins 4, desert 3, mountain 1, a bed with no cues 2, and `f_0150_006`, missing
+from the ambient file.
+
 ## Steps
 
 1. `dotnet run --project tools/Metaphor.CpkExtract -c Release -v q -- list base.cpk "model/field/object/as"`; extract
@@ -137,3 +171,5 @@ forest 2 (`f_0151_001`, `f_0157_001`); mountain 1 (`f_0153_017`); island, night 
 4. `pwsh scripts/dev/ghidra.ps1 global 0x2114880` (the `SndSetEnvByMapID` string) gives the registration; the handler
    beside it is decompiled with `decompile 0x92e240`.
 5. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --ambient base.cpk`; `--check` finds the file stale.
+6. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` writes the report's
+   `no-sound-landmark` lines and counts (#2260).

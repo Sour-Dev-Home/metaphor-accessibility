@@ -117,6 +117,14 @@ public enum FieldFeature
         "can't tell, or the person is in sight, O works as before.")]
     ObjectivePeople,
 
+    /// <summary>The objective key naming a loud looping sound by its target, from the field's placed sound emitters
+    /// (#2259).</summary>
+    [SettingKey("field", "objectiveSoundLandmarks", "Objective sound landmarks", Testing = true, Order = 2146,
+        Description = "When the objective's target is within about 5 steps of a fire or running water the game places " +
+        "on the map, O says so after the target, such as \"Guiding to the objective, by the fire\", so you can listen " +
+        "for it on the way. Where those sounds sit is read from the game's files and not yet checked by ear.")]
+    ObjectiveSoundLandmarks,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
