@@ -113,3 +113,16 @@ f_0155_002 exit-no-arrival: door_0001 to map 495 arrival 0 of 0
 f_0155_002 off-ground: 1 of 11 gather
 f_0155_002 one-way: door_0001 to f_3060_001, which has no exit back
 f_0155_002 one-way: e_2 to f_0012_002, which has no exit back
+f_0155_003 duplicate: arrivals 12, 13 at [-5778.3, 1026.1, 24717.7]
+f_0155_003 off-ground: 1 of 2 npc
+f_0155_005 duplicate: arrivals 2, 5 at [6281.2, -650.0, 4240.9]
+f_0155_005 exit-no-arrival: door_0002 to map 497 arrival 0 of 0
+f_0155_005 off-ground: 1 of 20 gather
+f_0155_005 one-way: door_0002 to f_3060_003, which has no exit back
+f_0155_006 door-half: door_0006 placed, loads no map
+f_0155_006 exit-no-arrival: door_0003 to map 498 arrival 0 of 0
+f_0155_006 off-ground: 3 of 6 gather
+f_0155_006 one-way: door_0003 to f_3060_004, which has no exit back
+f_0155_007 door-half: door_0005 placed, loads no map
+f_0155_007 door-half: door_0008 placed, loads no map
+f_0155_007 door-half: door_0010 placed, loads no map

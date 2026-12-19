@@ -69,6 +69,18 @@ public sealed class SceneProbeTests
     }
 
     [Fact]
+    public void AnEventSceneWithNoCardStillLogsItsFileSoACoverageGapShowsInAPlayThrough()
+    {
+        Compile("e90_777_001");
+        descriptions.Observe(new MessageFileCompiled("common/f01_001.msg", 7, ""));
+        Compile("e90_001_001");
+
+        Assert.Equal(
+            ["scene-file scene=e90_777_001 card=none", "scene-card scene=e90_001_001 kind=evt anchors=orientation,box:MES_e90_001_001_002:1,box:MES_e90_001_001_002:2"],
+            probe);
+    }
+
+    [Fact]
     public void AMovieLogsItsCardAndItsEnd()
     {
         Compile("e90_002_001m");
@@ -76,7 +88,7 @@ public sealed class SceneProbeTests
         Show("MES_f01_001_003");
 
         Assert.Equal(
-            ["scene-card scene=e90_002_001m kind=movie anchors=card,recap", "scene-movie-over scene=e90_002_001m anchor=recap"],
+            ["scene-card scene=e90_002_001m kind=movie anchors=card,recap", "scene-file scene=f01_001 card=none", "scene-movie-over scene=e90_002_001m anchor=recap"],
             probe);
     }
 

@@ -98,6 +98,27 @@ In dev mode the mod's message log shows each anchor firing as a play-through goe
 `scene-movie-over scene=… anchor=recap` when a movie ends. An anchor in the card with no `scene-line` naming it never
 fired.
 
+## The whole-game scene list
+
+`scene-list` writes `data/scenes/scene-list.json` (#1019): every in-engine scene (`COMMON/event/*.EVT`) and every movie
+(`COMMON/movie/**/*.usm`), with its id, kind, chapter and how that was found, fields, maps and an event's length. Ids and
+numbers only, so it is committed; the method and its limits are in
+[the finding](../../findings/cutscene-scene-list-static.md).
+
+```sh
+dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --events <extracted folder> --out out/sf
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- scene-list --story-events out/sf/story-events.json --out data/scenes/scene-list.json
+```
+
+`scene-coverage` turns the list and the cards in `data/scene-cards` (none are committed yet; gpu-fleet exports them, ADR
+0027) into [the coverage page](../reference/scene-coverage.md): per chapter and per id series, events and movies apart.
+`--out <page.md>` writes it; `--check <page.md>` exits 1 when the page is stale. The unit test
+`TheCommittedCoveragePageIsWhatTheCommittedListAndCardsGive` runs that check, so a new card or list fails the build until
+the page is regenerated.
+
+In dev mode the message log also logs `scene-file scene=<id> card=none` when an event scene's file compiles with no card,
+so a play-through lists the scenes still to describe; the id usually matches `scene-list.json` (an event-folder message file that isn't an EVT scene logs too; it repeats if the file recompiles).
+
 ## What to know before using it
 
 - **Frames aren't seconds.** The EVT header holds 30 at `+0x20`, but that a timeline frame is 1/30 s is

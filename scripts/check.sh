@@ -266,6 +266,19 @@ pre_commit_checks() {
     fi
     staged_growth_check
   fi
+  # data/fields/guidance-report.json merges by union (.gitattributes, #2252), which never conflicts and can leave a
+  # garbled or stale file; on a merge the staleness check runs here so it can't be committed (the full stage's test
+  # checks it on every other commit).
+  if [[ $'\n'"$staged" == *$'\n'data/fields/guidance-report.json$'\n'* ]] &&
+    { [ "${1:-}" = merge ] || git rev-parse -q --verify MERGE_HEAD > /dev/null; }; then
+    if ! command -v dotnet > /dev/null; then
+      warn "dotnet isn't on PATH, so the merged guidance report wasn't checked (the full stage checks it)"
+    else
+      (cd "$root" && DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+        dotnet run --project tools/Metaphor.FieldGeometry -c Release -v q -- --guidance-report --check) > "$tmp/guidance" 2>&1 ||
+        report "guidance report: stale after the merge (regenerate: dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report, then git add data/fields/guidance-report.json)"
+    fi
+  fi
   # Builtin matches on the list, where a grep per check was a start each (#328).
   if [[ $'\n'"$staged"$'\n' == *.md$'\n'* ]]; then
     # In a subshell, which starts its own count: an earlier failure isn't a docs one.

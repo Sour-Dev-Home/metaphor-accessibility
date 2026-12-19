@@ -2183,6 +2183,30 @@ test_a_merge_that_commits_itself_runs_the_pre_commit_checks() {
   expect 1 "game content" "data.cpk"
 }
 
+# #2252: the guidance report merges by union, so two branches that changed it never conflict; a merge that commits itself
+# then runs the report's staleness check, so a garbled or stale file can't be committed.
+guidance_merge() { # DOTNET_EXIT: merge two branches' different guidance reports with a stub dotnet exiting DOTNET_EXIT
+  local path=data/fields/guidance-report.json
+  merge_repo "$path" '{"totals": {"a": 1}}' "$path" '{"totals": {"a": 2}}'
+  cp "$ROOT/.gitattributes" .gitattributes
+  mkdir -p stubbin
+  printf '#!/usr/bin/env bash\necho "stub dotnet $*"\nexit %s\n' "$1" > stubbin/dotnet
+  chmod +x stubbin/dotnet
+  PATH="$PWD/stubbin:$PATH" merge_main
+}
+
+test_a_merge_of_two_guidance_reports_has_no_conflict_but_is_checked_for_staleness() {
+  guidance_merge 1
+  expect 1 "guidance report: stale after the merge"
+  expect_absent "CONFLICT"
+}
+
+test_a_merge_of_two_guidance_reports_passes_when_the_report_is_current() {
+  guidance_merge 0
+  expect 0
+  expect_absent "CONFLICT" "stale"
+}
+
 test_review_passes_a_clean_merge_from_main_and_says_why() {
   merge_repo
   merge_main
