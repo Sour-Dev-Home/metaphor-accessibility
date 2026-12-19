@@ -268,6 +268,7 @@ public sealed class EnemyTableSource
     // Where the read runs; the thread pool when null.
     private readonly TaskScheduler? background;
     private volatile EnemyTables? tables;
+    private volatile IReadOnlyList<Encounter>? encounters;
     private int started;
 
     /// <summary>Reads from the archive <paramref name="open"/> opens, read-only, once <see cref="Start"/> is called,
@@ -284,6 +285,10 @@ public sealed class EnemyTableSource
     /// <summary>The tables, or null while they load or when they couldn't be read.</summary>
     public EnemyTables? Tables => tables;
 
+    /// <summary>The encounter table's rows (<see cref="EncounterTable"/>, #2211), set before <see cref="Tables"/>; null
+    /// while they load or when <c>Encount.TBL</c> couldn't be read, which leaves the enemy tables as they are.</summary>
+    public IReadOnlyList<Encounter>? Encounters => encounters;
+
     /// <summary>Starts the read on the thread pool, the first time only; returns it, or a finished task after.</summary>
     public Task Start() =>
         Interlocked.Exchange(ref started, 1) == 0 ? BackgroundLoad.Run(background, Load) : Task.CompletedTask;
@@ -299,6 +304,7 @@ public sealed class EnemyTableSource
             var affinity = CpkArchive.Lookup(archive, EnemyTables.AffinityTablePath, EnemyTables.MaxSize);
             var ids = CpkArchive.Lookup(archive, EnemyTables.IdTablePath, EnemyTables.MaxSize);
             var skills = CpkArchive.Lookup(archive, SkillCosts.SkillTablePath, EnemyTables.MaxSize);
+            var encounter = CpkArchive.Lookup(archive, EncounterTable.Path, EnemyTables.MaxSize);
             if (enemy.Bytes is null || affinity.Bytes is null || ids.Bytes is null)
             {
                 log($"enemy tables: Enemy.TBL {enemy.Status}, EnemyAffinity.TBL {affinity.Status}, EnemyID.bin {ids.Status}");
@@ -310,8 +316,10 @@ public sealed class EnemyTableSource
                     $"enemy tables: tables of {enemy.Bytes.Length}, {affinity.Bytes.Length} and {ids.Bytes.Length} bytes don't parse"));
                 return;
             }
+            encounters = encounter.Bytes is { } bytes ? EncounterTable.Parse(bytes) : null;
             tables = read;
-            log($"{read.Describe()} {StepTimer.Took(timer)}");
+            log(string.Create(CultureInfo.InvariantCulture,
+                $"{read.Describe()}, {(encounters is { } rows ? rows.Count + " encounters" : "Encount.TBL " + encounter.Status)} {StepTimer.Took(timer)}"));
         }
         catch (Exception e)
         {

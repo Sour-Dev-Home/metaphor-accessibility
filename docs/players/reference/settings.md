@@ -265,6 +265,7 @@ the game.
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
 | `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, then says each door and exit, nearest first, with where it leads when known and whether you have been through it. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `collectables` | F4, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
+| `enemyWeaknesses` | F7, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Guidance to the objective carries on past an exit that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. Off, a scene or another map ends guidance. Needs `guidancePause`. | `true` |
@@ -625,6 +626,7 @@ read as one list, without its group names.
   - `field.areaDescription`
   - `field.areaOverview`
   - `field.collectables`
+  - `field.enemyWeaknesses`
   - `field.hudDate`
   - `field.reach`
   - `field.peopleReach`
@@ -897,6 +899,8 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.collectablesGuideButtons` | The same on the pad. | `"RB+B"` |
 | `field.collectablesListKey` | Says every chest not yet opened and item not yet taken in the area, nearest first. | `"F10"` |
 | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
+| `field.enemyWeaknessesKey` | Says the nearest field enemy's fight: each enemy's level and weaknesses (`enemyWeaknesses`). | `"F7"` |
+| `field.enemyWeaknessesButtons` | The same on the pad. | `"LB+A"` |
 | `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
 | `field.objectiveButton` | With the held button: the same. | `"Start"` |
 | `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |

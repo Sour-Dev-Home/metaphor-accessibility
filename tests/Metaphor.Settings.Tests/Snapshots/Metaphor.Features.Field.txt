@@ -19,6 +19,7 @@ field.doorNames | Names for doors | on | done
 field.enemyAwareness | Enemy awareness | on | done
 field.enemyClose | Enemy close warning | off | testing
 field.enemyVoice | Enemy sonar voice | on | done
+field.enemyWeaknesses | Enemy weaknesses before a fight | off | testing
 field.examineNames | Names for things to examine | on | done
 field.examineObjects | Objects to examine | on | done
 field.examinePoints | Examine points | on | done

@@ -242,6 +242,8 @@ public static class SettingsPage
         | `field.collectablesGuideButtons` | The same on the pad. | `"RB+B"` |
         | `field.collectablesListKey` | Says every chest not yet opened and item not yet taken in the area, nearest first. | `"F10"` |
         | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
+        | `field.enemyWeaknessesKey` | Says the nearest field enemy's fight: each enemy's level and weaknesses (`enemyWeaknesses`). | `"F7"` |
+        | `field.enemyWeaknessesButtons` | The same on the pad. | `"LB+A"` |
         | `field.objectiveKey` | Starts the guidance beep toward the current objective. | `"O"` |
         | `field.objectiveButton` | With the held button: the same. | `"Start"` |
         | `field.scanKey` | Says the nearest thing ahead, left, right and behind. | `"U"` |

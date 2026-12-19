@@ -52,7 +52,7 @@ public static class KeyListOrder
         "field.objectiveKey", "field.nextKey", "field.guideKey", "field.walkKey", "field.placeKey", "field.previousKey",
         "field.nearbyKey", "field.categoryNextKey", "field.categoryPreviousKey", "field.scanKey", "field.areaKey",
         "field.overviewKey", "field.overviewDetailsKey", "field.collectablesGuideKey", "field.collectablesListKey",
-        "field.sonarToggleKey", "field.sonarKey", "field.cursorKey", "field.bookmarkKey",
+        "field.enemyWeaknessesKey", "field.sonarToggleKey", "field.sonarKey", "field.cursorKey", "field.bookmarkKey",
     ];
 
     // As the field, but what is around you and the walls come before the list of things, as enemies roam here.
@@ -61,7 +61,8 @@ public static class KeyListOrder
         "field.objectiveKey", "field.scanKey", "field.sonarToggleKey", "field.sonarKey", "field.nextKey",
         "field.guideKey", "field.walkKey", "field.placeKey", "field.previousKey", "field.nearbyKey",
         "field.categoryNextKey", "field.categoryPreviousKey", "field.areaKey", "field.overviewKey",
-        "field.overviewDetailsKey", "field.collectablesGuideKey", "field.collectablesListKey", "field.cursorKey", "field.bookmarkKey",
+        "field.overviewDetailsKey", "field.collectablesGuideKey", "field.collectablesListKey", "field.enemyWeaknessesKey",
+        "field.cursorKey", "field.bookmarkKey",
     ];
 
     // What you can do, whom to do it to, how the party stands; then the details.
