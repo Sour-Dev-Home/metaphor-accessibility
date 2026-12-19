@@ -250,6 +250,14 @@ public enum FieldFeature
         "`openedChests` on.")]
     AreaOverview,
 
+    /// <summary>The area overview's shopkeepers (#2169, <see cref="AreaShopkeepers"/>), testing until a by-ear session
+    /// hears them at the stalls they mark.</summary>
+    [SettingKey("field", "areaOverviewShops", "Shopkeepers in the area overview", Testing = true, Order = 2029,
+        Description = "With `areaOverview` on, the overview also says how many of the people are shopkeepers: \"4 " +
+        "people, 1 of them a shopkeeper\". Only shopkeepers the game's own people tables mark are found, so some " +
+        "areas with shops say none.")]
+    AreaOverviewShops,
+
     /// <summary>The chests and items keys (#2171, <see cref="CollectablesControl"/>), testing until a by-ear session
     /// hears them on a mine floor with a chest out of range.</summary>
     [SettingKey("field", "collectables", "Chests and items in the area", Testing = true, Order = 2027, Description =

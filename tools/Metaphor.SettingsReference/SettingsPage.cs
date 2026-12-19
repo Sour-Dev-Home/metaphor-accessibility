@@ -234,7 +234,7 @@ public static class SettingsPage
         | `field.categoryPreviousButton` | With the category's held button: the category before. | `"DpadUp"` |
         | `field.areaKey` | Says the area's hand-written description, or its name. | `"P"` |
         | `field.areaButton` | With the held button: the same. | `"Back"` |
-        | `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people (`areaOverview`). | `"6"` |
+        | `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people and shopkeepers (`areaOverview`, `areaOverviewShops`). | `"6"` |
         | `field.overviewButtons` | The same on the pad. | `"RB+Y"` |
         | `field.overviewDetailsKey` | Says the area's doors and exits, with where each leads and whether you have been through it. | `"F3"` |
         | `field.overviewDetailsButtons` | The same on the pad. | `"RB+X"` |

@@ -7,15 +7,19 @@ namespace Metaphor.Features.Field;
 /// and "nearby" is only a sort by distance (docs/raw-sources/field-nearby-session6-2026-11-17.md, game build
 /// 548ddc95…, Steam build 18330018), so a read of the field sees the whole area. Things are counted as the nearby list
 /// says them (<see cref="Nearby.AllWithin"/>): taken pickups left out, exits the names table names alike merged into
-/// one, passers-by left out while that setting is on. No shop is counted: no unit list holds shops and nothing read
-/// marks a shopkeeper before their shop opens (docs/findings/field-units-names-exits-static.md, section 5).</summary>
+/// one, passers-by left out while that setting is on. No unit list holds shops
+/// (docs/findings/field-units-names-exits-static.md, section 5), so the people say how many of them are shopkeepers only
+/// as <see cref="AreaShopkeepers"/> marks them, by the people table's shop spots.</summary>
 public static class AreaOverview
 {
     /// <summary>The short overview, "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people.", from
     /// <paramref name="view"/>. A kind with none is left out. <paramref name="visited"/> says whether a door or exit
     /// was gone through (<see cref="VisitedExits"/>). With <paramref name="openedKnown"/> false (the opened-chests
-    /// setting off, so <see cref="OpenedChestsGate"/> reads every chest closed), the chests are only counted.</summary>
-    public static string Summary(FieldView view, Func<FieldUnit, bool> visited, bool openedKnown)
+    /// setting off, so <see cref="OpenedChestsGate"/> reads every chest closed), the chests are only counted.
+    /// <paramref name="shopkeeper"/> says which people are shopkeepers ("4 people, 1 of them a shopkeeper"); none when
+    /// null.</summary>
+    public static string Summary(
+        FieldView view, Func<FieldUnit, bool> visited, bool openedKnown, Func<FieldUnit, bool>? shopkeeper = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(visited);
@@ -36,7 +40,12 @@ public static class AreaOverview
                 : Count(chests.Count, "chest", "chests"));
         }
         AddCount(parts, things, NearbyKind.Item, "item", "items");
-        AddCount(parts, things, NearbyKind.Person, "person", "people");
+        var people = things.Where(thing => thing.Unit.Says == NearbyKind.Person).ToList();
+        if (people.Count > 0)
+        {
+            var keepers = shopkeeper is null ? 0 : people.Count(person => shopkeeper(person.Unit));
+            parts.Add(Count(people.Count, "person", "people") + Keepers(people.Count, keepers));
+        }
         AddCount(parts, things, NearbyKind.Enemy, "enemy", "enemies");
         AddCount(parts, things, NearbyKind.Examine, "thing to examine", "things to examine");
         return parts.Count == 0 ? "This area: nothing found." : "This area: " + string.Join("; ", parts) + ".";
@@ -99,6 +108,15 @@ public static class AreaOverview
         : left == 0 ? "all visited"
         : left == total ? "none visited"
         : string.Create(CultureInfo.InvariantCulture, $"{left} not visited");
+
+    // How many of the people are shopkeepers: ", 1 of them a shopkeeper", ", 2 of them shopkeepers", ", both" or ", all
+    // shopkeepers", or for one alone ", a shopkeeper"; nothing for none.
+    private static string Keepers(int total, int keepers) =>
+        keepers == 0 ? ""
+        : total == 1 ? ", a shopkeeper"
+        : keepers == total ? (total == 2 ? ", both shopkeepers" : ", all shopkeepers")
+        : keepers == 1 ? ", 1 of them a shopkeeper"
+        : string.Create(CultureInfo.InvariantCulture, $", {keepers} of them shopkeepers");
 
     // How many of the chests are opened, as Left.
     private static string Opened(int total, int opened) =>

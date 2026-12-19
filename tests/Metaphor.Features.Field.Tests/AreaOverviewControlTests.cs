@@ -102,6 +102,31 @@ public sealed class AreaOverviewControlTests
         Assert.Equal("This area: 1 door, not visited; 2 people.", control.Summary());
     }
 
+    [Fact]
+    public void ShopkeepersAreSaidOnlyWithTheirSettingOn()
+    {
+        var shops = false;
+        var spots = new Dictionary<int, IReadOnlyList<PersonPlacement>>
+        {
+            [7] = [new("f_9999_001", 0, null, new(0, 0, 5000), Gates, Shop: true)],
+        };
+        var control = new AreaOverviewControl(
+            field, view => view, announcer, feature => feature != FieldFeature.AreaOverviewShops || shops, () => true,
+            () => OverviewBindings.Default, visited)
+        {
+            ShopSpots = map => spots.TryGetValue(map, out var list) ? list : [],
+        };
+
+        Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
+        shops = true;
+        Assert.Equal("This area: 1 door, not visited; 1 person, a shopkeeper.", control.Summary());
+        field.View = field.View with { MapId = 8 };
+        Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
+    }
+
+    private static readonly PlacementGates Gates =
+        new(PlacementGates.AllSlots, PlacementGates.AllWeekdays, PlacementGates.AllWeather, [], [], [], null, [], 0);
+
     private AreaOverviewControl Control() => new(
         field, view => view, announcer, feature => feature == FieldFeature.AreaOverview && on, () => true,
         () => OverviewBindings.Default, visited);
