@@ -16,7 +16,8 @@ public static class StoryFlagsCommand
         "       story-flags --inventory <extracted folder> [--out <folder>]\n" +
         "       story-flags --events <extracted folder> [--out <folder>] [--rows <row-setters.json>]\n" +
         "       story-flags --played <trail.txt> <row-setters.json>\n" +
-        "       story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...";
+        "       story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...\n" +
+        "       story-flags --calendar <extracted folder> [--out <folder>] [--check]";
 
     /// <summary>The objective rows through the last released chapter: chapter 1's field objective rows 1 to 28
     /// (docs/findings/objective-guidance-gaps-chapter-1-static.md).</summary>
@@ -28,6 +29,10 @@ public static class StoryFlagsCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (args is ["--calendar", ..])
+        {
+            return CalendarRun.Run(args, output, error);
+        }
         if (args is ["--played-pairs", ..])
         {
             return PlayedPairsCommand(args, output, error);

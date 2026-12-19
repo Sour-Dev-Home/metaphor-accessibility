@@ -7,6 +7,8 @@
 //        dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --inventory <extracted folder>
 //        [--out out/script-inventory] (every format, its reader and failures, and the scripts' calls, #1870;
 //        docs/findings/script-inventory-for-the-flag-graph-static.md)
+//        dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --calendar <extracted folder> [--out data/calendar]
+//        [--check] (the calendar data, #2190; docs/findings/calendar-schedule-and-time-gates-static.md)
 // Exit 0 on success, 2 on a usage error or a missing folder or file.
 
 using Metaphor.StoryFlags;
