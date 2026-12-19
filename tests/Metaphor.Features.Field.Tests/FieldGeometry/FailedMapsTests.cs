@@ -80,10 +80,10 @@ public sealed class FailedMapsTests
         Assert.Equal([1, 2], Assert.Single(people).Caller.Chapters);
     }
 
-    [Fact]
-    public void AnEventTimelinesFieldObjectsAreItsStages()
+    // An event timeline with two 0x30-byte objects at 0x40: a character (type 0x01000101) and the field f_0017_001
+    // (type 3).
+    private static byte[] Evt()
     {
-        // Two 0x30-byte objects at 0x40: a character (type 0x01000101) and the field f_0017_001 (type 3).
         var evt = new byte[0x40 + (2 * 0x30)];
         "EVT\0"u8.CopyTo(evt);
         BinaryPrimitives.WriteInt32LittleEndian(evt.AsSpan(0x30), 2);
@@ -93,6 +93,13 @@ public sealed class FailedMapsTests
         BinaryPrimitives.WriteInt32LittleEndian(evt.AsSpan(0x70 + 0x04), 3);
         BinaryPrimitives.WriteInt32LittleEndian(evt.AsSpan(0x70 + 0x10), 17);
         BinaryPrimitives.WriteInt16LittleEndian(evt.AsSpan(0x70 + 0x16), 1);
+        return evt;
+    }
+
+    [Fact]
+    public void AnEventTimelinesFieldObjectsAreItsStages()
+    {
+        var evt = Evt();
 
         Assert.Equal(["f_0017_001"], FailedMapsRun.StageFields(evt));
         Assert.Empty(FailedMapsRun.StageFields(evt.AsSpan(0, 0x50)));
@@ -137,5 +144,53 @@ public sealed class FailedMapsTests
         Assert.Contains(GuidanceReport.WalkableNoFile, GuidanceReport.Checks);
         Assert.Empty(GuidanceReport.Build(new(new Dictionary<string, string>(), """{"waypoints": []}""", """{"chapters": []}""",
             null, null)));
+    }
+
+    [Fact]
+    public void TheRunReadsScriptsEventsSceneChaptersAndTravelThenChecksTheFile()
+    {
+        var root = Directory.CreateTempSubdirectory("failed-maps-");
+        try
+        {
+            void Put(string path, string text)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root.FullName, path))!);
+                File.WriteAllText(Path.Combine(root.FullName, path), text);
+            }
+            Put("data/fields/maps/index.json", Index);
+            Put(FailedMapsRun.SceneListPath, """{"scenes": [{"scene": "e02_005_001", "chapter": 2}]}""");
+            // The same point twice is one caller; the travel index is no region.
+            Put("data/travel/martyra.json", """
+                {"destinations": [{"id": 1, "map": 3, "name": "SPOT_14", "script": "Stop_yaei1"},
+                  {"id": 1, "map": 3, "name": "SPOT_14", "script": "Stop_yaei1"}]}
+                """);
+            Put("data/travel/index.json", """{"destinations": [{"id": 9, "map": 4, "name": "x", "script": "y"}]}""");
+            var files = new Dictionary<string, byte[]>
+            {
+                ["COMMON/event/e02_005_001.EVT"] = Evt(),
+                ["COMMON/field/a.cnut"] = SquirrelMapCallsTests.Script(new("main", [], [], SquirrelMapCallsTests.Exit("c002", 4, 0))),
+                ["DE/ui/script/b.cnut"] = SquirrelMapCallsTests.Script(new("main", [], [], SquirrelMapCallsTests.Exit("c003", 0, 0))),
+            };
+            int Run(params string[] args) => FailedMapsRun.Run(args, files.GetValueOrDefault, files.Keys, root.FullName,
+                TextWriter.Null, TextWriter.Null);
+
+            Assert.Equal(0, Run());
+            using (var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, FailedMaps.DataPath))))
+            {
+                var maps = document.RootElement.GetProperty("maps").EnumerateArray().ToDictionary(m => m.GetProperty("map").GetInt32());
+                Assert.Equal(FailedMaps.NeverLoaded, maps[0].GetProperty("use").GetString());
+                Assert.Equal(2, maps[2].GetProperty("chapters")[0].GetInt32());
+                Assert.Equal(1, maps[3].GetProperty("callers").GetArrayLength());
+                Assert.Equal("COMMON/field/a.cnut", maps[4].GetProperty("callers")[0].GetProperty("source").GetString());
+            }
+            Assert.Equal(0, Run("--check"));
+            File.AppendAllText(Path.Combine(root.FullName, FailedMaps.DataPath), " ");
+            Assert.Equal(1, Run("--check"));
+            Assert.Equal(2, Run("--later"));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
     }
 }

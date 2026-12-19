@@ -59,8 +59,10 @@ The travel scripts arrive through wrappers whose map is a variable (`goToTravel_
 quest 70 `f_0050_008` and quest 114 `f_0050_016`.
 
 **By chapter.** The file places a map in the chapters of its callers: a quest's, a person's, and an event's from the
-scene list (`data/scenes/scene-list.json`, PR #2263, not yet on `main`). On `main` it places three: the walkable
-villages of quests 17 (chapter 4), 70 (6) and 114 (9). With PR #2263's scene list (head `6ef6570d`, copied in for a
+scene list (`data/scenes/scene-list.json`, PR #2263, not yet on `main`). The committed file is generated on `main`
+without it, so it places only three: the walkable
+villages of quests 17 (chapter 4), 70 (6) and 114 (9); regenerating after #2263 merges adds the events' chapters.
+With PR #2263's scene list (head `6ef6570d`, copied in for a
 one-off run, not committed):
 
 | Chapter | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | none |
@@ -79,7 +81,9 @@ dungeon wrappers), so a `never-loaded` map may still be loaded at run time; that
 `cutscene-stage` map is never also a field, are `[NEEDS VERIFICATION]`. The 51 `f_025x` to `f_028x` scene stages that
 nothing names could be battle stages, which no read here follows: `[NEEDS VERIFICATION]`. Other engine calls that take
 a map id (`SeqCallField_MapIDByNpcPos`, `SeqCallField_BgID`, `FldSetMapEntered`, `SortieMapUI_Open_MapPointByMapID`) are
-not read.
+not read. A script that calls a wrapper (`MAP_CHANGE`, `DNG_G_callfield`) it doesn't define itself is not followed
+either: a wrapper counts only where its own script defines it. Quests are read for any `map` or `field` key at any
+depth.
 
 ## Steps
 
