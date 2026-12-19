@@ -204,6 +204,34 @@ public sealed class BattleModuleWiringTests
             announcer.Said.Where(said => said.Kind == SpeechKind.BattleEvent).Select(said => said.Text));
     }
 
+    // #257: the module names the party's tactic on Auto Battle's start, by the System_Message serial 1536 + n.
+    [Fact]
+    public void AutoBattlesStartNamesThePartysTactic()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(announcer, party: new Tactician(1),
+            settingsFile: """{"speech":{"battleAutoBattle":true}}""");
+        // System_Message.msg starts at serial 1142 on this build, so tactic 1's serial, 1537, is its entry 395.
+        var entries = Enumerable.Range(0, 790).Select(at => at == 395
+            ? "@System_Battle_Tactics_02\n{\nLet them decide\n}"
+            : $"@System_Test_{at}\n{{\nTest {at}\n}}");
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/message/system/System_Message.msg", 790, string.Join("\n\n", entries)));
+        var rounds = composed.Context.Find<IBattleRoundObserver>()!;
+
+        rounds.Round(0x5000, new BattleRound(0, 2, false));
+        rounds.Round(0x5000, new BattleRound(0, 2, true));
+
+        Assert.Contains("Auto battle on, Let them decide", announcer.Said.Select(said => said.Text));
+    }
+
+    private sealed class Tactician(int tactic) : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members() => [];
+
+        public int? Tactic() => tactic;
+    }
+
     // Both lines are testing, so off in a normal install: the same rounds say nothing.
     [Fact]
     public void TheRoundSaysNothingWithTheTestingSettingsOff()

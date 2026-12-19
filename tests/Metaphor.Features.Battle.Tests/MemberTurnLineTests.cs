@@ -179,6 +179,38 @@ public sealed class MemberTurnLineTests
             announcer.Said.Select(said => said.Text));
     }
 
+    // #261: a pass, as the 2026-12-05 Debug log logged it (docs/findings/battle-pass-hands-the-panel-on-logged.md):
+    // the passer's panel goes to 26, then 0 as the banner shows, the icons drop a full one for a half one, and the
+    // panel comes back through 27 and opens for the next member, who is said before any press.
+    [Fact]
+    public void APassSaysTheNextMemberAsTheirPanelOpens()
+    {
+        Show(line, Rowan);
+        line.Frame(26, Rowan);
+        line.Frame(MemberTurnLine.ClosedState, Rowan);
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 3, 1);
+        Poll();
+        line.Frame(27, Strohl);
+        line.Frame(MemberTurnLine.OpenState, Strohl);
+
+        Assert.Equal(["Rowan's turn, 550 max HP", "Strohl's turn, 320 of 480 HP"], announcer.Said.Select(said => said.Text));
+    }
+
+    // #261: the 2026-12-08 log's pass came back to the same member; the icons changed, so they are said again.
+    [Fact]
+    public void APassBackToTheSameMemberSaysThemAgain()
+    {
+        Show(line, Rowan);
+        line.Frame(26, Rowan);
+        line.Frame(MemberTurnLine.ClosedState, Rowan);
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 3, 1);
+        Poll();
+        line.Frame(27, Rowan);
+        line.Frame(MemberTurnLine.OpenState, Rowan);
+
+        Assert.Equal(["Rowan's turn, 550 max HP", "Rowan's turn, 550 max HP"], announcer.Said.Select(said => said.Text));
+    }
+
     [Fact]
     public void ALoneMembersNextRoundWithTheSameIconsIsSaidOnceTheIconsChangedBetween()
     {
