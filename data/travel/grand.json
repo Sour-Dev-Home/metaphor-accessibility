@@ -80,7 +80,7 @@
       "type": 9,
       "map": 577,
       "field": "f_0162_001",
-      "released": false,
+      "released": true,
       "name": "Map_Grand_SPOT_NAME_04",
       "script": "Grand_GoTo_OUKYU2",
       "x": 8185,

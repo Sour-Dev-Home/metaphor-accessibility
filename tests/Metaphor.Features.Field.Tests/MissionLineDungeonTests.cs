@@ -159,6 +159,10 @@ public sealed class MissionLineDungeonTests
     // (docs/findings/chapter10-story-steps-static.md, game build 548ddc95).
     [InlineData(161, true)]
     [InlineData(160, false)]
+    // Chapter 11's dungeon (#2237): f_0162's kind-5 points are dungeon rows 84 and 85, whose flags its scripts set
+    // (docs/findings/chapter11-story-steps-static.md, game build 548ddc95).
+    [InlineData(162, true)]
+    [InlineData(163, false)]
     [InlineData(1, false)]
     [InlineData(11, false)]
     [InlineData(178, false)]

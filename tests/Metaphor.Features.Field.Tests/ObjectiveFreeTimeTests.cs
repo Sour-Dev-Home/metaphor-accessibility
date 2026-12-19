@@ -128,7 +128,9 @@ public sealed class ObjectiveFreeTimeTests
                 .. village.Select(field => new FreeRow(field, 65)), new("f_0030_001", 65), new("f_0031_001", 65),
                 new("f_0030_001", 68), new("f_0031_001", 68),
                 // Chapter 9 (#2235): the ten days before the trip back, in the mountain town and the runner.
-                .. mountain.Select(field => new FreeRow(field, 78)), new("f_0030_001", 78), new("f_0031_001", 78)],
+                .. mountain.Select(field => new FreeRow(field, 78)), new("f_0030_001", 78), new("f_0031_001", 78),
+                // Chapter 11 (#2237): the days from the capital's dungeon to the deadline, in the capital and the runner.
+                .. town.Select(field => new FreeRow(field, 90)), new("f_0030_001", 90), new("f_0031_001", 90)],
             data.FreeRows);
     }
 

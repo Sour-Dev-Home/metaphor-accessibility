@@ -15,7 +15,7 @@ namespace Metaphor.Core.Tests.Navigation;
 /// runner reaches and the next dungeon's entrance. Chapter 8 (#2234) adds that dungeon's floors on its path, the
 /// village's two inns, the mountain town's four maps and its tavern, and the theatre's three floors. Chapter 9 (#2235) adds
 /// the forest's six maps, from its trail to the hall at its end. Chapter 10 (#2236) adds the capital's dungeon floors
-/// reached from its entrance, all but its two resting rooms.</summary>
+/// reached from its entrance, all but its two resting rooms. Chapter 11 (#2237) adds the last dungeon's ten floors.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -65,6 +65,9 @@ public sealed class ShippedFieldLinksTests
     // rooms _009 and _011 have no arrival in the world model and stay out.
     private static readonly int[] ChapterTenMaps = [565, 566, 567, 568, 569, 570, 571, 572, 574];
 
+    // Chapter 11's fields (docs/findings/chapter11-story-steps-static.md): f_0162_001 to _010, the last dungeon.
+    private static readonly int[] ChapterElevenMaps = [577, 578, 579, 580, 581, 582, 583, 584, 585, 586];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -75,7 +78,7 @@ public sealed class ShippedFieldLinksTests
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
                 ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
                 ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) ||
-                ChapterTenMaps.Contains(map) ||
+                ChapterTenMaps.Contains(map) || ChapterElevenMaps.Contains(map) ||
                 FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
@@ -185,6 +188,14 @@ public sealed class ShippedFieldLinksTests
         Assert.Contains(FieldLinks.ForMap(569)!.Doors, door => door.Name == "door_0003" && door.ToMap == 570);
         Assert.Contains(FieldLinks.ForMap(569)!.Doors, door => door.Name == "door_0004" && door.ToMap == 571);
         Assert.Contains(FieldLinks.ForMap(569)!.Doors, door => door.Name == "door_0002" && door.ToMap == 574);
+    }
+
+    [Fact]
+    public void ChapterElevensFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterElevenMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // Its ways on are walk-in volumes (w_1, w_2), not doors, so the world model places no door on these floors.
+        Assert.All(ChapterElevenMaps, map => Assert.Empty(FieldLinks.ForMap(map)!.Doors));
     }
 
     [Fact]

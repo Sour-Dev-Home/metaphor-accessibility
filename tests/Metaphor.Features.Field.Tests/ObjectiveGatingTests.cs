@@ -120,6 +120,69 @@ public sealed class ObjectiveGatingTests
         Assert.Equal((x, z), (target.Unit.X, target.Unit.Z));
     }
 
+    // Chapter 11 (#2237, docs/findings/chapter11-story-steps-static.md, game build 548ddc95; not heard): on the last
+    // night (rows 91 and 92) O leads to the inn on maps 2 and 3, not to the #92 markers turned off there; on the last
+    // day (row 93) to the runner's map table, and once the boss floor sets dungeon row 85, to the exit of map 58.
+    [Theory]
+    [InlineData(91, 1, 1, 1, -6606.8f, 2256.6f)]
+    [InlineData(91, 2, 1, 2, -26042.7f, 6250.8f)]
+    [InlineData(91, 3, 1, 3, -18196.1f, 26300.7f)]
+    // Map 20, the inn: the first part of the chain to the bed.
+    [InlineData(91, 20, 11, 1, 300f, 345.3f)]
+    [InlineData(92, 20, 11, 1, 300f, 345.3f)]
+    [InlineData(92, 2, 1, 2, -26042.7f, 6250.8f)]
+    [InlineData(92, 3, 1, 3, -18196.1f, 26300.7f)]
+    [InlineData(93, 114, 30, 1, 0f, 110f)]
+    public void ChapterElevensLastNightAndDayLead(int row, int map, int a, int b, float x, float z)
+    {
+        // On maps 2 and 3 a #92 kind-4 marker, as the game's, made up in the test's frame (world = -30000 + 10 * map);
+        // map 20 has none.
+        var points = a == 1 && b is 2 or 3
+            ? new Dictionary<string, byte[]>
+            {
+                [MapIconPoints.ArchivePath(a, b, 0)] = MapIconPointsTests.File((1000, 3000, 4, 92)),
+            }
+            : null;
+
+        var target = ChapterEleven(row, map, a, b, 0x3c0c, points).Find(map, At(0, 0)).Target;
+
+        Assert.NotNull(target);
+        Assert.Equal((x, z), (target.Unit.X, target.Unit.Z));
+    }
+
+    // Once the dungeon's first floor sets dungeon row 84, the runner's table no longer leads.
+    [Fact]
+    public void ChapterElevensRunnerTableShutsInTheDungeon() =>
+        Assert.Null(ChapterEleven(93, 114, 30, 1, 0x3c60).Find(114, At(0, 0)).Target);
+
+    [Theory]
+    [InlineData(0x3c60, false)]
+    [InlineData(0x3c61, true)]
+    public void ChapterElevensAcademyExitWaitsForTheBossFloor(int topDungeonFlag, bool leads)
+    {
+        var target = ChapterEleven(93, 58, 16, 1, topDungeonFlag).Find(58, At(0, 0)).Target;
+
+        Assert.Equal(leads, target is { } t && (t.Unit.X, t.Unit.Z) == (-656.2f, 213.2f));
+    }
+
+    // Field rows 0 to row set, dungeon rows up to topDungeonFlag, and the given points.
+    private static ObjectiveGuide ChapterEleven(
+        int row, int map, int a, int b, int topDungeonFlag, Dictionary<string, byte[]>? points = null)
+    {
+        var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
+            ObjectiveData.WaypointsFile));
+        var missionRows = Enumerable.Range(0, row + 1)
+            .Select(r => new MainMissionRow(MainMissionFlags.First + r, $"R{r}")).ToList();
+        var field = $"f_{a:0000}_{b:000}";
+        return new ObjectiveGuide(
+            flag => flag is >= MainMissionFlags.First && flag <= MainMissionFlags.First + row ||
+                flag is >= DungeonMissionFlags.FirstFlag && flag <= topDungeonFlag,
+            () => missionRows, m => m == map ? (a, b) : null,
+            new MapIconPointSource(path => points?.GetValueOrDefault(path), _ => { }, MapIconPointsTests.Inline),
+            new FittedMapToWorld(new Dictionary<string, MapConversion> { [field] = new(-30000, -30000, 10, 10) }),
+            ObjectiveData.ParseWaypoints(json), markerGates: ObjectiveData.ParseMarkerGates(json));
+    }
+
     // Field rows 0 to 89 set, as in the #1708 test above, dungeon rows up to topDungeonFlag, and the given points.
     private static ObjectiveGuide ChapterTen(
         int map, int a, int b, int topDungeonFlag, int[] more, Dictionary<string, byte[]>? points = null)
