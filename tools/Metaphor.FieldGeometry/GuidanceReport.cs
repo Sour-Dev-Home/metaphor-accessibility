@@ -205,6 +205,7 @@ public static class GuidanceReport
         var fields = inputs.Models.OrderBy(m => m.Key, StringComparer.Ordinal)
             .Select(m => GuidanceField.Parse(m.Value)).ToDictionary(f => f.Name, StringComparer.Ordinal);
         var waypoints = Waypoints(inputs.Waypoints).ToLookup(w => w.Field, StringComparer.Ordinal);
+        var off = MarkersOff(inputs.Waypoints);
         var triggers = FieldsNamed(inputs.StoryTriggers, "triggers", null).ToLookup(f => f, StringComparer.Ordinal);
         var chains = GuidanceChains.Find(fields, chapters, waypoints);
         var dungeons = GuidanceChains.DungeonPrefixes(fields.Values);
@@ -221,18 +222,20 @@ public static class GuidanceReport
             int? RowsChapter(IReadOnlyList<FieldMarker> ms) => chapter is not null && rows is not null && ms.Count > 0 &&
                 ms.All(m => m.Kind == 4 && rows.ContainsKey(m.Index)) && ms.Select(m => rows[m.Index]).Distinct().Count() == 1
                 ? rows[ms[0].Index] : null;
+            // A field mission marker turned off for its row is never led to, so no line is about it (#2233).
+            var led = f with { Markers = [.. f.Markers.Where(m => !(m.Kind == 4 && off.Contains((f.Name, m.Index))))] };
             var exits = f.Exits.ToList();
             if (exits.Count > 0 && !f.Objective.Any())
             {
                 Add(NoMarker, Inv($"{exits.Count} exits to {exits.Select(e => e.To).Distinct().Count()} fields, no marker; ") +
                     Inv($"{triggers[f.Name].Count()} story triggers, {waypoints[f.Name].Count()} waypoints"));
             }
-            foreach (var m in f.Objective.Where(m => m.Levels > 1 && m.Floor is null))
+            foreach (var m in led.Objective.Where(m => m.Levels > 1 && m.Floor is null))
             {
                 Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"),
                     RowsChapter([m]));
             }
-            foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
+            foreach (var m in led.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
                 !exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at))))
             {
                 Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"),
@@ -254,7 +257,7 @@ public static class GuidanceReport
                 }
             }
             var here = mechanisms.GetValueOrDefault(f.Name) ?? [];
-            foreach (var island in GuidanceIslands.Find(f, here))
+            foreach (var island in GuidanceIslands.Find(led, here))
             {
                 Add(Island, island.Detail, RowsChapter(island.OnlyMarkers));
             }
@@ -284,7 +287,7 @@ public static class GuidanceReport
             {
                 Add(Large, Inv($"{f.Cells} cells, the largest area {f.Areas.Select(a => a.Cells).DefaultIfEmpty().Max()}"));
             }
-            foreach (var edge in GuidanceEdges.Lines(inputs.Edges?.GetValueOrDefault(f.Name), f.Objective.Where(m => m.Ground),
+            foreach (var edge in GuidanceEdges.Lines(inputs.Edges?.GetValueOrDefault(f.Name), led.Objective.Where(m => m.Ground),
                 waypoints[f.Name].Select(w => (w.Row, w.X, w.Y, w.Z))))
             {
                 Add(EdgeNear, edge);
@@ -317,6 +320,16 @@ public static class GuidanceReport
             w.TryGetProperty("y", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetSingle() : null,
             w.GetProperty("z").GetSingle(),
             w.TryGetProperty("chapter", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : null))];
+    }
+
+    // waypoints.json's marker gates that are "off": true, by field and row: markers the objective key never leads to.
+    private static HashSet<(string Field, int Row)> MarkersOff(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.TryGetProperty("markers", out var markers)
+            ? [.. markers.EnumerateArray().Where(m => m.TryGetProperty("off", out var o) && o.ValueKind == JsonValueKind.True)
+                .Select(m => (m.GetProperty("field").GetString() ?? "", m.GetProperty("row").GetInt32()))]
+            : [];
     }
 
     // Each row of chapters.json's chapters ("rows": [first, last]) by its chapter; null with no file.

@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0156_004",
+  "nav": {"cellSize": 20.0, "climb": 50.0, "radius": 100.0, "height": 150.0},
+  "ledges": [],
+  "slopes": [
+    {"kind": "ramp", "area": 0, "cells": 470, "rise": 357.0, "bottom": [313.3, 30.0, 0.4], "top": [1153.3, 355.2, 0.4], "up": [1.00, 0.00]},
+    {"kind": "ramp", "area": 0, "cells": 432, "rise": 363.0, "bottom": [6283.3, 399.0, -1249.6], "top": [7153.3, 735.6, -1249.6], "up": [1.00, 0.00]},
+    {"kind": "ramp", "area": 0, "cells": 490, "rise": 372.0, "bottom": [11773.3, 776.4, -2479.6], "top": [12653.3, 1115.4, -2479.6], "up": [1.00, 0.00]},
+    {"kind": "ramp", "area": 0, "cells": 441, "rise": 372.0, "bottom": [11773.3, 776.4, -9.6], "top": [12653.3, 1115.4, -9.6], "up": [1.00, 0.00]}
+  ],
+  "water": []
+}

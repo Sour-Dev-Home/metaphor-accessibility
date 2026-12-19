@@ -199,8 +199,16 @@ internal sealed class FieldWiring
         // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
         // and round the spots blocked bumps confirmed (#2198), testing too.
         var bumpSpots = WalkWiring.BumpSpots(w);
-        w.Routes = new PropRoutePlanner(Planner(new PropGraphs(navMeshes.Load, PropFootprints.For, bumpSpots).Load),
-            Planner(navMeshes.Load), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
+        var props = new PropGraphs(navMeshes.Load, PropFootprints.For, bumpSpots);
+        IRoutePlanner AroundProps(Func<int, int, Task<WalkGraph?>?> aroundProps, Func<int, int, Task<WalkGraph?>?> cells) =>
+            new PropRoutePlanner(Planner(aroundProps), Planner(cells), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
+        // And a step back from the ledges (#2218), testing, but by the game's own drops and jumps, planned as before
+        // when the margin changes the way.
+        LedgeGraphs Ledges(Func<int, int, Task<WalkGraph?>?> load) =>
+            new(load, FieldLedges.For, (a, b) => FieldLedges.Intended(FieldLinks.ForCrossings(a, b)));
+        w.Routes = new LedgeRoutePlanner(
+            AroundProps(Ledges(props.Load).Load, Ledges(navMeshes.Load).Load), AroundProps(props.Load, navMeshes.Load),
+            () => settings.Current.IsOn(WalkFeature.RouteAroundLedges));
         return w;
     }
 }

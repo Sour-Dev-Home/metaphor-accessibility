@@ -11,7 +11,8 @@ namespace Metaphor.Core.Tests.Navigation;
 /// <c>_021</c>). Chapter 3 (#2229) adds the town of its second half, its tavern and the runner's two maps. Chapter 4
 /// (#2230) adds the road to the waterway, the sandworm's floors on its path and the waterway's first two. Chapter 5
 /// (#2231) adds the waterway's floors past them. Chapter 6 (#2232) adds Brilhaven's three streets, its inn and the
-/// warship's first two maps.</summary>
+/// warship's first two maps. Chapter 7 (#2233) adds the warship's floors past them, Brilhaven's tavern, the village the
+/// runner reaches and the next dungeon's entrance.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -44,6 +45,10 @@ public sealed class ShippedFieldLinksTests
     // Spider's Den f_0013_001, and the warship's harbour f_0156_001 and first hallway f_0156_015.
     private static readonly int[] ChapterSixMaps = [8, 9, 10, 34, 211, 225];
 
+    // Chapter 7's fields on its path (docs/findings/chapter7-story-steps-static.md): the warship's f_0156_002 to _013 and
+    // _022, the tavern f_0013_002, the village f_0004_001 and the temple's entrance f_0157_001.
+    private static readonly int[] ChapterSevenMaps = [12, 35, 203, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 232];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -53,7 +58,7 @@ public sealed class ShippedFieldLinksTests
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
                 ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
-                FieldLinks.ForMap(map) is not { } links)
+                ChapterSevenMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -125,6 +130,15 @@ public sealed class ShippedFieldLinksTests
         // The square's door to the Spider's Den and the harbour's way into the warship can be named by where they lead.
         Assert.Contains(FieldLinks.ForMap(10)!.Doors, door => door.Name == "OCEAN03_INN02" && door.ToMap == 34);
         Assert.Contains(FieldLinks.ForMap(211)!.Doors, door => door.Name == "door1" && door.ToMap == 225);
+    }
+
+    [Fact]
+    public void ChapterSevensFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterSevenMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The way to the boss's room and the tavern's door back to the square can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(219)!.Doors, door => door.Name == "door7" && door.ToMap == 220);
+        Assert.Contains(FieldLinks.ForMap(35)!.Doors, door => door.Name == "INN02_OCEAN03" && door.ToMap == 10);
     }
 
     [Fact]

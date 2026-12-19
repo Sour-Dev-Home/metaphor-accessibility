@@ -39,6 +39,13 @@ public enum WalkFeature
         "the pad, clears the spots near you and says how many.")]
     RouteAroundBumps,
 
+    /// <summary>Routes that keep a step back from ledges (#2218).</summary>
+    [SettingKey("field", "routeAroundLedges", "Routes keep off ledges", Testing = true, Order = 2151,
+        Description = "Routes and auto-walk keep a step back from the edges of ledges you could fall off, instead of " +
+        "running along their lip. The game's own drops and jumps the route needs are still taken, and a narrow path " +
+        "with no wider way, or a route much longer off the edge, goes as before.")]
+    RouteAroundLedges,
+
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
     [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
