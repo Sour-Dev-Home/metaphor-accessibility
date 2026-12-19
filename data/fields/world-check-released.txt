@@ -28,6 +28,9 @@ f_0003_002 door-half: OCEAN02_WEAPON01 loads a map, not placed
 f_0003_002 off-ground: 3 of 85 npc
 f_0003_003 door-half: OCEAN03_INN01 loads a map, not placed
 f_0003_003 off-ground: 2 of 94 npc
+f_0004_001 off-ground: 2 of 83 npc
+f_0004_001 off-ground: 3 of 27 examine
+f_0004_001 one-way: collision_025 to f_0030_001, which has no exit back
 f_0011_001 door-half: INN01_Goto_Bedroom placed, loads no map
 f_0011_001 off-ground: 3 of 6 examine
 f_0011_001 off-ground: 5 of 32 npc
@@ -44,6 +47,8 @@ f_0011_008 one-way: CHURCH01_KING01 to f_0001_001, which has no exit back
 f_0012_001 duplicate: arrivals 1, 2 at [85.9, -25.1, 365.8]
 f_0012_002 off-ground: 1 of 1 examine
 f_0012_002 off-ground: 7 of 11 npc
+f_0013_002 off-ground: 1 of 3 examine
+f_0013_002 off-ground: 4 of 17 npc
 f_0016_001 off-ground: 1 of 29 examine
 f_0016_001 one-way: backToField to f_0151_004, which has no exit back
 f_0030_001 door-half: GoToBackDeck placed, loads no map
@@ -138,4 +143,30 @@ f_0155_007 door-half: door_0008 placed, loads no map
 f_0155_007 door-half: door_0010 placed, loads no map
 f_0156_001 off-ground: 1 of 1 examine
 f_0156_001 off-ground: 1 of 16 npc
+f_0156_002 door-half: door4 placed, loads no map
+f_0156_002 door-half: door5 placed, loads no map
+f_0156_002 off-ground: 1 of 4 gather
+f_0156_002 off-ground: 6 of 14 npc
+f_0156_004 door-half: door4 placed, loads no map
+f_0156_004 exit-no-arrival: door3 to map 598 arrival 0 of 0
+f_0156_004 one-way: door3 to f_3070_001, which has no exit back
+f_0156_005 off-ground: 1 of 4 gather
+f_0156_005 off-ground: 1 of 6 npc
+f_0156_009 door-half: door10 placed, loads no map
+f_0156_009 door-half: door11 placed, loads no map
+f_0156_009 door-half: door3 placed, loads no map
+f_0156_009 door-half: door4 placed, loads no map
+f_0156_009 door-half: door6 placed, loads no map
+f_0156_009 exit-no-arrival: door5 to map 599 arrival 0 of 0
+f_0156_009 one-way: door5 to f_3070_002, which has no exit back
+f_0156_010 door-half: door2 placed, loads no map
+f_0156_010 door-half: door3 placed, loads no map
+f_0156_010 off-ground: 2 of 20 npc
+f_0156_011 door-half: door1 placed, loads no map
+f_0156_011 one-way: door2 to f_0156_022, which has no exit back
+f_0156_012 door-half: door1 loads a map, not placed
+f_0156_012 off-ground: 1 of 2 gather
+f_0156_013 one-way: e_2 to f_0156_011, which has no exit back
 f_0156_015 one-way: e_1 to f_0013_001, which has no exit back
+f_0156_022 door-half: door2 placed, loads no map
+f_0156_022 one-way: door1 to f_0156_009, which has no exit back

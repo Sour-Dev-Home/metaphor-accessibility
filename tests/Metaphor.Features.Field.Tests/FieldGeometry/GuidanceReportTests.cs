@@ -170,6 +170,42 @@ public sealed class GuidanceReportTests
         Assert.Equal(chapter, island.Chapter);
     }
 
+    // A field mission marker waypoints.json turns off for its row ("off": true) is one the objective key never leads
+    // to, so no line is about it: map 1's #52 stands 1,564 units past the church door, where a draft leads instead
+    // (#2233). A marker gated only by a flag still leads, and so does another row's.
+    [Theory]
+    [InlineData("""{"field": "f_0001_001", "row": 3, "off": true}""", 0)]
+    [InlineData("""{"field": "f_0001_001", "row": 4, "off": true}""", 1)]
+    [InlineData("""{"field": "f_0002_001", "row": 3, "off": true}""", 1)]
+    [InlineData("""{"field": "f_0001_001", "row": 3, "before": "0x3c0f"}""", 1)]
+    public void AMarkerTurnedOffForItsRowMakesNoLine(string gate, int lines)
+    {
+        var inputs = Inputs with { Waypoints = WithMarkerGate(gate) };
+
+        Assert.Equal(lines, GuidanceReport.Build(inputs).Count(l => l.Check == GuidanceReport.MarkerOffGround && l.Field == "f_0001_001"));
+    }
+
+    // An island whose only marker is turned off for its row has nothing the key leads to (map 10's step under row 54's
+    // marker by the inn, #2233).
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData("""{"field": "f_0001_001", "row": 3, "off": true}""", 0)]
+    public void AnIslandOfOnlyATurnedOffMarkerMakesNoLine(string gate, int lines)
+    {
+        var town = Town.Replace("\"max\": [5000, 0, 5000]}]", "\"max\": [5000, 0, 5000]}, {\"id\": 1, \"cells\": 50, \"min\": [4200, 0, 0], \"max\": [4600, 0, 200]}]", StringComparison.Ordinal)
+            .Replace("\"x\": 0, \"z\": 4000, \"ground\": false, \"areas\": []", "\"x\": 4400, \"z\": 100, \"ground\": true, \"areas\": [1]", StringComparison.Ordinal);
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string>(Inputs.Models) { ["f_0001_001"] = town },
+            Waypoints = WithMarkerGate(gate),
+        };
+
+        Assert.Equal(lines, GuidanceReport.Build(inputs).Count(l => l.Check == GuidanceReport.Island && l.Field == "f_0001_001"));
+    }
+
+    // The test waypoints with one marker gate.
+    private static string WithMarkerGate(string gate) => Waypoints[..Waypoints.LastIndexOf(']')] + "], \"markers\": [" + gate + "]}";
+
     // One marker over several unjoined steps is one place to reach, so one island line: map 10's row 44 marker by the
     // third hotel stands over four (areas 14, 37, 92 and 100, #2232). A second marker on the second step still counts.
     [Theory]
