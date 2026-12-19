@@ -116,11 +116,12 @@ public enum SoundFeature
         "right as before; switch it to compare.")]
     Hrtf,
 
-    /// <summary>The landmark chime on the beat of the playing music, and in its key once keys are known (#1615,
+    /// <summary>The landmark chime on the beat of the playing music, and in its key where the key is known (#1615,
     /// <see cref="Core.Music.MusicSync"/>); danger cues never wait for a beat.</summary>
     [SettingKey("field", "musicSync", "Cues follow the music", Testing = true, Order = 2341, Description = "The " +
-        "landmark chime lands on a beat of the music playing, for the tracks whose tempo the game's files give. " +
-        "Warnings never wait for a beat. Off, the chime keeps its own fixed timing.")]
+        "landmark chime lands on a beat of the music playing, for the tracks whose tempo is known, and moves into " +
+        "the music's key where that is known too. Warnings never wait for a beat. Off, the chime keeps its own " +
+        "fixed timing and pitch.")]
     MusicSync,
 
     /// <summary>Pickups' own sonar voice (#1584), so one beside people isn't masked.</summary>
