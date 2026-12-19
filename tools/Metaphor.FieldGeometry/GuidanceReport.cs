@@ -16,9 +16,10 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 /// <summary>The repository's files the guidance report reads: every world model file by field, and the hand-made
 /// objective data (<c>data/objectives/waypoints.json</c>, <c>story-triggers.json</c>, <c>row-setters.json</c>), area
 /// descriptions (<c>data/fields/area-descriptions.json</c>) and each chapter's objective rows
-/// (<c>data/objectives/chapters.json</c>) that say which chapter a field is in.</summary>
+/// (<c>data/objectives/chapters.json</c>) that say which chapter a field is in, and each released field's edges
+/// (<c>data/fields/edges</c>, #2197) by field.</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
-    string? StoryTriggers, string? RowSetters, string? ChapterRows = null);
+    string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -57,9 +58,13 @@ public static class GuidanceReport
     /// #2035, #2040).</summary>
     public const string Large = "large";
 
+    /// <summary>An objective marker or waypoint within an agent's radius plus 100 (the ledge points' spacing) of a
+    /// ledge deeper than a step (#2197).</summary>
+    public const string EdgeNear = "edge-near";
+
     /// <summary>The checks in report order.</summary>
     public static IReadOnlyList<string> Checks { get; } =
-        [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, Large];
+        [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, Large, EdgeNear];
 
     /// <summary>How near across the ground a feature must stand to explain a waypoint: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
@@ -208,6 +213,11 @@ public static class GuidanceReport
             if (f.Cells > LargeCells)
             {
                 Add(Large, Inv($"{f.Cells} cells, the largest area {f.Areas.Select(a => a.Cells).DefaultIfEmpty().Max()}"));
+            }
+            foreach (var edge in GuidanceEdges.Lines(inputs.Edges?.GetValueOrDefault(f.Name), f.Objective.Where(m => m.Ground),
+                waypoints[f.Name].Select(w => (w.Row, w.X, w.Y, w.Z))))
+            {
+                Add(EdgeNear, edge);
             }
         }
         return lines;

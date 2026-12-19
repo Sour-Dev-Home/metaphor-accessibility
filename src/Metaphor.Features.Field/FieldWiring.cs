@@ -62,6 +62,12 @@ internal sealed class FieldWiring
 
     public IRoutePlanner Routes { get; private set; } = null!;
 
+    /// <summary>The blocked-bump log (#2198), made with the route planner and fed by the blocked bump.</summary>
+    public BumpObstacles BumpLog { get; set; } = null!;
+
+    /// <summary>Records the bumps that are news, in dev mode (#2198).</summary>
+    public BumpRecorder BumpRecorder { get; set; } = null!;
+
     public NavFloor Floor { get; set; } = null!;
 
     public Func<SoundBank> LoadBank { get; set; } = null!;
@@ -188,7 +194,9 @@ internal sealed class FieldWiring
             (a, b) => settings.Current.IsOn(WalkFeature.RouteCrossings) ? FieldLinks.ForCrossings(a, b) : null,
             crossings.Usable);
         // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
-        w.Routes = new PropRoutePlanner(Planner(new PropGraphs(navMeshes.Load, PropFootprints.For).Load),
+        // and round the spots blocked bumps confirmed (#2198), testing too.
+        var bumpSpots = WalkWiring.BumpSpots(w);
+        w.Routes = new PropRoutePlanner(Planner(new PropGraphs(navMeshes.Load, PropFootprints.For, bumpSpots).Load),
             Planner(navMeshes.Load), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
         return w;
     }

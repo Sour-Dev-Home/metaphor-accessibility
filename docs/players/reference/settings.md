@@ -287,6 +287,7 @@ the game.
 | `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow gap in level floor, the beep leads straight on over it, with nothing to press. | `true` |
 | `routeAroundProps` | Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which the game's walking map leaves out, keeping clear of them. When that finds no way, the route goes over the map alone, as before. Still being tested. | testing, off |
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
+| `routeAroundBumps` | For testing the mod only: when testing, the mod writes down where you bump into something the walking map and the box list miss. A spot you bump into from two directions at least 60 degrees apart is then kept clear of by routes and auto-walk, as boxes are. Needs `routeAroundProps` on. Delete, or RB with A on the pad, clears the spots near you and says how many. Still being tested. | testing, off |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, `fieldResultItems`. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
@@ -662,6 +663,7 @@ read as one list, without its group names.
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeAroundProps`
+  - `field.routeAroundBumps`
   - `field.lockPause`
   - `field.turnPings`
   - `limits.field.turnPingDegrees`

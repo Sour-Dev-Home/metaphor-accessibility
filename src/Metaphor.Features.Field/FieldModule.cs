@@ -54,6 +54,7 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(w.Controls!);
         AddStoryJump(context, w.GameField);
         MapJumpControl.AddTo(context, w.GameField);
+        BumpClearControl.AddTo(context, w);
         // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
         context.Events.ObserveFiles(w.Controls!);
         SaveLeftWatch.AddTo(context, w.Controls!);
