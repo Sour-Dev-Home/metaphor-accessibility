@@ -76,6 +76,11 @@ public sealed class PropFootprintsRunTests
     }
 
     [Fact]
+    public void ABoxOverheadHasNoFootprint() =>
+        Assert.Empty(PropFootprintsRun.Place(Record(default, 0),
+            [new DclBox(new(5, 9, 3), Quaternion.Identity, new(0, 300, 0))]));
+
+    [Fact]
     public void ATiltedRecordHasNoFootprint() =>
         Assert.Empty(PropFootprintsRun.Place(Record(default, 0, tilt: 90),
             [new DclBox(new(5, 9, 3), Quaternion.Identity, default)]));

@@ -133,6 +133,7 @@ public sealed class PropFootprintTests
     [InlineData(true, RouteOutcome.Found, "around props")]
     [InlineData(true, RouteOutcome.NoPath, "plain props-none")]
     [InlineData(true, RouteOutcome.OffMesh, "plain props-none")]
+    [InlineData(true, RouteOutcome.Loading, "around props")]
     [InlineData(false, RouteOutcome.Found, "plain")]
     public void RoutesGoRoundPropsAndFallBackToTheCellsWhenThatFindsNone(bool on, RouteOutcome around, string detail)
     {
@@ -149,8 +150,28 @@ public sealed class PropFootprintTests
         Assert.Empty(PropFootprints.For(9999, 999));
     }
 
+    [Fact]
+    public void BothPlannersGetEveryArgument()
+    {
+        var around = new Fixed(RouteOutcome.NoPath, "around");
+        var plain = new Fixed(RouteOutcome.Found, "plain");
+        var floor = new FloorSpan(1, 2);
+
+        new PropRoutePlanner(around, plain, () => true).Plan(7, Vector3.Zero, Vector3.One, Vector3.UnitX, true, floor);
+
+        Assert.All([around, plain], p => Assert.Equal((7, Vector3.UnitX, true, floor), p.Asked));
+    }
+
     private sealed class Fixed(RouteOutcome outcome, string detail) : IRoutePlanner
     {
+        public (int?, Vector3?, bool, FloorSpan?) Asked { get; private set; }
+
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => new(outcome, [], detail);
+
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor)
+        {
+            Asked = (mapId, avoid, floorKnown, floor);
+            return Plan(mapId, start, target);
+        }
     }
 }

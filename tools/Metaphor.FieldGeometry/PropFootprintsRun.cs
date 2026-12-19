@@ -37,6 +37,9 @@ public static class PropFootprintsRun
     private const int ShapeSize = 0xcc;
     private const int BoxKind = 1;
 
+    // The files' walkable height, an agent's: a box starting higher than this above the record is overhead (ours).
+    private const float Overhead = 150;
+
     /// <summary>The archive path of the <c>.DCL</c> file of model <paramref name="raw"/> (a <c>.obj</c> record's
     /// <c>+0x68</c>): its low 16 bits are the folder number and its high 16 the model number, so <c>0x02ea0004</c> is
     /// <c>o_0004_746_00.DCL</c>.</summary>
@@ -78,7 +81,8 @@ public static class PropFootprintsRun
 
     /// <summary>The ground boxes of <paramref name="boxes"/> placed by <paramref name="record"/>: each box's centre and
     /// half sizes scaled by the record's scale, turned by its y rotation (degrees) plus the box's own turn about y, and
-    /// moved to its position. A record or box tilted about x or z gets none, as its footprint isn't a rectangle.</summary>
+    /// moved to its position. A record or box tilted about x or z gets none, as its footprint isn't a rectangle, and so does
+    /// a box whose bottom is more than 150 above the record (an agent's height), which stands over the floor.</summary>
     public static IReadOnlyList<GroundBox> Place(LayoutRecord record, IReadOnlyList<DclBox> boxes)
     {
         ArgumentNullException.ThrowIfNull(boxes);
@@ -90,7 +94,9 @@ public static class PropFootprintsRun
         var (sin, cos) = MathF.SinCos(record.Rotation.Y * (MathF.PI / 180));
         foreach (var box in boxes)
         {
-            if (MathF.Abs(box.Turn.X) > 1e-3f || MathF.Abs(box.Turn.Z) > 1e-3f)
+            // A box whose bottom is above an agent's head (a beam, a sign) blocks no floor.
+            if (MathF.Abs(box.Turn.X) > 1e-3f || MathF.Abs(box.Turn.Z) > 1e-3f ||
+                (box.Centre.Y - box.Half.Y) * MathF.Abs(record.Scale.Y) > Overhead)
             {
                 continue;
             }
