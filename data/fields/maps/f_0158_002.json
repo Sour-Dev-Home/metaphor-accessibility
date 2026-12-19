@@ -97,6 +97,9 @@
         {"id": 10, "name": "d_6", "at": [-1005.4, 5010.0, -717.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-999.4, 4500.0, -465.8], "kind": 2, "flag": null, "area": 13, "landArea": 7},
         {"id": 12, "name": "d_7", "at": [1498.7, 5010.0, -721.0], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [1496.3, 4500.0, -498.2], "kind": 2, "flag": null, "area": 12, "landArea": 0}
       ],
+      "markers": [
+        {"kind": 5, "index": 70, "variant": 5, "x": -3588.0, "z": 1812.0, "ground": false, "areas": [], "levels": 0}
+      ],
       "volumes": [
         {"name": "c_1", "function": "c_1", "kind": 1, "requires": null, "done": "0x3024", "at": [-491.7, 1500.0, -95.5], "size": [300.0, 300.0, 300.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "c_4", "function": "c_4", "kind": 1, "requires": null, "done": "0x3025", "at": [230.7, 3500.0, 1289.2], "size": [1000.0, 1000.0, 100.0], "turn": 0.0, "area": 2, "to": null},

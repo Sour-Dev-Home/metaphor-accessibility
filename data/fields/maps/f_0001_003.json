@@ -94,6 +94,21 @@
         {"from": 12, "to": 18, "start": [-27540.0, 27.0, 26980.4], "end": [-27620.0, 273.0, 26760.4], "across": 234.1, "rise": 246.0, "surface": false, "wall": true, "crossable": false},
         {"from": 13, "to": 18, "start": [-27500.0, 309.0, 26980.4], "end": [-27500.0, 294.0, 26780.4], "across": 200.0, "rise": -15.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "markers": [
+        {"kind": 2, "index": 8, "variant": 0, "x": -18451.0, "z": 39086.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 2, "variant": 0, "x": -20395.0, "z": 37268.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 11, "variant": 0, "x": -27001.0, "z": 38600.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 14, "variant": 0, "x": -15589.0, "z": 40040.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 22, "variant": 0, "x": -18505.0, "z": 39860.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 23, "variant": 0, "x": -18505.0, "z": 39878.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 81, "variant": 0, "x": -27001.0, "z": 41660.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 3, "variant": 0, "x": -18505.0, "z": 39896.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 13, "variant": 0, "x": -27001.0, "z": 41660.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 94, "variant": 0, "x": -27001.0, "z": 41660.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 20, "variant": 0, "x": -27019.0, "z": 41642.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 92, "variant": 0, "x": -17281.0, "z": 25478.0, "ground": true, "areas": [0, 2], "levels": 1},
+        {"kind": 4, "index": 95, "variant": 0, "x": -27019.0, "z": 41642.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_e15_004_001", "function": "Col_e15_004_001", "kind": 1, "requires": "0x1208", "done": "0x120a", "at": [-27041.1, 37.7, 39619.3], "size": [1500.0, 100.0, 200.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_001", "function": "Col_InnToGate", "kind": 1, "requires": null, "done": null, "at": [-12810.5, 0.0, 35143.8], "size": [200.0, 4511.0, 200.0], "turn": 0.0, "area": 0, "to": {"map": 1, "position": 3, "field": "f_0001_001", "at": [-15.6, 0.0, 14623.6]}},

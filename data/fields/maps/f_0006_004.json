@@ -20,6 +20,10 @@
         {"from": 0, "to": 3, "start": [-859.5, -6632.5, 15444.5], "end": [-1099.5, -6632.5, 15444.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 0, "to": 4, "start": [860.5, -6632.5, 15444.5], "end": [1100.5, -6632.5, 15444.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 85, "variant": 0, "x": -9.0, "z": -3621.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 83, "variant": 0, "x": 25.0, "z": 25670.0, "ground": false, "areas": [], "levels": 0}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_entrance", "kind": 1, "requires": null, "done": null, "at": [-3.4, 935.5, -2411.3], "size": [940.0, 200.0, 600.0], "turn": 0.0, "area": 0, "to": {"map": 226, "position": 1, "field": "f_0006_003", "at": [5660.6, -1273.8, 12757.4]}},
         {"name": "collision_002", "function": "Col_Stop_Moving", "kind": 1, "requires": null, "done": "0x1e78", "at": [0.0, -197.2, 48.0], "size": [1463.0, 100.0, 487.0], "turn": 0.0, "area": 0, "to": null},

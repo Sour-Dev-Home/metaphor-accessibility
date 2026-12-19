@@ -1,0 +1,143 @@
+using System.Globalization;
+using System.Text;
+using static Metaphor.FieldGeometry.GeometryJson;
+
+namespace Metaphor.FieldGeometry;
+
+/// <summary>The <c>--guidance-report</c> run (#1869): <see cref="GuidanceReport"/> over the repository's files into
+/// <see cref="ReportPath"/>, then the totals and each chapter's counts; with <c>--check</c>, whether that file is
+/// current. Reads only the repository, never the archive, so the full check can run it; the <c>--all</c> pass writes it
+/// too.</summary>
+public static class GuidanceReportRun
+{
+    /// <summary>The report's file, from the repository root.</summary>
+    public const string ReportPath = "data/fields/guidance-report.json";
+
+    /// <summary>The report file's format.</summary>
+    public const int Format = 1;
+
+    /// <summary>The usage line.</summary>
+    public const string Usage = "usage: field-geometry --guidance-report [--check] [--waypoints <file>], from the repository root";
+
+    private const string Source = "tools/Metaphor.FieldGeometry --guidance-report, docs/findings/world-model-guidance-report-static.md";
+
+    /// <summary>The inputs under <paramref name="root"/>, with the waypoints from <paramref name="waypoints"/> when
+    /// given (to score the report against an older waypoint file).</summary>
+    public static GuidanceInputs Inputs(string root, string? waypoints = null)
+    {
+        string? Read(string path) => File.Exists(Path.Combine(root, path)) ? File.ReadAllText(Path.Combine(root, path)) : null;
+        var folder = Path.Combine(root, WorldModel.Folder);
+        var models = Directory.EnumerateFiles(folder, "f_*.json").ToDictionary(
+            f => Path.GetFileNameWithoutExtension(f), File.ReadAllText, StringComparer.Ordinal);
+        return new(models, waypoints is null ? Read("data/objectives/waypoints.json") ?? """{"waypoints": []}""" : File.ReadAllText(waypoints),
+            Read("data/fields/area-descriptions.json") ?? """{"chapters": []}""", Read("data/objectives/story-triggers.json"),
+            Read("data/objectives/row-setters.json"));
+    }
+
+    /// <summary>The report's JSON: format, build and source, the totals by check, each chapter's counts, then a line per
+    /// flag.</summary>
+    public static string Write(IReadOnlyList<GuidanceLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var text = new StringBuilder("{\n");
+        text.Append("  \"format\": ").Append(Int(Format)).Append(",\n");
+        text.Append("  \"build\": ").Append(Str(Build)).Append(",\n");
+        text.Append("  \"source\": ").Append(Str(Source)).Append(",\n");
+        text.Append("  \"totals\": ").Append(Counts(lines)).Append(",\n");
+        var chapters = lines.Where(l => l.Chapter is not null).GroupBy(l => l.Chapter!.Value).OrderBy(g => g.Key).ToList();
+        text.Append("  \"chapters\": [");
+        for (var i = 0; i < chapters.Count; i++)
+        {
+            text.Append(i == 0 ? "\n" : ",\n").Append("    {\"chapter\": ").Append(Int(chapters[i].Key))
+                .Append(", \"counts\": ").Append(Counts([.. chapters[i]])).Append('}');
+        }
+        text.Append(chapters.Count == 0 ? "],\n" : "\n  ],\n");
+        text.Append("  \"lines\": [");
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var l = lines[i];
+            text.Append(i == 0 ? "\n" : ",\n").Append("    {\"field\": ").Append(Str(l.Field)).Append(", \"maps\": [")
+                .Append(string.Join(", ", l.Maps.Select(Int))).Append("], \"chapter\": ").Append(Opt(l.Chapter))
+                .Append(", \"check\": ").Append(Str(l.Check)).Append(", \"detail\": ").Append(Str(l.Detail)).Append('}');
+        }
+        text.Append(lines.Count == 0 ? "]\n}\n" : "\n  ]\n}\n");
+        return text.ToString();
+    }
+
+    /// <summary>Writes (or with <c>--check</c> compares) the report under <paramref name="root"/>; 0 done or current,
+    /// 1 stale or no world model, 2 a usage error.</summary>
+    public static int Run(IReadOnlyList<string> args, string root, TextWriter output, TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        var check = false;
+        string? waypoints = null;
+        for (var i = 0; i < args.Count; i++)
+        {
+            if (args[i] == "--check")
+            {
+                check = true;
+            }
+            else if (args[i] == "--waypoints" && i + 1 < args.Count)
+            {
+                waypoints = args[++i];
+            }
+            else
+            {
+                error.WriteLine(Usage);
+                return 2;
+            }
+        }
+        if (!Directory.Exists(Path.Combine(root, WorldModel.Folder)))
+        {
+            error.WriteLine($"no {WorldModel.Folder} under {root}");
+            return 1;
+        }
+        var lines = GuidanceReport.Build(Inputs(root, waypoints));
+        var json = Write(lines);
+        var path = Path.Combine(root, ReportPath);
+        if (check)
+        {
+            if (!File.Exists(path) || File.ReadAllText(path).ReplaceLineEndings("\n") != json)
+            {
+                error.WriteLine($"{ReportPath} is stale: run `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report`");
+                return 1;
+            }
+            output.WriteLine($"{ReportPath} is current");
+            return 0;
+        }
+        if (waypoints is null)
+        {
+            File.WriteAllText(path, json, new UTF8Encoding(false));
+        }
+        foreach (var line in lines)
+        {
+            output.WriteLine(line);
+        }
+        foreach (var total in Totals(lines))
+        {
+            output.WriteLine(total);
+        }
+        return 0;
+    }
+
+    /// <summary>The summary lines: a total per check, then per chapter.</summary>
+    public static IEnumerable<string> Totals(IReadOnlyList<GuidanceLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        foreach (var check in GuidanceReport.Checks)
+        {
+            yield return string.Create(CultureInfo.InvariantCulture,
+                $"total {check}: {lines.Count(l => l.Check == check)} lines on {lines.Where(l => l.Check == check).Select(l => l.Field).Distinct().Count()} fields");
+        }
+        foreach (var chapter in lines.Where(l => l.Chapter is not null).GroupBy(l => l.Chapter!.Value).OrderBy(g => g.Key))
+        {
+            yield return string.Create(CultureInfo.InvariantCulture, $"chapter {chapter.Key}: ") + string.Join(", ",
+                GuidanceReport.Checks.Select(c => string.Create(CultureInfo.InvariantCulture, $"{c} {chapter.Count(l => l.Check == c)}")));
+        }
+    }
+
+    private static string Counts(IReadOnlyList<GuidanceLine> lines) => "{" + string.Join(", ",
+        GuidanceReport.Checks.Select(c => $"{Str(c)}: {Int(lines.Count(l => l.Check == c))}")) + "}";
+}

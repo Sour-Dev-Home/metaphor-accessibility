@@ -11,6 +11,9 @@
         {"id": 0, "cells": 34042, "min": [-28873.1, -18.7, -2429.7], "max": [246.9, 20.3, 1090.3]}
       ],
       "gaps": [],
+      "markers": [
+        {"kind": 5, "index": 9, "variant": 0, "x": -25396.0, "z": 360.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "e_2", "function": null, "kind": null, "requires": null, "done": null, "at": [-7194.9, 0.0, 407.5], "size": [100.0, 850.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "e_3", "function": null, "kind": null, "requires": null, "done": null, "at": [-8000.3, 0.0, 407.5], "size": [100.0, 850.0, 100.0], "turn": 0.0, "area": 0, "to": null},

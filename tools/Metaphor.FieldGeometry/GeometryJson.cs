@@ -66,6 +66,13 @@ public static class GeometryJson
                 $"\"size\": {Vec(c.Size)}, \"turn\": {Num(c.Turn)}, \"land\": {Vec(c.Land)}, \"kind\": {Int(c.Kind)}, " +
                 $"\"flag\": {Flag(c.Flag)}, \"area\": {Opt(c.Area)}, \"landArea\": {Opt(c.LandArea)}}}");
         }
+        // Only on a field with icon points (#1869, the guidance report).
+        if (f.Markers is { Count: > 0 } markers)
+        {
+            List(text, "markers", markers, m => $"{{\"kind\": {Int(m.Kind)}, \"index\": {Int(m.Index)}, " +
+                $"\"variant\": {Int(m.Variant)}, \"x\": {Num(m.X)}, \"z\": {Num(m.Z)}, \"ground\": {Bool(m.Ground)}, " +
+                $"\"areas\": [{string.Join(", ", m.Areas.Select(Int))}], \"levels\": {Int(m.Levels)}}}");
+        }
         List(text, "volumes", f.Volumes, v => $"{{\"name\": {Str(v.Name)}, \"function\": {OptStr(v.Function)}, " +
             $"\"kind\": {Opt(v.Kind)}, \"requires\": {Flag(v.Requires)}, \"done\": {Flag(v.Done)}, \"at\": {Vec(v.At)}, " +
             $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");

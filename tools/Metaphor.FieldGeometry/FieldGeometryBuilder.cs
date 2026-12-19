@@ -44,7 +44,8 @@ public sealed record FieldGeometryData(
     IReadOnlyList<Arrival> Arrivals,
     IReadOnlyList<Door> Doors,
     IReadOnlyList<PlacedObject>? Objects = null,
-    IReadOnlyList<Crossing>? Crossings = null);
+    IReadOnlyList<Crossing>? Crossings = null,
+    IReadOnlyList<FieldMarker>? Markers = null);
 
 /// <summary>Builds <see cref="FieldGeometryData"/> from a field's files, read through a lookup by archive path (#1619
 /// item 1). Pure: the archive is the caller's (docs/findings/field-geometry-chapter1-static.md).</summary>
@@ -81,9 +82,9 @@ public static class FieldGeometryBuilder
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c> from <paramref name="read"/> (null for a file the archive hasn't),
     /// with <paramref name="maps"/> naming each map id's field and <paramref name="pointLabels"/> the examine prompts'
-    /// label hashes (<see cref="PlacedObjects.Build"/>).</summary>
+    /// label hashes (<see cref="PlacedObjects.Build"/>) and <paramref name="markers"/> where its icon points are.</summary>
     public static FieldGeometryData Build(int a, int b, Func<string, byte[]?> read, NavMapFiles? maps,
-        IReadOnlySet<string>? pointLabels = null)
+        IReadOnlySet<string>? pointLabels = null, MarkerSource? markers = null)
     {
         ArgumentNullException.ThrowIfNull(read);
         var field = MapIconPoints.FieldName(a, b);
@@ -138,10 +139,19 @@ public static class FieldGeometryBuilder
             ? ActionTable.Crossings(a, b, spots, actions, AreaAt)
             : null;
         var mapIds = maps is null ? [] : Enumerable.Range(0, maps.Count).Where(m => maps.FileOf(m) == (a, b)).ToList();
+        var markerList = markers is not null && markers.Variants.TryGetValue((a, b), out var variants) &&
+            mapIds.Select(m => markers.Frames.FrameFor(m, null)).FirstOrDefault(f => f is not null) is { } frame
+            ? FieldMarkers.Build(
+                variants.SelectMany(v => read(MapIconPoints.ArchivePath(a, b, v)) is { } bytes &&
+                    MapIconPoints.Parse(bytes) is { } points ? points.Select(p => (v, p)) : []),
+                frame, graph is not null && areas is not null
+                    ? FieldMarkers.Column(graph, areas)
+                    : (_, _) => [])
+            : null;
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,
             nav.File?.CellSize ?? 0, graph?.Climb ?? 0, nav.File?.WalkableRadius ?? 0, nav.Source?.MaxSlope,
             nav.Source?.TriangleCount ?? 0, nav.Source is { } s ? (s.TailA, s.TailB) : null, areas?.Areas ?? [],
             areas?.SmallAreas ?? 0, areas?.SmallCells ?? 0, areas?.Gaps(nav.Source) ?? [], volumes, arrivals, doors,
-            PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt), crossings);
+            PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt), crossings, markerList);
     }
 }

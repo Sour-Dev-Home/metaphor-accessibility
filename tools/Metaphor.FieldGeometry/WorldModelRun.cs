@@ -36,6 +36,15 @@ public static class WorldModelRun
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"wrote {written.Count - 1} of {entries.Select(e => e.Field).OfType<string>().Distinct().Count()} fields " +
             $"and the index of {entries.Count} maps: {string.Join(", ", counts)}"));
+        // The guidance report reads the files just written, so it is regenerated in the same pass. Only when the
+        // folder is the repository's own: elsewhere there is no report to keep current.
+        if (Path.GetFullPath(folder).Replace('\\', '/').EndsWith(WorldModel.Folder, StringComparison.OrdinalIgnoreCase))
+        {
+            var root = Path.GetFullPath(Path.Combine(folder, "..", "..", ".."));
+            var report = GuidanceReport.Build(GuidanceReportRun.Inputs(root));
+            File.WriteAllText(Path.Combine(root, GuidanceReportRun.ReportPath), GuidanceReportRun.Write(report), new UTF8Encoding(false));
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"wrote {GuidanceReportRun.ReportPath}: {report.Count} lines"));
+        }
         return 0;
     }
 }

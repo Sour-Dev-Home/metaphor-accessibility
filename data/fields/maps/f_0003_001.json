@@ -718,6 +718,16 @@
         {"from": 130, "to": 136, "start": [-1026.0, 290.8, 1567.2], "end": [-1346.0, 335.8, 2027.2], "across": 560.4, "rise": 45.0, "surface": false, "wall": false, "crossable": false},
         {"from": 135, "to": 136, "start": [-1386.0, 92.8, 2027.2], "end": [-1386.0, 335.8, 2267.2], "across": 240.0, "rise": 243.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "markers": [
+        {"kind": 2, "index": 51, "variant": 0, "x": 439.0, "z": 15698.0, "ground": true, "areas": [12, 98], "levels": 1},
+        {"kind": 4, "index": 44, "variant": 0, "x": 4939.0, "z": 8768.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 46, "variant": 0, "x": 4939.0, "z": 8798.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 47, "variant": 0, "x": 4969.0, "z": 8798.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 54, "variant": 0, "x": -4226.0, "z": 16328.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 54, "variant": 0, "x": 4969.0, "z": 8768.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 55, "variant": 0, "x": 4969.0, "z": 8798.0, "ground": true, "areas": [6], "levels": 1},
+        {"kind": 4, "index": 55, "variant": 0, "x": -4226.0, "z": 16328.0, "ground": false, "areas": [], "levels": 0}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_MainStreet", "kind": 1, "requires": null, "done": null, "at": [-4235.7, -1194.2, 15296.9], "size": [1500.0, 100.0, 150.0], "turn": 0.0, "area": 2, "to": {"map": 9, "position": 0, "field": "f_0003_002", "at": [-580.2, -1463.9, 24709.9]}},
         {"name": "collision_002", "function": "Col_CarStop", "kind": 1, "requires": null, "done": null, "at": [2463.7, 38.0, 1836.5], "size": [400.0, 1800.0, 150.0], "turn": 0.0, "area": 2, "to": {"map": 114, "position": 1, "field": "f_0030_001", "at": [9.1, 400.0, 53.2]}},

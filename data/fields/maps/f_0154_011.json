@@ -19,6 +19,10 @@
         {"from": 0, "to": 2, "start": [5187.8, -341.8, 28213.0], "end": [5107.8, -341.8, 27993.0], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 0, "to": 2, "start": [4667.8, -341.8, 28233.0], "end": [5107.8, -341.8, 27993.0], "across": 501.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 5, "index": 28, "variant": 0, "x": 4830.0, "z": 29826.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 7, "index": 5, "variant": 0, "x": 5694.0, "z": 14706.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2c22", "at": [5736.2, 313.9, 13698.6], "size": [1768.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2c23", "at": [2842.0, -734.0, 13426.0], "size": [2316.0, 100.0, 487.0], "turn": 0.0, "area": 0, "to": null},

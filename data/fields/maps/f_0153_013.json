@@ -170,6 +170,17 @@
         {"id": 12, "name": "down_004", "at": [-1464.8, -487.2, -12342.1], "size": [480.0, 480.0, 480.0], "turn": 0.0, "land": [-963.6, -667.2, -12291.0], "kind": 2, "flag": "0x2b55", "area": 1, "landArea": null},
         {"id": 14, "name": "up_004", "at": [-950.4, -661.9, -12315.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "land": [-1314.0, -451.7, -12289.0], "kind": 1, "flag": null, "area": null, "landArea": 1}
       ],
+      "markers": [
+        {"kind": 5, "index": 19, "variant": 0, "x": -28.0, "z": -3198.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 5, "index": 18, "variant": 1, "x": -28.0, "z": 850.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 7, "index": 3, "variant": 1, "x": -5990.0, "z": -4694.0, "ground": true, "areas": [1], "levels": 1},
+        {"kind": 5, "index": 20, "variant": 1, "x": -28.0, "z": 850.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 5, "index": 21, "variant": 1, "x": 390.0, "z": 1796.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 7, "index": 8, "variant": 1, "x": -1700.0, "z": -12240.0, "ground": true, "areas": [1], "levels": 1},
+        {"kind": 7, "index": 9, "variant": 1, "x": 1600.0, "z": -12240.0, "ground": true, "areas": [0, 2], "levels": 2},
+        {"kind": 7, "index": 6, "variant": 2, "x": -1700.0, "z": -12240.0, "ground": true, "areas": [1], "levels": 1},
+        {"kind": 7, "index": 7, "variant": 2, "x": 1600.0, "z": -12240.0, "ground": true, "areas": [0, 2], "levels": 2}
+      ],
       "volumes": [
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2b40", "at": [593.9, 285.0, -12366.9], "size": [100.0, 731.0, 304.0], "turn": 0.0, "area": null, "to": null},
         {"name": "collision_021", "function": "c021", "kind": 1, "requires": null, "done": "0x2b3b", "at": [1421.6, -487.2, -1205.0], "size": [100.0, 1700.0, 100.0], "turn": 60.0, "area": 0, "to": null},

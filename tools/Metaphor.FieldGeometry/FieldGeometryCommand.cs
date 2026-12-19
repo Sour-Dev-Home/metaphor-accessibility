@@ -14,7 +14,10 @@ public static partial class FieldGeometryCommand
         "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>] [--interactables <file.json>]\n" +
         "         [--trail <message-log.txt>]\n" +
         "       field-geometry <cpk> --all [--out-dir <folder>]\n" +
-        "  --all writes every field MapData.bin names and an index of every map (#1869), to data/fields/maps by default;\n" +
+        "  --all writes every field MapData.bin names and an index of every map (#1869), to data/fields/maps by default,\n" +
+        "  then the guidance report;\n" +
+        "       field-geometry --guidance-report [--check] [--waypoints <file>]\n" +
+        "  --guidance-report writes data/fields/guidance-report.json from the repo's files, likely guidance problems (#1869);\n" +
         "       field-geometry <cpk> --objective-routes <first>-<last> [<f_aaaa_bbb>...] [--no-waypoints] [--out <file.md>]\n" +
         "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
         "  with fields named, it checks those fields at every row, a line per run of rows with the same answer (#1097);\n" +
@@ -42,6 +45,10 @@ public static partial class FieldGeometryCommand
         if (args.Count > 0 && args[0] == "--check-world")
         {
             return WorldCheckRun.Run([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--guidance-report")
+        {
+            return GuidanceReportRun.Run([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
         }
         if (args.Count > 0 && args[0] == "--chapter-score")
         {

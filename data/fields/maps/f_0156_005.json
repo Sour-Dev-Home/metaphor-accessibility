@@ -80,6 +80,12 @@
         {"from": 7, "to": 8, "start": [4392.9, 500.3, 371.8], "end": [4872.9, 2.3, 131.8], "across": 536.7, "rise": -498.0, "surface": false, "wall": true, "crossable": false},
         {"from": 8, "to": 9, "start": [5372.9, 2.3, 71.8], "end": [5372.9, -297.7, -228.2], "across": 300.0, "rise": -300.0, "surface": false, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 5, "index": 57, "variant": 0, "x": 12372.0, "z": -3020.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 5, "index": 55, "variant": 1, "x": 1692.0, "z": 16.0, "ground": true, "areas": [2, 5], "levels": 2},
+        {"kind": 5, "index": 59, "variant": 1, "x": 15816.0, "z": -248.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 7, "index": 28, "variant": 1, "x": 7896.0, "z": -2288.0, "ground": true, "areas": [0, 10], "levels": 2}
+      ],
       "volumes": [
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2e51", "at": [7870.4, -300.0, -2603.6], "size": [300.0, 300.0, 300.0], "turn": 0.0, "area": 10, "to": null},
         {"name": "e_3", "function": "e_3", "kind": 1, "requires": "0x2e3e", "done": "0x2e04", "at": [9211.0, -493.3, -2998.8], "size": [100.0, 609.0, 100.0], "turn": 0.0, "area": 0, "to": null},

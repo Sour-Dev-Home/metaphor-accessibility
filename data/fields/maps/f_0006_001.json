@@ -25,6 +25,10 @@
         {"from": 1, "to": 4, "start": [-90.0, -8.4, 2090.0], "end": [-210.0, -8.4, 2190.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 1, "to": 4, "start": [130.0, -5.4, 2830.0], "end": [-190.0, 21.6, 2630.0], "across": 377.4, "rise": 27.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 82, "variant": 0, "x": 527.0, "z": 5399.0, "ground": true, "areas": [1], "levels": 1},
+        {"kind": 4, "index": 83, "variant": 0, "x": 527.0, "z": 5399.0, "ground": true, "areas": [1], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_wood", "kind": 1, "requires": null, "done": null, "at": [895.9, -14.0, 4249.0], "size": [1200.0, 200.0, 150.0], "turn": -10.0, "area": 1, "to": {"map": 19, "position": 0, "field": "f_0006_002", "at": [572.1, 148.8, 1540.9]}},
         {"name": "collision_001", "function": "Col_Stop", "kind": 1, "requires": null, "done": null, "at": [-1160.5, -9.0, 1446.3], "size": [800.0, 100.0, 100.0], "turn": 40.0, "area": 1, "to": null},

@@ -205,6 +205,12 @@
         {"from": 40, "to": 49, "start": [-4958.3, 999.8, 3579.1], "end": [-4918.3, 1326.8, 3919.1], "across": 342.3, "rise": 327.0, "surface": false, "wall": true, "crossable": false},
         {"from": 45, "to": 48, "start": [-2998.3, 180.8, 7919.1], "end": [-2838.3, 180.8, 7919.1], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 2, "index": 26, "variant": 0, "x": -5572.0, "z": 4863.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 34, "variant": 0, "x": 1758.0, "z": -2437.0, "ground": false, "areas": [], "levels": 0},
+        {"kind": 4, "index": 29, "variant": 0, "x": -2102.0, "z": 10323.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 38, "variant": 0, "x": 6448.0, "z": 4993.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "testCol_SquareToShopArea_N", "kind": 1, "requires": null, "done": null, "at": [-2000.9, 590.2, 9454.6], "size": [1200.0, 100.0, 200.0], "turn": -10.0, "area": 0, "to": {"map": 6, "position": 0, "field": "f_0002_002", "at": [-2052.6, 2155.0, 14282.0]}},
         {"name": "collision_001", "function": "testCol_SquareToShopArea_NW", "kind": 1, "requires": null, "done": null, "at": [5692.4, 872.3, 4929.3], "size": [200.0, 1200.0, 200.0], "turn": -15.0, "area": 0, "to": {"map": 7, "position": 0, "field": "f_0002_003", "at": [6881.9, 1203.4, 5115.4]}},

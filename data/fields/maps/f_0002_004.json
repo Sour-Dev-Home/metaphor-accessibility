@@ -21,6 +21,11 @@
         {"from": 0, "to": 2, "start": [8844.8, -9.4, 944.6], "end": [8844.8, -9.4, 1104.6], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 0, "to": 2, "start": [8144.8, -9.4, 964.6], "end": [8244.8, -9.4, 1124.6], "across": 188.7, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 29, "variant": 0, "x": 7205.0, "z": -495.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 34, "variant": 0, "x": 4195.0, "z": -4805.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 4, "index": 0, "variant": 0, "x": 4195.0, "z": -4805.0, "ground": true, "areas": [0], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_CastleToShopArea", "kind": 1, "requires": null, "done": null, "at": [4994.0, -99.8, -4648.0], "size": [100.0, 1000.0, 500.0], "turn": -15.0, "area": 0, "to": {"map": 6, "position": 1, "field": "f_0002_002", "at": [6491.4, 3262.6, 18745.7]}},
         {"name": "collision_001", "function": "Col_CastleStop", "kind": 2, "requires": null, "done": null, "at": [3892.7, 22.2, -453.1], "size": [500.0, 700.0, 100.0], "turn": 0.0, "area": 1, "to": null},

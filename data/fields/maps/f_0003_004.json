@@ -88,6 +88,14 @@
         {"from": 12, "to": 17, "start": [15806.1, -2085.2, 55627.1], "end": [15646.1, -2085.2, 55627.1], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 13, "to": 14, "start": [11126.1, -2409.2, 54887.1], "end": [11366.1, -2163.2, 54887.1], "across": 240.0, "rise": 246.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "markers": [
+        {"kind": 2, "index": 53, "variant": 0, "x": 17576.0, "z": 61373.0, "ground": true, "areas": [1], "levels": 1},
+        {"kind": 4, "index": 44, "variant": 0, "x": 12596.0, "z": 53708.0, "ground": false, "areas": [1], "levels": 1},
+        {"kind": 4, "index": 46, "variant": 0, "x": 12596.0, "z": 53678.0, "ground": false, "areas": [1], "levels": 1},
+        {"kind": 4, "index": 47, "variant": 0, "x": 12596.0, "z": 53678.0, "ground": false, "areas": [1], "levels": 1},
+        {"kind": 4, "index": 54, "variant": 0, "x": 12566.0, "z": 53648.0, "ground": false, "areas": [1], "levels": 1},
+        {"kind": 4, "index": 55, "variant": 0, "x": 12566.0, "z": 53648.0, "ground": false, "areas": [1], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Watashi", "kind": 2, "requires": null, "done": null, "at": [12594.0, -2451.0, 53223.0], "size": [850.0, 1100.0, 500.0], "turn": 0.0, "area": null, "to": null},
         {"name": "collision_003", "function": "npcCol_Bonus", "kind": 1, "requires": null, "done": null, "at": [14239.4, -2149.2, 54605.6], "size": [1524.0, 914.0, 426.0], "turn": 0.0, "area": 1, "to": null},

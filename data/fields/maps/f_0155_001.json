@@ -22,6 +22,9 @@
       "crossings": [
         {"id": 0, "name": "down_001", "at": [-323.5, 199.8, 2752.3], "size": [300.0, 300.0, 100.0], "turn": 55.0, "land": [-548.6, -281.5, 3073.9], "kind": 2, "flag": "0x2cfd", "area": 0, "landArea": 2}
       ],
+      "markers": [
+        {"kind": 4, "index": 38, "variant": 0, "x": -583.0, "z": 4375.0, "ground": false, "areas": [], "levels": 0}
+      ],
       "volumes": [
         {"name": "w_1", "function": "warp01", "kind": 1, "requires": null, "done": null, "at": [45.2, -8.8, -1.5], "size": [1036.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 7, "position": 1, "field": "f_0002_003", "at": [9707.4, 1174.4, 3947.7]}},
         {"name": "w_2", "function": "warp02", "kind": 2, "requires": null, "done": null, "at": [-462.0, 199.9, 2888.6], "size": [700.0, 400.0, 400.0], "turn": -30.0, "area": 0, "to": {"map": 184, "position": 0, "field": "f_0155_002", "at": [5946.2, -15.0, 183.9]}}

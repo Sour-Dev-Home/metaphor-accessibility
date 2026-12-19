@@ -72,6 +72,10 @@
         {"from": 8, "to": 11, "start": [4846.1, -875.2, 13546.8], "end": [5086.1, -1208.2, 13786.8], "across": 339.4, "rise": -333.0, "surface": false, "wall": true, "crossable": false},
         {"from": 12, "to": 13, "start": [3246.1, -875.2, 10526.8], "end": [3046.1, -1100.2, 10466.8], "across": 208.8, "rise": -225.0, "surface": false, "wall": false, "crossable": false}
       ],
+      "markers": [
+        {"kind": 4, "index": 82, "variant": 0, "x": 7196.0, "z": 14322.0, "ground": true, "areas": [0, 1], "levels": 1},
+        {"kind": 4, "index": 83, "variant": 0, "x": 7196.0, "z": 14322.0, "ground": true, "areas": [0, 1], "levels": 1}
+      ],
       "volumes": [
         {"name": "collision_000", "function": "Col_Goto_wood", "kind": 1, "requires": null, "done": null, "at": [-432.3, 135.9, -406.4], "size": [1500.0, 200.0, 300.0], "turn": 80.0, "area": 1, "to": {"map": 19, "position": 1, "field": "f_0006_002", "at": [9844.2, 135.6, 4554.6]}},
         {"name": "collision_001", "function": "Col_Goto_cave", "kind": 1, "requires": null, "done": null, "at": [6262.9, -1258.5, 13306.6], "size": [200.0, 900.0, 200.0], "turn": -50.0, "area": 1, "to": {"map": 227, "position": 0, "field": "f_0006_004", "at": [16.1, 746.1, -2000.1]}},

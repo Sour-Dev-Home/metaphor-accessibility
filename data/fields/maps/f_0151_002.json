@@ -24,6 +24,10 @@
         {"from": 0, "to": 2, "start": [-1400.0, 45.4, 410.5], "end": [-1240.0, 63.4, 850.5], "across": 468.2, "rise": 18.0, "surface": true, "wall": true, "crossable": false},
         {"from": 0, "to": 3, "start": [460.0, 3.4, -189.5], "end": [700.0, 3.4, -189.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "markers": [
+        {"kind": 5, "index": 6, "variant": 0, "x": -4279.0, "z": 24.0, "ground": true, "areas": [0], "levels": 1},
+        {"kind": 2, "index": 156, "variant": 0, "x": -2018.0, "z": 1333.0, "ground": true, "areas": [2], "levels": 1}
+      ],
       "volumes": [
         {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": null, "at": [-784.5, 0.6, -9.8], "size": [100.0, 2500.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": null, "at": [-2887.8, -1.5, -41.9], "size": [100.0, 1036.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 141, "position": 0, "field": "f_0151_003", "at": [0.0, -22.9, 0.0]}}
