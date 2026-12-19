@@ -39,6 +39,10 @@ f_0005_003 off-ground: 1 of 10 examine
 f_0005_003 off-ground: 4 of 59 npc
 f_0005_003 one-way: MOUNT03_INN01 to f_0015_001, which has no exit back
 f_0005_004 off-ground: 1 of 20 npc
+f_0006_005 door-half: FOREST05_Goto_Corridor placed, loads no map
+f_0006_005 door-half: FOREST05_Goto_PrinceRoom placed, loads no map
+f_0006_005 off-ground: 1 of 7 examine
+f_0006_006 off-ground: 3 of 19 npc
 f_0011_001 door-half: INN01_Goto_Bedroom placed, loads no map
 f_0011_001 off-ground: 3 of 6 examine
 f_0011_001 off-ground: 5 of 32 npc

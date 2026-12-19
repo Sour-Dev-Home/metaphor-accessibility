@@ -111,6 +111,8 @@ public sealed class ObjectiveFreeTimeTests
         string[] brilhaven = ["f_0003_001", "f_0003_002", "f_0003_003", "f_0013_001", "f_0013_002"];
         // Chapter 8 (#2234): the village and its two inns.
         string[] village = ["f_0004_001", "f_0014_001", "f_0014_002"];
+        // Chapter 9 (#2235): the mountain town's four maps and its tavern's two rooms.
+        string[] mountain = ["f_0005_001", "f_0005_002", "f_0005_003", "f_0005_004", "f_0015_001", "f_0015_002"];
         Assert.Equal(
             [.. town.Select(field => new FreeRow(field, 19)), new("f_0030_001", 27, Extra), new("f_0031_001", 27, Extra),
                 .. second.Select(field => new FreeRow(field, 33)), new("f_0030_001", 35), new("f_0031_001", 35),
@@ -124,7 +126,9 @@ public sealed class ObjectiveFreeTimeTests
                 // Chapter 8 (#2234): the days after the temple in the village, its two inns and the runner, then the
                 // runner's trip to the mountain town.
                 .. village.Select(field => new FreeRow(field, 65)), new("f_0030_001", 65), new("f_0031_001", 65),
-                new("f_0030_001", 68), new("f_0031_001", 68)],
+                new("f_0030_001", 68), new("f_0031_001", 68),
+                // Chapter 9 (#2235): the ten days before the trip back, in the mountain town and the runner.
+                .. mountain.Select(field => new FreeRow(field, 78)), new("f_0030_001", 78), new("f_0031_001", 78)],
             data.FreeRows);
     }
 

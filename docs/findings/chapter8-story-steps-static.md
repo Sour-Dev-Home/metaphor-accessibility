@@ -80,9 +80,9 @@ Map ids are `data/fields/maps/`'s; "places" is the calendar's `Func_CallField_Ma
 | 9 | 70 | `0x11d9` | proven setter; the wait a guess | map 49 | 09-09 `shinya` and 09-10 `asa` scenes; 09-10 `hiru` sets `0x11da`, plays `e08_090_001`, places map 16 position 2 | none (the calendar) |
 | 10 | 71 | `0x11da`, dungeon `0x3c52`, `0x3c53`, `0x302e` | proven; the answer a guess | map 17; the theatre, maps 198 to 200 | map 17's `collision_004` `Col_Goto_opera_scenario` (needs `0x11da`, `0x11db` off) offers a choice, sets `0x1acf`, calls `SeqCallCalendar()`; 09-10 `yoru` plays `e08_091_001m`, `e08_091_002m`, places map 198 position 1; map 198's `teiden_event` to map 199, its `last_event` to map 200; map 200's `e_2` sets `0x302e`, its `e_3` (needs `0x302e`) runs battle `0x269`, plays `e08_096_001`–`e08_101_003`, sets `0x11db` | new: draft at map 17's prompt, its #71 (off the ground) turned off; then the game's dungeon markers |
 | 11 | 72 | `0x11db` | proven | map 200's `e_3` leads to map 49 | 09-11 `hiru` scenes; `yoru` sets `0x11dc`, plays `e09_001_002m`–`e09_003_001`, places map 114 position 1 | none (the calendar) |
-| 12 | 73 | `0x11dc` | proven setter; leaving the runner a guess | map 114, then map 14 | entering map 14 or 15 sets `0x11dd` (above) | the game's #73 on map 114 |
+| 12 | 73 | `0x11dc` | proven setter; leaving the runner by its map table narrowed, the point a guess ([chapter 9](chapter9-story-steps-static.md#chapter-8s-two-guesses)) | map 114, then map 14 | entering map 14 or 15 sets `0x11dd` (above) | the game's #73 on map 114 |
 | 13 | 74 | `0x11dd` | proven setter; the bed a guess | maps 14 to 17, the runner | 09-12 `gozen` scene; `hiru` sets `0x11de`, plays `e09_007_001`–`e09_014_001`, places map 114 position 1 | the game's #74 on maps 14 to 17 and 114 |
-| 14 | 75 | `0x11de` | proven setter; the way there a guess | map 238 | map 238's `init` sets `0x11df`, `0x11e0`, runs battle `0x272`, plays `e09_022_001`–`e09_029_001`, sets `0x11e1`, calls `SeqCallCalendar()` | none (left) |
+| 14 | 75 | `0x11de` | proven setter; the way there proven from the travel table ([chapter 9](chapter9-story-steps-static.md#chapter-8s-two-guesses)) | the runner's map table (Altavely destination 1), then map 238 | map 238's `init` sets `0x11df`, `0x11e0`, runs battle `0x272`, plays `e09_022_001`–`e09_029_001`, sets `0x11e1`, calls `SeqCallCalendar()` | new: draft before map 114's map table (#2235) |
 | 15 | 76 | `0x11df` | proven | after map 238 | 09-12 `yugata` scenes; `yoru` sets `0x11e2`, plays `e09_031_002m`, `e09_031_003m`, places map 49 position 0 | none (the calendar) |
 | 16 | 77 | `0x11e2` | proven | map 49 | 09-13 `yoake` sets `0x11e3` with `set_day_limit(10)` | none (the calendar) |
 
@@ -213,9 +213,10 @@ Left, each with why:
 - **Edge-near** (3): map 207's #65, #67 and #69 in the lift cars, 171 to 181 units from the shafts.
 - **Map 199's #70 and map 114's #74 off the ground**: the route check reaches #74 (above); #70 is on the theatre's
   walkways. Map 15's shop door (`door-time`, open at `hiru`).
-- **Rows 64, 66, 70, 72, 76 and 77** wait on the calendar, with nothing to walk to; **row 73**: how the player leaves
-  the runner at map 14 isn't in the scripts read; **row 75**: no script read loads map 238 by a constant and map 238 has
-  no arrival in the world model, so how the player gets there is a guess; **map 198** has no arrival in the world model
+- **Rows 64, 66, 70, 72, 76 and 77** wait on the calendar, with nothing to walk to; **row 73**: the runner's only way
+  out is its map table, and which point lands on map 14 is a guess; **row 75**: the travel table's Altavely
+  destination 1 is map 238, opened by `0x1b30`, which row 74's slot sets (chapter 9's note, #2235); map 238 has no
+  arrival in the world model, so the route check can't start there; **map 198** has no arrival in the world model
   either, so the route check can't start there.
 
 ## Steps

@@ -321,7 +321,7 @@
       "type": 29,
       "map": 19,
       "field": "f_0006_002",
-      "released": false,
+      "released": true,
       "name": "Map_Brilhaven_SPOT_NAME_18",
       "script": "Brilhaven_GoTo_D8",
       "x": 3591,
