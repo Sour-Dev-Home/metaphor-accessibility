@@ -80,18 +80,28 @@ public sealed class WalkGraph
         }
     }
 
-    // The same graph with the cells blocked says are not walkable (Avoiding).
+    // The same graph with the cells blocked says are not walkable too, on top of any from's own (Avoiding, Without).
     private WalkGraph(WalkGraph from, Func<NavCell, bool> blocked)
     {
         file = from.file;
         tileOrigins = from.tileOrigins;
         tilesAt = from.tilesAt;
         climb = from.climb;
-        this.blocked = blocked;
+        var before = from.blocked;
+        this.blocked = before is null ? blocked : cell => before(cell) || blocked(cell);
     }
 
     /// <summary>The file this graph reads.</summary>
     public NavMeshFile File => file;
+
+    /// <summary>This graph with every cell <paramref name="blocked"/> says not walkable, on top of the cells this one
+    /// leaves out (#2189: props the file misses). The file's own cells keep their meaning. A new graph, so the area
+    /// labels are made again for it; this one is unchanged.</summary>
+    public WalkGraph Without(Func<NavCell, bool> blocked)
+    {
+        ArgumentNullException.ThrowIfNull(blocked);
+        return new WalkGraph(this, blocked);
+    }
 
     /// <summary>This graph with every cell whose centre lies within <paramref name="radius"/> (across the ground) of
     /// <paramref name="spot"/> not walkable, so a path or a corner cut goes around the spot (#1755: a blocked object the
