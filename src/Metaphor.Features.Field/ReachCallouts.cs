@@ -84,6 +84,11 @@ public sealed class ReachCallouts
     /// <summary>Hears each callout's text before it is said, dev mode only: the trail marks it (#652).</summary>
     public Action<string>? Reached { get; init; }
 
+    /// <summary>What a door, chest or pickup coming into reach waits for (#2223), said after it: "Door, in reach. Opens
+    /// from one side only". The field controls' nearby list says the same after its stepped row. Null says nothing
+    /// more.</summary>
+    public GateWaits? Gates { get; init; }
+
     /// <summary>Reads the field when a check is due and the player roams freely, and says what has come into reach since
     /// the last read. What stays in reach through a menu or a dialogue isn't said again after it; an unreadable field
     /// changes nothing. A read that throws says nothing, so it never reaches the game.</summary>
@@ -146,7 +151,8 @@ public sealed class ReachCallouts
             if (Holding(unit) is null)
             {
                 Hold(unit, now);
-                (entered ??= []).Add($"{unit.Name ?? Nearby.KindWord(unit.Kind)}, in reach");
+                var line = $"{unit.Name ?? Nearby.KindWord(unit.Kind)}, in reach";
+                (entered ??= []).Add(Gates?.For(view, unit) is { } waits ? $"{line}. {waits}" : line);
             }
         }
         if (examining)
