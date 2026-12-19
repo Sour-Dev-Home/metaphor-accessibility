@@ -153,15 +153,25 @@ public sealed class EdgeCallouts : IInputControls
         {
             said.Remove(key);
         }
-        if (speaking() || places(mapId) is not { IsCompletedSuccessfully: true, Result: { } data } ||
-            EdgeCalloutScan.Find(data, new(pose.X, pose.Y, pose.Z), at - from, dropsOn, stairsOn, usable)
-                .FirstOrDefault(c => !said.ContainsKey(c.Key)) is not { } callout)
+        if (speaking() || places(mapId) is not { IsCompletedSuccessfully: true, Result: { } data })
         {
             return null;
         }
-        said[callout.Key] = callout.Spots;
-        log?.Invoke(string.Create(CultureInfo.InvariantCulture,
-            $"edgeCallouts: map={mapId} {callout.Key} \"{callout.Text}\" {callout.Distance:F0} away from ({at.X:F0}, {at.Y:F0})"));
-        return callout.Text;
+        foreach (var callout in EdgeCalloutScan.Find(data, new(pose.X, pose.Y, pose.Z), at - from, dropsOn, stairsOn, usable))
+        {
+            if (said.ContainsKey(callout.Key))
+            {
+                continue;
+            }
+            said[callout.Key] = callout.Spots;
+            if (callout.Text is null)
+            {
+                continue;
+            }
+            log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"edgeCallouts: map={mapId} {callout.Key} \"{callout.Text}\" {callout.Distance:F0} away from ({at.X:F0}, {at.Y:F0})"));
+            return callout.Text;
+        }
+        return null;
     }
 }

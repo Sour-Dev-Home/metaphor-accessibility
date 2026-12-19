@@ -69,6 +69,54 @@ public sealed class EdgeCalloutsTests
     }
 
     [Fact]
+    public void ACrossingStairsEndOrLedgePointBehindOrFarOffTheWayIsNotSaid()
+    {
+        // Each passes every other test: a jump spot behind; a stairs bottom behind whose way up is across the walk; a
+        // ledge walked toward, from its inside, but 59 degrees and more off the way.
+        places = new([new([new(250, 0, 250)], new(0, 1))],
+            [new(new(0, 0, -150), new(300, 100, -150), new(1, 0))],
+            [new(new(0, 0, -150), new(0, -300, -400), 100, null, CrossingKind.JumpDown)]);
+        var callouts = Callouts();
+
+        Walk(callouts, 0, 1, 2);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void TurningAsideAtTheTopOfStairsJustClimbedSaysNothing()
+    {
+        places = new([], [new(new(0, 0, 250), new(0, 100, 600), new(0, 1))], []);
+        var callouts = Callouts();
+
+        // Up the stairs' west side, 200 off their middle, to past the top, then across the landing toward the middle,
+        // where the top lies ahead-left: no "Stairs down" for stairs just climbed.
+        foreach (var at in new (float X, float Z)[] { (-200, 0), (-200, 100), (-200, 200), (-200, 300), (-200, 400),
+            (-200, 500), (-200, 600), (-200, 700), (-100, 700) })
+        {
+            field.Pose = new(at.X, 0, at.Z, 0, CameraHeading: 0);
+            callouts.Keys([]);
+        }
+
+        Assert.Equal(["Stairs up on the left"], Said());
+    }
+
+    [Fact]
+    public void ALongLedgeAtAJumpDownIsNotSaidAgainAsTheJump()
+    {
+        // The jump at the ledge's east end: the west points lie beyond its reach and are a drop, said first as the
+        // nearest; the jump, sharing the ledge's key, is not said after it on the same approach.
+        places = new([new([new(-200, 0, 400), new(-100, 0, 400), new(0, 0, 400), new(100, 0, 400), new(200, 0, 400),
+                new(300, 0, 400)], new(0, 1))],
+            [], [new(new(250, 0, 400), new(250, -300, 600), 100, null, CrossingKind.JumpDown)]);
+        var callouts = Callouts();
+
+        Walk(callouts, 0, 1, 2, 3);
+
+        Assert.Equal([EdgeCalloutScan.DropText], Said());
+    }
+
+    [Fact]
     public void StairsOnTheRightAreSaidAsStairsUpOnTheRight()
     {
         // Facing +z, -x is on the right.

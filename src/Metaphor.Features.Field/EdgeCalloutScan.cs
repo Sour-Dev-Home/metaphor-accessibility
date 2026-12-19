@@ -19,25 +19,11 @@ public sealed record EdgePlaces(
         new(FieldLedges.For(a, b), FieldStairs.For(a, b), FieldLinks.ForCrossings(a, b)?.Crossings ?? []);
 }
 
-/// <summary>What the edge callouts tell (#2215, #2216): a drop (the danger), one of the game's own ways down, up or
-/// across (something to take), or stairs.</summary>
-public enum EdgeCalloutKind
-{
-    /// <summary>A fall, high or open ledge ahead: "Drop ahead", "High drop ahead", "Edge ahead".</summary>
-    Drop,
-
-    /// <summary>One of the game's own drops or jumps (#2054): "Jump down ahead", "Jump up on the left".</summary>
-    Crossing,
-
-    /// <summary>The bottom or top of a run of stairs: "Stairs up on the right", "Stairs down ahead".</summary>
-    Stairs,
-}
-
 /// <summary>One thing the edge callouts could tell: <paramref name="Key"/> names it in its field, so it is told once per
 /// approach; <paramref name="Spots"/> are where it lies across the ground, which the player must leave to hear it again;
-/// <paramref name="Distance"/> is how far across the ground the nearest of them is.</summary>
-public sealed record EdgeCallout(
-    EdgeCalloutKind Kind, string Key, string Text, float Distance, IReadOnlyList<Vector2> Spots);
+/// <paramref name="Distance"/> is how far across the ground the nearest of them is. With no <paramref name="Text"/> it
+/// is marked told without a word: the stairs ends of a run the walker is on.</summary>
+public sealed record EdgeCallout(string Key, string? Text, float Distance, IReadOnlyList<Vector2> Spots);
 
 /// <summary>Finds what lies ahead or beside a walker in a field's <see cref="EdgePlaces"/> (#2215, #2216), from made-up
 /// or shipped data alike; it keeps no state.
@@ -45,10 +31,14 @@ public sealed record EdgeCallout(
 /// <see cref="AheadDegrees"/> off the way walked, with the walker on its inside walking toward its way out. A ledge
 /// point within <see cref="FieldLedges.IntendedReach"/> of a usable drop or jump's spot is not a drop: the game's own
 /// way down is said there instead, as a <b>crossing</b> ("Jump down ahead"), told apart from a drop by its word, which
-/// is the beacon's (<see cref="Beacon.JumpDownText"/>). A crossing or a stairs end is said within <see cref="Reach"/>,
+/// is the beacon's (<see cref="Beacon.JumpDownText"/>); the ledge shares the crossing's key, so once one is said the
+/// other waits for the walker to leave too. Which crossings count is <c>usable</c>'s: in the game, a crossing that waits
+/// for a story flag counts only while <see cref="CrossingFlags"/> reads it set, which it does only with
+/// <c>routeCrossings</c> on (the default). A crossing or a stairs end is said within <see cref="Reach"/>,
 /// on the walker's floor, ahead or to a side but not behind. A stairs bottom is said only from below it and a top only
 /// from above it, along the way up, and neither while walking off it over that end (<see cref="Leaving"/>), so walking
-/// up or down the stairs never says the other end.</para>
+/// up or down the stairs never says the other end; on the run, both ends are marked told, so turning aside at an end
+/// says nothing either.</para>
 /// <para>The distances are the mod's own choices, to tune by ear [NEEDS VERIFICATION by ear] (#2215, #2216).</para>
 /// </summary>
 public static class EdgeCalloutScan
@@ -140,7 +130,7 @@ public static class EdgeCalloutScan
                 var crossing = places.Crossings[i];
                 if (usable(crossing.Flag) && Beside(crossing.At) is { } side)
                 {
-                    found.Add(new(EdgeCalloutKind.Crossing, Key("crossing", i),
+                    found.Add(new(Key("crossing", i),
                         CrossingWords(crossing.Kind) + " " + side.Words, side.Distance, [Ground(crossing.At)]));
                 }
             }
@@ -149,7 +139,11 @@ public static class EdgeCalloutScan
                 var ledge = places.Ledges[i];
                 if (Nearest(ledge, crossings) is { } distance)
                 {
-                    found.Add(new(EdgeCalloutKind.Drop, Key("ledge", i), DropWords(ledge.Band), distance,
+                    // A ledge at one of the game's own ways down is that way's: one key for both.
+                    var owner = Enumerable.Range(0, places.Crossings.Count).Cast<int?>().FirstOrDefault(n =>
+                        usable(places.Crossings[n!.Value].Flag) && ledge.Points.Any(p => Taken(places.Crossings[n.Value], p)));
+                    var key = owner is { } n ? Key("crossing", n) : Key("ledge", i);
+                    found.Add(new(key, DropWords(ledge.Band), distance,
                         [.. ledge.Points.Select(Ground)]));
                 }
             }
@@ -163,16 +157,26 @@ public static class EdgeCalloutScan
                 // Below the bottom, along the way up, and not walking down off it; above the top, past it, and not
                 // walking up over it.
                 var climbing = Vector2.Dot(way, up);
-                if (climbing > -Leaving && Vector2.Dot(here - Ground(run.Bottom), up) <= OffRunUnits &&
+                var along = Vector2.Dot(here - Ground(run.Bottom), up);
+                var offset = here - Ground(run.Bottom) - (up * along);
+                if (up != Vector2.Zero && along > OffRunUnits &&
+                    along < Vector2.Dot(Ground(run.Top) - Ground(run.Bottom), up) - OffRunUnits &&
+                    offset.Length() <= Reach && at.Y >= run.Bottom.Y - FloorHeight && at.Y <= run.Top.Y + FloorHeight)
+                {
+                    // On the run: both ends are passed, not to be said.
+                    found.Add(new(Key("stairs-bottom", i), null, 0, [Ground(run.Bottom)]));
+                    found.Add(new(Key("stairs-top", i), null, 0, [Ground(run.Top)]));
+                }
+                else if (climbing > -Leaving && Vector2.Dot(here - Ground(run.Bottom), up) <= OffRunUnits &&
                     Beside(run.Bottom) is { } below)
                 {
-                    found.Add(new(EdgeCalloutKind.Stairs, Key("stairs-bottom", i), "Stairs up " + below.Words,
+                    found.Add(new(Key("stairs-bottom", i), "Stairs up " + below.Words,
                         below.Distance, [Ground(run.Bottom)]));
                 }
                 else if (climbing < Leaving && Vector2.Dot(here - Ground(run.Top), up) >= -OffRunUnits &&
                     Beside(run.Top) is { } above)
                 {
-                    found.Add(new(EdgeCalloutKind.Stairs, Key("stairs-top", i), "Stairs down " + above.Words,
+                    found.Add(new(Key("stairs-top", i), "Stairs down " + above.Words,
                         above.Distance, [Ground(run.Top)]));
                 }
             }
