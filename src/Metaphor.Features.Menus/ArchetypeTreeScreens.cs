@@ -20,5 +20,4 @@ internal static class ArchetypeTreeScreens
         "AcademiaClassDetailLearnChoice@ope@ui@app",
         ArchetypeChangeFocus.Screen.ScreenClass,
     };
-
 }
