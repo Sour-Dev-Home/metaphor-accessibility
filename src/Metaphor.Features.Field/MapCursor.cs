@@ -20,9 +20,9 @@ namespace Metaphor.Features.Field;
 /// stop it and auto-walk to it, are ideas from its 0.1.8 release notes
 /// (docs/raw-sources/unseen-desire-0.1.8-2026-11-25.md), likewise ideas only. Closed doors don't stop it: no door-state
 /// read exists yet [NEEDS VERIFICATION].</summary>
-[FeatureSetting<FieldFeature>(
-    FieldFeature.MapCursor, FieldFeature.CursorNorthUp, FieldFeature.CursorListener, FieldFeature.CursorWalls,
-    FieldFeature.CursorWalk)]
+[FeatureSetting<WalkFeature>(
+    WalkFeature.MapCursor, WalkFeature.CursorNorthUp, WalkFeature.CursorListener, WalkFeature.CursorWalls,
+    WalkFeature.CursorWalk)]
 public sealed class MapCursor : IInputControls, IStickControls
 {
     /// <summary>How far one move goes, in the nearby list's steps: the maintainer's 5.</summary>

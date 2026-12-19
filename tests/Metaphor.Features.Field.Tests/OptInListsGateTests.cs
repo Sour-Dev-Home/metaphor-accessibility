@@ -71,7 +71,9 @@ public sealed class OptInListsGateTests
     public void EachSettingTurnsOnItsList(string json, OptInLists expected)
     {
         var settings = ModSettings.Parse(json, SettingCatalogue.From(
-            Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<ExamineFeature>().Cast<Enum>())), _ => { });
+            Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<ExamineFeature>().Cast<Enum>())
+                .Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())),
+            _ => { });
 
         Assert.Equal(expected, OptInListsGate.From(settings));
     }

@@ -69,7 +69,7 @@ public readonly record struct WallLimits(int RangeUnits, int Volume)
 /// <see cref="ProbeMilliseconds"/>, only while on and in free roam, and goes quiet at once otherwise. While another
 /// route ping has the floor the tones play at <see cref="NavFloor.DuckedPercent"/>; the guidance beep leaves them at
 /// full level (#1484).</para></summary>
-[FeatureSetting<FieldFeature>(FieldFeature.WallTones)]
+[FeatureSetting<SoundFeature>(SoundFeature.WallTones)]
 public sealed class WallTones
 {
     /// <summary>The least time between two probes: ten a second.</summary>

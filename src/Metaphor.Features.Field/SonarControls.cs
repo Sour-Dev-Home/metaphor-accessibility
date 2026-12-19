@@ -18,7 +18,7 @@ public enum SonarMode
 }
 
 /// <summary>The sonar's own keys (#928): the hold key and pad chord for <see cref="SonarMode.Held"/>, and the A/B
-/// sound-bank reload key (<see cref="FieldFeature.SoundFiles"/>).</summary>
+/// sound-bank reload key (<see cref="SoundFeature.SoundFiles"/>).</summary>
 /// <param name="SonarKey">Held on the keyboard to hear the sonar in held mode.</param>
 /// <param name="SonarButton">Held with <see cref="FieldBindings.HoldButtons"/> on the pad to hear the sonar in held
 /// mode.</param>
@@ -53,13 +53,13 @@ public sealed record SonarBindings(
 }
 
 /// <summary>Drives the sonar's held-mode chord and the A/B sound-bank reload key in free roam (#928).</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.Sonar, FieldFeature.SoundFiles)]
+[FeatureSetting<SoundFeature>(SoundFeature.Sonar, SoundFeature.SoundFiles)]
 public sealed class SonarControls : IInputControls
 {
     private readonly Lock gate = new();
     private readonly Func<SonarBindings> bindings;
     private readonly Func<FieldBindings> fieldBindings;
-    private readonly Func<FieldFeature, bool> isOn;
+    private readonly Func<Enum, bool> isOn;
     private readonly Func<SonarMode> mode;
     private readonly Sonar sonar;
     private readonly Func<string>? reload;
@@ -79,7 +79,7 @@ public sealed class SonarControls : IInputControls
     /// off the game's input thread, as the beacon's route plans do, and its result is said on a later read once done.
     /// </summary>
     public SonarControls(
-        Func<SonarBindings> bindings, Func<FieldBindings> fieldBindings, Func<FieldFeature, bool> isOn,
+        Func<SonarBindings> bindings, Func<FieldBindings> fieldBindings, Func<Enum, bool> isOn,
         Func<SonarMode> mode, Sonar sonar, IAnnouncer announcer, IFieldReads field, Func<string>? reload = null,
         Func<Func<string>, Task<string>>? run = null)
     {
@@ -122,7 +122,7 @@ public sealed class SonarControls : IInputControls
         }
         var b = bindings();
         var f = fieldBindings();
-        var wantHold = isOn(FieldFeature.Sonar) && mode() == SonarMode.Held && f.HoldButtons != 0 && b.SonarButton != 0;
+        var wantHold = isOn(SoundFeature.Sonar) && mode() == SonarMode.Held && f.HoldButtons != 0 && b.SonarButton != 0;
         var held = wantHold && (buttons & (f.HoldButtons | b.SonarButton)) == (f.HoldButtons | b.SonarButton) &&
             roam.Open();
         lock (gate)
@@ -144,9 +144,9 @@ public sealed class SonarControls : IInputControls
     {
         ArgumentNullException.ThrowIfNull(keys);
         var b = bindings();
-        var sonarHoldWanted = isOn(FieldFeature.Sonar) && mode() == SonarMode.Held && b.SonarKey != 0;
+        var sonarHoldWanted = isOn(SoundFeature.Sonar) && mode() == SonarMode.Held && b.SonarKey != 0;
         var sonarDown = sonarHoldWanted && keys.Contains(b.SonarKey);
-        var reloadWanted = reload is not null && isOn(FieldFeature.SoundFiles) && b.ReloadSoundsKey != 0;
+        var reloadWanted = reload is not null && isOn(SoundFeature.SoundFiles) && b.ReloadSoundsKey != 0;
         var reloadDown = reloadWanted && keys.Contains(b.ReloadSoundsKey);
         var roaming = (sonarDown || reloadDown) && roam.Open();
         string? reloaded = null;

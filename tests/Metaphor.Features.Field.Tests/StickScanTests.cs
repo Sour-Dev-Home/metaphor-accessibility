@@ -13,7 +13,7 @@ public sealed class StickScanTests
 
     private readonly ScanField field = new();
     private readonly RecordingAnnouncer announcer = new();
-    private readonly HashSet<FieldFeature> on = [FieldFeature.StickScan];
+    private readonly HashSet<Enum> on = [WalkFeature.StickScan];
     private readonly StickScan scan;
 
     public StickScanTests()

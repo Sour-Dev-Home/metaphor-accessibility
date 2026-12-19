@@ -6,18 +6,18 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>The sonar's quick toggle (#1727, the maintainer's decision of 2026-12-06): in free roam a press of its key,
-/// or of its button with <see cref="FieldBindings.HoldButtons"/> held, turns <see cref="FieldFeature.Sonar"/> on or off
+/// or of its button with <see cref="FieldBindings.HoldButtons"/> held, turns <see cref="SoundFeature.Sonar"/> on or off
 /// in the settings file, as the settings menu's Sonar row does (#1174, <see cref="ModeSetting"/>), and says so. The
 /// sonar counts as off when its toggle is off or its mode is 0; turning it on keeps a held mode and sets always for a
 /// mode of 0. The key and the button are kept from the game while they toggle.</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.SonarToggle)]
+[FeatureSetting<SoundFeature>(SoundFeature.SonarToggle)]
 public sealed class SonarToggle : IInputControls
 {
     /// <summary>Said when the settings file can't be written; the sonar stays as it was.</summary>
     public const string NotChangedText = "Sonar not changed";
 
     private static readonly string[] TogglePath =
-        [SettingKey.Of(FieldFeature.Sonar).Group, SettingKey.Of(FieldFeature.Sonar).Name];
+        [SettingKey.Of(SoundFeature.Sonar).Group, SettingKey.Of(SoundFeature.Sonar).Name];
 
     private static readonly string[] ModePath = ["limits", Sonar.ModeLimit.Group, Sonar.ModeLimit.Name];
 
@@ -101,7 +101,7 @@ public sealed class SonarToggle : IInputControls
         return [.. keys.Where(k => k != bound)];
     }
 
-    private bool Wanted() => settings().IsOn(FieldFeature.SonarToggle);
+    private bool Wanted() => settings().IsOn(SoundFeature.SonarToggle);
 
     // Off turns the toggle off and leaves the mode; on turns it on, with always for a mode of 0 (ModeSetting's To).
     // One flip at a time, so a key and a chord pressed together on two threads don't both read the same state.
@@ -117,7 +117,7 @@ public sealed class SonarToggle : IInputControls
     {
         var now = settings();
         var mode = Sonar.ModeLimit.From(now);
-        var on = now.IsOn(FieldFeature.Sonar) && mode != (int)SonarMode.Off;
+        var on = now.IsOn(SoundFeature.Sonar) && mode != (int)SonarMode.Off;
         IReadOnlyList<SettingChange> changes = on
             ? [new SettingChange(TogglePath, "false")]
             : mode == (int)SonarMode.Off

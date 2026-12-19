@@ -28,7 +28,7 @@ public enum SidePathSound
 /// still is quiet. A spot said is not said again, by any kind, until the player is <see cref="LeaveUnits"/> from it.
 /// What the game does at the spots it finds is [NEEDS VERIFICATION] by ear: props are not in the cells
 /// (docs/findings/mine-props-not-in-walk-cells-static.md).</para></summary>
-[FeatureSetting<FieldFeature>(FieldFeature.SidePaths)]
+[FeatureSetting<SoundFeature>(SoundFeature.SidePaths)]
 public sealed class SidePaths : IInputControls
 {
     /// <summary>How far the player must move before the way they walk is read again and the cells are looked at: about

@@ -34,7 +34,7 @@ public enum SonarKind
 /// <para>The idea of a field sonar comes from Arcana, the Persona 3 Reload accessibility mod
 /// (https://github.com/ChipsAhoiMcCoy/arcana, ChipsAhoiMcCoy, Zlib); idea only, no code copied (CREDITS.md).</para>
 /// </summary>
-[FeatureSetting<FieldFeature>(FieldFeature.Sonar, FieldFeature.SonarGrid)]
+[FeatureSetting<SoundFeature>(SoundFeature.Sonar, SoundFeature.SonarGrid)]
 public sealed partial class Sonar
 {
     /// <summary>The most things the sonar voices at once (#928).</summary>
@@ -59,7 +59,7 @@ public sealed partial class Sonar
             "while the sonar key or pad chord is held. The settings menu's Sonar row says it as Off, Always or While " +
             "held, from this and `sonar`.",
         Order = 90,
-        FoldedInto = FieldFeature.Sonar,
+        FoldedInto = SoundFeature.Sonar,
         Words = ["off", "always", "while held"],
     };
 

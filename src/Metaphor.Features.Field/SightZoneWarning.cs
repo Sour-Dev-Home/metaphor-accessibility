@@ -33,7 +33,7 @@ namespace Metaphor.Features.Field;
 /// code copied (CREDITS.md).</para>
 /// <para>The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the field only in free roam,
 /// at most once per <see cref="CheckIntervalMilliseconds"/>.</para></summary>
-[Metaphor.Core.Settings.FeatureSetting<FieldFeature>(FieldFeature.SightZones)]
+[Metaphor.Core.Settings.FeatureSetting<SoundFeature>(SoundFeature.SightZones)]
 public sealed class SightZoneWarning : IInputControls
 {
     /// <summary>The least time between two reads of the field: ten a second, as the strike-in-reach cue.</summary>
@@ -135,7 +135,7 @@ public sealed class SightZoneWarning : IInputControls
     /// shaded while <paramref name="headShadow"/> says so (#1035), off when null; with a sound in
     /// <paramref name="samples"/> it pulses that instead of its tone: the one <paramref name="sound"/> names on each read
     /// (<c>field.sightZoneSound</c>), the pulse when null. While <paramref name="hrtf"/> says so (#834,
-    /// <see cref="FieldFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.
+    /// <see cref="SoundFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.
     /// <paramref name="walls"/> gives a map's walls once loaded (the wall tones' <see cref="MapEdges"/>), null before;
     /// with none nothing is walled. <paramref name="height"/>, read on each check, is <see cref="Height"/>;
     /// <see cref="HeightReach"/> when null.</summary>

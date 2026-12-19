@@ -11,10 +11,10 @@ namespace Metaphor.Features.Field;
 /// <see cref="ThresholdMilliseconds"/> (0.4 s), repeating at most once every <see cref="RepeatMilliseconds"/> (1.0 s),
 /// against walls, people and small props alike. Silent outside free roam (menus, cutscenes, dialogue) via
 /// <see cref="FreeRoamGate"/> (architecture rule 19), and never hides movement input from the game.</summary>
-/// <remarks>With <see cref="FieldFeature.BumpRumble"/> (#915, testing) each thud also pulses the controller's
+/// <remarks>With <see cref="SoundFeature.BumpRumble"/> (#915, testing) each thud also pulses the controller's
 /// low-frequency motor for <see cref="RumbleMilliseconds"/>; the module gates the thud and the rumble each by its own
 /// setting, and the bump is watched while either is on.</remarks>
-[FeatureSetting<FieldFeature>(FieldFeature.BlockedBump, FieldFeature.BumpRumble)]
+[FeatureSetting<SoundFeature>(SoundFeature.BlockedBump, SoundFeature.BumpRumble)]
 public sealed class BlockedBump : IInputControls, IStickControls
 {
     /// <summary>How long move input must be held with no movement before the thud plays: 0.4 s.</summary>

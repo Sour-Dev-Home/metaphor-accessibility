@@ -40,7 +40,7 @@ public sealed class MoveKeysTests
     {
         var settings = ModSettings.Parse(
             """{"keys":{"field":{"moveUpKey":"Up","moveLeftKey":"Left","moveDownKey":"Down","moveRightKey":"Right"}}}""",
-            SettingCatalogue.Of<FieldFeature>(), _ => { });
+            SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
 
         Assert.Equal(new MoveKeys(0x26, 0x25, 0x28, 0x27), MoveKeys.From(settings));
     }

@@ -49,7 +49,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void ThePickupVoiceIsOnByDefaultAndOffSoundsPickupsAsObjects()
     {
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.PickupVoice));
+        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.PickupVoice));
         Assert.True(TestLimits.Baseline.PickupVoice);
         limits = TestLimits.Baseline with { PickupVoice = false };
         field.Units = [Pickup(0, 120)];
@@ -92,7 +92,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void EnemiesSoundByDefaultSinceTheFirstStableRelease()
     {
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.EnemyVoice));
+        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.EnemyVoice));
         limits = SonarLimits.Default;
         field.Units = [Enemy(300)];
         sonar.Tick();
@@ -168,7 +168,7 @@ public sealed class SonarVoicesTests
             { "field": { "pickupVoice": false, "enemyVoice": true },
               "limits": { "field": { "pickupVoiceVolume": 40, "enemyVoiceVolume": 25, "enemyVoiceRange": 8 } } }
             """,
-            SettingCatalogue.Of<FieldFeature>(), _ => { });
+            SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         var read = SonarLimits.From(settings);
 
         Assert.False(read.PickupVoice);

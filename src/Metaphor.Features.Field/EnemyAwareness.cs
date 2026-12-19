@@ -92,7 +92,7 @@ public sealed class EnemyAwareness : IInputControls
     /// <summary>Awareness cues that read <paramref name="field"/>, play on <paramref name="cues"/>, speak through
     /// <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/>, act only while <paramref name="on"/>
     /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (dev mode). Each
-    /// cue's far ear is shaded while <paramref name="headShadow"/> says so (<see cref="FieldFeature.HeadShadow"/>,
+    /// cue's far ear is shaded while <paramref name="headShadow"/> says so (<see cref="SoundFeature.HeadShadow"/>,
     /// #1035), read on each cue; off when null. A cue with a designed sound in <paramref name="samples"/> (#1085)
     /// plays that sound instead of its notes.</summary>
     public EnemyAwareness(

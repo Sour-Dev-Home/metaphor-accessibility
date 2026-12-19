@@ -16,10 +16,10 @@ namespace Metaphor.Features.Field;
 /// <param name="ExitEvery">Exits sound once every this many loops (#1085), the other kinds every loop.</param>
 /// <param name="PitchSemitones">Shifts every sonar sound's playback pitch by this many semitones (#1085).</param>
 /// <param name="Grid">Times the voices on <see cref="SonarGrid"/>'s shared beat grid instead of
-/// <see cref="LoopMilliseconds"/> (#1085, testing as <see cref="FieldFeature.SonarGrid"/>).</param>
-/// <param name="PickupVoice">Pickups play their own voice (#1584, <see cref="FieldFeature.PickupVoice"/>); off, they
+/// <see cref="LoopMilliseconds"/> (#1085, testing as <see cref="SoundFeature.SonarGrid"/>).</param>
+/// <param name="PickupVoice">Pickups play their own voice (#1584, <see cref="SoundFeature.PickupVoice"/>); off, they
 /// sound as objects.</param>
-/// <param name="EnemyVoice">Enemies sound (#1583, testing as <see cref="FieldFeature.EnemyVoice"/>).</param>
+/// <param name="EnemyVoice">Enemies sound (#1583, testing as <see cref="SoundFeature.EnemyVoice"/>).</param>
 /// <param name="PickupVolume">The pickup voice's share of the sonar's volume, in percent.</param>
 /// <param name="EnemyVolume">The enemy voice's share of the sonar's volume, in percent.</param>
 /// <param name="EnemyRange">How far, on the ground, an enemy still sounds, in game units.</param>
@@ -170,8 +170,8 @@ public readonly record struct SonarLimits(
         return new(
             PerKindSlider.From(settings), VoicesSlider.From(settings), LoopSeconds.From(settings) * 1000,
             Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings),
-            ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(FieldFeature.SonarGrid),
-            settings.IsOn(FieldFeature.PickupVoice), settings.IsOn(FieldFeature.EnemyVoice),
+            ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(SoundFeature.SonarGrid),
+            settings.IsOn(SoundFeature.PickupVoice), settings.IsOn(SoundFeature.EnemyVoice),
             PickupVolumeSlider.From(settings), EnemyVolumeSlider.From(settings),
             EnemyRangeSteps.From(settings) * Nearby.UnitsPerStep, SampledSounds.On(settings));
     }

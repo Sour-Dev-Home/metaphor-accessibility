@@ -66,27 +66,27 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.ObjectiveGuidance, new(
             "Guide me to the objective", new("field", "objectiveKey", Defaults.ObjectiveKey),
             new("field", "objectiveButton", Defaults.ObjectiveButton), Hold)),
-        new(KeyPlaces.Field, FieldFeature.Sonar, new(
+        new(KeyPlaces.Field, SoundFeature.Sonar, new(
             "Hold to hear the sonar in held mode", new("field", "sonarKey", SonarKeys.SonarKey),
             new("field", "sonarButton", SonarKeys.SonarButton), Hold)),
-        new(KeyPlaces.Field, FieldFeature.SonarToggle, new(
+        new(KeyPlaces.Field, SoundFeature.SonarToggle, new(
             "Turn the sonar on or off", new("field", "sonarToggleKey", SonarKeys.ToggleKey),
             new("field", "sonarToggleButton", SonarKeys.ToggleButton), Hold)),
-        new(KeyPlaces.Field, FieldFeature.SoundFiles, new(
+        new(KeyPlaces.Field, SoundFeature.SoundFiles, new(
             "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))
         {
             ForDevelopers = true,
         }),
-        new(KeyPlaces.Field, FieldFeature.StickScan, new(
+        new(KeyPlaces.Field, WalkFeature.StickScan, new(
             "Say the nearest thing ahead, left, right and behind", new("field", "scanKey", Sticks.ScanKey),
             new("field", "scanButtons", Sticks.ScanButtons))),
-        new(KeyPlaces.Field, FieldFeature.AutoWalk, new(
+        new(KeyPlaces.Field, WalkFeature.AutoWalk, new(
             "Start or stop auto-walk toward the guidance beep", new("field", "walkKey", Sticks.WalkKey),
             new("field", "walkButton", Sticks.WalkButton), Hold)),
-        new(KeyPlaces.Field, FieldFeature.MapCursor, new(
+        new(KeyPlaces.Field, WalkFeature.MapCursor, new(
             "Hold to move the map cursor with the arrows or the right stick",
             new("field", "cursorKey", Cursor.CursorKey))),
-        new(KeyPlaces.Field, FieldFeature.MapCursor, new(
+        new(KeyPlaces.Field, WalkFeature.MapCursor, new(
             "With the map cursor out, bookmark its spot", new("field", "bookmarkKey", Cursor.BookmarkKey),
             new("field", "bookmarkButton", Cursor.BookmarkButton), Hold)),
         new(KeyPlaces.Field, FieldFeature.Nearby, new(

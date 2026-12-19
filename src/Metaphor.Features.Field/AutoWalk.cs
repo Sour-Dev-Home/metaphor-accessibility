@@ -21,7 +21,7 @@ namespace Metaphor.Features.Field;
 /// (#1502, <see cref="MoveKeys"/>) through the keyboard read the mod already hooks, a movement key the player holds
 /// winning; with that off (keyboard walk) it says <see cref="NeedsControllerText"/> and doesn't start. That the field
 /// walks on keys added to that read is [NEEDS VERIFICATION] (#1503).</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.AutoWalk, FieldFeature.KeyboardWalk, FieldFeature.AutoWalkRoute)]
+[FeatureSetting<WalkFeature>(WalkFeature.AutoWalk, WalkFeature.KeyboardWalk, WalkFeature.AutoWalkRoute)]
 public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
 {
     /// <summary>What is said when the player starts it with nothing picked, nothing guided to and no objective.</summary>
@@ -90,7 +90,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// beep has no bearing yet; without them, it walks only while the beep already has a bearing. It stops for good when
     /// <paramref name="interruptions"/> changes (<see cref="Beacon.Interruptions"/>, #2073): guidance carries on by
     /// itself, the walk doesn't. With <paramref name="route"/> giving the guidance route's corners still to walk
-    /// (<see cref="Beacon.RouteAhead"/>, none with <see cref="FieldFeature.AutoWalkRoute"/> off), it steers along them
+    /// (<see cref="Beacon.RouteAhead"/>, none with <see cref="WalkFeature.AutoWalkRoute"/> off), it steers along them
     /// and recovers when stuck (<see cref="RouteSteer"/>, #2143); with none, by the beep's bearing as before. While
     /// <paramref name="hold"/> says so (<see cref="EnemyCloseWarning.Close"/>, #2144) it stands still without stopping,
     /// and walks on when it lets go; the hold speaks for itself.</summary>
