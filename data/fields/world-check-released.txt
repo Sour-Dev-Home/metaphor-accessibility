@@ -252,3 +252,4 @@ f_0161_007 door-half: door_0022 placed, loads no map
 f_0161_008 door-half: door_0001 loads a map, not placed
 f_0161_010 door-half: door_0002 placed, loads no map
 f_0161_010 door-half: door_0003 placed, loads no map
+f_0162_003 off-ground: 1 of 7 gather

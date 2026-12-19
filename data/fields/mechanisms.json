@@ -316,6 +316,9 @@
     {"field": "f_0161_006", "maps": [570], "mechanisms": [
       {"kind": "lock", "source": "door", "name": "door_0001", "at": [1124.4, 0.0, 0.0], "area": null, "script": "door/door_0161_006", "function": "door_0001", "needs": {"flags": ["0x313a"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []},
       {"kind": "lock", "source": "door", "name": "door_0004", "at": [-13249.7, 191.0, 0.0], "area": null, "script": "door/door_0161_006", "function": "door_0004", "needs": {"flags": ["0x313a", "0x313b", "0x3142"], "items": [], "quests": [], "side": false}, "sets": ["0x30fd", "0x313b", "0x3c5d"], "targets": [], "maps": []}
+    ]},
+    {"field": "f_0162_003", "maps": [579], "mechanisms": [
+      {"kind": "trigger", "source": ".hit", "name": "w_2", "at": [5450.3, -2033.6, 20572.0], "area": 0, "script": "collision/f_0162_003", "function": "w_2", "needs": {"flags": ["0x3202", "0x3203", "0x3204", "0x3205", "0x3206", "0x3207", "0x3208", "0x3212"], "items": [], "quests": [], "side": false}, "sets": ["0x3212"], "targets": ["e_5"], "maps": []}
     ]}
   ],
   "setters": {
@@ -391,6 +394,14 @@
     "0x3015": ["npc/npc_D09_01_05 talk01"],
     "0x313a": ["entry/entry_0161_006 task"],
     "0x313b": ["door/door_0161_006 door_0004"],
-    "0x3142": ["init/fini_0161_008 init"]
+    "0x3142": ["init/fini_0161_008 init"],
+    "0x3202": ["COMMON/battle/event/script/enc0639 Event7", "collision/f_0162_005 e_1"],
+    "0x3203": ["COMMON/battle/event/script/enc0639 Event7", "collision/f_0162_006 e_1"],
+    "0x3204": ["COMMON/battle/event/script/enc0639 Event7", "collision/f_0162_007 e_1"],
+    "0x3205": ["COMMON/battle/event/script/enc0639 Event7", "collision/f_0162_008 e_1"],
+    "0x3206": ["COMMON/battle/event/script/enc0639 Event7", "collision/f_0162_009 e_1"],
+    "0x3207": ["COMMON/battle/event/script/enc0639 Event7", "collision/f_0162_010 e_1"],
+    "0x3208": ["init/fini_0162_004 init"],
+    "0x3212": ["collision/f_0162_003 w_2"]
   }
 }

@@ -60,8 +60,10 @@ public static class DungeonMissionFlags
     /// row matched. The other <c>f_015x</c> fields, and that the game's own test is the field, are [NEEDS VERIFICATION].
     /// Chapter 10's dungeon, <c>f_0161</c>, is one too: its kind-5 points are dungeon rows 72 to 83, and its scripts
     /// set those rows' flags by constants (docs/findings/chapter10-story-steps-static.md, same build; not heard).
+    /// Chapter 11's, <c>f_0162</c>, too: its kind-5 points are dungeon rows 84 and 85, set by its first and boss floors'
+    /// <c>init</c> (docs/findings/chapter11-story-steps-static.md, same build; not heard).
     /// </summary>
-    public static bool IsStoryDungeon(int fileA) => fileA is (>= 150 and <= 159) or 161;
+    public static bool IsStoryDungeon(int fileA) => fileA is (>= 150 and <= 159) or 161 or 162;
 
     /// <summary>The first row's flag.</summary>
     public const int FirstFlag = 0x3c0c;

@@ -116,6 +116,11 @@ Chapter 10's dungeon is `f_0161` (maps 565 to 575), not `f_0157_004` (that field
 `D11_clear_yoru`), and `f_0178_041` is a side mission's: see
 [chapter 10's note](chapter10-story-steps-static.md#the-dungeon-is-f_0161).
 
+Row 95, the table's last, is settled by chapter 11's note though `row-setters.json` (generated) and the table above
+still count it guessed: the calendar's 03-01 `hiru` ends it, playing the credits, setting
+`0x120a` and calling `Ending()`. Chapter 11's dungeon is `f_0162` (maps 577 to 586): see
+[chapter 11's note](chapter11-story-steps-static.md#row-95-and-the-ending).
+
 ### The Gauntlet Runner
 
 [Free days](objective-free-days-and-night-static.md) puts the runner at row 27 (`0x118f`, chapter 3): its activities and

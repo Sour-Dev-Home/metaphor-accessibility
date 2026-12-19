@@ -95,7 +95,8 @@ the top row is 80 and map 570's markers lead; once both are done, returning to m
 
 `day_26_yoake` calls `set_day_limit(30)`: 09-26 plus 30, with 30-day months, is 10-26. 10-25 `yoru` calls
 `D11_last_yoru`, which plays `e14_014_006m`, `e14_035_001` and calls `GAMEOVER_DAY()`; that this is the branch with
-`0x3104` off (the dungeon not cleared) is `[NEEDS VERIFICATION]`. The same slot sets `0x1203` and places map 20
+`0x3104` off (the dungeon not cleared) is proven by
+[chapter 11](chapter11-story-steps-static.md#the-steps): `D11_last_yoru` tests `0x3104` before either branch. The same slot sets `0x1203` and places map 20
 position 1, and 10-24 and 10-25 `yugata` call `resetTravelLastday`. The chapter places nothing from the calendar
 between 09-26 and the clear; the scripts move the player to map 566 position 0 (from map 568) and map 569 position 0
 (from maps 570 and 572). The calendar sets no `0x914`, so there is no runner trip.

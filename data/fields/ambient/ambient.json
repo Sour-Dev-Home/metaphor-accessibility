@@ -1115,6 +1115,16 @@
     {"field": "f_0161_007", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
     {"field": "f_0161_008", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
     {"field": "f_0161_010", "unplaced": 0, "bed": {"key": "field", "reverb": "large_hall_reverbdown", "open_air": false, "cues": [{"flag": null, "cue": 614, "kind": "hall"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_001", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_002", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_003", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_004", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_005", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_006", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_007", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_008", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_009", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0162_010", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": false, "cues": [{"flag": null, "cue": 603, "kind": "dungeon"}]}, "emitters": [], "crowds": []},
     {"field": "f_0195_001", "unplaced": 0, "bed": {"key": "field", "reverb": "plain", "open_air": true, "cues": [{"flag": null, "cue": 609, "kind": "desert"}]}, "emitters": [], "crowds": []},
     {"field": "f_3020_001", "unplaced": 0, "bed": {"key": "map", "reverb": "city", "open_air": false, "cues": []}, "emitters": [], "crowds": []}
   ]
