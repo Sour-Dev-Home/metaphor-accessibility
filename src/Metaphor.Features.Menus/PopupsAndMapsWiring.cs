@@ -72,10 +72,15 @@ internal static class PopupsAndMapsWiring
     {
         var settings = context.Settings;
         var travelMapSpeech = context.Output(CampMenusFeature.TravelMap).Through(reader);
+        // The trip line (#2201), from data/travel/ in the mod folder, read on its first use while tested.
+        var trips = new Lazy<TravelTrips>(() => TravelTrips.Load(
+            Path.Combine(context.ModFolder, "data", "travel"), problem => context.Log?.MapSeen("trips", problem)));
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, context.Cleaner,
             context.Clock)
         {
+            Trip = TravelTrips.Gated(
+                () => settings.Current.IsOn(CampMenusFeature.TravelMapTrips), () => trips.Value, context.StoryFlag),
             FirstRead = () =>
             {
                 if (settings.Current.IsOn(CampMenusFeature.TravelMap))

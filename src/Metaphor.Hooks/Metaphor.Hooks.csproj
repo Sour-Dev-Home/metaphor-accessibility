@@ -52,6 +52,10 @@
     <!-- The objective guidance's map-to-world conversions and hand-written waypoints (#652), read from data/objectives/. -->
     <None Include="../../data/objectives/*.json" Link="data/objectives/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The travel network (#2195), our own data from tools/Metaphor.TravelNetwork, read from data/travel/ (#2201): only
+         the region the trip line reads. -->
+    <None Include="../../data/travel/grand.json" Link="data/travel/grand.json"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- The pickups' items by field (#1584), our own data from tools/Metaphor.FieldGeometry, read from data/fields/. -->
     <None Include="../../data/fields/*-interactables.json" Link="data/fields/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

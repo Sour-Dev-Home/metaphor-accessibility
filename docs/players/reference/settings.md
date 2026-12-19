@@ -168,6 +168,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `statusPageDirect` | When a chest or event opens a member's Status page without the Party list, their name and values, as on Y. | `true` |
 | `skillMenuNotEnoughMp` | On the camp Skill list, says "not enough MP" after a skill the member has too little MP for, so it can't be used now. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
 | `equipmentArchetypes` | On the Equipment menu's list for changing archetype, each archetype's name, its rank for the character, and whether it is the current one. Needs `equipmentMenu`. Still being tested. | testing, off |
+| `travelMapTrips` | On the travel map, after each destination, the trip's days and whether the place is open now, as the mod's own travel data gives them; not yet checked against the screen's own count. For now only the first region's map. Needs `travelMap`. Still being tested. | testing, off |
 | `battlePartySynthesis` | The Synthesis list the battle Party screen opens for a member: each Synthesis by name, as the Synthesis list says it. Still being tested. | testing, off |
 | `followerAbilities` | A follower's ability list, opened from the Followers list: each ability's name and the rank that brings it, and "locked" when the bond hasn't reached it ("Kind Words, rank 3, locked, 2 of 8"). Still being tested. | testing, off |
 | `akademeiaMenu` | The Akademeia's menu: "Akademeia" as it opens, then each row's position ("Akademeia, 1 of 4"). Still being tested. | testing, off |
@@ -485,6 +486,7 @@ read as one list, without its group names.
   - `speech.shopMenu`
   - `speech.travelMap`
   - `speech.travelMapList`
+  - `speech.travelMapTrips`
   - `speech.calendar`
   - `speech.questList`
   - `speech.questRowState`
