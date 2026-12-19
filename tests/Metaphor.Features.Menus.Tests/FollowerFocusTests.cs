@@ -32,7 +32,10 @@ public sealed class FollowerFocusTests
     private readonly CursorEvents cursors;
     private readonly Dictionary<int, int> ranks = [];
     private bool on = true;
+    private bool whereOn = true;
     private long now = 50_000;
+    private readonly KnownWhere where = new();
+    private readonly FollowerFocus details;
 
     public FollowerFocusTests()
     {
@@ -46,7 +49,10 @@ public sealed class FollowerFocusTests
         var focus = new FollowerFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => on)
         {
             Ranks = new KnownRanks(ranks),
+            WhereNow = () => where,
+            WhereNowOn = () => whereOn,
         };
+        details = focus;
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -364,6 +370,51 @@ public sealed class FollowerFocusTests
         cursors.Handled(new CursorInput(manager, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x66,
             DetailClass, Count: 0));
         now += 10;
+    }
+
+    private static ScreenEvent Focus(int index) =>
+        new(ScreenChange.FocusMoved, FollowerFocus.List, FollowerFocus.List.ScreenClass, index, 3);
+
+    // #2246: the details key says where the focused row's follower is, by the ID its name label gives.
+    [Fact]
+    public void TheDetailsKeySaysWhereTheFocusedFollowerIsNow()
+    {
+        where.Lines[7] = "In Town now, unconfirmed.";
+        ListView();
+        Cursor(0);
+
+        Assert.Equal("In Town now, unconfirmed.", details.Details(Focus(0)));
+        Assert.Null(details.Details(Focus(1)));
+        Assert.Equal(1, where.Warmed);
+    }
+
+    [Fact]
+    public void TheDetailsKeySaysNothingOfWhereWithItOffOrForAFollowerWithNoId()
+    {
+        where.Lines[7] = "In Town now, unconfirmed.";
+        ListView();
+        Cursor(0);
+        whereOn = false;
+
+        Assert.Null(details.Details(Focus(0)));
+
+        whereOn = true;
+        on = false;
+
+        Assert.Null(details.Details(Focus(0)));
+    }
+
+    private sealed class KnownWhere : IPeopleWhereNow
+    {
+        public Dictionary<int, string> Lines { get; } = [];
+
+        public int Warmed { get; private set; }
+
+        public string? Follower(int follower) => Lines.TryGetValue(follower, out var line) ? line : null;
+
+        public string? QuestGiver(int quest) => null;
+
+        public void Warm() => Warmed++;
     }
 
     private sealed class KnownRanks(Dictionary<int, int> ranks) : IFollowerRanks

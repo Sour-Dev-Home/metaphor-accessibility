@@ -1,3 +1,4 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
@@ -71,6 +72,13 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// when not given.</summary>
     public Func<bool> RowState { get; init; } = static () => false;
 
+    /// <summary>Where a quest's giver is now (#2246), by quest number; none, the details key says nothing of it.</summary>
+    public Func<IPeopleWhereNow?> WhereNow { get; init; } = static () => null;
+
+    /// <summary>Whether the details key says where the focused quest's giver is now, read at each press; off when not
+    /// given.</summary>
+    public Func<bool> WhereNowOn { get; init; } = static () => false;
+
     /// <summary>Speaks a row on entering the list or moving its focus, and an opened quest on opening.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -81,6 +89,10 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
         if (change.Screen == List)
         {
+            if (change.Change == ScreenChange.Entered && WhereNowOn())
+            {
+                WhereNow()?.Warm();
+            }
             var serial = on() ? rows.SerialAt(change.Index) : null;
             var name = serial is { } named ? serials.TextOf(named, cleaner) : null;
             // The state and deadline follow a name; with none, the position alone.
@@ -108,17 +120,38 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
     }
 
-    /// <summary>The focused row's type ("Investigation") for the details key, or null on another screen, for a row
-    /// whose type isn't known, or when it is off.</summary>
+    /// <summary>The focused row's type ("Investigation") for the details key, then where its giver is now (#2246); null
+    /// on another screen, or when neither is known or on.</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
-        if (focus.Screen != List || !on() || !RowState() || rows.SerialAt(focus.Index) is not { } serial)
+        if (focus.Screen != List || !on() || rows.SerialAt(focus.Index) is not { } serial)
         {
             return null;
         }
-        return groups.Of(serial) is { } facts ? serials.TextOf(facts.Type, cleaner) : null;
+        var type = RowState() && groups.Of(serial) is { } facts ? serials.TextOf(facts.Type, cleaner) : null;
+        var giver = WhereNowOn() && QuestNumber(serials.FindBySerial(serial)?.Label) is { } quest
+            ? WhereNow()?.QuestGiver(quest)
+            : null;
+        return (type, giver) switch
+        {
+            (null, null) => null,
+            ({ } only, null) => only,
+            (null, { } only) => only,
+            ({ } both, { } where) => $"{Sentence(both)} {where}",
+        };
     }
+
+    /// <summary>The quest a name label belongs to: <c>QuestName_097</c> is quest 97, or null for another label. That
+    /// the label's number is the quest's (<c>QuestID.bin</c>'s row and <c>data/quests/quests.json</c>'s id) is
+    /// [NEEDS VERIFICATION]: both run 0 to 134 (docs/findings/quest-message-serials-static.md,
+    /// docs/findings/quests-and-bounties-static.md), and an opened quest fetched its name and its texts by one number.
+    /// </summary>
+    public static int? QuestNumber(string? label) =>
+        label is ['Q', 'u', 'e', 's', 't', 'N', 'a', 'm', 'e', '_', .. var digits] &&
+        int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var quest)
+            ? quest
+            : null;
 
     /// <summary>Takes the list's row names and an opened quest's name and description.</summary>
     public void Observe(SerialResolved resolve)
