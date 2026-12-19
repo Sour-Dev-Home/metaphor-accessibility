@@ -18,7 +18,8 @@ For #2232 (chapter 6's tracker, part of #2226). Brilhaven is the town `MapName_T
 our word). Chapter 6 is `Mission_Main_Data.bin`'s `MissionText_MainMission_04`, flag `0x11a9`: field objective rows 42
 to 48, which end when `0x11b4` (row 49, chapter 7) is set. This note splits the rows into the steps the scripts take,
 each marked **proven** (a script or calendar slot read sets its flag or moves the player) or a **guess**. Nothing here
-has been heard in the game.
+has been heard in the game. Row 48's proof was corrected by
+[chapter 7](chapter7-story-steps-static.md#chapter-6s-finding-checked).
 
 ## Evidence
 
@@ -49,7 +50,7 @@ arguments (`ScriptCallArgs`), the calendar (`data/calendar/schedule.json`) and t
 | 4 | 45 | `0x11af`, `0x11b0` | proven; the bed a guess | `day_20_yoru` plays `e08_004_001` to `e08_005_004m`, places map 34 position 0 (the Spider's Den) | the bed (`Col_Bed`, `Select_Sleep`); 07-21 is scenes all day (`e08_007_001` to `e08_012_001`, `0x11b0` at `yoru`); `day_22_asa` `e08_013_001m`; `day_22_hiru` sets `0x11b1` | new: draft at the bed |
 | 5 | 46 | `0x11b1` | proven setter; the club a guess | `day_22_hiru` places map 10 position 3, by the inn's door | the club (`Col_Club`: reads `0x11b2` and `0x11b4`, plays `e08_014_001`, calls `SeqCallCalendar()`); `day_22_yoru` sets `0x11b2` and places map 10 position 11, beside the club | new: in the square, the ferry by arrival 1; on the club's quay, `Col_Club`. The game's #46 stands by the club |
 | 6 | 47 | `0x11b2`, `0x3c3f`, `0x11b3`, `0x3c40` | proven | map 10 position 11 | the ferryman (`Col_Watashi_02` by the club, `npc_Watashi` `talk01`); `jump_sena` ("Lighthouse Wharf", `MES_npc_Watashi_006`) reads `0x11b2` and `0x11b4`, calls `MAP_CHANGE_BOAT(211, 0)`; map 211's `e_2` moves to map 225 position 0; map 225's `e_1` (needs `0x2e01` off) sets `0x2e01`, `0x11b3`, `0x3c40`, plays `e08_014_101m`, `e08_015_001`, `e08_015_002m`, `e08_016_001`, `e08_017_001`, then `Func_CallField_MapID(34, 0)` | map 10: new drafts on the club's quay by its pier and at arrival 1; map 211: the game's #47; map 225: the game's dungeon points, #51 by `e_1` (#52 is off the ground; which shows once `0x3c3f` is set is `[NEEDS VERIFICATION]`) |
-| 7 | 48 | `0x11b3` | guess | map 34 position 0 | the bed (`Col_Bed` reads `0x2e01` and `0x11b4`); `day_23_yoake` sets `0x11b4` | new: draft at the bed |
+| 7 | 48 | `0x11b3` | proven; the bed a guess | map 34 position 0 | the bed (`Col_Bed` reads `0x2e01` and `0x11b4`); `day_23_yoake` sets `0x11b4` | new: draft at the bed |
 
 **Ferries.** Maps 9, 10 and 11 have no walk-in exit between them; the ferry joins them. `npc_Watashi.cnut`'s `jump_*`
 functions call `MAP_CHANGE_BOAT(map, position)`: `jump_square` (8, 3), `jump_mainstreet` (9, 5), `jump_innstreet`

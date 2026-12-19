@@ -14,7 +14,7 @@
       "type": 0,
       "map": 8,
       "field": "f_0003_001",
-      "released": false,
+      "released": true,
       "name": "Map_Brilhaven_SPOT_NAME_00",
       "script": "Brilhaven_GoTo_town",
       "x": 4870,
