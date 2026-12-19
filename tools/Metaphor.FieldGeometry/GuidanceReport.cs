@@ -16,10 +16,12 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 /// <summary>The repository's files the guidance report reads: every world model file by field, and the hand-made
 /// objective data (<c>data/objectives/waypoints.json</c>, <c>story-triggers.json</c>, <c>row-setters.json</c>), area
 /// descriptions (<c>data/fields/area-descriptions.json</c>) and each chapter's objective rows
-/// (<c>data/objectives/chapters.json</c>) that say which chapter a field is in, and each released field's edges
-/// (<c>data/fields/edges</c>, #2197) by field.</summary>
+/// (<c>data/objectives/chapters.json</c>) that say which chapter a field is in, each released field's edges
+/// (<c>data/fields/edges</c>, #2197) by field, and the dungeon mechanisms (<c>data/fields/mechanisms.json</c>, #2192)
+/// that join islands and lock doors.</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
-    string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null);
+    string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null,
+    string? Mechanisms = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -160,6 +162,7 @@ public static class GuidanceReport
         var triggers = FieldsNamed(inputs.StoryTriggers, "triggers", null).ToLookup(f => f, StringComparer.Ordinal);
         var chains = GuidanceChains.Find(fields, chapters, waypoints);
         var dungeons = GuidanceChains.DungeonPrefixes(fields.Values);
+        var (mechanisms, setters) = GuidanceMechanisms.Parse(inputs.Mechanisms);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
@@ -194,7 +197,8 @@ public static class GuidanceReport
                     Add(WaypointOffGround, Inv($"row {w.Row} at ({w.X:0}, {y:0}, {w.Z:0}) is outside every walkable area"));
                 }
             }
-            foreach (var island in GuidanceIslands.Find(f))
+            var here = mechanisms.GetValueOrDefault(f.Name) ?? [];
+            foreach (var island in GuidanceIslands.Find(f, here))
             {
                 Add(Island, island);
             }
@@ -207,7 +211,9 @@ public static class GuidanceReport
                 foreach (var door in f.Doors.Where(d => d.To is { } to && to != f.Name && fields.TryGetValue(to, out var into) &&
                     (into.Objective.Any() || waypoints[to].Any())))
                 {
-                    Add(DoorCheck, $"{door.Name} to {door.To}, which has a marker or waypoint: whether it can be shut isn't in the files");
+                    var lockOn = GuidanceMechanisms.LockDetail(here, door.Name, setters);
+                    Add(DoorCheck, $"{door.Name} to {door.To}, which has a marker or waypoint: whether it can be shut isn't in the files" +
+                        (lockOn is null ? "" : "; " + lockOn));
                 }
             }
             if (f.Cells > LargeCells)
