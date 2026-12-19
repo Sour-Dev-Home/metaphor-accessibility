@@ -31,7 +31,7 @@ public sealed class EdgeCallouts : IInputControls
     private readonly Func<int?, bool> usable;
     private readonly Action<string>? log;
     private readonly FreeRoamGate roam;
-    private readonly Dictionary<string, IReadOnlyList<Vector2>> said = new(StringComparer.Ordinal);
+    private readonly OncePerApproach said = new(LeaveUnits);
     private int? map;
     private Vector2? anchor;
 
@@ -148,22 +148,18 @@ public sealed class EdgeCallouts : IInputControls
             return null;
         }
         anchor = at;
-        foreach (var key in said.Where(s => s.Value.All(spot => Vector2.Distance(spot, at) > LeaveUnits))
-            .Select(s => s.Key).ToList())
-        {
-            said.Remove(key);
-        }
+        said.Leave(at);
         if (speaking() || places(mapId) is not { IsCompletedSuccessfully: true, Result: { } data })
         {
             return null;
         }
         foreach (var callout in EdgeCalloutScan.Find(data, new(pose.X, pose.Y, pose.Z), at - from, dropsOn, stairsOn, usable))
         {
-            if (said.ContainsKey(callout.Key))
+            if (said.Told(callout.Key))
             {
                 continue;
             }
-            said[callout.Key] = callout.Spots;
+            said.Mark(callout.Key, callout.Spots);
             if (callout.Text is null)
             {
                 continue;
