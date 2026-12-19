@@ -29,7 +29,7 @@ public static partial class SettingsLayout
             ["speech.menus", "speech.positions", "speech.itemMenu", "speech.skillMenu", "speech.partyMenu",
                 "speech.saveSlots", "speech.shopMenu", "speech.travelMap", "speech.travelMapList", "speech.travelMapTrips",
                 "speech.calendar",
-                "speech.questList", "speech.questRowState", "speech.bountyCounter", "speech.questStart", "speech.followerRankUp", "speech.archetypeTree", "speech.archetypeTreeList", "speech.nameEntry"],
+                "speech.questList", "speech.questRowState", "speech.whereNow", "speech.bountyCounter", "speech.questStart", "speech.followerRankUp", "speech.archetypeTree", "speech.archetypeTreeList", "speech.nameEntry"],
             []),
         new(Menus, "Screen details",
             [],

@@ -43,6 +43,8 @@ public sealed class QuestFocusTests
     private readonly CursorEvents cursors;
     private bool on = true;
     private bool rowState = true;
+    private bool whereOn;
+    private readonly Dictionary<int, string> givers = [];
     private long now = 50_000;
     private readonly QuestFocus details;
 
@@ -59,6 +61,8 @@ public sealed class QuestFocusTests
         var focus = new QuestFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => on)
         {
             RowState = () => rowState,
+            WhereNow = () => new KnownGivers(givers),
+            WhereNowOn = () => whereOn,
         };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
@@ -301,5 +305,50 @@ public sealed class QuestFocusTests
         Cursor(ListClass, 0, count: 4, manager: 0xc0);
 
         Assert.Null(details.Details(Focus(0)));
+    }
+
+    // #2246: the details key says where the focused quest's giver is, by the number its name label gives.
+    [Fact]
+    public void TheDetailsKeySaysWhereTheGiverIsAfterTheType()
+    {
+        givers[1] = "Giver in Town now.";
+        whereOn = true;
+        OpenedList();
+
+        Assert.Equal("Operation. Giver in Town now.", details.Details(Focus(1)));
+        Assert.Equal("Hunt", details.Details(Focus(0)));
+
+        rowState = false;
+
+        Assert.Equal("Giver in Town now.", details.Details(Focus(1)));
+    }
+
+    [Fact]
+    public void TheDetailsKeySaysNothingOfTheGiverWhileWhereIsOff()
+    {
+        givers[1] = "Giver in Town now.";
+        OpenedList();
+
+        Assert.Equal("Operation", details.Details(Focus(1)));
+    }
+
+    [Theory]
+    [InlineData("QuestName_097", 97)]
+    [InlineData("QuestName_000", 0)]
+    [InlineData("QuestName_None", null)]
+    [InlineData("QuestInfo_097_000", null)]
+    [InlineData(null, null)]
+    public void AQuestNameLabelGivesItsQuestNumber(string? label, int? quest) =>
+        Assert.Equal(quest, QuestFocus.QuestNumber(label));
+
+    private sealed class KnownGivers(Dictionary<int, string> lines) : IPeopleWhereNow
+    {
+        public string? Follower(int follower) => null;
+
+        public string? QuestGiver(int quest) => lines.TryGetValue(quest, out var line) ? line : null;
+
+        public void Warm()
+        {
+        }
     }
 }
