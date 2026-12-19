@@ -317,9 +317,10 @@ the game.
 | `keyboardWalk` | With no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless `field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time toward the beep; a movement key you hold wins. Off, auto-walk with no controller says "Auto-walk needs a controller". | `true` |
 | `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep. | `true` |
 | `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. | `true` |
-| `rumble` | Lets the mod rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is `field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through Steam Input, which is not yet checked. Still being tested. | testing, off |
+| `rumble` | Lets the mod rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`, `beaconRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is `field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through Steam Input, which is not yet checked. Still being tested. | testing, off |
 | `bumpRumble` | A short low rumble on the controller when you push against something in the field, at the same moment as the blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's Controller Vibration setting may not turn it off. Needs `rumble` on too. Still being tested. | testing, off |
 | `dropRumble` | A short rumble on the controller when a drop ahead is said (`dropCallouts`), at the same moment and never without the words: one low thump for a drop, two harder ones for a high drop, a short high buzz for an edge with no floor below. Needs `rumble` on too. Still being tested. | testing, off |
+| `beaconRumble` | While guidance beeps toward something, a soft low pulse on the controller beside the beep, never instead: one every 2.4 seconds when the target is farther than 30 steps, every 1.2 seconds within 30, every 0.6 seconds within 10, so it quickens as you near it, and stops on arrival or when guidance stops. A drop, edge or bump rumble always comes first. Needs `rumble` on too. Still being tested. | testing, off |
 | `nearFieldPan` | Softens left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo field as you walk past instead of jumping ear to ear. | `true` |
 | `sharpCentrePan` | Steepens stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making straight-ahead alignment easier to hear. | `true` |
 | `headShadow` | Keeps the far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's shadow when HRTF is off. | `true` |
@@ -728,6 +729,7 @@ read as one list, without its group names.
   - `limits.field.rumbleStrength`
   - `field.bumpRumble`
   - `field.dropRumble`
+  - `field.beaconRumble`
   - `field.sidePaths`
   - `field.sidePathSound`
   - `field.dropCallouts`

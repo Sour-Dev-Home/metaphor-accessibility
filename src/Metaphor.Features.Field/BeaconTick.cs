@@ -175,6 +175,8 @@ public sealed partial class Beacon
                 {
                     return;
                 }
+                // The controller's heartbeat beside the beep (#2296): its own rate, by the distance to the target.
+                heartbeat?.Guide(now, distance);
                 if (sounding && now >= pulseEndsAt)
                 {
                     cues.Silence(ToneChannel.Guidance);

@@ -117,6 +117,14 @@ public enum SoundFeature
         "floor below. Needs `rumble` on too.")]
     DropRumble,
 
+    /// <summary>The beacon's distance as a heartbeat on the controller (#2296, <see cref="BeaconHeartbeat"/>).</summary>
+    [SettingKey("field", "beaconRumble", "Guidance heartbeat rumble", Testing = true, Order = 2257, Description =
+        "While guidance beeps toward something, a soft low pulse on the controller beside the beep, never instead: " +
+        "one every 2.4 seconds when the target is farther than 30 steps, every 1.2 seconds within 30, every 0.6 " +
+        "seconds within 10, so it quickens as you near it, and stops on arrival or when guidance stops. A drop, edge " +
+        "or bump rumble always comes first. Needs `rumble` on too.")]
+    BeaconRumble,
+
     /// <summary>Near-field lateral pan glide (#1035).</summary>
     [SettingKey("field", "nearFieldPan", "Near-field pan glide", Order = 2260, Description = "Softens " +
         "left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo " +

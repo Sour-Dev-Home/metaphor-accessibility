@@ -141,7 +141,9 @@ internal static class GuidanceWiring
             // Shut doors on the route (#2056), testing: said through their own setting's gate.
             new DoorAhead(field, context.Output(ExamineFeature.ShutDoors).Now, clock,
                 () => settings.Current.IsOn(ExamineFeature.ShutDoors), w.FieldLog),
-            () => context.LastDevice.Known);
+            () => context.LastDevice.Known,
+            // The beacon's heartbeat on the controller (#2296), testing: behind its own switch and the rumble switch.
+            new BeaconHeartbeat(context.Output(SoundFeature.BeaconRumble).Rumble));
         w.Controls = controls;
     }
 

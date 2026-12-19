@@ -31,6 +31,9 @@ public sealed class RumbleRows
             "controller's high motor, with drop rumble on.", RumblePatterns.Edge),
         new("Rumble: blocked bump", "One short low thump", "Blocked bump rumble: pushing against something in the " +
             "field gives a short low thump with the bump sound.", RumblePatterns.Bump),
+        new("Rumble: guidance heartbeat", "Slow far away, quicker as you near the target", "Guidance heartbeat " +
+            "rumble: while guidance beeps, a soft low pulse that quickens as you near the target. This plays it far " +
+            "away, within 30 steps, then within 10, about eight seconds.", RumblePatterns.HeartbeatDemo),
     ];
 
     /// <summary>Rows that play on <paramref name="rumble"/>, the feature's own rumble.</summary>

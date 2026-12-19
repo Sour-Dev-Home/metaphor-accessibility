@@ -9,8 +9,8 @@ public enum RumbleSetting
     /// <summary>All the mod's controller rumble, over each cue's own switch (XAG 110: an off switch and a strength;
     /// <c>docs/contributors/explanation/sound-vocabulary-scan-rumble-research.md</c>).</summary>
     [SettingKey("field", "rumble", "Controller rumble", Testing = true, Order = 2252, Description = "Lets the mod " +
-        "rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`), always " +
-        "alongside their sound or words, never instead. Off turns all of them off. Its strength is " +
+        "rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`, " +
+        "`beaconRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is " +
         "`field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's " +
         "Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through " +
         "Steam Input, which is not yet checked.")]
