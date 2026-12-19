@@ -160,8 +160,9 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal(RouteOutcome.NoPath, Planner("", gaps: Gap).Plan(1, InFirst, new(1100, 0, 170)).Outcome);
     }
 
+    // Map 169's stair ends (#1580), and map 184's two by the rest area's door (#2230).
     [Fact]
-    public void OnlyMap169sFieldShipsHoles()
+    public void OnlyMap169sAndMap184sFieldsShipHoles()
     {
         var shipped = typeof(FieldLinks).Assembly.GetManifestResourceNames()
             .Where(name => !name.StartsWith(PropFootprints.ResourcePrefix, StringComparison.Ordinal))
@@ -169,7 +170,7 @@ public sealed class ActionCrossingRouteTests
             .Select(parts => (A: int.Parse(parts[1], CultureInfo.InvariantCulture), B: int.Parse(parts[2], CultureInfo.InvariantCulture)))
             .Where(field => FieldLinks.ForCrossings(field.A, field.B)!.Holes.Count > 0);
 
-        Assert.Equal([(153, 14)], shipped);
+        Assert.Equal([(153, 14), (155, 2)], shipped);
     }
 
     // Standing in a spot, or just landed, the player is off the cells: further than a route otherwise starts from.
@@ -224,7 +225,19 @@ public sealed class ActionCrossingRouteTests
         Assert.Equal(8, FieldLinks.ForCrossings(151, 6)!.Crossings.Count);
         Assert.Same(FieldLinks.For(151, 6), FieldLinks.ForCrossings(151, 6));
         Assert.Null(FieldLinks.ForCrossings(3, 3));
-        Assert.Equal((2, 0x2b54, 0x2b55), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
+        // Map 183's drop by the way down into the waterway waits for 0x2cfd (chapter 4, #2230).
+        Assert.Equal((3, 0x2b54, 0x2cfd), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
+    }
+
+    // Chapter 4's floors with breaks are released fields (#2230): the sandworm's burrow (map 181) and the alley down to
+    // the waterway (map 183).
+    [Theory]
+    [InlineData(154, 5, 7)]
+    [InlineData(155, 1, 1)]
+    public void ChapterFoursFloorsWithBreaksComeWithTheirLinks(int a, int b, int count)
+    {
+        Assert.Same(FieldLinks.For(a, b), FieldLinks.ForCrossings(a, b));
+        Assert.Equal(count, FieldLinks.For(a, b)!.Crossings.Count);
     }
 
     // Map 159's marker is on one cell of its own: the way leads to the floor beside it, and says that is its end.
