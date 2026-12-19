@@ -175,6 +175,18 @@ public sealed class AreaDescriptionsTests
     // gate, its tavern and guest room, and the runner's corridor and deck.
     private static readonly int[] ChapterThreeMaps = [5, 6, 29, 114, 118, 152, 452];
 
+    // Chapter 4's new maps (#2230, docs/findings/chapter4-story-steps-static.md): the road to the waterway, the
+    // sandworm's floors on its path and the waterway's first two.
+    private static readonly int[] ChapterFourMaps = [7, 177, 181, 182, 183, 184, 192, 193];
+
+    [Fact]
+    public void EveryChapterFourMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterFourMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterThreeMapListedHasADraftDescription()
     {
@@ -199,7 +211,7 @@ public sealed class AreaDescriptionsTests
         var shipped = AreaDescriptions.Shipped(problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Order(), shipped.Maps.Order());
+        Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

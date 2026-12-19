@@ -102,3 +102,14 @@ f_0153_014 one-way: door_0001 to f_3040_007, which has no exit back
 f_0153_017 door-half: door_0001 loads a map, not placed
 f_0153_017 door-half: door_0002 loads a map, not placed
 f_0153_017 one-way: door_0002 to f_0153_021, which has no exit back
+f_0154_005 one-way: e_2 to f_0154_006, which has no exit back
+f_0154_005 one-way: w_2 to f_0154_006, which has no exit back
+f_0154_010 off-ground: 1 of 15 gather
+f_0154_010 one-way: w_2 to f_0154_011, which has no exit back
+f_0154_011 exit-no-arrival: e_2 to map 195 arrival 0 of 0
+f_0154_011 off-ground: 1 of 11 gather
+f_0154_011 one-way: e_2 to f_0154_013, which has no exit back
+f_0155_002 exit-no-arrival: door_0001 to map 495 arrival 0 of 0
+f_0155_002 off-ground: 1 of 11 gather
+f_0155_002 one-way: door_0001 to f_3060_001, which has no exit back
+f_0155_002 one-way: e_2 to f_0012_002, which has no exit back

@@ -97,15 +97,19 @@ public sealed class ObjectiveFreeTimeTests
 
     /// <summary>The shipped rows, loaded as the field module does.</summary>
     [Fact]
-    public void TheShippedFreeRowsAreTheTownOnRowNineteenAndTheRunnerOnRowTwentySeven()
+    public void TheShippedFreeRowsAreTheChaptersFreeDays()
     {
         var data = ObjectiveData.Load(
             Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives"), problem => Assert.Fail(problem));
 
         string[] town = ["f_0001_001", "f_0001_002", "f_0001_003", "f_0011_001", "f_0011_002", "f_0011_003", "f_0011_004",
             "f_0011_005", "f_0011_006", "f_0011_007", "f_0011_008", "f_0011_010"];
+        // Chapter 4 (#2230): the second town, its tavern and the runner before the sandworm, the runner after it.
+        string[] second = ["f_0002_001", "f_0002_002", "f_0002_003", "f_0002_004", "f_0012_001", "f_0012_002", "f_0030_001",
+            "f_0031_001"];
         Assert.Equal(
-            [.. town.Select(field => new FreeRow(field, 19)), new("f_0030_001", 27, Extra), new("f_0031_001", 27, Extra)],
+            [.. town.Select(field => new FreeRow(field, 19)), new("f_0030_001", 27, Extra), new("f_0031_001", 27, Extra),
+                .. second.Select(field => new FreeRow(field, 33)), new("f_0030_001", 35), new("f_0031_001", 35)],
             data.FreeRows);
     }
 

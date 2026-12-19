@@ -20,7 +20,7 @@ internal static class GuidanceChains
         var found = new Dictionary<string, (string, int)>(StringComparer.Ordinal);
         var dungeons = DungeonPrefixes(fields.Values);
         bool Marked(GuidanceField from, (string Name, Vector3? At, string To) e) => e.At is { } at &&
-            (from.Objective.Any(m => Across(m.X, m.Z, at) <= GuidanceReport.ByTheWay) ||
+            (from.Objective.Any(m => Across(m.X, m.Z, at) <= GuidanceReport.ByTheWay || PastTheExit(from, m, at)) ||
             waypoints[from.Name].Any(w => Across(w.X, w.Z, at) <= GuidanceReport.ByTheWay));
         foreach (var town in fields.Values.Where(f => chapters.ContainsKey(f.Name) && f.Objective.Any(m => m.Kind == 4)))
         {
@@ -110,6 +110,30 @@ internal static class GuidanceChains
     // leads through. Only on a dungeon's floors: a town has exits everywhere.
     public static bool PastAnExit(GuidanceField f, FieldMarker m) =>
         f.Exits.Any(e => e.At is { } at && Across(m.X, m.Z, at) <= GuidanceReport.PastExit);
+
+    // Whether a field mission marker (kind 4) stands past the exit at `at`: within PastTownExit of it, and on the line
+    // from the field's arrival nearest the exit (where the game sets the player down coming back through it) on through
+    // the exit, within PastExitCone of it. The second town's markers stand at a cosine of 0.96 to 1.00; the runner's,
+    // beside an arrival 105 units from its exit, at -0.07 (#2230).
+    public static bool PastTheExit(GuidanceField f, FieldMarker m, Vector3 at)
+    {
+        var out_ = Across(m.X, m.Z, at);
+        if (m.Kind != 4 || out_ > GuidanceReport.PastTownExit || out_ == 0 || f.Arrivals.Count == 0)
+        {
+            return false;
+        }
+        var arrival = f.Arrivals.MinBy(a => Across(a.At.X, a.At.Z, at)).At;
+        var into = Across(at.X, at.Z, arrival);
+        if (into == 0)
+        {
+            return false;
+        }
+        var cos = (((at.X - arrival.X) * (m.X - at.X)) + ((at.Z - arrival.Z) * (m.Z - at.Z))) / (into * out_);
+        return cos >= PastExitCone;
+    }
+
+    // The least cosine between the way in through an exit and the way on to a marker past it (a judgement).
+    private const float PastExitCone = 0.9f;
 
     private static float Across(float x, float z, Vector3 at) => MathF.Sqrt(((x - at.X) * (x - at.X)) + ((z - at.Z) * (z - at.Z)));
 

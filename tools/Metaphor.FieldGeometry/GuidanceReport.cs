@@ -37,7 +37,8 @@ public static class GuidanceReport
     public const string FlatMarker = "flat-marker";
 
     /// <summary>An objective marker with no walkable ground under it and, on a dungeon's floor, no exit within
-    /// <see cref="PastExit"/> (#2049, #1871).</summary>
+    /// <see cref="PastExit"/> (#2049, #1871); a field mission marker past an exit within <see cref="PastTownExit"/>
+    /// isn't one (#2230).</summary>
     public const string MarkerOffGround = "marker-off-ground";
 
     /// <summary>A waypoint with no guidance feature within reach: short of the exit, or between things (#2049).</summary>
@@ -51,7 +52,8 @@ public static class GuidanceReport
     public const string Island = "island";
 
     /// <summary>A town field whose shortest way by exits to a dungeon of its chapter or a later one has a step with no
-    /// objective marker by its exit (#2110), counted in the dungeon's chapter.</summary>
+    /// objective marker by its exit, or past it within <see cref="PastTownExit"/> (#2110, #2230), counted in the dungeon's
+    /// chapter.</summary>
     public const string Chain = "chain";
 
     /// <summary>A door the guidance leads through whose open or shut state isn't in the files (#2056, #2109).</summary>
@@ -85,6 +87,12 @@ public static class GuidanceReport
     /// (maps 156, 157, 165, 167 and 171, chapter 2), and the route check reaches the nearest ground by that doorway; a
     /// judgement [NEEDS VERIFICATION] against play.</summary>
     public const float PastExit = 2500;
+
+    /// <summary>How far past a town's exit a field mission marker (kind 4) may stand and still mark the way on through
+    /// it. The second town's markers stand 686 to 874 units past the exit they lead through, in line with the way in
+    /// from the arrival by it (maps 5, 6, 7 and 152, rows 29, 34 and 38: #2230, docs/findings/chapter4-story-steps-static.md),
+    /// where twice the reach missed them; a judgement [NEEDS VERIFICATION] against play.</summary>
+    public const float PastTownExit = 1000;
 
     /// <summary>The cell count past which a navmesh is large: the route search's bound since #2035, every cell a
     /// navmesh file may hold.</summary>
@@ -217,7 +225,8 @@ public static class GuidanceReport
             {
                 Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"));
             }
-            foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m))))
+            foreach (var m in f.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
+                !exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at))))
             {
                 Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"));
             }
