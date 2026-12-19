@@ -75,7 +75,14 @@ public sealed class EnemyWeaknessesTests
     [Fact]
     public void BeforeTheTablesAreReadItSaysSo()
     {
-        Assert.Equal(EnemyWeaknesses.NotReadText, EnemyWeaknesses.Line(1, null, Enemy, _ => null));
+        Assert.Equal(EnemyWeaknesses.NotReadText, EnemyWeaknesses.Line(1, null, null, _ => null));
+        Assert.Equal(EnemyWeaknesses.NotReadText, EnemyWeaknesses.Line(1, Encounters, null, _ => null));
+    }
+
+    [Fact]
+    public void WithTheEnemyTablesReadButNoEncounterTableItSaysItCantBeRead()
+    {
+        Assert.Equal(EnemyWeaknesses.UnreadableText, EnemyWeaknesses.Line(1, null, Enemy, _ => null));
     }
 
     [Fact]
@@ -156,14 +163,17 @@ public sealed class EnemyWeaknessesTests
         tie.Heard(new PlaythroughEvent("enemies", null, [new("count", "1"), new("rows", "10")]));
         tie.Heard(new PlaythroughEvent("battle", "not-ambush"));
         field.View = field.View with { Units = [new FieldUnit(FieldKind.Enemy, 0, 0, 200, Encounter: 2)] };
-        now += EncounterTieLog.ReadIntervalMilliseconds;
+        tie.Poll();
+        // Within the interval of that read the field isn't read again.
+        field.View = field.View with { Units = [new FieldUnit(FieldKind.Enemy, 0, 0, 100, Encounter: 3)] };
+        now += EncounterTieLog.ReadIntervalMilliseconds - 1;
         tie.Poll();
         tie.Heard(new PlaythroughEvent("enemies", null, [new("count", "3"), new("rows", "12,11,?")]));
 
         Assert.Equal(
         [
             "encounter tie: battle rows=10; nearest field enemy 1500 ms before: encounter=1 table=10 distance=300 match=yes",
-            "encounter tie: battle rows=12,11,?; nearest field enemy 0 ms before: encounter=2 table=11,12,11 distance=200 match=no",
+            "encounter tie: battle rows=12,11,?; nearest field enemy 249 ms before: encounter=2 table=11,12,11 distance=200 match=no",
         ], logged);
     }
 

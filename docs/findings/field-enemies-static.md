@@ -130,7 +130,9 @@ range at the map's entry, not the one struck, and that may be a scripted fight `
 the placement table names only encounter 29, while the live enemies read 40 and 41, so `+0x0e` is not the live encounter
 there `[NEEDS VERIFICATION]` in other fields. The mod's enemy weaknesses key (#2211) therefore reads the live `+0x3634`,
 and in dev mode logs the nearest enemy's row beside the battle's enemies (`encounter tie:` lines) so a by-ear session
-settles it.
+settles it. Its `match=` compares the battle's `Enemy.TBL` rows with the encounter's enemy ids as the same numbers, which
+the `f_0151_005` fight bears out but `f_0151_003`'s 512 and 513 may not `[NEEDS VERIFICATION]`; the line also gives how
+long before the battle the enemy was read, since a scripted battle follows the last enemy read, however old.
 
 ### What the data holds
 

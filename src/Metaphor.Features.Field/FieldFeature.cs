@@ -237,7 +237,7 @@ public enum FieldFeature
     /// <summary>The enemy weaknesses key (#2211, <see cref="EnemyWeaknessesControl"/>), testing until a by-ear session
     /// hears it match three chapter 1 fights.</summary>
     [SettingKey("field", "enemyWeaknesses", "Enemy weaknesses before a fight", Testing = true, Order = 2028,
-        Description = "F7, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, " +
+        Description = "Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, " +
         "its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: \"Enemy, level 6, " +
         "weak to Fire.\" Every affinity is said, found or not. The name is said once the game has shown it.")]
     EnemyWeaknesses,

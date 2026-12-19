@@ -41,7 +41,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say the area's doors and exits, nearest first, with where each leads and whether you have been through it (testing: `areaOverview`) | `F3` | `RB` held, then `X` | Walking in the field |
 | Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` | `RB` held, then `B` | Walking in the field |
 | Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` | `RB` held, then `L3` | Walking in the field |
-| Say the nearest enemy's fight: each enemy's level and what it is weak to (testing: `enemyWeaknesses`) | `F7` | `LB` held, then `A` | Walking in the field |
+| Say the nearest enemy's fight: each enemy's level and what it is weak to (testing: `enemyWeaknesses`) | `Home` | `LB` held, then `A` | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Walk you to the thing you picked on the nearby list | `H` | `Y`, with `LB` held | Walking in the field |
 | Next or previous nearby category | `]` and `[` | `RB` held, then D-pad `Down` and `Up` | Walking in the field |
@@ -206,7 +206,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   `F10`, or `RB` and `L3`, says them all, nearest first, with distance and direction: "Chests and items, 2: Chest, 4
   steps ahead. Item, 30 steps behind-left." Chests count as opened only with `openedChests` on (the default); with it
   off every chest is listed.
-- `F7`, or `LB` and `A`, with `enemyWeaknesses` on (testing), says the fight the nearest field enemy starts: each enemy
+- `Home`, or `LB` and `A`, with `enemyWeaknesses` on (testing), says the fight the nearest field enemy starts: each enemy
   in it with its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak
   to Fire." Several of one enemy are counted ("2 enemies, level 4, …"), and an enemy's name is said in place of "Enemy"
   once the game has shown it. Every affinity is said, found or not. With none near it says "No enemy nearby"; before

@@ -102,9 +102,8 @@ internal static class ExploreWiring
         w.WeaknessKeys = settings.Live(EnemyWeaknessBindings.From);
         context.AddControls(new EnemyWeaknessesControl(
             w.Field, context.Output(FieldFeature.EnemyWeaknesses).Now, On, w.WeaknessKeys,
-            enemy => tables.Tables is { } read
-                ? EnemyWeaknesses.Line(enemy.Encounter, tables.Encounters, read.Row, Name)
-                : EnemyWeaknesses.NotReadText,
+            enemy => EnemyWeaknesses.Line(
+                enemy.Encounter, tables.Encounters, tables.Tables is { } read ? read.Row : null, Name),
             () => _ = tables.Start())
         {
             Log = log,

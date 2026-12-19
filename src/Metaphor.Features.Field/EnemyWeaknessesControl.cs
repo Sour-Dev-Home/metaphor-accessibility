@@ -15,14 +15,15 @@ public sealed record EnemyWeaknessBindings(int Key, int Buttons)
     /// hidden.</summary>
     public const int Layer = 0x0400;
 
-    /// <summary>F7 (<c>0x76</c>) and LB with A (<c>0x4000</c>). The mod's own choices (#2211): the mod binds no F7
-    /// anywhere, and the game's default keyboard map gives no action F7
+    /// <summary>Home (<c>0x24</c>), beside the sonar's End, and LB with A (<c>0x4000</c>). The mod's own choices (#2211):
+    /// the mod binds no Home anywhere (F7 is dev mode's interesting mark, <c>MarkKey</c>), and the game's default
+    /// keyboard map gives no action Home
     /// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build 548ddc95…, Steam build 18330018; action
     /// 94 is missing from it, so that it isn't either is [NEEDS VERIFICATION]). Under RB every face button, the D-pad,
     /// View, Menu and both sticks are the mod's; under LB A was the one face button left, as RB's A clears the bumps
     /// (<see cref="BumpClearControl"/>). The masks are docs/raw-sources/pad-and-keyboard-state-2026-11-16.md's. LB is
     /// held back in free roam and A is hidden while the chord is held, so the game sees neither.</summary>
-    public static EnemyWeaknessBindings Default { get; } = new(0x76, Layer | 0x4000);
+    public static EnemyWeaknessBindings Default { get; } = new(0x24, Layer | 0x4000);
 
     /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the
     /// default.</summary>

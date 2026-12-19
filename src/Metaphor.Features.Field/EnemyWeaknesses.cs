@@ -17,6 +17,9 @@ public static class EnemyWeaknesses
     /// <summary>What is said before the enemy tables have been read from the archive.</summary>
     public const string NotReadText = "Enemy data not read yet.";
 
+    /// <summary>What is said when the enemy tables were read but the encounter table couldn't be.</summary>
+    public const string UnreadableText = "Enemy fights can't be read.";
+
     /// <summary>What is said for an enemy whose encounter is unread, outside the table or empty.</summary>
     public const string UnknownText = "Enemy, its fight is not known.";
 
@@ -42,15 +45,20 @@ public static class EnemyWeaknesses
     /// <summary>The line for encounter <paramref name="encounter"/> of <paramref name="encounters"/>: its enemies grouped
     /// by id in the order they first appear, each as its name from <paramref name="name"/> (else "Enemy"), how many,
     /// its level and its affinities, from <paramref name="enemy"/>. <see cref="NotReadText"/> before the encounters are
-    /// read, <see cref="UnknownText"/> for an unknown or empty encounter.</summary>
+    /// read, <see cref="UnknownText"/> for an unknown or empty encounter. <paramref name="enemy"/> is null before the
+    /// enemy tables are read (<see cref="NotReadText"/>); with it read and no encounters, the encounter table couldn't
+    /// be (<see cref="UnreadableText"/>).</summary>
     public static string Line(
-        int? encounter, IReadOnlyList<Encounter>? encounters, Func<int, EnemyRow?> enemy, Func<int, string?> name)
+        int? encounter, IReadOnlyList<Encounter>? encounters, Func<int, EnemyRow?>? enemy, Func<int, string?> name)
     {
-        ArgumentNullException.ThrowIfNull(enemy);
         ArgumentNullException.ThrowIfNull(name);
-        if (encounters is null)
+        if (enemy is null)
         {
             return NotReadText;
+        }
+        if (encounters is null)
+        {
+            return UnreadableText;
         }
         if (encounter is not { } id || id < 0 || id >= encounters.Count || encounters[id].Enemies.Count == 0)
         {
