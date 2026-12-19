@@ -188,7 +188,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
   once you're back in the field.
 - `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
-  contributors from play, or the place's name when it has none yet. Chapter 1's descriptions are still to be written.
+  contributors, or the place's name when it has none yet. Chapter 1's areas from the Mountain Forest Camp to the
+  mine's rest area have drafts written from map data, not yet heard; the shops and the roads before the Nord
+  Forest Trail have none yet.
 - `6`, or `RB` and `Y`, with `areaOverview` on (testing), says what the whole area holds, however far: "This area: 2
   doors, 1 not visited; 3 chests, 1 opened; 4 people." It counts doors and exits, chests, items, people, enemies and
   things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
