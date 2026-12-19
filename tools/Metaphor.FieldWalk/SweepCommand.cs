@@ -121,8 +121,8 @@ public static class SweepCommand
                 ? Flag(new StageWalks(walks), flag, stagePlayer(), settings, transcript, output, error)
                 : Fail(error);
         }
-        var rows = Sweep.Rows(walks, player, error.WriteLine, settings);
         var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine, settings);
+        var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings), walks, TimeWalks.Load(data, walks), stages);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
         var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings);
         if (outFile is not null)
