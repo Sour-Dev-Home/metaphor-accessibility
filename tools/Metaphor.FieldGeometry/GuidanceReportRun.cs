@@ -32,7 +32,8 @@ public static class GuidanceReportRun
         return new(models, waypoints is null ? Read("data/objectives/waypoints.json") ?? """{"waypoints": []}""" : File.ReadAllText(waypoints),
             Read("data/fields/area-descriptions.json") ?? """{"chapters": []}""", Read("data/objectives/story-triggers.json"),
             Read("data/objectives/row-setters.json"), Read("data/objectives/chapters.json"), Edges(root),
-            Read(DungeonMechanismsRun.DataPath));
+            Read(DungeonMechanismsRun.DataPath),
+            Read("data/calendar/time-gates.json"));
     }
 
     // Each released field's edges file (#2197) by field; none when the folder is missing.

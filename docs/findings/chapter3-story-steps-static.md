@@ -26,7 +26,7 @@ with a place or a calendar slot sets the next row's flag) or a **guess**. Nothin
 ### The steps
 
 From the story graph over `0x1185` to `0x1199` (190 nodes, 85 edges), the named functions' calls and constant arguments
-(`ScriptCallArgs`), and the calendar (`data/calendar/schedule.json` on PR #2228's branch, commit `40c59c0f`). "Places"
+(`ScriptCallArgs`), and the calendar (`data/calendar/schedule.json`, #2228). "Places"
 is the calendar's `Func_CallField_MapID(map, position)`.
 
 | Row | Flag | Proof | Where | What moves the story on | `O`'s target |
@@ -193,7 +193,7 @@ Left, each with why:
    `npc_0002_001_CLIFF_04` and `npc_0002_004_CLIFF_02` (every function), `collision/f_0030_001` `access_madouki`,
    `Col_Madouki`, `Col_CorridorToEngine`, `Col_EngineToCorridor`, `collision/f_0011_001` `Col_BarToCorridor`. A byte
    search of `layout/npc/*.npctbl` for the people's names.
-4. `git show 40c59c0f:data/calendar/schedule.json` (PR #2228) for the slots of `schedule_01_06` days 12 to 30.
+4. `data/calendar/schedule.json` (#2228) for the slots of `schedule_01_06` days 12 to 30.
 5. A local Python 3.12 script matched `MapData.bin` row `+0x1c` label MD5s against `EN/message/MapName.msg` for the
    place names.
 6. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --objective-routes 19-32 f_0001_001
