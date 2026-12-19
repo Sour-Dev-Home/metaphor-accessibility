@@ -1,6 +1,4 @@
-using System.Buffers.Binary;
 using System.Globalization;
-using System.Text;
 using Metaphor.Features.Field;
 
 namespace Metaphor.StoryFlags;
@@ -13,11 +11,12 @@ public sealed record ScheduleSlot(
     int? DayLimit, IReadOnlyList<string> Places, IReadOnlyList<string> Calls);
 
 /// <summary>One placed person's row of a field's people table (<c>layout/npc/f_*.npctbl</c>) with the bytes the
-/// calendar may gate it by (#2190): <see cref="Field"/>, the row's index, its placed name and script, the flag pair
-/// at <c>+0x12</c> and <c>+0x14</c> (null when <c>0xffff</c>), and the eleven 0-or-1 bytes at <c>+0x7e</c>, written
-/// 2, 5 and 4 apart (<c>11/11111/1100</c>). What the three groups mean is
-/// <c>[NEEDS VERIFICATION]</c> (docs/findings/calendar-schedule-and-time-gates-static.md).</summary>
-public sealed record PersonHours(string Field, int Row, string Name, string Script, int? From, int? Until, string Bits);
+/// calendar gates it by (#2190, #2209): <see cref="Field"/>, the row's index, its placed name and script, the flag pair
+/// at <c>+0x12</c> and <c>+0x14</c> (null when <c>0xffff</c>), and the eleven 0-or-1 bytes from <c>+0x7e</c>: day and
+/// night (<c>10</c> is <c>asa</c> to <c>yugata</c> only), the five weekdays, and four weather groups. The engine's
+/// loader and test prove the groups (<see cref="PeopleTable"/>; docs/findings/people-placements-static.md).</summary>
+public sealed record PersonHours(
+    string Field, int Row, string Name, string Script, int? From, int? Until, string DayNight, string Weekdays, string Weather);
 
 /// <summary>Reads the calendar from the extracted game files (#2190): the scheduler scripts' day-and-slot functions and
 /// the people tables' calendar bytes. On game build 548ddc95… (Steam build 18330018).</summary>
@@ -31,10 +30,7 @@ public static class CalendarSchedule
 
     /// <summary>A people table's rows: <c>NPCTBL</c>, the count at <c>+0x8</c>, rows from <c>+0x10</c>
     /// (docs/findings/world-model-objects-static.md).</summary>
-    public const int RowSize = 0x194, RowsAt = 0x10;
-
-    private const int FromAt = 0x12, UntilAt = 0x14, BitsAt = 0x7e, NameAt = 0xac, ScriptAt = 0xec, NameSize = 0x20;
-    private static readonly int[] BitGroups = [2, 5, 4];
+    public const int RowSize = PeopleTable.RowSize, RowsAt = PeopleTable.RowsAt;
 
     // Calls the slot's other fields already hold, or the scripts' wait helpers.
     private static readonly HashSet<string> Held = new(StringComparer.Ordinal)
@@ -72,50 +68,7 @@ public static class CalendarSchedule
     }
 
     /// <summary>A people table's rows that name a person, or null when the bytes aren't a people table.</summary>
-    public static IReadOnlyList<PersonHours>? People(string field, ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.Length < RowsAt || !bytes[..6].SequenceEqual("NPCTBL"u8))
-        {
-            return null;
-        }
-        var count = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
-        if (count < 0 || RowsAt + (long)count * RowSize != bytes.Length)
-        {
-            return null;
-        }
-        var rows = new List<PersonHours>();
-        for (var i = 0; i < count; i++)
-        {
-            var row = bytes.Slice(RowsAt + i * RowSize, RowSize);
-            var name = Text(row.Slice(NameAt, NameSize));
-            if (name.Length == 0 || name == "-")
-            {
-                continue;
-            }
-            var bits = new StringBuilder();
-            var at = BitsAt;
-            foreach (var size in BitGroups)
-            {
-                if (bits.Length > 0)
-                {
-                    bits.Append('/');
-                }
-                for (var k = 0; k < size; k++)
-                {
-                    bits.Append(row[at++] != 0 ? '1' : '0');
-                }
-            }
-            rows.Add(new(field, i, name, Text(row.Slice(ScriptAt, NameSize)), Flag(row, FromAt), Flag(row, UntilAt), bits.ToString()));
-        }
-        return rows;
-    }
-
-    private static int? Flag(ReadOnlySpan<byte> row, int at) =>
-        BinaryPrimitives.ReadUInt16LittleEndian(row[at..]) is var v && v != 0xffff ? v : null;
-
-    private static string Text(ReadOnlySpan<byte> bytes)
-    {
-        var end = bytes.IndexOf((byte)0);
-        return Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]);
-    }
+    public static IReadOnlyList<PersonHours>? People(string field, ReadOnlySpan<byte> bytes) =>
+        PeopleTable.Rows(field, bytes)?.Select(r =>
+            new PersonHours(r.Field, r.Row, r.Name, r.Script, r.From, r.Until, r.DayNight, r.Weekdays, r.Weather)).ToList();
 }

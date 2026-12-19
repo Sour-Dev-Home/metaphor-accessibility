@@ -15,8 +15,8 @@
   [`travel-map-route-select-and-days-static.md`](travel-map-route-select-and-days-static.md)
 - **Functions:**
   - scheduler slot names | 0x27a7dc8 | .debug | Field | known only | Seven pointers to `day_%02d_yoake` … `day_%02d_shinya`, the scheduler's function names by time index. | finding
-  - unnamed, at 0x598e60 | 0x598e60 | .ecode | Field | known only | Tests a loaded entry's per-slot, per-weekday, weather and temperature byte lists against the calendar, each list behind a flag pair. | finding
-  - unnamed, at 0x55ce20 | 0x55ce20 | .ecode | Field | known only | The same kind of test for another table's entries: per-slot and per-weekday byte lists behind flag pairs. | finding
+  - unnamed, at 0x598e60 | 0x598e60 | .ecode | Field | known only | Tests a loaded entry's per-slot, per-weekday, weather and temperature byte lists against the calendar, each list behind a flag pair; not the people table's test (`0x5a3450`). | finding
+  - unnamed, at 0x55ce20 | 0x55ce20 | .ecode | Field | known only | The same kind of test for the quest NPC layout's entries (`fldQuestNpcLayout`, `0x2ee73e8`): per-slot, per-weekday and weather byte lists behind flag pairs. | finding
 
 For #2190 (the oracle, #1869). The calendar has no availability table of its own. Time is a day count and one of seven
 slots ([date and time](calendar-date-time-and-quests-static.md)). Each slot of each day runs one scheduler function,
@@ -113,20 +113,14 @@ carry:
 - a flag pair at `+0x12` and `+0x14`, read as "from, until" in [free days](objective-free-days-and-night-static.md);
 - eleven bytes at `+0x7e`, each 0 or 1 in all 4,029 rows of the 150 tables.
 
-The data writes those bytes in three groups, `2/5/4`, for these reasons:
+**Corrected 2026-12-19 (#2209).** The engine's loader and test settle the three groups
+([people placements](people-placements-static.md)): `+0x7e` is day (`asa` to `yugata`) and `+0x7f` night (`yoake`,
+`yoru`, `shinya`), `+0x80` to `+0x84` the five weekdays, and `+0x85` to `+0x88` four weather groups. The earlier guess
+(weather first, parts of the day last) was wrong; the data now writes the groups as `dayNight`, `weekdays` and
+`weather`.
 
-- Rows showing only one of the middle five occur (`10/10000/1111`), and the week has five days. So the middle group
-  reads as the weekdays.
-- One person's rows in one table split cleanly on the first two (`01` with `10`, 13 people) and on the last four
-  (`1100` with `0011`, `1110` with `0001`). Those are alternatives of one person, chosen by the calendar.
-- The engine tests loaded entries against per-slot, per-weekday, weather and temperature byte lists (`0x598e60`,
-  `0x55ce20`), so that kind of gate exists.
-
-So the first two may be fine and bad weather, and the last four four parts of the day. Which slot each group means,
-and whether the people table feeds those tests, are `[NEEDS VERIFICATION]`.
-
-Of 1,663 named rows in 144 fields, 627 in 55 fields aren't all ones. 51 are limited by weekday and 294 by the last
-four. 752 rows have a flag in the pair. Every people script carries the shared function
+Of 1,663 named rows in 144 fields, 627 in 55 fields aren't all ones. 51 are limited by weekday and 294 by weather
+(the last four). 752 rows have a flag in the pair. Every people script carries the shared function
 `NpcTalkShopEvent_Start` (step 3's names), so shops may open through people's talks and a shopkeeper's hours be their
 row's; that is `[NEEDS VERIFICATION]`. No separate shop schedule was found; the
 Calendar's discount days are in the exe ([day events](calendar-day-events-static.md)).

@@ -283,7 +283,7 @@ public sealed class CalendarTests
 
         var person = Assert.Single(CalendarSchedule.People("f_0001_001", table)!);
 
-        Assert.Equal(new PersonHours("f_0001_001", 0, "npc_a_01", "npc_a", null, 0x1184, "10/11111/1100"), person);
+        Assert.Equal(new PersonHours("f_0001_001", 0, "npc_a_01", "npc_a", null, 0x1184, "10", "11111", "1100"), person);
     }
 
     [Fact]
