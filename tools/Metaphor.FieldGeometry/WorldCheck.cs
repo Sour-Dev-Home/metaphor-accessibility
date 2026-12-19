@@ -80,7 +80,7 @@ public static class WorldCheck
             return field;
         }
 
-        var names = fields?.ToList() ?? [.. maps.Values.Where(m => m.Status != "failed").Select(m => m.Field)
+        var names = fields?.ToList() ?? [.. maps.Values.Where(m => WorldModel.HasFile(m.Status)).Select(m => m.Field)
             .OfType<string>().Distinct(StringComparer.Ordinal)];
         var found = new List<Disagreement>();
         foreach (var name in names.Distinct(StringComparer.Ordinal))

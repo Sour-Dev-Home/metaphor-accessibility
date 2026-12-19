@@ -153,6 +153,16 @@ public sealed class WorldCheckTests
     }
 
     [Fact]
+    public void ASceneStageHasNoFileToCheckAndAnExitToItIsAnExitToAFailedMap()
+    {
+        // #2202: a scene stage is a status of its own, but like a failed map the model has no file for it.
+        var index = Index((1, "f_0001_001", "parsed"), (2, "f_0017_001", "scene-stage"));
+        var files = new Dictionary<string, string> { ["f_0001_001"] = Field("f_0001_001", [1], volumes: [("e_1", To(2, 0))]) };
+
+        Assert.Equal(["f_0001_001 exit-failed-map: e_1 to map 2 (f_0017_001)"], Check(index, files));
+    }
+
+    [Fact]
     public void AnExitIntoItsOwnFieldIsNotOneWayAndAMapWithNoFieldIsFailed()
     {
         var index = Index((1, "f_0001_001", "parsed"), (2, "f_0001_001", "parsed"), (3, null, "failed"));
