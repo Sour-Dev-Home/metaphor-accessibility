@@ -18,6 +18,11 @@ public sealed record ReplayOptions
 
     /// <summary>The feature modules to compose: every one the mod has, unless a test adds its own.</summary>
     public Func<IReadOnlyList<Core.Features.IFeatureModule>> Modules { get; init; } = FeatureModules.Create;
+
+    /// <summary>The commit the replaying mod was built from: this build's. A recording whose <c>mod</c> header names
+    /// another may lack reads this build added, which are then taken as unread (#2309); one made by this build, or with
+    /// no header, is held to every read.</summary>
+    public string Build { get; init; } = Core.SourceRevision.Of(typeof(Replayer).Assembly).CommitSha;
 }
 
 /// <summary>What a replay did: what the mod said, what the recording says it said, and where it stopped.</summary>
@@ -39,8 +44,8 @@ public sealed record ReplayOptions
 /// <param name="RecordedInterrupting">The same for <paramref name="Recorded"/>.</param>
 /// <param name="Faults">Each exception thrown while the entries were handled that isn't about a missing read, with how
 /// often: the mod's events keep a feature's fault from the others, so nothing else shows it (#1991).</param>
-/// <param name="Filled">Each member added to a recorded type since the recording was made (#2100), given to the mod as
-/// its type's value for unread; a replay with any is not proven.</param>
+/// <param name="Filled">Each member added to a recorded type since the recording was made (#2100), and each nullable read
+/// added since (#2309), given to the mod as its type's value for unread; a replay with any is not proven.</param>
 public sealed record ReplayResult(
     IReadOnlyList<string> Said, IReadOnlyList<string> Recorded, string? StoppedOn, int StoppedAt,
     IReadOnlyList<int>? SaidAfter = null, IReadOnlyList<UnmatchedRead>? Unmatched = null,
