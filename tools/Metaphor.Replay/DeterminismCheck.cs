@@ -64,7 +64,7 @@ public sealed record DeterminismReport(bool Passed, int? Line, string Summary, I
     {
         ArgumentNullException.ThrowIfNull(result);
         return result.Filled is { Count: > 0 } filled
-            ? string.Create(CultureInfo.InvariantCulture, $"; {filled.Count} members newer than the recording taken as unread") : "";
+            ? string.Create(CultureInfo.InvariantCulture, $"; {filled.Count} members or reads newer than the recording taken as unread") : "";
     }
 
     /// <summary>The exceptions a feature threw, which the mod's events kept to themselves.</summary>
