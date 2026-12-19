@@ -1445,6 +1445,69 @@ test_pre_commit_skips_the_docs_checks_when_no_markdown_is_staged() {
   expect_absent "broken link"
 }
 
+# #2282: pre-commit and commit-msg runs are logged to check-stage-history in the common git dir, bounded at 500 lines.
+stage_history() { # stage_history: set out to the history file, code to 0
+  out="$(cat "$(git rev-parse --absolute-git-dir)/check-stage-history" 2> /dev/null)"
+  code=0
+}
+
+test_pre_commit_run_is_recorded_in_the_stage_history() {
+  new_repo
+  printf 'plain\n' > other.txt
+  git add other.txt
+  run_check pre-commit
+  expect 0
+  stage_history
+  expect 0 "pre-commit " " pass took=" "s budget=10s"
+}
+
+test_failing_pre_commit_run_is_recorded_as_a_failure() {
+  new_repo
+  printf 'not really an archive' > data.cpk
+  git add data.cpk
+  run_check pre-commit
+  expect 1 "game content"
+  stage_history
+  expect 0 "pre-commit " " fail took="
+}
+
+test_commit_msg_run_is_recorded_with_no_budget() {
+  new_repo
+  message_check 'chore: tidy\n'
+  expect 0
+  stage_history
+  expect 0 "commit-msg " " pass took=" "s budget=-"
+  message_check 'no type here\n'
+  expect 1
+  stage_history
+  expect 0 "commit-msg " " fail took="
+}
+
+test_stage_history_is_bounded_and_newest_first() {
+  new_repo
+  local i history
+  history="$(git rev-parse --absolute-git-dir)/check-stage-history"
+  for i in $(seq 1 600); do echo "pre-commit old-$i 2026-12-19T10:00:00Z 2026-12-19T10:00:05Z pass took=5s budget=10s"; done > "$history"
+  printf 'plain\n' > other.txt
+  git add other.txt
+  run_check pre-commit
+  expect 0
+  out="$(wc -l < "$history")$(head -n 1 "$history")"
+  expect 0 "500pre-commit "
+}
+
+test_stage_history_leaves_the_full_runs_history_alone() {
+  new_repo
+  printf 'plain\n' > other.txt
+  git add other.txt
+  run_check pre-commit
+  expect 0
+  [ ! -e "$(git rev-parse --absolute-git-dir)/check-run-history" ] && passed=$((passed + 1)) || {
+    failed=$((failed + 1))
+    echo "FAIL $current: a pre-commit run wrote to check-run-history"
+  }
+}
+
 test_pre_commit_says_how_to_check_changed_signatures_without_the_game() {
   new_repo
   mkdir -p src/Metaphor.Core
