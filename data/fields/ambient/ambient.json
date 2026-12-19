@@ -605,6 +605,12 @@
       {"id": 20, "at": [7249.3, 9949.5, 53541.6], "size": [1646.0, 1402.0, 700.0], "rows": 7, "flags": [4568, 4569, 4570, 4571]},
       {"id": 21, "at": [10114.8, 9440.0, 55896.6], "size": [2500.0, 1000.0, 800.0], "rows": 3, "flags": [4570, 4571, 12543]}
     ]},
+    {"field": "f_0006_001", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 611, "kind": "forest"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0006_002", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 611, "kind": "forest"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0006_003", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 611, "kind": "forest"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0006_004", "unplaced": 0, "bed": {"key": "field", "reverb": "stone_room", "open_air": false, "cues": [{"flag": null, "cue": 615, "kind": "ruins"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0006_005", "unplaced": 0, "bed": {"key": "field", "reverb": "large_hall_reverbdown", "open_air": false, "cues": [{"flag": null, "cue": 614, "kind": "hall"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0006_006", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
     {"field": "f_0011_001", "unplaced": 0, "bed": {"key": "field", "reverb": "room", "open_air": false, "cues": [{"flag": 4474, "cue": 613, "kind": "indoor"}, {"flag": 4471, "cue": 608, "kind": "bell"}, {"flag": null, "cue": 613, "kind": "indoor"}]}, "emitters": [
       {"model": [1, 197], "from": "scene", "src": "asu", "cue": 13, "kind": "cooking", "loops": true, "at": [249.8, 0.0, -245.8], "spot": null, "near": -1.0, "far": -1.0, "mode": 1, "slots": [0, 1, 2, 3, 4]},
       {"model": [1, 197], "from": "scene", "src": "asu", "cue": 13, "kind": "cooking", "loops": true, "at": [249.8, 0.0, -245.8], "spot": null, "near": -1.0, "far": -1.0, "mode": 1, "slots": [0, 1, 2, 3, 4]},
