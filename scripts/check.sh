@@ -222,9 +222,13 @@ git config core.hooksPath scripts/githooks"
 
 # commit_messages_check BASE..HEAD: every non-merge commit's message against the agreed shape. Merge messages are
 # skipped: git writes them, and PRs are squash-merged. The commits stage and pre-push both run it.
+# An optional second argument is a ref whose history is left out. The rule for what is judged (#2264): CI's commits stage
+# judges a pull request's own commits; pre-push judges the commits an agent wrote locally, so it leaves out what origin/main
+# already holds, and does nothing in CI, where the merge queue's squash commit ("<PR title> (#N)", written by GitHub) is
+# the only commit pushed and CI's commits stage has already judged the PR's own.
 commit_messages_check() {
   local shas sha short
-  shas="$(git rev-list --no-merges "$1" --)" || die "could not list the commits in $1"
+  shas="$(git rev-list --no-merges "$1" ${2:+--not "$2"} --)" || die "could not list the commits in $1"
   for sha in $shas; do
     # The short hash on the first line, then the message: one git start where two were. --no-show-signature: a
     # contributor's log.showSignature would print the signature check first (#455).
