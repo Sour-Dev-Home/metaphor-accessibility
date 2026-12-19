@@ -121,3 +121,4 @@ speech.tutorialList | Tutorial list | on | done
 speech.tutorials | Tutorials | on | done
 speech.welcome | Welcome | on | done
 speech.whatsNew | What's new | off | testing
+speech.whereNow | Where people are now | off | testing

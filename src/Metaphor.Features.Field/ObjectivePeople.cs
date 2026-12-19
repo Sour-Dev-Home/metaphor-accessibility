@@ -108,8 +108,9 @@ public sealed class ObjectivePeople
     /// <summary>The target's name with <paramref name="when"/>: "the objective, there at night".</summary>
     public static string Named(string name, string when) => $"{name}, there {when}";
 
-    // When a spot that fails only on the time of day or the weekday stands there.
-    private static string When(PlacementGates gates, PlacementCheck check) => check switch
+    /// <summary>When a spot that fails only on the time of day or the weekday stands there: "at night", "by day", "on
+    /// another day", "at another time of day" or "at another time". Shared with <see cref="WhereNow"/>.</summary>
+    internal static string When(PlacementGates gates, PlacementCheck check) => check switch
     {
         { WrongSlot: true, WrongWeekday: true } => "at another time",
         { WrongWeekday: true } => "on another day",
