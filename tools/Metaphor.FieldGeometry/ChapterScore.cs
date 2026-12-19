@@ -15,8 +15,9 @@ public sealed record ScoreLine(string What, string Field, bool Agrees, string De
 /// <summary>The chapter score (#1869 item 4, docs/findings/world-model-chapter1-score-static.md): how far the world
 /// model agrees with what people placed by hand. Each waypoint of <c>data/objectives/waypoints.json</c> (the F9 points
 /// logged in game, and the drafts) agrees when a model feature (an object, door, volume or arrival) stands within
-/// <see cref="Reach"/> of it across the ground; each pickup, door or exit count an area description states agrees when
-/// the model's count is the same (its exits are the volumes with a destination). Reads only the repository's JSON.
+/// <see cref="Reach"/> of it across the ground; each chest, pickup, door or exit count an area description states
+/// agrees when the model's count is the same (its exits are the volumes with a destination). Reads only the
+/// repository's JSON.
 /// </summary>
 public static partial class ChapterScore
 {
@@ -77,11 +78,16 @@ public static partial class ChapterScore
         foreach (var (field, text) in places)
         {
             var model = Load(field);
-            foreach (var (thing, count) in Counts(text))
+            var counts = Counts(text);
+            // A description that states its chests apart ("Three chests, seven pickups") means the gather points by
+            // its pickups; otherwise pickups are both.
+            var chestsApart = counts.Any(c => c.Thing == "chests");
+            foreach (var (thing, count) in counts)
             {
                 var modelCount = model is null ? (int?)null : thing switch
                 {
-                    "pickups" => model.Pickups,
+                    "chests" => model.Chests,
+                    "pickups" => chestsApart ? model.Pickups - model.Chests : model.Pickups,
                     "exits" => model.Exits,
                     _ => model.Doors,
                 };
@@ -124,8 +130,9 @@ public static partial class ChapterScore
         return 0;
     }
 
-    /// <summary>The pickup, door and exit counts <paramref name="text"/> states: "Eight pickups", "one pickup", "No doors
-    /// or pickups", "Nothing to pick up", "One door", "Eight crossing points", "The only exit". A thing it doesn't count
+    /// <summary>The chest, pickup, door and exit counts <paramref name="text"/> states: "Eight pickups", "one pickup",
+    /// "Three chests", "No doors or pickups", "Nothing to pick up", "One door", "Eight crossing points", "The only
+    /// exit". A thing it doesn't count
     /// isn't listed.</summary>
     public static IReadOnlyList<(string Thing, int Count)> Counts(string text)
     {
@@ -138,6 +145,7 @@ public static partial class ChapterScore
                 var word = m.Groups["t"].Value;
                 var thing = word.StartsWith("door", StringComparison.OrdinalIgnoreCase) ? "doors"
                     : word.StartsWith("pickup", StringComparison.OrdinalIgnoreCase) ? "pickups"
+                    : word.StartsWith("chest", StringComparison.OrdinalIgnoreCase) ? "chests"
                     : "exits";
                 found.TryAdd(thing, n);
             }
@@ -163,7 +171,7 @@ public static partial class ChapterScore
     private static readonly string[] Words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
         "nine", "ten"];
 
-    private static readonly string[] Things = ["doors", "exits", "pickups"];
+    private static readonly string[] Things = ["chests", "doors", "exits", "pickups"];
 
     private static int? Number(string word) =>
         Array.IndexOf(Words, word.ToLowerInvariant()) is var at and >= 0 ? at
@@ -171,11 +179,11 @@ public static partial class ChapterScore
         : null;
 
     // Not after a hyphen or a letter, so "Twenty-two pickups" isn't read as two.
-    [GeneratedRegex(@"(?<![-\w])(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?<t>pickups?|doors?|exits?|crossing\s+points?)\b",
+    [GeneratedRegex(@"(?<![-\w])(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?<t>pickups?|chests?|doors?|exits?|crossing\s+points?)\b",
         RegexOptions.IgnoreCase)]
     private static partial Regex CountWords();
 
-    [GeneratedRegex(@"\bNo\s+(?:[a-z]+,\s+)*(?:doors|pickups|exits)(?:\s+or\s+(?:doors|pickups|exits))?",
+    [GeneratedRegex(@"\bNo\s+(?:[a-z]+,\s+)*(?:chests|doors|pickups|exits)(?:\s+or\s+(?:chests|doors|pickups|exits))?",
         RegexOptions.IgnoreCase)]
     private static partial Regex NoneOf();
 
@@ -187,9 +195,9 @@ public static partial class ChapterScore
 
     private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    // A field file's features with a place, and its pickup, door and exit counts.
-    internal sealed record Model(IReadOnlyList<(string Label, float X, float Z)> Features, int Pickups, int Doors,
-        int Exits)
+    // A field file's features with a place, and its pickup (chests included), chest, door and exit counts.
+    internal sealed record Model(IReadOnlyList<(string Label, float X, float Z)> Features, int Pickups, int Chests,
+        int Doors, int Exits)
     {
         public static Model Parse(string json)
         {
@@ -216,11 +224,12 @@ public static partial class ChapterScore
             Add("arrivals", a => $"arrival {a.GetProperty("index").GetInt32()}");
             var objects = f.TryGetProperty("objects", out var o) ? o.EnumerateArray().ToList() : [];
             var pickups = objects.Count(x => x.GetProperty("kind").GetString() is PlacedObjects.Gather or PlacedObjects.Chest);
+            var chests = objects.Count(x => x.GetProperty("kind").GetString() is PlacedObjects.Chest);
             var doors = f.TryGetProperty("doors", out var d) ? d.GetArrayLength() : 0;
             var exits = f.TryGetProperty("volumes", out var v)
                 ? v.EnumerateArray().Count(x => x.TryGetProperty("to", out var to) && to.ValueKind == JsonValueKind.Object)
                 : 0;
-            return new(features, pickups, doors, exits);
+            return new(features, pickups, chests, doors, exits);
         }
     }
 }
