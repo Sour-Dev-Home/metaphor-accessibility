@@ -135,8 +135,9 @@ public sealed class GuidanceReportTests
             ["f_0001_001=1", "f_0009_001=2", "f_0153_001=2", "f_0153_002=2"],
             GuidanceReport.Chapters(ByRow()).OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key}={c.Value}"));
 
-    // A shared dungeon-clear function ([common_]D<n>_clear_*) is compiled into every field script, so the script a setter
-    // was found in says nothing of where the player is: tbox_0157_004's copy put map 206's dungeon in chapter 5 (#2231).
+    // A shared dungeon-clear function ([common_]D<n>_clear_*) is compiled into every field script read (26 waterway
+    // scripts), so the script a setter was found in says nothing of where the player is: tbox_0157_004's copy put map
+    // 206's dungeon in chapter 5 (#2231).
     [Theory]
     [InlineData("COMMON/field/source/script/tbox/tbox_0157_004.cnut:common_D6_clear_yugata", false)]
     [InlineData("COMMON/field/source/script/gem/gem_0150_002.cnut:common_D7_clear_yoru#1:+0x11a9", false)]

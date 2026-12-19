@@ -55,10 +55,10 @@
       "chapter": 5,
       "maps": [
         { "map": 185, "field": "f_0155_003", "place": "Old Waterway", "draft": true, "description": "A very large waterway on several levels, about as wide as it is long. You come in at the south-west corner, with the way back right behind you. The way on to the reservoir is a door at the far north, on the east side, up a level." },
-        { "map": 186, "field": "f_0155_004", "place": "Old Waterway", "draft": true, "description": "A long waterway, much longer north to south, on several levels. You come in at the south end, on the west side. The way on is far to the north." },
+        { "map": 186, "field": "f_0155_004", "place": "Old Waterway", "draft": true, "description": "A long waterway, much longer north to south, on several levels. The way on is far to the north." },
         { "map": 187, "field": "f_0155_005", "place": "Old Reservoir", "draft": true, "description": "A large reservoir on two levels. You come in at the south end of the lower level. Six floodgate switches stand around the lower level. The upper level runs to the north; the way on is at its far east end, and a rest area's door is on its west side." },
         { "map": 188, "field": "f_0155_006", "place": "Underground Passage", "draft": true, "description": "A long passage running far to the west. You come in at the east end, with a rest area's door just west of you. A door about a third of the way along leads to the cells; the way on is a door about three quarters of the way along." },
-        { "map": 189, "field": "f_0155_007", "place": "Sinners' Dungeon", "draft": true, "description": "A prison, wider west to east. You come in on the south side, west of the middle. Three cell switches stand further east: one on the north side, one on the south side and one near the east end. The way back is at the far west end." }
+        { "map": 189, "field": "f_0155_007", "place": "Sinners' Dungeon", "draft": true, "description": "A prison, wider west to east. You start in a cell on the south side, west of the middle. Three cell switches stand further east: one on the north side, one on the south side and one near the east end. The way back is at the far west end." }
       ]
     }
   ]

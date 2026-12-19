@@ -346,7 +346,7 @@ public static class GuidanceReport
     }
 
     // Whether a setter's id (<script>:<function>[#n][:+flag]) names a shared dungeon-clear function,
-    // [common_]D<n>_clear_*: every field script holds a copy (all 26 waterway scripts on game build 548ddc95,
+    // [common_]D<n>_clear_*: every field script read holds a copy (the 26 waterway scripts on game build 548ddc95,
     // docs/findings/chapter5-story-steps-static.md), so the script it was found in isn't where the player is.
     private static bool InSharedClear(JsonElement setter)
     {

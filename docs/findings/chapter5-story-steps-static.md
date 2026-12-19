@@ -101,7 +101,7 @@ The runner's travel-time flag `0x914` is not set in the chapter (`schedule_01_07
 
 Side work open in the chapter (`data/quests/quests.json`): bounty 21, listed by `0x11a5`, target map 317 (Martira
 destination 3, `Martyra_GoTo_D2`, 3 days, needing flag 6905); quest 17 (chapter 4's, deadline 07-11). People
-(`data/people/placements.json`): 15 placements end or start at `0x11a5` (maps 5, 6, 7, 29, 114) and 15 at `0x11a8`
+(`data/people/placements.json`): 9 placements start at `0x11a5` (maps 6 and 7) and 15 start or end at `0x11a8`
 (maps 5, 6, 152).
 
 ### What changed
