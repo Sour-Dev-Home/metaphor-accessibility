@@ -5,7 +5,8 @@ namespace Metaphor.Features.Field;
 /// [NEEDS VERIFICATION], docs/findings/people-placements-static.md "Shop spots", game build 548ddc95…, Steam build
 /// 18330018), the person loaded nearest it within <see cref="Reach"/>. Only someone the game has loaded counts, so the
 /// spots' guessed gates never decide; spots at one place give one shopkeeper. A shopkeeper at no such spot isn't
-/// found.</summary>
+/// found, and with the shopkeeper away someone else standing near the spot is counted. Only people said as people
+/// count, as in the overview's people.</summary>
 public static class AreaShopkeepers
 {
     /// <summary>How far from a spot its person may stand, as the objective's people (<see cref="ObjectivePeople.Reach"/>).
@@ -17,7 +18,7 @@ public static class AreaShopkeepers
     {
         ArgumentNullException.ThrowIfNull(spots);
         ArgumentNullException.ThrowIfNull(units);
-        var people = units.Where(unit => unit.Kind == FieldKind.Person).ToList();
+        var people = units.Where(unit => unit.Says == NearbyKind.Person).ToList();
         var keepers = new HashSet<FieldUnit>();
         foreach (var spot in spots.Where(spot => spot.Shop))
         {

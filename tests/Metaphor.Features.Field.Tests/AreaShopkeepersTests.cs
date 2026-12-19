@@ -58,6 +58,18 @@ public sealed class AreaShopkeepersTests
         Assert.False(AreaShopkeepers.Of([Spot(0, 0, shop: false)], [person])(person));
     }
 
+    [Fact]
+    public void APersonSaidAsSomethingToExamineIsNoShopkeeperAndTakesNoSpot()
+    {
+        var igniter = Person(5, 0) with { CheckPrompt = true };
+        var keeper = Person(50, 0);
+
+        var shopkeeper = AreaShopkeepers.Of([Spot(0, 0)], [igniter, keeper]);
+
+        Assert.False(shopkeeper(igniter));
+        Assert.True(shopkeeper(keeper));
+    }
+
     private static PersonPlacement Spot(float x, float z, bool shop = true) =>
         new("f_9999_001", 0, null, new(x, 0, z), Gates, Shop: shop);
 
