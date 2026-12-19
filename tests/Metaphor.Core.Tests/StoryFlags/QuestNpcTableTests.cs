@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Metaphor.FieldGeometry;
 using Metaphor.StoryFlags;
 
 namespace Metaphor.Core.Tests.StoryFlags;
@@ -9,7 +10,12 @@ namespace Metaphor.Core.Tests.StoryFlags;
 [Trait("Category", "Unit")]
 public sealed class QuestNpcTableTests
 {
-    private sealed record Row(int Map, string Npc, string Script, params string[] Slots);
+    private sealed record Row(int Map, string Npc, string Script, params string[] Slots)
+    {
+        public int NpcId { get; init; } = 0xffff;
+
+        public int[] Flags { get; init; } = [];
+    }
 
     [Fact]
     public void EachQuestsRowsGiveTheirMapScriptAndTalks()
@@ -20,11 +26,25 @@ public sealed class QuestNpcTableTests
             (1, [new Row(2, "npc_001", "npc_QUEST_001_001", "talk01", "-", "talk03", "talk01")]),
             (26, [new Row(0xffff, "", "npc_QUEST_026_001", "talk01"), new Row(1, "npc_002", "npc_QUEST_026_002", "", "talk02")]));
 
-        var rows = QuestNpcTable.Parse(bytes)!;
+        var rows = QuestNpcLayout.Parse(bytes)!;
 
         Assert.Equal(
             ["1:2:npc_001:npc_QUEST_001_001:talk01,talk03", "26::-:npc_QUEST_026_001:talk01", "26:1:npc_002:npc_QUEST_026_002:talk02"],
             rows.Select(r => $"{r.Quest}:{r.Map}:{(r.Npc.Length == 0 ? "-" : r.Npc)}:{r.Script}:{string.Join(',', r.Talks)}"));
+    }
+
+    // The NpcID at +0x2, the appear and leave flags at +0x1c and +0x1e and the phase flags from +0x20, 0xffff for none.
+    [Fact]
+    public void ARowGivesItsNpcIdAppearAndLeaveFlagsAndPhases()
+    {
+        var rows = QuestNpcLayout.Parse(Table(
+            (3, [new Row(1, "npc_001", "npc_QUEST_003_001", "talk01") { NpcId = 28, Flags = [0x1d0b, 0x1d9d, 0x1174, 0xffff, 0x117e] },
+                new Row(1, "npc_002", "") ])))!;
+
+        Assert.Equal((28, 0x1d0b, 0x1d9d), (rows[0].NpcId, rows[0].Appears, rows[0].Leaves));
+        Assert.Equal([0x1174, 0x117e], rows[0].Phases!);
+        Assert.Equal((null, null, null), (rows[1].NpcId, rows[1].Appears, rows[1].Leaves));
+        Assert.Empty(rows[1].Phases!);
     }
 
     [Fact]
@@ -34,15 +54,15 @@ public sealed class QuestNpcTableTests
         var magic = (byte[])bytes.Clone();
         magic[0] = (byte)'X';
 
-        Assert.Null(QuestNpcTable.Parse(magic));
-        Assert.Null(QuestNpcTable.Parse(bytes.AsSpan(0, bytes.Length - 1)));
-        Assert.Null(QuestNpcTable.Parse([.. bytes, 0]));
+        Assert.Null(QuestNpcLayout.Parse(magic));
+        Assert.Null(QuestNpcLayout.Parse(bytes.AsSpan(0, bytes.Length - 1)));
+        Assert.Null(QuestNpcLayout.Parse([.. bytes, 0]));
     }
 
     [Fact]
     public void ATalkIsLinkedToTheFieldItsMapNamesAndARowWithNoneStaysUnlinked()
     {
-        var rows = QuestNpcTable.Parse(Table(
+        var rows = QuestNpcLayout.Parse(Table(
             (1, [new Row(2, "npc_001", "npc_QUEST_001_001", "talk01")]),
             (26, [new Row(0xffff, "", "npc_QUEST_026_001", "talk01"), new Row(2, "npc_0001_002_A_01", ""),
                 new Row(2, "npc_003", "npc_QUEST_026_003", "-")])))!;
@@ -87,7 +107,7 @@ public sealed class QuestNpcTableTests
         new($"COMMON/field/source/script/npc/{script}.cnut", function, [], [], [0x10], [], [], null);
 
     // QNPCL, the group count at +0x8, then per group the quest, a u16 kind (0xffff), the row count and 0x1d4-byte rows:
-    // the map id at +0x4, the NPC, script and message names at +0xec, +0x10c and +0x12c, 15 8-byte talk slots at +0x14c.
+    // the NpcID at +0x2, the map id at +0x4, flags from +0x1c, the NPC, script and message names at +0xec, +0x10c and +0x12c, 15 8-byte talk slots at +0x14c.
     private static byte[] Table(params (int Quest, Row[] Rows)[] groups)
     {
         var header = new byte[0x10];
@@ -105,7 +125,12 @@ public sealed class QuestNpcTableTests
             {
                 var entry = new byte[0x1d4];
                 entry.AsSpan().Fill(0xff);
+                BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(2), (ushort)row.NpcId);
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(4), (ushort)row.Map);
+                for (var f = 0; f < row.Flags.Length; f++)
+                {
+                    BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0x1c + (2 * f)), (ushort)row.Flags[f]);
+                }
                 Name(entry, 0xec, 0x20, row.Npc);
                 Name(entry, 0x10c, 0x20, row.Script);
                 Name(entry, 0x12c, 0x20, row.Script);

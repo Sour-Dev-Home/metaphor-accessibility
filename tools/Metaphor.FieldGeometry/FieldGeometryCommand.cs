@@ -35,7 +35,10 @@ public static partial class FieldGeometryCommand
         "  encounters, levels and weaknesses (#2193), from the repo root\n" +
         "       field-geometry --mechanisms <cpk> [--check]\n" +
         "  --mechanisms writes (or checks) data/fields/mechanisms.json: the released fields' lifts, locks, switches,\n" +
-        "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root";
+        "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root\n" +
+        "       field-geometry --quests <cpk> [--check]\n" +
+        "  --quests writes (or checks) data/quests/quests.json: every quest and bounty's giver, opening flags, deadline,\n" +
+        "  target and rewards (#2194), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -94,6 +97,20 @@ public static partial class FieldGeometryCommand
                 .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
             return DungeonMechanismsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(mechanismStream, p, MaxFileSize),
                 scripts, Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--quests")
+        {
+            // Quests and bounties (#2194), over the archive's tables and scripts and the world model's files.
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } questArchive)
+            {
+                error.WriteLine(QuestsRun.Usage);
+                return 2;
+            }
+            using var questStream = new FileStream(questArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var questScripts = (CpkArchive.List(questStream) ?? []).Select(e => e.Path)
+                .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
+            return QuestsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(questStream, p, MaxFileSize),
+                questScripts, Directory.GetCurrentDirectory(), output, error);
         }
         if (args.Count > 0 && args[0] == "--footprints")
         {

@@ -1,0 +1,160 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using Metaphor.Core.Navigation;
+using Metaphor.Features.Field;
+
+namespace Metaphor.FieldGeometry;
+
+/// <summary>Writes, or with <c>--check</c> compares, the quests and bounties (#2194) at <see cref="DataPath"/>, from the
+/// archive's tables and scripts, the world model's files and the chapter list.</summary>
+public static class QuestsRun
+{
+    /// <summary>Where the file goes, from the repository root.</summary>
+    public const string DataPath = "data/quests/quests.json";
+
+    /// <summary>The chapter list: each chapter's objective rows.</summary>
+    public const string ChaptersPath = "data/objectives/chapters.json";
+
+    /// <summary>The objective rows: each row's starting flag.</summary>
+    public const string RowsPath = "data/objectives/row-setters.json";
+
+    /// <summary>The travel network's files, one per region.</summary>
+    public const string TravelFolder = "data/travel";
+
+    /// <summary>The usage line.</summary>
+    public const string Usage = "usage: field-geometry --quests <cpk> [--check]";
+
+    private const string Regenerate = "dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --quests base.cpk";
+
+    /// <summary>Runs from <paramref name="root"/> with archive reads through <paramref name="read"/> and the archive's
+    /// script paths <paramref name="scripts"/>; 0 written or current, 1 stale or a table or file couldn't be read, 2 a
+    /// usage error.</summary>
+    public static int Run(IReadOnlyList<string> args, Func<string, byte[]?> read, IEnumerable<string> scripts, string root,
+        TextWriter output, TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        var check = args.Count == 1 && args[0] == "--check";
+        if (args.Count > 1 || (args.Count == 1 && !check))
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+        if (!File.Exists(Path.Combine(root, ChaptersPath)) || !File.Exists(Path.Combine(root, RowsPath)))
+        {
+            error.WriteLine($"run from the repository root: {ChaptersPath} and {RowsPath} are needed");
+            return 1;
+        }
+        if (read(QuestTable.Path) is not { } questBytes || QuestTable.Parse(questBytes) is not { } records ||
+            read(BountyCounterTable.Path) is not { } counterBytes || BountyCounterTable.Parse(counterBytes) is not { } counter ||
+            read(QuestNpcLayout.Path) is not { } peopleBytes || QuestNpcLayout.Parse(peopleBytes) is not { } people ||
+            read(NavMapFiles.ArchivePath) is not { } mapBytes || NavMapFiles.Parse(mapBytes) is not { } maps ||
+            read(EncounterTable.Path) is not { } encounterBytes || EncounterTable.Parse(encounterBytes) is not { } encounters)
+        {
+            error.WriteLine("a quest, bounty, quest people, map or enemy table couldn't be read from the archive");
+            return 1;
+        }
+        var worlds = new Dictionary<string, JsonElement?>(StringComparer.Ordinal);
+        JsonElement? World(string field)
+        {
+            if (!worlds.TryGetValue(field, out var world))
+            {
+                var path = Path.Combine(root, DungeonMechanismsRun.MapsFolder, field + ".json");
+                world = File.Exists(path) ? Entry(File.ReadAllText(path), field) : null;
+                worlds[field] = world;
+            }
+            return world;
+        }
+        string? FieldOf(int map) => maps.FileOf(map) is { } f ? MapIconPoints.FieldName(f.A, f.B) : null;
+        var chapterOf = Chapters(File.ReadAllText(Path.Combine(root, ChaptersPath)), File.ReadAllText(Path.Combine(root, RowsPath)));
+        var sites = QuestSites.Find(scripts, read, World);
+        var joins = new QuestJoins(FieldOf, World,
+            enemy => [.. encounters.Where(e => e.Enemies.Contains(enemy)).Select(e => e.Id)],
+            flag => chapterOf.TryGetValue(flag, out var c) ? c : null, Travel(Path.Combine(root, TravelFolder)));
+        var quests = Quests.Build(records, counter, people, sites, joins);
+        var json = Quests.Write(quests, joins);
+        var dataPath = Path.Combine(root, DataPath);
+        if (check)
+        {
+            if (!File.Exists(dataPath) || File.ReadAllText(dataPath).ReplaceLineEndings("\n") != json)
+            {
+                error.WriteLine($"{DataPath} is stale: run `{Regenerate}`");
+                return 1;
+            }
+            output.WriteLine($"{DataPath} is current");
+            return 0;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(dataPath)!);
+        File.WriteAllText(dataPath, json, new UTF8Encoding(false));
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"wrote {DataPath}: {quests.Count} quests, {quests.Count(q => q.Kind == "bounty")} bounties, " +
+            $"{quests.Count(q => q.Proof == "proven")} targets proven, {quests.Count(q => q.Chapter is not null)} with a chapter"));
+        return 0;
+    }
+
+    /// <summary>Each objective row's starting flag mapped to the chapter holding that row, from the chapter list's and
+    /// the row file's JSON.</summary>
+    public static IReadOnlyDictionary<int, int> Chapters(string chaptersJson, string rowsJson)
+    {
+        using var chapters = JsonDocument.Parse(chaptersJson);
+        using var rows = JsonDocument.Parse(rowsJson);
+        var byRow = new Dictionary<int, int>();
+        foreach (var c in chapters.RootElement.GetProperty("chapters").EnumerateArray())
+        {
+            var range = c.GetProperty("rows");
+            for (var r = range[0].GetInt32(); r <= range[1].GetInt32(); r++)
+            {
+                byRow[r] = c.GetProperty("chapter").GetInt32();
+            }
+        }
+        var byFlag = new Dictionary<int, int>();
+        foreach (var row in rows.RootElement.GetProperty("rows").EnumerateArray())
+        {
+            if (row.GetProperty("starts").GetString() is { } starts && byRow.TryGetValue(row.GetProperty("row").GetInt32(), out var chapter))
+            {
+                byFlag.TryAdd(int.Parse(starts[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture), chapter);
+            }
+        }
+        return byFlag;
+    }
+
+    /// <summary>Every travel destination with a script, map and field in the region files under
+    /// <paramref name="folder"/> (none when it is missing), in file and row order.</summary>
+    public static IReadOnlyList<(QuestTravel Travel, int Map, string Field)> Travel(string folder)
+    {
+        var destinations = new List<(QuestTravel, int, string)>();
+        if (!Directory.Exists(folder))
+        {
+            return destinations;
+        }
+        foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            if (!doc.RootElement.TryGetProperty("destinations", out var list))
+            {
+                continue;
+            }
+            var region = Path.GetFileNameWithoutExtension(file);
+            foreach (var d in list.EnumerateArray())
+            {
+                if (d.TryGetProperty("script", out var script) && script.GetString() is { } name &&
+                    d.TryGetProperty("field", out var field) && field.GetString() is { } f)
+                {
+                    destinations.Add((new(region, d.GetProperty("id").GetInt32(), name), d.GetProperty("map").GetInt32(), f));
+                }
+            }
+        }
+        return destinations;
+    }
+
+    // The world model file's entry for the field.
+    private static JsonElement? Entry(string json, string field)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.GetProperty("fields").EnumerateArray()
+            .Where(f => f.GetProperty("field").GetString() == field).Select(f => (JsonElement?)f.Clone()).FirstOrDefault();
+    }
+}
