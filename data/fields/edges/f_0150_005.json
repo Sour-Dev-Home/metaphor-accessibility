@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0150_005",
+  "nav": {"cellSize": 20.0, "climb": 50.0, "radius": 100.0, "height": 150.0},
+  "ledges": [
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [-2199.3, 27.0, -209.3], "to": [-2199.3, 27.0, -129.3], "out": [-1.00, 0.00], "points": [[-2199.3, 27.0, -209.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [-2199.3, 27.0, 130.7], "to": [-2199.3, 27.0, 210.7], "out": [-1.00, 0.00], "points": [[-2199.3, 27.0, 130.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [-2179.3, 27.0, -409.3], "to": [-2179.3, 27.0, -349.3], "out": [-1.00, 0.00], "points": [[-2179.3, 27.0, -409.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [-2179.3, 27.0, 350.7], "to": [-2179.3, 27.0, 390.7], "out": [-1.00, 0.00], "points": [[-2179.3, 27.0, 350.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [-409.3, 27.0, -2179.3], "to": [-349.3, 27.0, -2179.3], "out": [0.00, -1.00], "points": [[-409.3, 27.0, -2179.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [-389.3, 27.0, 2180.7], "to": [-329.3, 27.0, 2180.7], "out": [0.00, 1.00], "points": [[-389.3, 27.0, 2180.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [-209.3, 27.0, -2199.3], "to": [-129.3, 27.0, -2199.3], "out": [0.00, -1.00], "points": [[-209.3, 27.0, -2199.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [-189.3, 27.0, 2200.7], "to": [-109.3, 27.0, 2200.7], "out": [0.00, 1.00], "points": [[-189.3, 27.0, 2200.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [110.7, 27.0, 2200.7], "to": [190.7, 27.0, 2200.7], "out": [0.00, 1.00], "points": [[110.7, 27.0, 2200.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [130.7, 27.0, -2199.3], "to": [210.7, 27.0, -2199.3], "out": [0.00, -1.00], "points": [[130.7, 27.0, -2199.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [330.7, 27.0, 2180.7], "to": [390.7, 27.0, 2180.7], "out": [0.00, 1.00], "points": [[330.7, 27.0, 2180.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 3, "from": [350.7, 27.0, -2179.3], "to": [390.7, 27.0, -2179.3], "out": [0.00, -1.00], "points": [[350.7, 27.0, -2179.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [2180.7, 27.0, -389.3], "to": [2180.7, 27.0, -329.3], "out": [1.00, 0.00], "points": [[2180.7, 27.0, -389.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 4, "from": [2180.7, 27.0, 330.7], "to": [2180.7, 27.0, 390.7], "out": [1.00, 0.00], "points": [[2180.7, 27.0, 330.7]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [2200.7, 27.0, -189.3], "to": [2200.7, 27.0, -109.3], "out": [1.00, 0.00], "points": [[2200.7, 27.0, -189.3]]},
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 5, "from": [2200.7, 27.0, 110.7], "to": [2200.7, 27.0, 190.7], "out": [1.00, 0.00], "points": [[2200.7, 27.0, 110.7]]}
+  ],
+  "slopes": [],
+  "water": []
+}

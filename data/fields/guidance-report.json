@@ -2,10 +2,10 @@
   "format": 1,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --guidance-report, docs/findings/world-model-guidance-report-static.md",
-  "totals": {"no-marker": 94, "flat-marker": 14, "marker-off-ground": 32, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 165, "chain": 0, "door-check": 29, "large": 0},
+  "totals": {"no-marker": 94, "flat-marker": 14, "marker-off-ground": 32, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 165, "chain": 0, "door-check": 29, "large": 0, "edge-near": 2},
   "chapters": [
-    {"chapter": 1, "counts": {"no-marker": 12, "flat-marker": 0, "marker-off-ground": 9, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 19, "chain": 0, "door-check": 18, "large": 0}},
-    {"chapter": 2, "counts": {"no-marker": 0, "flat-marker": 0, "marker-off-ground": 0, "waypoint-far": 0, "waypoint-off-ground": 0, "island": 12, "chain": 0, "door-check": 11, "large": 0}}
+    {"chapter": 1, "counts": {"no-marker": 12, "flat-marker": 0, "marker-off-ground": 9, "waypoint-far": 6, "waypoint-off-ground": 7, "island": 19, "chain": 0, "door-check": 18, "large": 0, "edge-near": 1}},
+    {"chapter": 2, "counts": {"no-marker": 0, "flat-marker": 0, "marker-off-ground": 0, "waypoint-far": 0, "waypoint-off-ground": 0, "island": 12, "chain": 0, "door-check": 11, "large": 0, "edge-near": 1}}
   ],
   "lines": [
     {"field": "f_0001_001", "maps": [1], "chapter": 1, "check": "marker-off-ground", "detail": "kind 4 #52 at (5163, 11279): no walkable ground within 160"},
@@ -179,6 +179,7 @@
     {"field": "f_0150_004", "maps": [151], "chapter": 1, "check": "waypoint-far", "detail": "row 1 at (-17294, -20728): nearest volume collision_004 at 1115; nearest exit collision_004 to f_0001_001 at 1115"},
     {"field": "f_0151_001", "maps": [139], "chapter": 1, "check": "no-marker", "detail": "1 exits to 1 fields, no marker; 2 story triggers, 3 waypoints"},
     {"field": "f_0151_003", "maps": [141], "chapter": 1, "check": "island", "detail": "areas 2 (355 cells): 1 markers; joined by none found"},
+    {"field": "f_0151_003", "maps": [141], "chapter": 1, "check": "edge-near", "detail": "kind 5 #6 at (-23245, 2496): 67 from a ledge, open drop with no floor below, area 2"},
     {"field": "f_0151_005", "maps": [143], "chapter": 1, "check": "island", "detail": "areas 2 (3300 cells, arrivals 1): 1 exits, 1 markers; joined by action spot in_5 (kind 3, onto it)"},
     {"field": "f_0151_005", "maps": [143], "chapter": 1, "check": "island", "detail": "areas 5 (776 cells): 1 chest; joined by none found"},
     {"field": "f_0151_006", "maps": [144], "chapter": 1, "check": "island", "detail": "areas 2 3 (29260 cells, arrivals 1 3 4 5 9 10 11): 2 exits, 1 markers; joined by action spot in_6 (kind 3, onto it)"},
@@ -207,6 +208,7 @@
     {"field": "f_0153_017", "maps": [172], "chapter": 2, "check": "door-check", "detail": "door_0001 to f_0153_016, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0153_017", "maps": [172], "chapter": 2, "check": "door-check", "detail": "door_0002 to f_0153_021, which has a marker or waypoint: whether it can be shut isn\u0027t in the files"},
     {"field": "f_0153_021", "maps": [176], "chapter": 2, "check": "island", "detail": "areas 1 (3103 cells): 1 markers; joined by none found"},
+    {"field": "f_0153_021", "maps": [176], "chapter": 2, "check": "edge-near", "detail": "kind 5 #25 at (-28, -17380): 195 from a ledge, open drop with no floor below, area 1"},
     {"field": "f_0154_005", "maps": [181], "chapter": null, "check": "no-marker", "detail": "3 exits to 2 fields, no marker; 0 story triggers, 0 waypoints"},
     {"field": "f_0154_005", "maps": [181], "chapter": null, "check": "island", "detail": "areas 1 5 7 (48874 cells, arrivals 1): 2 exits; joined by action spot d_4 (kind 2, onto it), action spot d_5 (kind 2, onto it), 6 steps or stairs, the lowest rising 249"},
     {"field": "f_0154_011", "maps": [193], "chapter": null, "check": "island", "detail": "areas 1 (2912 cells): 1 chest; joined by 3 steps or stairs, the lowest rising 309"},

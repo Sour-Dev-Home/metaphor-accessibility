@@ -31,6 +31,14 @@ public enum WalkFeature
         "map alone, as before.")]
     RouteAroundProps,
 
+    /// <summary>Routes round spots that blocked bumps showed are blocked (#2198).</summary>
+    [SettingKey("field", "routeAroundBumps", "Routes round spots you bumped", Testing = true, Order = 2150,
+        Description = "For testing the mod only: when testing, the mod writes down where you bump into something the " +
+        "walking map and the box list miss. A spot you bump into from two directions at least 60 degrees apart is " +
+        "then kept clear of by routes and auto-walk, as boxes are. Needs `routeAroundProps` on. Delete, or RB with A on " +
+        "the pad, clears the spots near you and says how many.")]
+    RouteAroundBumps,
+
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
     [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +

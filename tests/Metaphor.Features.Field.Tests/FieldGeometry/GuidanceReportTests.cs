@@ -75,6 +75,31 @@ public sealed class GuidanceReportTests
         },
         Waypoints, Descriptions, null, null);
 
+    // An edges file of the given ledges: (area, band, least drop, one point).
+    private static string Edges(params (int Area, string Band, float Drop, float X, float Y, float Z)[] ledges) =>
+        """{"nav": {"radius": 100}, "ledges": [""" + string.Join(", ", ledges.Select(l => FormattableString.Invariant(
+            $$"""{"area": {{l.Area}}, "band": "{{l.Band}}", "drop": {{l.Drop}}, "points": [[{{l.X}}, {{l.Y}}, {{l.Z}}]]}"""))) +
+        "]}";
+
+    [Fact]
+    public void AMarkerOrWaypointByADeeperDropIsFlagged()
+    {
+        var inputs = Inputs with
+        {
+            Edges = new Dictionary<string, string>
+            {
+                // 60 from the dungeon marker, in its area 0: flagged. The same in area 2, not the marker's: not.
+                ["f_0153_001"] = Edges((0, "high", 800, 560, 0, 500), (2, "open", 0, 520, 0, 500)),
+                // By the inn's waypoint (900, 0, 900): a step, one 250 away, one 600 above. None flagged.
+                ["f_0009_001"] = Edges((0, "step", 60, 900, 0, 950), (0, "high", 900, 900, 0, 1150), (0, "fall", 200, 900, 600, 900)),
+            },
+        };
+
+        var line = Assert.Single(GuidanceReport.Build(inputs), l => l.Check == GuidanceReport.EdgeNear);
+
+        Assert.Equal(("f_0153_001", "kind 5 #1 at (500, 500): 60 from a ledge, high drop of 800, area 0"), (line.Field, line.Detail));
+    }
+
     [Fact]
     public void ChaptersComeFromTheDescriptionsTheWaypointsAndTheDungeonsFloors() =>
         Assert.Equal(
@@ -350,7 +375,7 @@ public sealed class GuidanceReportTests
         var json = GuidanceReportRun.Write(GuidanceReport.Build(Inputs));
 
         Assert.Contains("\"totals\": {\"no-marker\": 2, \"flat-marker\": 1, \"marker-off-ground\": 1, \"waypoint-far\": 1, " +
-            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"large\": 0}", json, StringComparison.Ordinal);
+            "\"waypoint-off-ground\": 1, \"island\": 2, \"chain\": 1, \"door-check\": 2, \"large\": 0, \"edge-near\": 0}", json, StringComparison.Ordinal);
         Assert.Contains("{\"chapter\": 2, \"counts\": {\"no-marker\": 1, ", json, StringComparison.Ordinal);
         Assert.Contains("{\"field\": \"f_0153_001\", \"maps\": [3], \"chapter\": 1, \"check\": \"flat-marker\"", json, StringComparison.Ordinal);
     }

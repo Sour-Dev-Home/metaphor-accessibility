@@ -60,6 +60,16 @@ public static partial class FieldGeometryCommand
         {
             return ChapterScore.RunFiles([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
         }
+        if (args.Count > 0 && args[0] == "--bump-spots")
+        {
+            // The confirmed blocked-bump spots (#2198), from a player's log, for review.
+            if (args is not ([_, _] or [_, _, "--out-dir", _]))
+            {
+                error.WriteLine(BumpSpotsRun.Usage);
+                return 2;
+            }
+            return BumpSpotsRun.Run(args[1], Directory.GetCurrentDirectory(), args.Count == 4 ? args[3] : BumpSpotsRun.Folder, output, error);
+        }
         if (args.Count > 1 && args[0] == "--field-enemies")
         {
             if (ArchivePath(args[1], environment) is not { } enemyArchive)
@@ -96,6 +106,18 @@ public static partial class FieldGeometryCommand
             using var footprintStream = new FileStream(footprintArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return PropFootprintsRun.Run(ArchiveCache.Of(footprintStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
                 args.Count == 4 ? args[3] : PropFootprintsRun.Folder, output, error);
+        }
+        if (args.Count > 0 && args[0] == "--edges")
+        {
+            // The released fields' ledges, stairs and water (#2197), a stage of its own over the archive.
+            if (args is not ([_, _] or [_, _, "--out-dir", _]) || ArchivePath(args[1], environment) is not { } edgeArchive)
+            {
+                error.WriteLine(FieldEdgesRun.Usage);
+                return 2;
+            }
+            using var edgeStream = new FileStream(edgeArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return FieldEdgesRun.Run(ArchiveCache.Of(edgeStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
+                args.Count == 4 ? args[3] : FieldEdgesRun.Folder, output, error);
         }
         string? archiveName = null;
         string? outPath = null;
