@@ -672,6 +672,7 @@ read as one list, without its group names.
   - `field.objectiveExits`
   - `field.objectiveStoryTriggers`
   - `field.objectiveLifts`
+  - `field.objectivePeople`
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeAroundProps`
