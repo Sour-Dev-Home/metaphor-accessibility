@@ -17,7 +17,7 @@ public readonly record struct EnemyPlacement(int Flags, int Condition, int Field
 /// <summary>The field enemy placement table, <c>layout/enemy/f_0000_000.enmtbl</c>: an <c>ENMTBL</c> magic, the row
 /// count at <c>+0x8</c>, then <see cref="RowSize"/>-byte rows from <c>+0x10</c>: <c>+0x0</c> <c>u32</c> flags,
 /// <c>+0x4</c> <c>s32</c> condition, then <c>s16</c>s: <c>+0x8</c> field major, <c>+0xa</c> minor, <c>+0xc</c> the
-/// spawn's index in the field's <c>.enm</c>, <c>+0xe</c> encounter, <c>+0x10</c> kind, <c>+0x12</c> AI row,
+/// spawn record's id in the field's <c>.enm</c>, <c>+0xe</c> encounter, <c>+0x10</c> kind, <c>+0x12</c> AI row,
 /// <c>+0x14</c> anchor, <c>+0x16</c> respawn; <c>+0x24</c> a float. On game build 548ddc95… (Steam build 18330018;
 /// docs/findings/field-enemies-static.md).</summary>
 public static class EnemyPlacementTable

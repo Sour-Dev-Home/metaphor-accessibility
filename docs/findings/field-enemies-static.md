@@ -32,13 +32,14 @@ file exactly. 103 field ids appear (109 fields have an `.enm`).
 | `+0x00` | `u32` | flags: 0, 1, 256, 257 and four rarer values | `[NEEDS VERIFICATION]` |
 | `+0x04` | `s32` | a condition word, `-1` in 3,987 rows; others read as four bytes, each `0xff` or a small number (`0xff01ffff`) | `[NEEDS VERIFICATION]` |
 | `+0x08`, `+0x0a` | `s16` | field major and minor (`f_0150_001` is 150, 1) | High: the spawn join below |
-| `+0x0c` | `s16` | the spawn record's id in the field's `.enm`; `-1` for 1 in 6 rows | High: the spawn join below |
+| `+0x0c` | `s16` | the spawn record's id in the field's `.enm`; `-1` for 1 in 6 rows | High that it names the spawn; id rather than index rests on 2 logged enemies (below) |
 | `+0x0e` | `s16` | an `Encount.TBL` row | Medium: see "The encounter" |
 | `+0x10` | `s16` | a kind: 0, 21, 10, 40, 20, 41, … | `[NEEDS VERIFICATION]`; see "Who walks" |
 | `+0x12` | `s16` | an `AI_Data.bin` row (0 to 92) | High: the sight join below |
 | `+0x14` | `s16` | `-1`, or (127 rows) a spawn id: the row's own in 103 | `[NEEDS VERIFICATION]` |
 | `+0x16` | `s16` | 180 in 3,667 rows; 0, 2, 600 | `[NEEDS VERIFICATION]`, read as respawn time only by its values |
 | `+0x18` to `+0x21` | five `s16` | `-1` in nearly every row; a few hold values near 7,568 or 12,000 | not read |
+| `+0x22` | `s16` | 0 in every row | not read |
 | `+0x24` | `f32` | 1.0, 0.8, 0.5, 1.3, 50.0, … | `[NEEDS VERIFICATION]` |
 
 A spawn often has several rows (`f_0153_013`: 66 spawns, 198 rows); the flags and condition words differ between them,
@@ -96,9 +97,11 @@ So kind 10 with no `+0x14` presumably marks a roaming enemy, and `+0x14` an anch
 
 ### The encounter
 
-`Encount.TBL` (0x1c-byte rows, `+0x8` six enemy ids) by `+0x0e`: in the chapter 1 fields the rows give levels 1 to 11,
-as the story's early fights; `f_0153_003` and `f_0151_001` also name rows of levels 54 to 88, presumably variants for a
-later visit. 12 of the 80 encounters the released fields use are empty, and 2,513 of all 4,453 rows name an empty one
+`Encount.TBL` (0x1c-byte rows, `+0x8` six enemy ids) by `+0x0e`: every released field with rows names encounters of
+levels 1 to 11, as the story's early fights, and most also name some of levels 14 to 35 (`f_0150_001`, `f_0150_002`,
+`f_0150_004`, `f_0151_006`, `f_0151_007`, `f_0153_010`, `f_0153_014`) or 54 to 88 (`f_0151_001`, `f_0151_006`,
+`f_0153_003`, `f_0153_013`), presumably variants for a later visit `[NEEDS VERIFICATION]`. 12 of the 80
+encounters the released fields use are empty, and 2,513 of all 4,453 rows name an empty one
 (1,113 name row 0). The link has no log behind it: no session logs which encounter a strike starts, so it stays
 `[NEEDS VERIFICATION]` until one does.
 
@@ -122,8 +125,8 @@ unit test fails when its build isn't the world model's or it lists a field not r
 2. Python 3.12.10, throwaway scripts outside the repository: the `enmtbl` rows parsed and counted per column; the
    `AI_Data.bin` pairs read until one doesn't continue the last, their sizes' period found; rows joined to
    `Encount.TBL` and `Enemy.TBL` levels per field.
-3. The logs: `grep -rl "capture zone"` over `message-log.txt` under the sessions folder (`D:\MetaphorSessions`, not
-   committed), 23 files; the first line of each enemy pointer per log with a non-zero radius, matched to the world
+3. The logs: `grep -rl "capture zone"` over `message-log.txt` under the maintainer's local sessions folder (not committed),
+   23 files; the first line of each enemy pointer per log with a non-zero radius, matched to the world
    model's enemy objects by x and z within 1 unit, then compared as above (radius, angle × 2 in degrees, the rotation
    Y, and the moves by state).
 4. `pwsh scripts/dev/ghidra.ps1 decompile 0x637ef0` (Ghidra 12.2, JDK 25.0.5.8, the shared project of the build

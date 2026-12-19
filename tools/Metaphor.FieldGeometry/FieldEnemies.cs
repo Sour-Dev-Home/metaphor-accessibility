@@ -10,7 +10,7 @@ namespace Metaphor.FieldGeometry;
 /// the vertical, forward being (sin, 0, cos)) with the placement rows that fill it.</summary>
 public sealed record EnemySpawn(int Id, string Name, Vector3 At, float Facing, IReadOnlyList<EnemyPlacement> Variants);
 
-/// <summary>A field's enemies: its spawn points, and placement rows naming a spawn index its <c>.enm</c> hasn't.
+/// <summary>A field's enemies: its spawn points, and placement rows naming a spawn id its <c>.enm</c> hasn't.
 /// </summary>
 public sealed record FieldEnemyMap(string Field, IReadOnlyList<EnemySpawn> Spawns, IReadOnlyList<EnemyPlacement> Unplaced);
 
@@ -20,7 +20,7 @@ public sealed record FieldEnemyData(IReadOnlyList<FieldEnemyMap> Fields, IReadOn
     IReadOnlyList<Encounter> Encounters, IReadOnlyList<EnemyRow> Enemies);
 
 /// <summary>Field enemies (#2193): each field's spawn points (<c>.enm</c>, <see cref="PlacedObjects.EnemyPath"/>)
-/// joined with the placement table's rows by field and spawn index, each row's encounter and the enemies in it
+/// joined with the placement table's rows by field and spawn record id, each row's encounter and the enemies in it
 /// (level, HP and the ten elements' affinities from <see cref="EnemyTables"/>), and each AI row's sight radius and
 /// angle. On game build 548ddc95… (Steam build 18330018; docs/findings/field-enemies-static.md).</summary>
 public static class FieldEnemies
@@ -111,7 +111,7 @@ public static class FieldEnemies
         return text.ToString();
     }
 
-    // A placement row; its spawn index only where the spawn it sits under doesn't already say it.
+    // A placement row; its spawn id only where the spawn it sits under doesn't already say it.
     private static string Variant(EnemyPlacement p, bool spawn) =>
         (spawn ? $"{{\"spawn\": {Int(p.Spawn)}, " : "{") + $"\"encounter\": {Int(p.Encounter)}, \"ai\": {Int(p.Ai)}, \"kind\": {Int(p.Kind)}, " +
         $"\"anchor\": {Int(p.Anchor)}, \"flags\": {Int(p.Flags)}, \"condition\": {Flag(p.Condition)}, " +

@@ -12,7 +12,7 @@ namespace Metaphor.Features.Field.Tests.FieldGeometry;
 [Trait("Category", "Unit")]
 public sealed class FieldEnemiesTests
 {
-    // One placement row: field, spawn index, encounter, kind, AI row, anchor.
+    // One placement row: field, spawn record id, encounter, kind, AI row, anchor.
     internal sealed record Row(int A, int B, int Spawn, int Encounter, int Ai, int Kind = 10, int Anchor = -1,
         int Flags = 0, int Condition = -1, int Respawn = 180, float Scale = 1);
 
@@ -158,11 +158,70 @@ public sealed class FieldEnemiesTests
     }
 
     [Fact]
+    public void TheEncounterTableTakesTheGames12ByteTailButNoOther()
+    {
+        var table = Encounters([], [5]);
+
+        Assert.Equal(2, EncounterTable.Parse([.. table, .. new byte[12]])!.Count);
+        Assert.Null(EncounterTable.Parse([.. table, .. new byte[8]]));
+    }
+
+    [Fact]
     public void TheAiTableGivesEachRowsSightRadiusAndFullAngle()
     {
         var sights = FieldAiTable.Parse(Ai((1500, 60), (1700, 135), (2500, 360)))!;
 
         Assert.Equal([new(1500, 60), new(1700, 135), new(2500, 360)], sights);
+    }
+
+    [Fact]
+    public void AnAiTableWhoseSightFieldsArentTwoBytesIsRefused()
+    {
+        // One row whose field 8 is four bytes: the pairs still run on, so only the size check refuses it.
+        var fields = FieldAiTable.FieldsPerRow;
+        var bytes = new byte[4 + (fields * 4) + (fields * 2) + 2];
+        var offset = 0;
+        for (var f = 0; f < fields; f++)
+        {
+            var size = f == 8 ? 4 : 2;
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4 + (f * 4)), (ushort)offset);
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(6 + (f * 4)), (ushort)size);
+            offset += size;
+        }
+
+        Assert.Null(FieldAiTable.Parse(bytes));
+    }
+
+    [Fact]
+    public void SpawnsJoinTheirRowsByRecordIdNotPosition()
+    {
+        // The .enm's ids start at 1, as in some of the game's fields: the row naming spawn 1 belongs to the first
+        // record, and the row naming spawn 0 has no record.
+        var files = Sample();
+        var layout = FieldGeometryTests.Layout("ENM", ("enemy_001", new(100, 0, 200), 0, Vector3.Zero));
+        BinaryPrimitives.WriteInt32LittleEndian(layout.AsSpan(0x10), 1);
+        files[PlacedObjects.EnemyPath(150, 1)] = layout;
+
+        var field = FieldEnemies.Build(p => files.GetValueOrDefault(p), ["f_0150_001"])!.Fields.Single();
+
+        var spawn = Assert.Single(field.Spawns);
+        Assert.Equal(1, spawn.Id);
+        Assert.Equal([1], spawn.Variants.Select(v => v.Spawn));
+        Assert.Equal([0, 0, 5], field.Unplaced.Select(v => v.Spawn).Order());
+    }
+
+    [Fact]
+    public void EncountersAndAiRowsPastTheirTablesAreLeftOut()
+    {
+        var files = Sample();
+        files[EnemyPlacementTable.Path] = Placements(new Row(150, 1, 0, 9, 7), new Row(150, 1, 1, -1, -1));
+
+        var data = FieldEnemies.Build(p => files.GetValueOrDefault(p), ["f_0150_001"])!;
+
+        Assert.Empty(data.Encounters);
+        Assert.Empty(data.Sights);
+        Assert.Empty(data.Enemies);
+        Assert.Equal(2, data.Fields.Single().Spawns.Sum(s => s.Variants.Count));
     }
 
     [Fact]
