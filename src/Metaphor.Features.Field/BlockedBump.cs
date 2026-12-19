@@ -13,7 +13,8 @@ namespace Metaphor.Features.Field;
 /// <see cref="FreeRoamGate"/> (architecture rule 19), and never hides movement input from the game.</summary>
 /// <remarks>With <see cref="SoundFeature.BumpRumble"/> (#915, testing) each thud also pulses the controller's
 /// low-frequency motor for <see cref="RumbleMilliseconds"/>; the module gates the thud and the rumble each by its own
-/// setting, and the bump is watched while either is on.</remarks>
+/// setting, and the bump is watched while either is on. Each bump is also handed to <c>bumped</c> (#2198, the
+/// dev-mode bump log).</remarks>
 [FeatureSetting<SoundFeature>(SoundFeature.BlockedBump, SoundFeature.BumpRumble)]
 public sealed class BlockedBump : IInputControls, IStickControls
 {
@@ -68,6 +69,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
     private readonly Action<string>? log;
     private readonly IPadRumble rumble;
     private readonly FreeRoamGate roam;
+    private readonly Action<int?, FieldPose>? bumped;
     // Each pad whose last made read pushed the left stick, and when.
     private readonly Dictionary<int, long> sticksMoving = [];
     private bool keysMoving;
@@ -79,7 +81,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
 
     public BlockedBump(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, NavSamples? samples = null,
-        Action<string>? log = null, IPadRumble? rumble = null)
+        Action<string>? log = null, IPadRumble? rumble = null, Action<int?, FieldPose>? bumped = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
@@ -92,6 +94,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
         this.samples = samples ?? NavSamples.None;
         this.log = log;
         this.rumble = rumble ?? NoPadRumble.Instance;
+        this.bumped = bumped;
         roam = new FreeRoamGate(field);
     }
 
@@ -209,6 +212,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
                 {
                     silenceFallbackAt = now + ThudMilliseconds;
                 }
+                bumped?.Invoke(map, pose);
                 log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                     $"blocked bump map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} at=({pose.X:0.#},{pose.Y:0.#},{pose.Z:0.#})"));
             }

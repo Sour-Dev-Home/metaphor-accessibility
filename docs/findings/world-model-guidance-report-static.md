@@ -47,6 +47,7 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `door-check` | in a chapter's fields, a door to a field with a marker or waypoint; whether it can be shut isn't in the files | shut doors (#2056, #2109) |
 | `door-time` | in a chapter's fields, a door whose script tests the calendar, with its conditions from `data/calendar/time-gates.json` ([calendar](calendar-schedule-and-time-gates-static.md), #2190) | doors shut by the slot (#2109) |
 | `large` | a navmesh of more cells than the route search closes (4,194,304 since #2035, the most a file holds, so in effect retired), with its largest area | search limits (#2035, #2040) |
+| `edge-near` | an objective marker (in the ledge's area) or waypoint (within 300 of its height) within the agent's radius plus 100 of a fall, high or open ledge in `data/fields/edges` | ledges ([edges and heights](field-edges-and-heights-static.md), #2197) |
 
 **Chapters.** A chapter is a main mission (ADR 0016), so chapter 1 is objective rows 1 to 8 and chapter 2 rows 9 to
 18 ([chapter 2's steps](chapter2-story-steps-static.md)); `data/objectives/chapters.json` holds those ranges for the
@@ -74,6 +75,7 @@ first, so a `chain` line counts in its dungeon's chapter. 21 fields carry a chap
 | door-check | 29 | 18 | 11 |
 | door-time (added for #2190) | 4 | 4 | 0 |
 | large | 79 | 5 | 10 |
+| edge-near | 2 | 1 | 1 |
 
 After [the cathedral's flags](cathedral-guidance-report-flags-static.md) (#2186, same day), which taught the checks
 the fixes already in the mod: flat-marker 14, marker-off-ground 32, island 165 (112 "none found"), chain 0, large 0

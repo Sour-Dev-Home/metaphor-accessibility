@@ -31,7 +31,18 @@ public static class GuidanceReportRun
             f => Path.GetFileNameWithoutExtension(f), File.ReadAllText, StringComparer.Ordinal);
         return new(models, waypoints is null ? Read("data/objectives/waypoints.json") ?? """{"waypoints": []}""" : File.ReadAllText(waypoints),
             Read("data/fields/area-descriptions.json") ?? """{"chapters": []}""", Read("data/objectives/story-triggers.json"),
-            Read("data/objectives/row-setters.json"), Read("data/objectives/chapters.json"), Read("data/calendar/time-gates.json"));
+            Read("data/objectives/row-setters.json"), Read("data/objectives/chapters.json"), Edges(root),
+            Read("data/calendar/time-gates.json"));
+    }
+
+    // Each released field's edges file (#2197) by field; none when the folder is missing.
+    private static Dictionary<string, string> Edges(string root)
+    {
+        var folder = Path.Combine(root, FieldEdgesRun.Folder);
+        return Directory.Exists(folder)
+            ? Directory.EnumerateFiles(folder, "f_*.json").ToDictionary(f => Path.GetFileNameWithoutExtension(f), File.ReadAllText,
+                StringComparer.Ordinal)
+            : new(StringComparer.Ordinal);
     }
 
     /// <summary>The report's JSON: format, build and source, the totals by check, each chapter's counts, then a line per
