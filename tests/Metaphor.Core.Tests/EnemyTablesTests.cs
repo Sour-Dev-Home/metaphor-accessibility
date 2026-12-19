@@ -155,4 +155,48 @@ public sealed class EnemyTablesTests
         Assert.Null(EnemyTables.Parse(Enemies(new Enemy(1)), Affinities(1), ids.AsSpan(0, ids.Length - 1), []));
         Assert.NotNull(EnemyTables.Parse(Enemies(new Enemy(1)), Affinities(1), ids, []));
     }
+
+    [Fact]
+    public async Task TheSourceReadsTheEncounterTableBesideTheEnemyTables()
+    {
+        List<string> lines = [];
+        var encounters = new byte[2 * EncounterTable.RowSize];
+        BinaryPrimitives.WriteUInt16LittleEndian(encounters.AsSpan(EncounterTable.RowSize + 0x8), 2);
+        BinaryPrimitives.WriteUInt16LittleEndian(encounters.AsSpan(EncounterTable.RowSize + 0xa), 3);
+        var source = Source(lines, ("COMMON/battle/table", "Encount.TBL", encounters));
+
+        await source.Start();
+
+        Assert.NotNull(source.Tables);
+        Assert.Equal([2, 3], source.Encounters![1].Enemies);
+        Assert.Empty(source.Encounters[0].Enemies);
+        Assert.Contains(", 2 encounters", Assert.Single(lines), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AMissingEncounterTableLeavesTheEnemyTablesRead()
+    {
+        List<string> lines = [];
+        var source = Source(lines);
+
+        await source.Start();
+
+        Assert.NotNull(source.Tables);
+        Assert.Null(source.Encounters);
+        Assert.Contains("Encount.TBL NotFound", Assert.Single(lines), StringComparison.Ordinal);
+    }
+
+    // A source over an archive of the three enemy tables and any more files.
+    private static EnemyTableSource Source(List<string> lines, params (string Dir, string Name, byte[] Data)[] more)
+    {
+        (string, string, byte[])[] tables =
+        [
+            ("COMMON/battle/table", "Enemy.TBL", Enemies(new Enemy(100))),
+            ("COMMON/battle/table", "EnemyAffinity.TBL", Affinities(1)),
+            ("COMMON/init/data", "EnemyID.bin", Ids("EnemyName_A")),
+        ];
+        return new EnemyTableSource(
+            () => CpkArchiveTests.Archive([.. tables.Concat(more).Select(f => (f.Item1, f.Item2, f.Item3, f.Item3.Length))]),
+            lines.Add);
+    }
 }

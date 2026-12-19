@@ -83,6 +83,14 @@ encounters stand is open: the enemy placement table puts 8 bounty bosses' encoun
   rows, and quest 3's leave flag `0x1d9d` is set by its own talk (`npc_QUEST_003_001:talk01`). No code read covers
   these fields yet `[NEEDS VERIFICATION]`. The data file takes a quest's chapter from the counter flag, else the appear flag,
   else the first phase flag, when that flag starts an objective row: 28 of 57 quests get one, 29 have none.
+  Each row's calendar gates, the `u32` at `+0xc`
+  ([bit layout](people-placements-static.md#quest-givers), proven code), are in each person's `slots`, `weekdays` and
+  `weather`. Of the 35 `giver.people` rows, 30 allow every slot, weekday and weather group; two (the `npc_QUEST_Arena`
+  rows of quests 66 and 132) leave out the fourth weather group (weather 3 to 7 or 9); three (quests 4, 35 and 131)
+  have no bit set. The people table never places a row with an empty list, but whether `0x55ce20` tests quest rows
+  with no bit set the same way, or a script places them, is `[NEEDS VERIFICATION]`. That bit 3 is the first weekday (Flames), as for `+0x80`, is
+  read from the list's order only `[NEEDS VERIFICATION]`. Of the 7 `target.people` rows, 3 have
+  no bit set (quests 27 and 32), 2 allow day slots only (quest 27) and 2 allow everything.
 - **Completion** is the quest's own state record (state 4, [calendar note](calendar-date-time-and-quests-static.md#3-quests)),
   not a story flag. The givers' scripts set it through helpers with a variable id (`ACCEPT_QUEST`, `Quest_Clear`), so
   only constant-id sites are listed.

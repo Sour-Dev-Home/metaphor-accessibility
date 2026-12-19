@@ -41,6 +41,9 @@ public sealed class KeyListTests
         // The area overview's (#2169).
         AssertListed(OverviewBindings.From, FieldKeys.All);
         AssertListed(CollectableBindings.From, FieldKeys.All);
+        AssertListed(EnemyWeaknessBindings.From, FieldKeys.All);
+        // Dev mode's interesting mark (#1586) isn't in the key list, so no clash check sees it (#2211's review).
+        Assert.NotEqual(MarkKey.DefaultInterestingKey, EnemyWeaknessBindings.Default.Key);
     }
 
     // The reader binding comes in from the dialogue's, so the menus' own read is the details and read-back keys.

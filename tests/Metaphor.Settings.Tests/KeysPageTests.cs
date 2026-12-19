@@ -43,6 +43,7 @@ public sealed class KeysPageTests
         ("Say the area's doors and exits", ["Say the area's doors and exits"], true),
         ("Guide you to the nearest chest not yet opened", ["Guide me to the nearest unopened chest or item in the area"], true),
         ("Say the chests and items left in the whole area", ["Say the chests and items left in the area"], true),
+        ("Say the nearest enemy's fight", ["Say the nearest enemy's level and weaknesses"], true),
         ("Guide you to a nearby thing", ["Start or stop the guidance beep"], true),
         ("Walk you to the thing you picked", ["Start or stop auto-walk toward the guidance beep"], true),
         ("Next or previous nearby category", ["Next nearby category", "Category before"], true),

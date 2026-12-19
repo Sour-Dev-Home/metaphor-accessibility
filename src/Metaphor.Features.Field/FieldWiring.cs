@@ -126,6 +126,9 @@ internal sealed class FieldWiring
 
     public Func<CollectableBindings> CollectKeys { get; set; } = null!;
 
+    /// <summary>The enemy weaknesses key's bindings (#2211), live.</summary>
+    public Func<EnemyWeaknessBindings> WeaknessKeys { get; set; } = null!;
+
     /// <summary>The walk key, for the map cursor and auto-walk to share (#1028).</summary>
     public WalkBindings WalkKeys() => new(StickKeys().WalkKey, FieldKeys().HoldButtons, StickKeys().WalkButton);
 

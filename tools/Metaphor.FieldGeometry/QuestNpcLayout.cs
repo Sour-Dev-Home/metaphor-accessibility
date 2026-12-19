@@ -7,9 +7,13 @@ namespace Metaphor.FieldGeometry;
 /// (empty for none), its script (<c>npc_QUEST_001_001</c>, the file name of <c>script/npc/npc_QUEST_001_001.cnut</c>)
 /// and the talk functions its slots name, in slot order; then its <c>NpcID.bin</c> index (null for none), the flags
 /// read as when it appears and leaves (null for none) and the story flags listed from <c>+0x20</c>
-/// (docs/findings/quests-and-bounties-static.md).</summary>
+/// (docs/findings/quests-and-bounties-static.md), then the calendar gates the <c>u32</c> at <c>+0xc</c> holds
+/// (#2248): the time <see cref="Slots"/>, the five <see cref="Weekdays"/> and four <see cref="Weather"/> groups as
+/// <c>1</c> or <c>0</c> characters, as <c>data/calendar/people-hours.json</c> writes them
+/// (docs/findings/people-placements-static.md, "Quest givers").</summary>
 public sealed record QuestNpc(int Quest, int? Map, string Npc, string Script, IReadOnlyList<string> Talks,
-    int? NpcId = null, int? Appears = null, int? Leaves = null, IReadOnlyList<int>? Phases = null);
+    int? NpcId = null, int? Appears = null, int? Leaves = null, IReadOnlyList<int>? Phases = null,
+    IReadOnlyList<string>? Slots = null, string Weekdays = "", string Weather = "");
 
 /// <summary>Reads the quest NPC table, <c>COMMON/init/data/QuestNpcLayout.bin</c>, which names the quest people's
 /// scripts, the numbered <c>npc_QUEST_*</c> ones no field's <c>.npctbl</c> names among them (#1870). The game's loader
@@ -45,11 +49,17 @@ public static class QuestNpcLayout
     private const int LeavesAt = 0x1e;
     private const int PhasesAt = 0x20;
     private const int PhaseCount = 12;
+    private const int GatesAt = 0xc;
     private const int NpcAt = 0xec;
     private const int ScriptAt = 0x10c;
     private const int SlotsAt = 0x14c;
     private const int Slots = 15;
     private const ushort None = 0xffff;
+
+    // The time list's seven entries, yoake to shinya, as the people table names them (CalendarSlots.Names in
+    // Metaphor.StoryFlags, which references this project, so the names are repeated here): 0x55d5e0 fills it from bit 2,
+    // bit 1 four times, then bit 2 twice (bit 1 day, bit 2 night; docs/findings/people-placements-static.md).
+    private static readonly string[] SlotNames = ["yoake", "asa", "gozen", "hiru", "yugata", "yoru", "shinya"];
 
     private static ReadOnlySpan<byte> Magic => "QNPCL"u8;
 
@@ -104,9 +114,14 @@ public static class QuestNpcLayout
                 phases.Add(flag);
             }
         }
+        var gates = BinaryPrimitives.ReadUInt32LittleEndian(row[GatesAt..]);
+        var slots = SlotNames.Where((_, i) => (gates >> (i is >= 1 and <= 4 ? 1 : 2) & 1) != 0).ToList();
         return new(quest, U16(row, MapAt), Name(row.Slice(NpcAt, NameSize)), Name(row.Slice(ScriptAt, NameSize)), talks,
-            U16(row, NpcIdAt), U16(row, AppearsAt), U16(row, LeavesAt), phases);
+            U16(row, NpcIdAt), U16(row, AppearsAt), U16(row, LeavesAt), phases, slots, Bits(gates, 3, 5), Bits(gates, 8, 4));
     }
+
+    private static string Bits(uint gates, int from, int count) =>
+        new([.. Enumerable.Range(from, count).Select(b => (gates >> b & 1) != 0 ? '1' : '0')]);
 
     private static int? U16(ReadOnlySpan<byte> row, int at) =>
         BinaryPrimitives.ReadUInt16LittleEndian(row[at..]) is var v && v != None ? v : null;
