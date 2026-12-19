@@ -147,8 +147,27 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             : change.Screen == Swap && serials?.TextOf(SwapQuestionSerial, cleaner!) is { } question
                 ? question + (question[^1] is '.' or '?' or '!' ? " " : ", ")
                 : "";
-        announcer.Announce(new Announcement(heading + Line(change), Interrupt: true));
+        var result = Result(change);
+        announcer.Announce(new Announcement(heading + (result is null ? "" : result + ", ") + Line(change), Interrupt: true));
     }
+
+    // The equip's result (#157) while ChangesOn, from the party's equipment EquipResult keeps across the screens. The
+    // focused unit is row 0's protagonist or the unit the block's CharaName_PCnn names, as ItemFocus finds a target's.
+    private string? Result(ScreenEvent change)
+    {
+        if (!ChangesOn() || serials is null || Party is not { } party)
+        {
+            return null;
+        }
+        lock (gate)
+        {
+            equipResult ??= new EquipResult(party, id => NameOf(id) is { } name ? serials.TextOf(name, cleaner!) : null, SwapMember);
+            return equipResult.Seen(change, () => character == 0 ? EquipSwapMembers.Protagonist
+                : block!.Member is { } member ? PartyMember.UnitOfName(serials.FindBySerial(member)?.Label) : null, slot);
+        }
+    }
+
+    private EquipResult? equipResult;
 
     /// <summary>Takes the focused character's block: the member, the archetype and each slot's worn item.</summary>
     public void Observe(SerialResolved resolve)

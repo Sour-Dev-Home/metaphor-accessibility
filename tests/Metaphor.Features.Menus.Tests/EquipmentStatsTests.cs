@@ -377,4 +377,77 @@ public sealed class EquipmentStatsTests
 
         Assert.Equal("Spear, 2 of 18", Said().Last());
     }
+
+    // Equips: the party's units as the game leaves them after a confirm on the item list or the swap.
+    private void Wear(int unit, int itemId)
+    {
+        var at = party.FindIndex(member => member.Unit == unit);
+        party[at] = party[at] with { Equipment = [itemId] };
+    }
+
+    private void TwoMembers()
+    {
+        changesOn = true;
+        protagonist = "Will";
+        party.Add(new PartyMember(-1, 1, 100, null, Flags: 1, Equipment: [SwordId]));
+        party.Add(new PartyMember(-1, 2, 100, null, Flags: 1, Equipment: [SpearId]));
+        FetchBlock();
+        Slot(1);
+        ItemRow(0, SwordId);
+        ItemRow(1, SpearId);
+    }
+
+    // #157: equipping said nothing; back on the slots, the slot line came with no word of what changed.
+    [Fact]
+    public void BackOnTheSlotsAnEquipSaysWhatWasEquippedAndWhoItWasSwappedWith()
+    {
+        TwoMembers();
+        Wear(1, SpearId);
+        Wear(2, SwordId);
+        Slot(1);
+
+        Assert.StartsWith("Equipped Spear, swapped with Strohl, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnItemTakenFromSomeoneWhoGetsNothingBackSaysTakenFrom()
+    {
+        TwoMembers();
+        Wear(1, SpearId);
+        Wear(2, 0x0000);
+        Slot(1);
+
+        Assert.StartsWith("Equipped Spear, taken from Strohl, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnUnwornItemSaysOnlyEquipped()
+    {
+        TwoMembers();
+        party.RemoveAt(1);
+        Wear(1, SpearId);
+        Slot(1);
+
+        Assert.StartsWith("Equipped Spear, Text 32, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LeavingTheListWithNoChangeSaysNoResult()
+    {
+        TwoMembers();
+        Slot(1);
+
+        Assert.StartsWith("Text 32, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhileTheChangesAreOffAnEquipSaysNoResult()
+    {
+        TwoMembers();
+        changesOn = false;
+        Wear(1, SpearId);
+        Slot(1);
+
+        Assert.StartsWith("Text 32, ", Said().Last(), StringComparison.Ordinal);
+    }
 }

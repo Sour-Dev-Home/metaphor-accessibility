@@ -27,9 +27,11 @@ public enum CampMenusFeature
         "How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`.")]
     ItemMenuCounts,
 
-    /// <summary>The Item screen's target HP and MP (#158), while tested.</summary>
+    /// <summary>The Item screen's target HP and MP, a refused use's reason and a use's result (#158), while tested.
+    /// </summary>
     [SettingKey("speech", "itemTargetVitals", "Item target HP and MP", Testing = true, Order = 1058, Description =
-        "When you choose who to use an item on, each member's HP and MP after their name. Needs `itemMenu`.")]
+        "When you choose who to use an item on, each member's HP and MP after their name; why a use is refused " +
+        "(\"Can't use, HP is full\"); and after a use, only what changed (\"HP up 120 to 300\"). Needs `itemMenu`.")]
     ItemTargetVitals,
 
     /// <summary>The Item screen's gear stats on the details key (#932), while tested: read from the equipment tables,
@@ -224,10 +226,12 @@ public enum CampMenusFeature
         "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
     EquipmentRank,
 
-    /// <summary>The Equipment item list's stat changes and wearers (#157), while tested.</summary>
+    /// <summary>The Equipment item list's stat changes and wearers, and the equip's result (#157), while tested.
+    /// </summary>
     [SettingKey("speech", "equipmentChanges", "Equipment changes", Testing = true, Order = 1108, Description = "On " +
         "the Equipment item list, each item saying what it changes against the worn one (\"Attack up 20, Hit down " +
-        "5\") and who else wears it. Needs `equipmentMenu`.")]
+        "5\") and who else wears it; back on the slots after equipping, what you equipped and who it was swapped " +
+        "with. Needs `equipmentMenu`.")]
     EquipmentChanges,
 
     /// <summary>The Equipment menu's archetype list (#1917's census), while tested.</summary>
