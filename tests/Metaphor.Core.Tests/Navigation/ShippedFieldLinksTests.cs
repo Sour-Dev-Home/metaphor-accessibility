@@ -61,8 +61,8 @@ public sealed class ShippedFieldLinksTests
     // Chapter 9's fields on its path (docs/findings/chapter9-story-steps-static.md): the forest's f_0006_001 to _006.
     private static readonly int[] ChapterNineMaps = [18, 19, 226, 227, 228, 229];
 
-    // Chapter 10's fields (docs/findings/chapter10-story-steps-static.md): f_0161_001 to _008 and _010; the resting rooms
-    // _009 and _011 have no arrival in the world model and stay out.
+    // Chapter 10's fields (docs/findings/chapter10-story-steps-static.md): f_0161_001 to _008 and _010; the resting
+    // rooms _009 and _011 have no arrival in the world model and stay out.
     private static readonly int[] ChapterTenMaps = [565, 566, 567, 568, 569, 570, 571, 572, 574];
 
     [Fact]
@@ -74,7 +74,8 @@ public sealed class ShippedFieldLinksTests
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
                 ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
-                ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) || ChapterTenMaps.Contains(map) ||
+                ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) ||
+                ChapterTenMaps.Contains(map) ||
                 FieldLinks.ForMap(map) is not { } links)
             {
                 continue;

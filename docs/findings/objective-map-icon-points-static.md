@@ -91,10 +91,10 @@ district by district [NEEDS VERIFICATION]. Rows with no point in chapter 1: 1 ("
 
 ### Kind 5: dungeon mission rows, one capture
 
-The 138 kind-5 points have no name and sit only on `f_015x` fields. `data/fields/maps/` also holds 22 on `f_0161`
-and 15 on `f_0162` ([chapter 10](chapter10-story-steps-static.md#the-dungeon-is-f_0161)). One Debug capture on this build (#1097, 2026-11-30,
-the probe from #1180: the O key's `field objective key` line, which reads flags through `StoryFlag`) fits their index
-being a `Mission_Dungeon_Data.bin` row whose flag is `0x3c0c + index`: on `f_0150_004` the only point was
+The 138 kind-5 points read here have no name and sit on `f_015x` fields; `data/fields/maps/` also holds 22 on
+`f_0161` and 15 on `f_0162` ([chapter 10](chapter10-story-steps-static.md#the-dungeon-is-f_0161)). One Debug capture
+on this build (#1097, 2026-11-30, the probe from #1180: the O key's `field objective key` line, which reads flags
+through `StoryFlag`) fits their index being a `Mission_Dungeon_Data.bin` row whose flag is `0x3c0c + index`: on `f_0150_004` the only point was
 `(1784,1264) k=5 i=1`, with dungeon flags `0x3c0d,0x3c0c` set. The maintainer reads that point as the cutscene trigger
 that leads on. So the mod guides to the kind-5 points of the highest set row. That this holds past that area is
 [NEEDS VERIFICATION]. `f_0150_001` has no `mip_*` file at all.

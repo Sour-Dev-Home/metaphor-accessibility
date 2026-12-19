@@ -1,4 +1,4 @@
-# Chapter 10 is field objective row 89, the capital's dungeon on maps 565 to 574, with a 30-day limit
+# Chapter 10 is field objective row 89, the capital's dungeon on maps 565 to 575, with a 30-day limit
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tools (`tools/Metaphor.CpkExtract`,
@@ -28,7 +28,7 @@ heard in the game.
 The whole-game note placed chapter 10 on `f_0157_004` and `f_0178_041` only through shared functions and waypoint
 data. The scripts say the chapter's dungeon is `f_0161_001` to `_011` (maps 565 to 575):
 
-- Between `0x11fd` and `0x1202` only six functions set a flag of the range by a constant: the calendar's `day_26_yoake`
+- Between `0x11fd` and `0x1202` only five functions set a flag of the range by a constant: the calendar's `day_26_yoake`
   (`0x11fd`), `fini_0161_002`'s `post_fadein_init` (`0x11fe`), `fini_0161_005`'s `post_fadein_init` (`0x11ff`),
   `f_0161_010`'s `e_1` (`0x1200`) and the shared `D11_clear_yoru` (`0x1201`, `0x1202`), of which every field script
   holds a copy (1,536 in the call listing), `f_0157_004`'s among them.
@@ -63,11 +63,11 @@ Map ids are `data/fields/maps/`'s; "dungeon row N" is flag `0x3c0c + N`.
 | 6 | 77 | `0x312f`, `0x30fc`, `0x3130` | proven; the door's choice a guess | maps 567, 568 | `door_0002` (a choice and a save the first time) to map 568, whose `init` plays `e14_006_101m`, battle 881, `e14_006_102m`, `e14_014_003m`, sets `0x312f`; its `post_fadein_init` moves the player to map 566 position 0 | new: draft at map 568's door back |
 | 7 | 78 | `0x310b`, `0x3c5a`, `0x3102`, `0x11fe` | proven | map 566 | `post_fadein_init` with `0x312f` on and `0x310b` off plays `e14_007_001`, sets `0x3c5a` and `0x11fe`; `door_0002` (far north, high) to map 569 position 0 | the game's #78 |
 | 8 | 79 | `0x3131`, `0x3c5b` | proven | map 569 | event door `door_0008` sets `0x3c5b`; `door_0003` (east) to map 570, `door_0004` (west) to map 571 | the game's #79 |
-| 9 | 80, 81 | `0x313a`, `0x313b`, `0x3c5d`; `0x3142`, `0x314b`, `0x3c5c` | proven; which wing first a guess | east wing: map 570; west wing: maps 571, 572 | map 570: four kills (`entry_0161_006` `task`) set `0x313a`, unlocking its doors; `door_0004` (a choice) plays `e14_007_101m`, battle 882, `e14_007_102m`, `e14_014_004m`, sets `0x3c5d`, returns to map 569. Map 571's `door_0002` to map 572, whose `init` plays `e14_007_104m`, battle 883, `e14_007_103m`, `e14_014_005m`, sets `0x3142`, and `post_fadein_init` sets `0x3c5c`, returns to map 569 | the game's #79 to #81 on maps 569 and 570; new: draft at map 571's door on (from row 79 to `0x3c5c`), its #79 and #81 (past the door) turned off |
+| 9 | 80, 81 | `0x313a`, `0x313b`, `0x3c5d`; `0x3142`, `0x314b`, `0x3c5c` | proven; which wing first a guess | east wing: map 570; west wing: maps 571, 572 | map 570: five kills (`entry_0161_006` `task`, the fifth call) set `0x313a`, against a timer (`timeup`), unlocking its doors; `door_0004` (a choice) plays `e14_007_101m`, battle 882, `e14_007_102m`, `e14_014_004m`, sets `0x3c5d`, returns to map 569. Map 571's `door_0002` to map 572, whose `init` plays `e14_007_104m`, battle 883, `e14_007_103m`, `e14_014_005m`, sets `0x3142`, and `post_fadein_init` sets `0x3c5c`, returns to map 569 | the game's #79 to #81 on maps 569 and 570; new: draft at map 571's door on (from row 79 to `0x3c5c`), its #79 and #81 (past the door) turned off |
 | 10 | 82 | `0x3133`, `0x3c5e`, `0x3103`, `0x11ff` | proven | map 569 | `post_fadein_init` with `0x313b` and `0x3142` on and `0x3133` off plays `e14_008_001`, sets `0x3c5e`, `0x11ff`; `door_0002` (far north-east, high) to map 574 | the game's #82 |
-| 11 | 82, 83 | `0x3143`, `0x3144`, `0x1200`, `0x3145`, `0x3c5f` | proven | map 574 | arrival scene (`0x3143`); walk-in `e_1` plays `e14_009_001`, `e14_009_002`, battle 628, `e14_010_001`, `e14_011_002m`, sets `0x1200`; `door_0001` back refuses from then until `0x3145`; event door `door_0003` (west end) plays `e14_010_101m`, `e14_011_001`, `e14_011_101m`, sets `0x3c5f` | the game's #82 |
-| 12 | 83 | `0x3104` | proven; the scene's choice a guess | map 574 | `door_0002` (far north, a choice and a save) plays `e14_012_001`; with `0x941` on (set by `event_main`'s `e14_012_001_BAD`) `e14_036_001` and `GAMEOVER_EVENT()`, else `e14_013_001`, then sets `0x3104` | new: draft at `door_0002`, #83 (1,700 past it, off the ground) gated off from `0x3c5f` |
-| 13 | none | `0x1201`, `0x1202`, `0x1b4c` | proven setter; when the player leaves a guess | the calendar, that night | every `yoru` from 09-26 to 10-25 calls `D11_clear_yoru`, which with `0x3104` on and `0x1201` off sets `0x1201`, `0x1202`, `0x1b4c`, `0x91e`, `0x917`, plays `e14_014_001`, `e14_014_002m` | none (the calendar) |
+| 11 | 82, 83 | `0x3143`, `0x3144`, `0x1200`, `0x3145`, `0x3c5f` | proven | map 574 | arrival scene (`0x3143`); walk-in `e_1` plays `e14_009_001`, `e14_009_002`, battle 628, `e14_010_001`, `e14_011_002m`, sets `0x1200`; `door_0001` back refuses from then until `0x3145`; event door `door_0003` (east end) plays `e14_010_101m`, `e14_011_001`, `e14_011_101m`, sets `0x3c5f` | the game's #82 |
+| 12 | 83 | `0x3104` | proven; the scene's choice a guess | map 574 | `door_0002` (far north, a choice and a save) plays `e14_012_001`; with `0x941` on (set by `event_main`'s `e14_012_001_BAD`) `e14_036_001` and `GAMEOVER_EVENT()`, else `e14_013_001`, then sets `0x3104` and calls `SeqCallCalendar()` | new: draft at `door_0002`, #83 (1,700 past it, off the ground) gated off from `0x3c5f` |
+| 13 | none | `0x1201`, `0x1202`, `0x1b4c` | proven setter; that the last door's calendar call reaches this `yoru` a guess | the calendar, that night | every `yoru` from 09-26 to 10-25 calls `D11_clear_yoru`, which with `0x3104` on and `0x1201` off sets `0x1201`, `0x1202`, `0x1b4c`, `0x91e`, `0x917`, plays `e14_014_001`, `e14_014_002m` | none (the calendar) |
 
 **Step 2, the way to the dungeon.** The capital's gate (map 1's `testCol_Gate`, `collision_003`) refuses in this
 chapter: with `0x1198` on its travel branch needs `0x11f1` on and `0x11fd` off, or `0x1208` on, and none holds, so it
@@ -82,8 +82,9 @@ position 4 is `[NEEDS VERIFICATION]`, as in the chapters before. The drafts foll
 
 **Step 5, the two set fights.** `foe_battle_event` picks `foe_battle1` while `0x312b` is off, else `foe_battle2`; each
 win sets `0x3c57` or `0x3c58`, the second `0x3c59`, depending on `0x3128` to `0x312a`, and `e_10` (needs `0x3128`)
-sets `0x3c57` with one fight won or `0x3c58`, `0x3c59` with both. That rows 75 and 76 lead back toward `e_10` and row
-77 to the door on is read from the marker points (#76 by `e_10`, #77 past `door_0002`), a guess.
+sets `0x3c57` and clears `0x3c58` with one fight won, or sets `0x3c58`, `0x3c59` with both. That rows 75 and 76
+lead back toward `e_10` and row 77 to the door on is read from the marker points (#76 by `e_10`, #77 past
+`door_0002`), a guess.
 
 **Step 9, the wings.** The draft on map 571 is gated `after` `0x3c5b` and `before` `0x3c5c`: open at row 79 and at row
 81 reached by the east wing first, shut once map 572 is done. The route check sets every lower flag for a row, so its
@@ -108,8 +109,8 @@ Side work (`data/quests/quests.json`, `"chapter": 10`): quests 35, 98, 111 and 1
 (`data/people/placements.json`): 6 placements start or end at a chapter 10 flag, on maps 1, 3, 20 and 21. Scenes
 (`data/scenes/scene-list.json`, `"chapter": 10`): 18 events, no movie. The released floors' field enemies (maps 566,
 567, 570, 571: 167 spawns), mechanisms (maps 567, 570), footprints (maps 566, 567, 569 to 571) and ambient beds are in
-the generated data. `data/fields/failed-maps.json` is not on main (PR #2265 is open); the world model's index lists
-maps 565 to 575 as parsed. Recheck once #2265 merges `[NEEDS VERIFICATION]`.
+the generated data. `data/fields/failed-maps.json` (#2265) lists map 576 (`f_0161_012`) as never loaded, with no files;
+maps 565 to 575 parse.
 
 **Chapter 9's row 73 is not settled here.** Chapter 10's scripts and calendar touch no Altavely travel point, so which
 point lands on map 14 stays a guess.
@@ -146,8 +147,10 @@ Route check (`--objective-routes 89-89`) over 14 fields (maps 20, 1, 2, 3, 114 a
 14 lines, 14 with no target, before; 33 lines (each dungeon row its own), 9 with no target, after: the "no dungeon
 row" lines of seven floors, a state the player isn't in once map 565's `init` sets row 72; map 571 at row 81 (the
 check sets every lower flag, above); map 572, the west wing's battle room, whose door has no position in the world
-model. Map 20's six unreached arrivals stand in its bedroom and on its stairs (arrivals with no area), as for chapter
-9's drafts.
+model. Other markers stand past a door too: map 565's #72 (1,760 past `door_0002`), map 566's #73 (1,600 past
+`door_0003`) and map 569's #79 to #82 (off the ground, #82 1,670 past `door_0002`); the route check reaches each from
+every arrival and the report doesn't flag them (within 2,500 of an exit), so they stay. Map 20's six unreached
+arrivals stand in its bedroom and on its stairs (arrivals with no area), as for chapter 9's drafts.
 
 ### The guidance report
 
@@ -164,7 +167,8 @@ false alarm the report can tell by itself.
 | door-check | 0 | 15 |
 | All | 1 | 32 |
 
-Whole report: 383 lines to 398; lines in no chapter went from 118 to 102, every other chapter's count is unchanged.
+Whole report (after #2265): 403 lines to 418; lines in no chapter went from 135 to 119, every other chapter's count
+is unchanged.
 
 Left, each with why:
 
@@ -192,10 +196,12 @@ Left, each with why:
 2. `dotnet run --project tools/Metaphor.StoryFlags -c Release -- extracted/all/COMMON --from 0x11fd --to 0x1202 --out
    <folder>`: `scripts 2179, unreadable 0`, `graph 60 nodes, 20 edges`.
 3. Every script's named calls and constant arguments listed with `ScriptCallArgs.Read` over `SquirrelScript.Read`
-   (chapter 7's local console program), and the branches of the functions above with a local console program printing
-   `ScriptSteps.Read`'s tests and jumps beside each call; then searched for the functions, flags and map ids above.
-4. `data/calendar/schedule.json`, `data/quests/quests.json`, `data/people/placements.json`, `data/scenes/scene-list.json`,
-   `data/travel/*.json` and `data/fields/maps/` for the slots, side work, people, scenes, legs and maps.
+   (chapter 7's local console program), and the branches of the functions above, map 1's `testCol_Gate` and
+   `Col_Check_Car` and map 114's `testColMap_Select`, with a local console program printing `ScriptSteps.Read`'s tests
+   and jumps beside each call; then searched for the functions, flags and map ids above.
+4. `data/calendar/schedule.json`, `data/quests/quests.json`, `data/people/placements.json`,
+   `data/scenes/scene-list.json`, `data/travel/*.json`, `data/fields/maps/` and `data/fields/failed-maps.json` for the
+   slots, side work, people, scenes, legs and maps.
 5. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --objective-routes 89-89` over the 14
    fields above, before and after.
 6. `... -- --edges base.cpk`, `--mechanisms base.cpk`, `--field-enemies base.cpk`, `--ambient base.cpk`,

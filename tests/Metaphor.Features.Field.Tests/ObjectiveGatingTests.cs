@@ -83,40 +83,58 @@ public sealed class ObjectiveGatingTests
     }
 
     // Chapter 10 (#2236, docs/findings/chapter10-story-steps-static.md, game build 548ddc95; not heard): row 89, the
-    // capital's dungeon. By day O leads from map 1 to the runner's prompt, by night to the inn; on the last floor, once
-    // dungeon row 83 (0x3c5f) is set, to the last door rather than the game's marker past it.
+    // capital's dungeon. By day O leads from map 1 to the runner's prompt, by night to the inn.
     [Theory]
-    [InlineData(1, 1, 1, false, 3200f, -4091.1f)]
-    [InlineData(1, 1, 1, true, -6606.8f, 2256.6f)]
-    [InlineData(574, 161, 10, false, -20000f, 23521.8f)]
-    public void ChapterTenLeadsToTheDungeonByDayAndTheInnByNight(int map, int a, int b, bool night, float x, float z)
+    [InlineData(false, 3200f, -4091.1f)]
+    [InlineData(true, -6606.8f, 2256.6f)]
+    public void ChapterTenLeadsToTheRunnerByDayAndTheInnByNight(bool night, float x, float z)
     {
-        var target = ChapterTen(map, a, b, night ? [0x1c2a] : []).Find(map, At(0, 0)).Target;
+        var target = ChapterTen(1, 1, 1, 0x3c0c, night ? [0x1c2a] : []).Find(1, At(0, 0)).Target;
 
         Assert.NotNull(target);
         Assert.Equal((x, z), (target.Unit.X, target.Unit.Z));
     }
 
-    [Fact]
-    public void ChapterTensLastDoorWaitsForItsDungeonRow()
+    // In the dungeon the game's kind-5 marker leads until its step's dungeon flag shuts its gate; then the draft at the
+    // door leads, not the marker standing past it. Marker points at the shipped markers' places, made up in the test's
+    // own map frame (world = -30000 + 10 * map).
+    [Theory]
+    // Map 574: #82 by the west door at row 82; at row 83 the last door, not #83 past it.
+    [InlineData(574, 10, 0x3c5e, 1254, 3000, 82, -17460f, 0f)]
+    [InlineData(574, 10, 0x3c5f, 1000, 5522, 83, -20000f, 23521.8f)]
+    // Map 567: at row 77 the door on, not #77 on the high floor past it.
+    [InlineData(567, 3, 0x3c59, 3000, 4395, 77, 0f, 12125f)]
+    // Map 571: at row 79 the door on, its #79 turned off.
+    [InlineData(571, 7, 0x3c5b, 5641, 3354, 79, 24420.6f, 3500f)]
+    public void ChapterTensDoorsLeadOnceTheMarkerIsPastThem(
+        int map, int b, int top, int markerX, int markerZ, int marker, float x, float z)
     {
-        var guide = ChapterTen(574, 161, 10, [], lastDungeonFlag: 0x3c5e);
+        var points = new Dictionary<string, byte[]>
+        {
+            [MapIconPoints.ArchivePath(161, b, 0)] = MapIconPointsTests.File((markerX, markerZ, 5, marker)),
+        };
 
-        Assert.Null(guide.Find(574, At(0, 0)).Target);
+        var target = ChapterTen(map, 161, b, top, [], points).Find(map, At(0, 0)).Target;
+
+        Assert.NotNull(target);
+        Assert.Equal((x, z), (target.Unit.X, target.Unit.Z));
     }
 
-    // Field rows 0 to 89 set, as in the #1708 test above, and dungeon rows up to lastDungeonFlag.
-    private static ObjectiveGuide ChapterTen(int map, int a, int b, int[] more, int lastDungeonFlag = 0x3c5f)
+    // Field rows 0 to 89 set, as in the #1708 test above, dungeon rows up to topDungeonFlag, and the given points.
+    private static ObjectiveGuide ChapterTen(
+        int map, int a, int b, int topDungeonFlag, int[] more, Dictionary<string, byte[]>? points = null)
     {
         var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
             ObjectiveData.WaypointsFile));
-        var missionRows = Enumerable.Range(0, 90).Select(row => new MainMissionRow(MainMissionFlags.First + row, $"R{row}")).ToList();
+        var missionRows = Enumerable.Range(0, 90)
+            .Select(row => new MainMissionRow(MainMissionFlags.First + row, $"R{row}")).ToList();
+        var field = $"f_{a:0000}_{b:000}";
         return new ObjectiveGuide(
             flag => flag is >= MainMissionFlags.First and < MainMissionFlags.First + 90 ||
-                flag is >= DungeonMissionFlags.FirstFlag && flag <= lastDungeonFlag || more.Contains(flag),
+                flag is >= DungeonMissionFlags.FirstFlag && flag <= topDungeonFlag || more.Contains(flag),
             () => missionRows, m => m == map ? (a, b) : null,
-            new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline),
-            new FittedMapToWorld(new Dictionary<string, MapConversion>()),
+            new MapIconPointSource(path => points?.GetValueOrDefault(path), _ => { }, MapIconPointsTests.Inline),
+            new FittedMapToWorld(new Dictionary<string, MapConversion> { [field] = new(-30000, -30000, 10, 10) }),
             ObjectiveData.ParseWaypoints(json), markerGates: ObjectiveData.ParseMarkerGates(json));
     }
 
