@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --footprints, docs/findings/prop-footprints-from-dcl-boxes-static.md",
+  "field": "f_1101_003",
+  "props": [
+    {"id": 2, "name": "obj_002", "raw": "0x00b026ad", "solid": true, "y": 0.0, "boxes": [{"at": [1750.0, -1500.0], "half": [62.4, 62.4], "yaw": 0.0}]}
+  ]
+}

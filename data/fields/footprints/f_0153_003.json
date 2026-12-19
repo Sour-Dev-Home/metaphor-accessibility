@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --footprints, docs/findings/prop-footprints-from-dcl-boxes-static.md",
+  "field": "f_0153_003",
+  "props": [
+    {"id": 9, "name": "obj_009", "raw": "0x006f0005", "solid": true, "y": 324.4, "boxes": [{"at": [14328.7, 4045.7], "half": [37.2, 37.2], "yaw": 26.0}]},
+    {"id": 10, "name": "obj_010", "raw": "0x006f0005", "solid": true, "y": 324.3, "boxes": [{"at": [14420.6, 4121.0], "half": [37.2, 37.2], "yaw": 26.0}]},
+    {"id": 26, "name": "obj_026", "raw": "0x006f0005", "solid": true, "y": -975.0, "boxes": [{"at": [7865.2, 1386.1], "half": [37.2, 37.2], "yaw": 26.0}]},
+    {"id": 27, "name": "obj_027", "raw": "0x006f0005", "solid": true, "y": -975.0, "boxes": [{"at": [7945.5, 1461.5], "half": [37.2, 37.2], "yaw": 26.0}]}
+  ]
+}

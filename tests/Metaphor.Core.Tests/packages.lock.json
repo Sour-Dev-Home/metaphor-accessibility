@@ -183,6 +183,12 @@
       },
       "metaphor.trailmap": {
         "type": "Project"
+      },
+      "metaphor.travelnetwork": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
       }
     }
   }

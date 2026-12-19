@@ -15,7 +15,8 @@ public static class StoryFlagsCommand
         " [--objectives <story-triggers.json>]\n" +
         "       story-flags --inventory <extracted folder> [--out <folder>]\n" +
         "       story-flags --events <extracted folder> [--out <folder>] [--rows <row-setters.json>]\n" +
-        "       story-flags --played <trail.txt> <row-setters.json>";
+        "       story-flags --played <trail.txt> <row-setters.json>\n" +
+        "       story-flags --played-pairs <row-setters.json> <first>-<last> <trail.txt>...";
 
     /// <summary>The objective rows through the last released chapter: chapter 1's field objective rows 1 to 28
     /// (docs/findings/objective-guidance-gaps-chapter-1-static.md).</summary>
@@ -27,6 +28,10 @@ public static class StoryFlagsCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (args is ["--played-pairs", ..])
+        {
+            return PlayedPairsCommand(args, output, error);
+        }
         if (args is ["--played", var trail, var rowSetters])
         {
             if (!File.Exists(trail) || !File.Exists(rowSetters))
@@ -191,6 +196,41 @@ public static class StoryFlagsCommand
             new System.Text.UTF8Encoding(false));
         output.WriteLine("wrote story-events.json");
         return 0;
+    }
+
+    // --played-pairs <row-setters.json> <first>-<last> <trail.txt>...: neighbouring rows ordered across every trail.
+    private static int PlayedPairsCommand(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    {
+        var range = args.Count > 2 ? args[2].Split('-') : [];
+        if (args.Count < 4 || range.Length != 2 || !int.TryParse(range[0], CultureInfo.InvariantCulture, out var first) ||
+            !int.TryParse(range[1], CultureInfo.InvariantCulture, out var last) || first >= last)
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+        if (args.Skip(1).Where((_, i) => i != 1).FirstOrDefault(path => !File.Exists(path)) is { } missing)
+        {
+            error.WriteLine($"no such file: {Path.GetFileName(missing)}");
+            return 2;
+        }
+        try
+        {
+            var rows = PlayedOrder.Rows(File.ReadAllText(args[1]));
+            var flags = PlayedPairs.Flags(rows);
+            output.Write(PlayedPairs.Report(PlayedPairs.Compare(rows, first, last,
+                [.. args.Skip(3).Select(trail => PlayedPairs.Stretches(File.ReadLines(trail), flags))])));
+            return 0;
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            error.WriteLine($"{Path.GetFileName(args[1])} isn't in the expected shape: {e.Message}");
+            return 2;
+        }
+        catch (IOException e)
+        {
+            error.WriteLine($"can't read a file: {e.Message}");
+            return 2;
+        }
     }
 
     private static bool TryHex(string text, out int value) =>

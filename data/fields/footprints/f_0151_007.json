@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --footprints, docs/findings/prop-footprints-from-dcl-boxes-static.md",
+  "field": "f_0151_007",
+  "props": [
+    {"id": 0, "name": "obj_000", "raw": "0x02ea0004", "solid": true, "y": 526.8, "boxes": [{"at": [-11268.9, 2641.4], "half": [60.6, 62.4], "yaw": 4.0}]},
+    {"id": 1, "name": "obj_001", "raw": "0x02ea0004", "solid": true, "y": 513.4, "boxes": [{"at": [-11235.1, 1714.7], "half": [60.6, 62.4], "yaw": 26.0}]},
+    {"id": 2, "name": "obj_002", "raw": "0x02eb0004", "solid": true, "y": 524.9, "boxes": [{"at": [-11228.3, 2054.4], "half": [145.6, 89.3], "yaw": -49.0}]},
+    {"id": 6, "name": "obj_006", "raw": "0x02ea0004", "solid": true, "y": 516.2, "boxes": [{"at": [-11779.8, 4461.2], "half": [60.6, 62.4], "yaw": 79.0}]},
+    {"id": 7, "name": "obj_007", "raw": "0x02ea0004", "solid": true, "y": 532.9, "boxes": [{"at": [-16883.9, 3534.8], "half": [60.6, 62.4], "yaw": -93.0}]},
+    {"id": 8, "name": "obj_008", "raw": "0x02eb0004", "solid": true, "y": 526.9, "boxes": [{"at": [-16896.3, 3290.4], "half": [145.6, 89.3], "yaw": -132.0}]},
+    {"id": 10, "name": "obj_010", "raw": "0x02ea0004", "solid": true, "y": 523.2, "boxes": [{"at": [-11258.1, 2828.6], "half": [60.6, 62.4], "yaw": 26.0}]},
+    {"id": 11, "name": "obj_011", "raw": "0x02eb0004", "solid": true, "y": 539.2, "boxes": [{"at": [-11569.2, 3211.3], "half": [145.6, 89.3], "yaw": -49.0}]},
+    {"id": 12, "name": "obj_012", "raw": "0x02ea0004", "solid": true, "y": 505.7, "boxes": [{"at": [-15924.3, 5704.2], "half": [60.6, 62.4], "yaw": -93.0}]},
+    {"id": 13, "name": "obj_013", "raw": "0x02eb0004", "solid": true, "y": 509.5, "boxes": [{"at": [-15942.2, 5467.5], "half": [145.6, 89.3], "yaw": 131.0}]},
+    {"id": 14, "name": "obj_014", "raw": "0x02eb0004", "solid": true, "y": 541.9, "boxes": [{"at": [-14370.4, 122.1], "half": [145.6, 89.3], "yaw": 65.0}]},
+    {"id": 16, "name": "obj_016", "raw": "0x02eb0004", "solid": true, "y": 524.9, "boxes": [{"at": [-14179.6, 123.7], "half": [145.6, 89.3], "yaw": -80.0}]},
+    {"id": 17, "name": "obj_017", "raw": "0x02eb0004", "solid": true, "y": 506.5, "boxes": [{"at": [-11824.3, 4838.7], "half": [145.6, 89.3], "yaw": -31.0}]},
+    {"id": 18, "name": "obj_018", "raw": "0x02eb0004", "solid": true, "y": 505.4, "boxes": [{"at": [-13140.8, 4668.5], "half": [145.6, 89.3], "yaw": -62.0}]},
+    {"id": 20, "name": "obj_020", "raw": "0x02eb0004", "solid": true, "y": 506.7, "boxes": [{"at": [-16484.9, 3996.9], "half": [145.6, 89.3], "yaw": -71.0}]},
+    {"id": 21, "name": "obj_021", "raw": "0x02eb0004", "solid": true, "y": 504.6, "boxes": [{"at": [-16421.4, 4268.0], "half": [145.6, 89.3], "yaw": 0.0}]},
+    {"id": 22, "name": "obj_022", "raw": "0x02ea0004", "solid": true, "y": 500.5, "boxes": [{"at": [-12528.8, 4728.1], "half": [60.6, 62.4], "yaw": 26.0}]},
+    {"id": 23, "name": "obj_023", "raw": "0x02eb0004", "solid": true, "y": 525.2, "boxes": [{"at": [-12177.0, -573.2], "half": [145.6, 89.3], "yaw": 65.0}]},
+    {"id": 24, "name": "obj_024", "raw": "0x02eb0004", "solid": true, "y": 514.8, "boxes": [{"at": [-12017.8, -472.2], "half": [145.6, 89.3], "yaw": -80.0}]}
+  ]
+}

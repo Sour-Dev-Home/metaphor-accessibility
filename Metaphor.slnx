@@ -49,5 +49,6 @@
     <Project Path="tools/Metaphor.SpeechTimingReport/Metaphor.SpeechTimingReport.csproj" />
     <Project Path="tools/Metaphor.StoryFlags/Metaphor.StoryFlags.csproj" />
     <Project Path="tools/Metaphor.TrailMap/Metaphor.TrailMap.csproj" />
+    <Project Path="tools/Metaphor.TravelNetwork/Metaphor.TravelNetwork.csproj" />
   </Folder>
 </Solution>
