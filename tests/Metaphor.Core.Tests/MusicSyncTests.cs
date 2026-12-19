@@ -33,12 +33,12 @@ public sealed class MusicSyncTests
     }
 
     [Fact]
-    public void TheShippedTableHoldsTheNineteenTempoRowsAndSyncsTheElevenWholeBarLoops()
+    public void TheShippedTableHoldsTheNineteenAcbRowsAndFourFromTheSoundtrack()
     {
         var tracks = MusicTracks.Shipped;
 
-        Assert.Equal(19, tracks.Count);
-        Assert.Equal(11, tracks.Values.Count(t => t.Sync));
+        Assert.Equal(23, tracks.Count);
+        Assert.Equal(16, tracks.Values.Count(t => t.Sync));
         var wastes = tracks[4017];
         Assert.Equal(120, wastes.Bpm);
         Assert.Equal(8, wastes.BeatsPerBar);
@@ -46,7 +46,64 @@ public sealed class MusicSyncTests
         Assert.Equal(64.0, wastes.LoopEndS);
         Assert.True(wastes.Sync);
         Assert.False(tracks[1038].Sync);
-        Assert.All(tracks.Values, t => Assert.Empty(t.Keys));
+        // Keys only where a soundtrack track is matched (docs/findings/bgm-cue-soundtrack-keys.md).
+        Assert.Equal([1012, 1045, 1057, 1087, 1095, 1100], tracks.Values.Where(t => t.Keys.Count > 0).Select(t => t.Cue).Order());
+    }
+
+    // Grand Trad's town cue (#1615): no BeatSyncInfoTable row; 153 BPM from its soundtrack track and its whole-bar
+    // loop, 0 to 90.967 s, keyed B minor with F sharp from 10 s.
+    [Fact]
+    public void GrandTradsCueSnapsToItsSoundtrackTempo()
+    {
+        var sync = new MusicSync(MusicTracks.Shipped, () => playing, () => on);
+        Observe(sync, -1, -1000);
+        Start(sync, 1012, 0);
+
+        // A beat every 60 / 153 s: 784 and 1176 ms; 1000 is nearer the second.
+        Assert.Equal(1176, sync.Snap(1000, 0));
+        // At 90.704 s the next beat on the grid, 90.980 s, is past the loop's end: the loop start is the next beat.
+        Assert.Equal(90967, sync.Snap(90900, 90700));
+    }
+
+    [Fact]
+    public void GrandTradsCueMovesTheChimeIntoEachKeyItReaches()
+    {
+        var sync = new MusicSync(MusicTracks.Shipped, () => playing, () => on);
+        Observe(sync, -1, -1000);
+        Start(sync, 1012, 0);
+
+        Assert.Equal(Math.Pow(2, -1 / 12.0), sync.PitchRatio(0, 5000), 9); // B minor: C down a semitone
+        Assert.Equal(Math.Pow(2, -6 / 12.0), sync.PitchRatio(0, 15000), 9); // F sharp, mid-cue: down the tritone
+        Assert.Equal(Math.Pow(2, -1 / 12.0), sync.PitchRatio(0, 25000), 9); // B minor again
+        Assert.Equal(Math.Pow(2, -1 / 12.0), sync.PitchRatio(0, 96000), 9); // looped: 96 s is 5.033 s again
+        // 105 s folds to 14.033 s, F sharp; unfolded it would still be B minor from 90 s.
+        Assert.Equal(Math.Pow(2, -6 / 12.0), sync.PitchRatio(0, 105000), 9);
+    }
+
+    // A battle cue whose grid starts on its loop start, 43.423 s, a bar line of its whole-bar loop at 155 BPM.
+    [Fact]
+    public void ASoundtrackGridStartsOnTheLoopStart()
+    {
+        var sync = new MusicSync(MusicTracks.Shipped, () => playing, () => on);
+        Observe(sync, -1, -1000);
+        Start(sync, 1100, 0);
+
+        Assert.Equal(43423, sync.Snap(43500, 43000));
+        Assert.Equal(Math.Pow(2, 0 / 12.0), sync.PitchRatio(0, 1000), 9); // C minor
+        Assert.Equal(Math.Pow(2, -5 / 12.0), sync.PitchRatio(0, 65000), 9); // G minor from 60 s
+    }
+
+    // The mine's cue: 58 BPM in bgm.acb, a loop 0.02 bar off whole, which its soundtrack track's tempo backs; A major.
+    [Fact]
+    public void TheMinesCueSyncsOnItsAcbTempoBackedByTheSoundtrack()
+    {
+        var sync = new MusicSync(MusicTracks.Shipped, () => playing, () => on);
+        Observe(sync, -1, -1000);
+        Start(sync, 1045, 0);
+
+        // A beat every 60 / 58 s: 2069 ms is the second.
+        Assert.Equal(2069, sync.Snap(2000, 0));
+        Assert.Equal(Math.Pow(2, -3 / 12.0), sync.PitchRatio(0, 40000), 9); // A: C down a minor third
     }
 
     [Fact]

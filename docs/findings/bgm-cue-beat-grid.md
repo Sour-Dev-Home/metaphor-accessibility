@@ -1,4 +1,4 @@
-# 11 BGM cues carry a beat grid that holds across their loop; no cue carries a key
+# 11 BGM cues carry a beat grid that holds across their loop; the game's files give no key
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.BgmCues`),
@@ -10,8 +10,9 @@
 For #1615, the data for music-synced cues. Of `bgm.acb`'s 122 cues, 19 have a `BeatSyncInfoTable` row (tempo, beats a
 bar, first beat). For 11 of them the loop (`loop_end_s - loop_start_s`) is a whole number of bars within 0.01 bar,
 which is what a correct tempo predicts, so the mod times cues only to those. The other 8 are kept with
-`"sync": false`. [`data/music/bgm-tempo.json`](../../data/music/bgm-tempo.json) holds the numbers; no cue names, no
-audio. The game's files hold no key, so every `keys` is null.
+`"sync": false`; 1045 has since been synced on its soundtrack track's agreement. [`data/music/bgm-tempo.json`](../../data/music/bgm-tempo.json) holds the numbers; no cue names, no
+audio. The game's files hold no key; keys for matched cues come from the soundtrack
+([bgm-cue-soundtrack-keys.md](bgm-cue-soundtrack-keys.md)).
 
 ## Evidence
 
@@ -30,10 +31,10 @@ audio. The game's files hold no key, so every `keys` is null.
   whole bars, the grid lines up again after every jump back, whichever origin is right; only the offset is in doubt.
 - **Heard cues.** Of the 12 cues heard in play ([data](../../data/music/bgm-cues-heard.json)), 3 are in the sync set:
   4017 (the Sandstorm Barrens field), 1087 (a free dungeon's field, maps 371 and 372) and 1068 (the title screen).
-- **No key.** Neither the ACB's tables nor the raw sources give a key per cue. The soundtrack analysis (#1159) found
-  5 to 16 key changes per track, so a key needs times within the cue; those per-track figures are on the GPU fleet PC,
-  not here, and soundtrack time differs from cue time by the intro and loop. Decoding the game's `bgm.awb` here to
-  estimate keys was not tried. Until a cue has `keys`, the mod plays the chime at its own pitch.
+- **No key in the game's files.** Neither the ACB's tables nor the raw sources give a key per cue. Keys now come from
+  the soundtrack analysis, for the cues matched to a soundtrack track: see
+  [bgm-cue-soundtrack-keys.md](bgm-cue-soundtrack-keys.md), which also adds grids for four cues with no tempo row and
+  syncs 1045. A cue without `keys` still gets the chime at its own pitch.
 
 ## Steps
 
@@ -44,7 +45,8 @@ audio. The game's files hold no key, so every `keys` is null.
    `|bars - round(bars)| <= 0.01`. `beatStartS` is the JSONL's `beat.startSample / sampleRate` (0 for all 19).
 3. Copy `cue_id`, `bpm`, `beats_per_bar`, `loop_start_s`, `loop_end_s`, the bars and `sync` into
    `data/music/bgm-tempo.json`; never the names.
-4. **By ear, still to do.** With `field.landmarks` and `field.musicSync` on (`musicSync` is a testing setting), in the
+4. **By ear, still to do** (chapter 1's places and their keys: [the soundtrack keys finding's steps](bgm-cue-soundtrack-keys.md#steps)).
+   With `field.landmarks` and `field.musicSync` on (`musicSync` is a testing setting), in the
    Sandstorm Barrens (cue 4017, 120 BPM) and in the free dungeon of maps 371 and 372 (cue 1087, 93 BPM):
    1. Stand still in free roam near a named exit and listen to five chimes: does each land on a beat of the music,
       and on the same place in the beat each time? Note whether it is early or late, and by about how much.

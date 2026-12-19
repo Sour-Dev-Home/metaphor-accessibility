@@ -14,8 +14,9 @@ For #1615, step 2. Every non-`-1` value the probe read at the BGM object's `+0x8
 `CueTable`, and equals the cue its player keeps at `+0x28`, which `CuePlay` hands to `criAtomExPlayer_SetCueId`. So
 `+0x84` is the playing cue id, read with no hook. Two sessions heard 12 distinct cues, all in the table, each tied to
 what was happening in [`data/music/bgm-cues-heard.json`](../../data/music/bgm-cues-heard.json). Matched to the
-soundtrack video's titles: none sure, 2 likely (4017, 1012), 10 unmatched. The tempo, key and loudness
-columns stay null: the analysis' per-track figures are not on this PC.
+soundtrack video's titles: none sure, 2 likely (4017, 1012), 10 unmatched. Since 2026-12-18 the analysis' per-track
+figures revise that to 5 likely (1012, 1057, 1087, 1095, 1100) and move track 3 from 4017 to 1095
+([bgm-cue-soundtrack-keys.md](bgm-cue-soundtrack-keys.md)); the data file follows that finding.
 
 ## Evidence
 
@@ -41,7 +42,8 @@ columns stay null: the analysis' per-track figures are not on this PC.
   1087 at 93 BPM (4 beats a bar), 4017 at 120 BPM (8).
 - **Titles to cues.** The cue names (`<NN>_demo`) say nothing, so each match rests on where the cue played, the
   titles and published descriptions, and loop length; no match is confirmed by ear.
-  - 4017 to 3 "Traversing the Wastes", likely: it played over the Sandstorm Barrens (`f_0150_001`) in both sessions,
+  - 4017 to 3 "Traversing the Wastes", likely on 2026-12-05, unmatched since: the track's tempo doesn't fit 120 BPM
+    and fits 1095's loop ([bgm-cue-soundtrack-keys.md](bgm-cue-soundtrack-keys.md#evidence)). The 2026-12-05 case: it played over the Sandstorm Barrens (`f_0150_001`) in both sessions,
     (session 1 from map 372, session 2 from scene `e01_004_001`), and RPGFan calls "Traversing the Wastes" the
     overworld theme ([review](../raw-sources/rpgfan-metaphor-soundtrack-review-2026-12-05.md)). Against it: no analysed tempo is near its 120 BPM (below).
   - 1012 to 13 "Royal Capital Grand Trad", likely: it started at scene `e02_001_001m` and played over Sunlumeo Street
