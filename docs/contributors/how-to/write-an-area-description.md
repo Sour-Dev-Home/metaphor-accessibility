@@ -29,7 +29,9 @@ The file has one section per chapter (ADR 0016). Each row is one map:
 - `draft`, optional: `true` marks a description drafted from the map data (exits, doors, pickups, floors, size)
   rather than from play. `P` says it all the same. Once you've heard it and corrected it, delete the key.
 
-Chapter 1's ten maps are listed already, each with a draft to correct by ear. For a map not in the file, add a row to its chapter's section, with a new
+Chapter 1's 21 maps up to the mine's rest area are listed already, each with a draft to correct by ear
+([how they were drafted](../../findings/chapter1-area-descriptions-after-the-first-boss-static.md)). For a map
+not in the file, add a row to its chapter's section, with a new
 section for a new chapter: `{ "chapter": 2, "maps": [ ... ] }`. A map id may appear only once in the whole file.
 
 ## 2. Write it
