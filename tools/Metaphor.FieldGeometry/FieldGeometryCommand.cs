@@ -32,7 +32,10 @@ public static partial class FieldGeometryCommand
         "  --check-icons puts each field's minimap icons in the world and names the nearest model feature (#1869), from the repo root\n" +
         "       field-geometry --field-enemies <cpk> [--check]\n" +
         "  --field-enemies writes (or checks) data/fields/field-enemies.json: the released fields' enemy spawns, sight,\n" +
-        "  encounters, levels and weaknesses (#2193), from the repo root";
+        "  encounters, levels and weaknesses (#2193), from the repo root\n" +
+        "       field-geometry --mechanisms <cpk> [--check]\n" +
+        "  --mechanisms writes (or checks) data/fields/mechanisms.json: the released fields' lifts, locks, switches,\n" +
+        "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
