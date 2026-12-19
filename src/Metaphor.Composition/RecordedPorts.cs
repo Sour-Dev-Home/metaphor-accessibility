@@ -341,10 +341,10 @@ public static class RecordedPorts
 
     private sealed class Destination(ITravelMapDestination inner, IRecorder r) : ITravelMapDestination
     {
-        public string? Shown(MessageReference? name, MessageReference? detail)
+        public string? Shown(TravelPlace? place, MessageReference? name, MessageReference? detail)
         {
-            Call(r, "TravelMap.Shown", name, detail);
-            return inner.Shown(name, detail);
+            Call(r, "TravelMap.Shown", place, name, detail);
+            return inner.Shown(place, name, detail);
         }
     }
 
