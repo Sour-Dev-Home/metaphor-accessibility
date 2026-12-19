@@ -20,7 +20,7 @@ public sealed class SonarToggleTests
 
     public SonarToggleTests()
     {
-        settings = new SettingsReloader(new SilentAnnouncer(), SettingCatalogue.Of<FieldFeature>(), _ => { });
+        settings = new SettingsReloader(new SilentAnnouncer(), SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         editor = new SettingsEditor(store, settings);
     }
 
@@ -43,12 +43,12 @@ public sealed class SonarToggleTests
         var toggle = Toggle(On);
 
         var handed = toggle.Keys([End]);
-        Assert.False(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.False(settings.Current.IsOn(SoundFeature.Sonar));
         Assert.Contains("\"sonar\": false", store.Text, StringComparison.Ordinal);
         toggle.Keys([]);
         toggle.Keys([End]);
 
-        Assert.True(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.True(settings.Current.IsOn(SoundFeature.Sonar));
         Assert.Contains("\"sonar\": true", store.Text, StringComparison.Ordinal);
         Assert.Equal(["Sonar off", "Sonar on"], Said());
         Assert.Empty(handed);
@@ -93,7 +93,7 @@ public sealed class SonarToggleTests
 
         Assert.Equal(Lb, handed);
         Assert.Equal(["Sonar off"], Said());
-        Assert.False(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.False(settings.Current.IsOn(SoundFeature.Sonar));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class SonarToggleTests
         toggle.Keys([End]);
 
         Assert.Equal(["Sonar on"], Said());
-        Assert.True(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.True(settings.Current.IsOn(SoundFeature.Sonar));
         Assert.Equal((int)SonarMode.Always, Sonar.ModeLimit.From(settings.Current));
     }
 
@@ -126,7 +126,7 @@ public sealed class SonarToggleTests
 
         toggle.Keys([End]);
 
-        Assert.True(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.True(settings.Current.IsOn(SoundFeature.Sonar));
         Assert.Equal((int)SonarMode.Held, Sonar.ModeLimit.From(settings.Current));
     }
 
@@ -138,7 +138,7 @@ public sealed class SonarToggleTests
         Assert.Equal([End], toggle.Keys([End]));
         Assert.Equal(Lb | B, toggle.Pad(0, Lb | B, made: true));
         Assert.Empty(Said());
-        Assert.True(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.True(settings.Current.IsOn(SoundFeature.Sonar));
     }
 
     [Fact]
@@ -160,21 +160,21 @@ public sealed class SonarToggleTests
         toggle.Keys([End]);
 
         Assert.Equal(["Sonar not changed"], Said());
-        Assert.True(settings.Current.IsOn(FieldFeature.Sonar));
+        Assert.True(settings.Current.IsOn(SoundFeature.Sonar));
     }
 
     [Fact]
     public void TheToggleIsOnByDefaultAndNotTesting()
     {
-        Assert.False(SettingKey.Of(FieldFeature.SonarToggle).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.SonarToggle));
+        Assert.False(SettingKey.Of(SoundFeature.SonarToggle).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.SonarToggle));
     }
 
     // Listed, so F2 rebinds both and the key-clash audit (KeyClashAuditTests, #1716) checks the chord.
     [Fact]
     public void TheKeyAndChordAreListedUnderTheFieldsHold()
     {
-        var entry = Assert.Single(FieldKeys.All, entry => entry.Feature.Equals(FieldFeature.SonarToggle));
+        var entry = Assert.Single(FieldKeys.All, entry => entry.Feature.Equals(SoundFeature.SonarToggle));
 
         Assert.Equal(("sonarToggleKey", End), (entry.Key.Key!.Name, entry.Key.Key.Default));
         Assert.Equal(("sonarToggleButton", B), (entry.Key.Button!.Name, entry.Key.Button.Default));

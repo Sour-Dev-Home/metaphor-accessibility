@@ -8,8 +8,8 @@ namespace Metaphor.Features.Field;
 /// sounds, saying what the sound is and how the sonar's key works. The key is read from its binding
 /// (<see cref="FieldKeys.All"/>), so a rebinding changes the tip; whether the key matters depends on the mode
 /// (<see cref="SonarMode"/>): the key only works in held mode. The tip names the sound the player hears: the active
-/// sound set's when <see cref="FieldFeature.SoundFiles"/> is on, else a plain tone. Objects include chests and things to
-/// examine, and pickups too while their own voice (<see cref="FieldFeature.PickupVoice"/>, #1584) is off.</summary>
+/// sound set's when <see cref="SoundFeature.SoundFiles"/> is on, else a plain tone. Objects include chests and things to
+/// examine, and pickups too while their own voice (<see cref="SoundFeature.PickupVoice"/>, #1584) is off.</summary>
 public static class SonarTips
 {
     /// <summary>What the sonar calls when a kind first sounds: says its tip once, queued, through <paramref name="tips"/>.</summary>
@@ -51,12 +51,12 @@ public static class SonarTips
         var (sound, what) = kind switch
         {
             SonarKind.People => ("", "a person"),
-            SonarKind.Objects => ("", settings.IsOn(FieldFeature.PickupVoice) ? "an object" : "an object or a pickup"),
+            SonarKind.Objects => ("", settings.IsOn(SoundFeature.PickupVoice) ? "an object" : "an object or a pickup"),
             SonarKind.Pickups => ("", "something to pick up"),
             SonarKind.Enemies => ("", "an enemy"),
             _ => ("", "an exit"),
         };
-        if (settings.IsOn(FieldFeature.SoundFiles))
+        if (settings.IsOn(SoundFeature.SoundFiles))
         {
             var file = NavSoundFiles.Pick(
                 NavSoundFiles.Candidates(NavSamples.FileName(kind), NavSamples.SoundSet.From(settings), SampledSounds.On(settings)),

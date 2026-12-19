@@ -3,7 +3,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>When a one-shot navigation cue sounds again because the camera turned (#827, #831), testing as
-/// <see cref="FieldFeature.TurnPings"/>: turning moves a sound ahead one way and a sound behind the other, so a ping
+/// <see cref="SoundFeature.TurnPings"/>: turning moves a sound ahead one way and a sound behind the other, so a ping
 /// heard again mid-turn tells front from back in plain stereo
 /// (docs/contributors/explanation/elevation-and-front-back-cues.md, step 4).</summary>
 public static class TurnPings

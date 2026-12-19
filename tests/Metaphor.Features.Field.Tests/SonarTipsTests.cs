@@ -16,7 +16,7 @@ public sealed class SonarTipsTests
     private long now;
 
     private static readonly SettingCatalogue Catalogue = SettingCatalogue.From(
-        Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>()));
+        Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>()).Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>()));
 
     private ModSettings Current => ModSettings.Parse(file, Catalogue, _ => { });
 
@@ -154,7 +154,7 @@ public sealed class SonarTipsTests
         Assert.StartsWith($"That {pickup} is something to pick up nearby", SonarTips.Text(SonarKind.Pickups, Current));
         Assert.StartsWith($"That {enemy} is an enemy nearby", SonarTips.Text(SonarKind.Enemies, Current));
         var voiceOff = ModSettings.Parse(
-            """{ "field": { "pickupVoice": false } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
+            """{ "field": { "pickupVoice": false } }""", SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         Assert.StartsWith("That bell-like hum is an object or a pickup nearby", SonarTips.Text(SonarKind.Objects, voiceOff));
     }
 
@@ -185,7 +185,7 @@ public sealed class SonarTipsTests
     {
         file = """{ "field": { "soundFiles": false }, "limits": { "field": { "soundSet": 2 } } }""";
 
-        var off = ModSettings.Parse(file, SettingCatalogue.Of<FieldFeature>(), _ => { });
+        var off = ModSettings.Parse(file, SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         Assert.StartsWith("That tone shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad", SonarTips.Text(SonarKind.People, off));
         Assert.StartsWith("That tone is an object nearby", SonarTips.Text(SonarKind.Objects, off));
         Assert.StartsWith("That tone is an exit nearby", SonarTips.Text(SonarKind.Exits, off));

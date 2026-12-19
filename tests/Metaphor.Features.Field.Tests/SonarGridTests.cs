@@ -81,10 +81,10 @@ public sealed class SonarGridTests
     [Fact]
     public void TheGridIsOnByDefaultSinceTheFirstStableRelease()
     {
-        Assert.False(SettingKey.Of(FieldFeature.SonarGrid).Testing);
+        Assert.False(SettingKey.Of(SoundFeature.SonarGrid).Testing);
         Assert.True(SonarLimits.Default.Grid);
         var off = ModSettings.Parse(
-            """{ "field": { "sonarGrid": false } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
+            """{ "field": { "sonarGrid": false } }""", SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         Assert.False(SonarLimits.From(off).Grid);
     }
 
@@ -95,7 +95,7 @@ public sealed class SonarGridTests
         Assert.Equal(40 * Nearby.UnitsPerStep, SonarLimits.RangeFrom(ModSettings.Defaults));
         Assert.Equal(Nearby.Radius, Nearby.RadiusFrom(ModSettings.Defaults));
         var set = ModSettings.Parse(
-            """{ "limits": { "field": { "sonarRange": 50 } } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
+            """{ "limits": { "field": { "sonarRange": 50 } } }""", SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
         Assert.Equal(50 * Nearby.UnitsPerStep, SonarLimits.RangeFrom(set));
     }
 

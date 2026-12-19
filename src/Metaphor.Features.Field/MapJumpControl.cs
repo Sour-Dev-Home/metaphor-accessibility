@@ -23,7 +23,7 @@ namespace Metaphor.Features.Field;
 /// (github.com/AquaRose7/unseen-desire, GPL-3.0, <c>a849efc9baa7fd12f665f66d782ebe139b64c199</c>,
 /// <c>p5r.accessibility/Components/BattleTest.cs</c> lines 9-121 and <c>Native/Flow.cs</c> lines 8-21). No code is
 /// copied; the confirmation, the refusals and the log are ours.</para></summary>
-[FeatureSetting<FieldFeature>(FieldFeature.MapJump)]
+[FeatureSetting<WalkFeature>(WalkFeature.MapJump)]
 public sealed class MapJumpControl : IInputControls
 {
     /// <summary>Minus (VK_OEM_MINUS): the next target.</summary>
@@ -104,7 +104,7 @@ public sealed class MapJumpControl : IInputControls
             return;
         }
         var jump = new MapJumpControl(context.DevMode, MapJumpTargets.All, field,
-            context.Output(FieldFeature.MapJump).Now, () => context.Settings.Current.IsOn(FieldFeature.MapJump),
+            context.Output(WalkFeature.MapJump).Now, () => context.Settings.Current.IsOn(WalkFeature.MapJump),
             context.Clock, context.Log is { } log ? log.FieldRead : null);
         context.Provide(jump.Requests);
         context.AddControls(jump);

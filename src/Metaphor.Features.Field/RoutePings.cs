@@ -58,7 +58,7 @@ public readonly record struct RoutePingLimits(int Volume)
 /// no code copied (CREDITS.md).</para>
 /// <para>The field controls call <see cref="Focus"/> on each step and <see cref="Tick"/> on every keyboard read. It plays
 /// only while on and in free roam, and goes quiet at once otherwise.</para></summary>
-[FeatureSetting<FieldFeature>(FieldFeature.RoutePings)]
+[FeatureSetting<SoundFeature>(SoundFeature.RoutePings)]
 public sealed class RoutePings
 {
     /// <summary>The longest a ping waits for its route before it goes straight.</summary>

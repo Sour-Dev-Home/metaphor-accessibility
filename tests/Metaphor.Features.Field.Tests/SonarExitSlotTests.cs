@@ -79,7 +79,7 @@ public sealed class SonarExitSlotTests
 
     private static ModSettings Settings(int set, bool on) => ModSettings.Parse(
         $$"""{ "field": { "sampledSounds": {{(on ? "true" : "false")}} }, "limits": { "field": { "soundSet": {{set}} } } }""",
-        SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>()
+        SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())
             .Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>())),
         _ => { });
 }

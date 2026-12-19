@@ -6,7 +6,7 @@ namespace Metaphor.Features.Field;
 /// <summary>The generated navigation sounds (#841, #928, #929) the sonar, the wall tones, the route pings and the
 /// blocked-bump cue play: the files <c>tools/Metaphor.NavSounds</c> writes to <c>data/sounds/</c>, which ship in the
 /// mod folder in three sets for A/B checks (<see cref="SoundSet"/>). Each lookup gives the active set's file while
-/// <see cref="FieldFeature.SoundFiles"/> is on and the file loaded (falling back to set A when another set's file is
+/// <see cref="SoundFeature.SoundFiles"/> is on and the file loaded (falling back to set A when another set's file is
 /// missing); null otherwise, and the feature then plays its synthesized tone, so a missing or malformed file is never
 /// silence. <see cref="Reload"/> re-reads the folder live so sound edits can be compared in-game.</summary>
 public sealed class NavSamples
@@ -113,7 +113,7 @@ public sealed class NavSamples
     public CueSample? For(WallDirection direction) => FindGated(s => FileName(direction, s));
 
     /// <summary>The wall direction's pad loop (#1085), <see cref="PadFileName"/>, regardless of
-    /// <see cref="FieldFeature.SoundFiles"/> (choosing the pad asks for it); null when the bank holds none.</summary>
+    /// <see cref="SoundFeature.SoundFiles"/> (choosing the pad asks for it); null when the bank holds none.</summary>
     public CueSample? Pad(WallDirection direction) => FindFromBank(_ => PadFileName(direction));
 
     /// <summary>The landmark chime (#905), <see cref="LandmarkFileName"/>; null for its tone.</summary>
@@ -149,8 +149,8 @@ public sealed class NavSamples
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
     public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));
 
-    /// <summary>The blocked-bump thud (#929) from the active set, regardless of <see cref="FieldFeature.SoundFiles"/>
-    /// (since <see cref="FieldFeature.BlockedBump"/> gates it directly); null when the bank holds none.</summary>
+    /// <summary>The blocked-bump thud (#929) from the active set, regardless of <see cref="SoundFeature.SoundFiles"/>
+    /// (since <see cref="SoundFeature.BlockedBump"/> gates it directly); null when the bank holds none.</summary>
     public CueSample? Bump() => FindFromBank(BumpFileName);
 
     /// <summary>Whether the loaded bank holds <paramref name="file"/>; the sonar's tips ask it, so they name the sound
@@ -167,11 +167,11 @@ public sealed class NavSamples
     /// sampled files come first. The tips and the settings menu's rows read these through here.</summary>
     public (int Set, bool Sampled) Choice => (ActiveSet, ActiveSet == SampledSounds.Set && Sampled());
 
-    /// <summary>Whether the sound files play at all (<see cref="FieldFeature.SoundFiles"/>).</summary>
+    /// <summary>Whether the sound files play at all (<see cref="SoundFeature.SoundFiles"/>).</summary>
     public bool FilesOn => on();
 
     /// <summary>The sample the field plays for the sound whose file is named by <paramref name="nameForSet"/> in each
-    /// set, and the file it came from (null for both: the tone). Gated by <see cref="FieldFeature.SoundFiles"/>
+    /// set, and the file it came from (null for both: the tone). Gated by <see cref="SoundFeature.SoundFiles"/>
     /// unless <paramref name="gated"/> is false (the blocked bump).</summary>
     public (CueSample? Sample, string? File) Resolve(Func<int, string> nameForSet, bool gated = true) =>
         gated && !on() ? (null, null) : FromBank(nameForSet);

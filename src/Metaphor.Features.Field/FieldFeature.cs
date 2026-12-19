@@ -3,7 +3,9 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>The field project's features, each with its own on/off key in the settings file (#661, #784). A new
-/// feature gets a member here as <c>DialogueFeature</c> describes, and a gate in <see cref="FieldModule"/>.</summary>
+/// feature gets a member here as <c>DialogueFeature</c> describes, and a gate in <see cref="FieldModule"/>. The sound
+/// settings are in <see cref="SoundFeature"/>, the walking ones in <see cref="WalkFeature"/> and the examine and naming
+/// ones in <see cref="ExamineFeature"/>, so a new setting goes in the one for its area (#2185).</summary>
 public enum FieldFeature
 {
     /// <summary>The nearby list and its pad steps (#181).</summary>
@@ -67,51 +69,6 @@ public enum FieldFeature
         "the camera's tilt at the end of \"where am I\". The limits are in `limits`.")]
     CameraTilt,
 
-    /// <summary>The continuous field sonar for nearby people, objects and exits (#827, #928).</summary>
-    [SettingKey("field", "sonar", "Sonar", Order = 2090, Description = "Continuous steady sounds " +
-        "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
-        "`field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; someone you have talked to goes quiet until the story moves on or you enter the area again, except shopkeepers, and stays in the nearby list; the tip names the keys to pick and guide to them), a bell for objects and a plucked string " +
-        "for exits in sound set 1, " +
-        "quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses " +
-        "always, held chord or off; the settings menu's one Sonar row sets both).")]
-    Sonar,
-
-    /// <summary>The sonar's quick on/off key and pad chord (#1727, <see cref="SonarToggle"/>).</summary>
-    [SettingKey("field", "sonarToggle", "Sonar quick toggle", Order = 2091, Description = "In free " +
-        "roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says \"Sonar on\" or \"Sonar " +
-        "off\". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning " +
-        "it on keeps a held mode, and sets always when the mode was off.")]
-    SonarToggle,
-
-    /// <summary>The wall tones ahead, behind, left and right of the camera (#830).</summary>
-    [SettingKey("field", "wallTones", "Wall tones", Order = 2100, Description = "A low steady tone " +
-        "for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps " +
-        "the mod has no walking map for, which it says once. The range and volume are in `limits`.")]
-    WallTones,
-
-    /// <summary>The openings, forks and dead ends said while walking (#2170, <see cref="SidePaths"/>).</summary>
-    [SettingKey("field", "sidePaths", "Side paths", Testing = true, Order = 2102, Description = "While you walk " +
-        "along a corridor, says \"Opening on the left\" or \"Opening on the right\" where a way leads off it, \"Path " +
-        "forks\" at a junction and \"Dead end ahead\" where the floor ends a few steps ahead, once per spot until you " +
-        "leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the " +
-        "area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead.")]
-    SidePaths,
-
-    /// <summary>The route ping toward the place the nearby list steps to (#831).</summary>
-    [SettingKey("field", "routePings", "Route pings", Order = 2110, Description = "A ping from the " +
-        "direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes " +
-        "from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`.")]
-    RoutePings,
-
-    /// <summary>The sonar, wall tones and route pings playing the mod's sound files instead of plain tones (#841,
-    /// #928).</summary>
-    [SettingKey("field", "soundFiles", "Navigation sound files", Order = 2120, Description = "The " +
-        "sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` " +
-        "in `limits`, F5 to " +
-        "reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its " +
-        "plain tone.")]
-    SoundFiles,
-
     /// <summary>The sound and line when a field enemy notices you, and the sound when it gives up (#649).</summary>
     [SettingKey("field", "enemyAwareness", "Enemy awareness", Order = 2130, Description = "A sharp " +
         "sound from the enemy's side and \"Enemy noticed you\" when a field enemy near you notices you, and a softer " +
@@ -142,22 +99,6 @@ public enum FieldFeature
         "or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), " +
         "such as the rest area's, O says \"Use the rest menu\". Otherwise O works as before.")]
     ObjectiveStoryTriggers,
-
-    /// <summary>Routes over the gaps between areas to stairs or a drop into the target's area (#1580).</summary>
-    [SettingKey("field", "routeGapBridges", "Routes to a ledge past other areas", Testing = true, Order = 2147,
-        Description = "When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the " +
-        "walking map leaves out, and you're in an area further away, the route leads on through the areas between " +
-        "and down or up to it, instead of saying there's no path and pointing straight.")]
-    RouteGapBridges,
-
-    /// <summary>Routes over the game's own spots that cross a break in the floor (#2054), and over a narrow hole in it
-    /// (#1580).</summary>
-    [SettingKey("field", "routeCrossings", "Routes across breaks in the floor", Order = 2148,
-        Description = "When a break in a dungeon's floor is the only thing between you and the guidance beep's target, " +
-        "the route leads to the spot where the game lets you cross. There the mod says \"" + Beacon.CrossingText +
-        "\", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow " +
-        "gap in level floor, the beep leads straight on over it, with nothing to press.")]
-    RouteCrossings,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
@@ -191,14 +132,6 @@ public enum FieldFeature
         "away. The distance is in `limits`; its sound has its own key in `sounds`.")]
     SquadBattleCue,
 
-    /// <summary>Field enemies in the sonar, with their own voice (#1583).</summary>
-    [SettingKey("field", "enemyVoice", "Enemy sonar voice", Order = 2157, Description = "The sonar " +
-        "(`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they " +
-        "are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
-        "isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse " +
-        "(`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest.")]
-    EnemyVoice,
-
     /// <summary>"Enemy close" with its side, pausing auto-walk while it lasts (#2144).</summary>
     [SettingKey("field", "enemyClose", "Enemy close warning", Testing = true, Order = 2158, Description = "Says " +
         "\"Enemy close, left\" when a field enemy that isn't stunned comes within the range in `limits`, or is about " +
@@ -214,23 +147,6 @@ public enum FieldFeature
         "before it.")]
     CornerAdvice,
 
-    /// <summary>The navigation sounds muffled when they come from behind the camera (#903).</summary>
-    [SettingKey("field", "behindMuffle", "Behind muffle", Order = 2170, Description = "The sonar, " +
-        "route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind " +
-        "the screen's facing, so front and back differ. The angle is in `limits`.")]
-    BehindMuffle,
-
-    /// <summary>A recent route ping playing again when the camera turns (#831).</summary>
-    [SettingKey("field", "turnPings", "Turn pings", Order = 2180, Description = "When you turn the " +
-        "camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or " +
-        "behind. The angle is in `limits`.")]
-    TurnPings,
-
-    /// <summary>The navigation sounds moving toward the centre the farther above or below you they are (#650).</summary>
-    [SettingKey("field", "heightPan", "Height pan", Testing = true, Order = 2190, Description = "The sonar, route " +
-        "pings and guidance beep sit nearer the centre the farther above or below you their source is.")]
-    HeightPan,
-
     /// <summary>"Above" or "below" in the nearby list for a thing on another level (#650).</summary>
     [SettingKey("field", "nearbyHeight", "Nearby height", Testing = true, Order = 2200, Description = "The nearby " +
         "list says \"above\" or \"below\" after the direction of a thing well above or below you, such as on " +
@@ -243,104 +159,6 @@ public enum FieldFeature
         "screen, so they stay the same however the camera turns. North is the top of the game's map.")]
     Compass,
 
-    /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
-    [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
-        "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
-        "the camera stays still. U says the nearest thing ahead, left, right and behind.")]
-    StickScan,
-
-    /// <summary>Auto-walk toward the guidance beep (#184).</summary>
-    [SettingKey("field", "autoWalk", "Auto-walk", Order = 2230, Description = "H, or LB " +
-        "with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the " +
-        "objective) with the beep, pushing the left stick; the right stick turns the camera. A button, key or left " +
-        "stick stops it, as do arriving, a line, a menu, a battle or a new area. No pad: needs `keyboardWalk`.")]
-    AutoWalk,
-
-    /// <summary>Auto-walk along the guidance route's corners, recovering when stuck (#2143).</summary>
-    [SettingKey("field", "autoWalkRoute", "Auto-walk follows the route", Testing = true, Order = 2232,
-        Description = "Auto-walk steers along the guidance route, turning at each corner instead of cutting toward " +
-        "the next one. When it stops making progress, such as against something the walking map leaves out, it " +
-        "backs off, steps aside and plans the route around the spot, three tries before it says \"Auto-walk " +
-        "stuck\". Off, or with no route, it heads where the beep points.")]
-    AutoWalkRoute,
-
-    /// <summary>Auto-walk with no controller sending the game's movement keys (#1502).</summary>
-    [SettingKey("field", "keyboardWalk", "Auto-walk by keyboard", Order = 2235, Description = "With " +
-        "no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless " +
-        "`field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time " +
-        "toward the beep; a movement key you hold wins. Off, auto-walk with no controller says \"Auto-walk needs a " +
-        "controller\".")]
-    KeyboardWalk,
-
-    /// <summary>The map cursor with bookmarks (#877): a cursor the player moves over the map to hear what is where.
-    /// </summary>
-    [SettingKey("field", "mapCursor", "Map cursor", Order = 2240, Description = "Hold V and use " +
-        "the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it " +
-        "says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on " +
-        "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) " +
-        "jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep.")]
-    MapCursor,
-
-    /// <summary>The blocked-bump thud when move input is held in free roam with no position change (#929).</summary>
-    [SettingKey("field", "blockedBump", "Blocked bump sound", Order = 2250, Description = "A low " +
-        "thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once " +
-        "a second.")]
-    BlockedBump,
-
-    /// <summary>The blocked bump as a controller rumble too (#915, <see cref="BlockedBump"/>).</summary>
-    [SettingKey("field", "bumpRumble", "Blocked bump rumble", Testing = true, Order = 2255, Description = "A short " +
-        "low rumble on the controller when you push against something in the field, at the same moment as the " +
-        "blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's " +
-        "Controller Vibration setting may not turn it off.")]
-    BumpRumble,
-
-    /// <summary>Near-field lateral pan glide (#1035).</summary>
-    [SettingKey("field", "nearFieldPan", "Near-field pan glide", Order = 2260, Description = "Softens " +
-        "left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo " +
-        "field as you walk past instead of jumping ear to ear.")]
-    NearFieldPan,
-
-    /// <summary>Steeper centre pan slope near straight ahead (#1035).</summary>
-    [SettingKey("field", "sharpCentrePan", "Sharper centre pan", Order = 2270, Description = "Steepens " +
-        "stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making " +
-        "straight-ahead alignment easier to hear.")]
-    SharpCentrePan,
-
-    /// <summary>Head-shadow far ear with HRTF off (#1035).</summary>
-    [SettingKey("field", "headShadow", "Head-shadow far ear", Order = 2280, Description = "Keeps the " +
-        "far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's " +
-        "shadow when HRTF is off.")]
-    HeadShadow,
-
-    /// <summary>The continuous field sounds through the HRTF instead of the stereo pan (#834, ADR 0032).</summary>
-    [SettingKey("field", "hrtf", "3D audio for headphones", Order = 2285, Description = "For " +
-        "headphones only. The beacon, the sonar, the route ping and the sight zone sound as if from around your " +
-        "head, in front, behind and above, filtered through a measured head (MIT's KEMAR). Off, they pan left and " +
-        "right as before; switch it to compare.")]
-    Hrtf,
-
-    /// <summary>The map cursor moves on the map's compass axes, not the camera's (#1028).</summary>
-    [SettingKey("field", "cursorNorthUp", "Map cursor north up", Testing = true, Order = 2290, Description = "The " +
-        "map cursor's arrow keys move it north, west, south and east whatever the camera does, and it says which " +
-        "way it is from you as a compass point.")]
-    CursorNorthUp,
-
-    /// <summary>The sonar and the wall tones heard from the map cursor (#1028).</summary>
-    [SettingKey("field", "cursorListener", "Hear from the map cursor", Testing = true, Order = 2300, Description =
-        "While the map cursor is out, the sonar and the wall tones sound as if you stood where it is.")]
-    CursorListener,
-
-    /// <summary>Walls stop the map cursor (#1028).</summary>
-    [SettingKey("field", "cursorWalls", "Walls stop the map cursor", Testing = true, Order = 2310, Description = "A " +
-        "map cursor move stops just short of a wall on the walking map and says Wall first.")]
-    CursorWalls,
-
-    /// <summary>Auto-walk to the map cursor (#1028).</summary>
-    [SettingKey("field", "cursorWalk", "Auto-walk to the map cursor", Testing = true, Order = 2320, Description =
-        "While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward " +
-        "the cursor and walks you there. Needs auto-walk on, and with no controller `keyboardWalk` too.")]
-    CursorWalk,
-
     /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).
     /// </summary>
     [SettingKey("field", "landmarks", "Landmarks", Order = 2340, Description = "A quiet chime " +
@@ -348,32 +166,12 @@ public enum FieldFeature
         "can tell which way they are. A map with no named exit has none.")]
     Landmarks,
 
-    /// <summary>The landmark chime on the beat of the playing music, and in its key once keys are known (#1615,
-    /// <see cref="Core.Music.MusicSync"/>); danger cues never wait for a beat.</summary>
-    [SettingKey("field", "musicSync", "Cues follow the music", Testing = true, Order = 2341, Description = "The " +
-        "landmark chime lands on a beat of the music playing, for the tracks whose tempo the game's files give. " +
-        "Warnings never wait for a beat. Off, the chime keeps its own fixed timing.")]
-    MusicSync,
-
     /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
     /// <see cref="OptInListsGate"/>).</summary>
     [SettingKey("field", "pickups", "Pickups", Order = 2350, Description = "Things to pick up " +
         "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar. One you " +
         "have taken drops out on the next press or scan.")]
     Pickups,
-
-    /// <summary>Pickups' own sonar voice (#1584), so one beside people isn't masked.</summary>
-    [SettingKey("field", "pickupVoice", "Pickup sonar voice", Order = 2351, Description = "The sonar (`sonar`) " +
-        "sounds things to pick up (`pickups`) with a bright two-note chime of their own, unlike people and " +
-        "objects, and so do chests not yet opened. Off, they sound as objects. The volume is in `limits`.")]
-    PickupVoice,
-
-    /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>
-    [SettingKey("field", "sonarGrid", "Sonar beat grid", Order = 2360, Description = "The sonar " +
-        "(`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no " +
-        "two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length " +
-        "(`sonarLoop`).")]
-    SonarGrid,
 
     /// <summary>People in the reach callout (#1168, <see cref="ReachCallouts"/>).</summary>
     [SettingKey("field", "peopleReach", "People reach callouts", Order = 2370, Description = "The " +
@@ -395,15 +193,6 @@ public enum FieldFeature
         "sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to " +
         "the next map, and come back when the lock ends.")]
     LockPause,
-
-    /// <summary>The pulse from every nearby field enemy, faster once it can see you (#693, #1704,
-    /// <see cref="SightZoneWarning"/>).</summary>
-    [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
-        "enemy within 20 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
-        "once, so you know where enemies are without looking. One that can see you (you're inside what it can see " +
-        "with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place " +
-        "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]
-    SightZones,
 
     /// <summary>Things to examine in the reach callout (#1406, <see cref="ReachCallouts"/>). Stays here, not in
     /// <see cref="ExamineFeature"/>, since <see cref="ReachCallouts"/> names its settings from one enum.</summary>
@@ -451,10 +240,4 @@ public enum FieldFeature
         "timed run starts, and again on each retry, says that you run on your own and what your movement control does. The " +
         "guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends.")]
     TimedRun,
-
-    /// <summary>The dev-mode map jump (#2055, ADR 0036, <see cref="MapJumpControl"/>): off even in a session that turns
-    /// the testing features on, so only someone who means to use it has it.</summary>
-    [SettingKey("field", "mapJump", "Map jump", Testing = true, OnlyByHand = true, Order = 2495, Description = "For " +
-        "testing the mod only: it does nothing in a player's install, even when on.")]
-    MapJump,
 }

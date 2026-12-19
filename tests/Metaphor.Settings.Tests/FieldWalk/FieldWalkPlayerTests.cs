@@ -451,7 +451,7 @@ public sealed class FieldWalkPlayerTests
 
         Assert.True(new SettingsEditor(field.Composed.Context.SettingsStore, field.Composed.Context.Settings)
             .SetAll([new SettingChange(Sonar, "false")]));
-        Assert.True(field.Composed.Context.Settings.Current.IsOn(FieldFeature.RouteCrossings));
+        Assert.True(field.Composed.Context.Settings.Current.IsOn(WalkFeature.RouteCrossings));
     }
 
     // Hands the player one script of lines per listen, then finishes; records on which listen each confirm came.

@@ -19,7 +19,7 @@ public sealed class SightZoneSoundTests
     public void TheSettingReadsEachSoundAndDefaultsToThePulse()
     {
         // By ear 2026-12-05: the hum was piercing and the thump too muffled, so the pulse is the default.
-        var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>(), [SightZoneSounds.Choice]);
+        var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>()), [SightZoneSounds.Choice]);
 
         Assert.Equal(SightZoneSound.Pulse, SightZoneSounds.From(ModSettings.Defaults));
         foreach (var sound in Enum.GetValues<SightZoneSound>())

@@ -1,6 +1,6 @@
 namespace Metaphor.Features.Field;
 
-/// <summary>The sonar's shared beat grid (#1085, testing as <see cref="FieldFeature.SonarGrid"/>): every sounding voice
+/// <summary>The sonar's shared beat grid (#1085, testing as <see cref="SoundFeature.SonarGrid"/>): every sounding voice
 /// owns one slot of a round, people first, then objects, then exits, each kind's voices in channel order. Slots are
 /// packed densely, one spacing apart or as long as the sound if that is longer, so no two sonar sounds ever play at
 /// once and a round is only as long as the voices in it. Exits keep their slot and sound in every

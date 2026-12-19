@@ -10,7 +10,7 @@ namespace Metaphor.Features.Field.Tests;
 public sealed class NavSoundSourceTests
 {
     private static readonly SettingCatalogue Catalogue = SettingCatalogue.From(
-        Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>()),
+        Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>()).Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>()),
         [WallNoise.Choice, SightZoneSounds.Choice]);
 
     private static ModSettings Settings(int set, bool sampled, bool files, string wall, string pulse = "pulse") => ModSettings.Parse(
@@ -24,7 +24,7 @@ public sealed class NavSoundSourceTests
     private static NavSamples Samples(ModSettings settings, SoundBank bank) => Samples(() => settings, bank);
 
     private static NavSamples Samples(Func<ModSettings> settings, SoundBank bank) => new(
-        bank, () => settings().IsOn(FieldFeature.SoundFiles), () => NavSamples.SoundSet.From(settings()))
+        bank, () => settings().IsOn(SoundFeature.SoundFiles), () => NavSamples.SoundSet.From(settings()))
     {
         Sampled = () => SampledSounds.On(settings()),
     };
