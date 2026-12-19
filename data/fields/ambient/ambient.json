@@ -1082,6 +1082,39 @@
     ]},
     {"field": "f_0158_002", "unplaced": 0, "bed": {"key": "field", "reverb": "room", "open_air": false, "cues": [{"flag": null, "cue": 613, "kind": "indoor"}]}, "emitters": [], "crowds": []},
     {"field": "f_0158_003", "unplaced": 0, "bed": {"key": "field", "reverb": "mountains", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_001", "unplaced": 0, "bed": {"key": "field", "reverb": "mountains", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_002", "unplaced": 0, "bed": {"key": "field", "reverb": "large_hall_reverbdown", "open_air": false, "cues": [{"flag": null, "cue": 614, "kind": "hall"}]}, "emitters": [
+      {"model": [10, 124], "from": "scene", "src": "asu", "cue": 94, "kind": "creature", "loops": true, "at": [0.0, 0.0, 10000.0], "spot": [0.0, 0.0, 11000.0], "near": 1000.0, "far": 5000.0, "mode": 1, "slots": [2]}
+    ], "crowds": [
+      {"id": 0, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12628]},
+      {"id": 1, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12628]},
+      {"id": 2, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12628]},
+      {"id": 3, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12629]},
+      {"id": 4, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12629]},
+      {"id": 5, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12629]},
+      {"id": 6, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12630]},
+      {"id": 7, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12630]},
+      {"id": 8, "at": [0.0, 50.0, 10756.3], "size": [3000.0, 1250.0, 1000.0], "rows": 1, "flags": [12555, 12630]}
+    ]},
+    {"field": "f_0161_003", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_004", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_005", "unplaced": 0, "bed": {"key": "field", "reverb": "large_hall_reverbdown", "open_air": false, "cues": [{"flag": null, "cue": 614, "kind": "hall"}]}, "emitters": [
+      {"model": [10, 124], "from": "scene", "src": "asu", "cue": 94, "kind": "creature", "loops": true, "at": [0.0, 100.0, 6823.3], "spot": [0.0, 152.3, 7821.9], "near": 1000.0, "far": 5000.0, "mode": 1, "slots": [2]}
+    ], "crowds": [
+      {"id": 0, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12631]},
+      {"id": 1, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12631]},
+      {"id": 2, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12631]},
+      {"id": 3, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12632]},
+      {"id": 4, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12632]},
+      {"id": 5, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12632]},
+      {"id": 6, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12633]},
+      {"id": 7, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12633]},
+      {"id": 8, "at": [0.0, 149.0, 7800.0], "size": [3000.0, 2000.0, 1000.0], "rows": 1, "flags": [12547, 12633]}
+    ]},
+    {"field": "f_0161_006", "unplaced": 0, "bed": {"key": "field", "reverb": "large_hall", "open_air": false, "cues": [{"flag": null, "cue": 614, "kind": "hall"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_007", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_008", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 600, "kind": "wind"}]}, "emitters": [], "crowds": []},
+    {"field": "f_0161_010", "unplaced": 0, "bed": {"key": "field", "reverb": "large_hall_reverbdown", "open_air": false, "cues": [{"flag": null, "cue": 614, "kind": "hall"}]}, "emitters": [], "crowds": []},
     {"field": "f_0195_001", "unplaced": 0, "bed": {"key": "field", "reverb": "plain", "open_air": true, "cues": [{"flag": null, "cue": 609, "kind": "desert"}]}, "emitters": [], "crowds": []},
     {"field": "f_3020_001", "unplaced": 0, "bed": {"key": "map", "reverb": "city", "open_air": false, "cues": []}, "emitters": [], "crowds": []}
   ]

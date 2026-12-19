@@ -128,6 +128,20 @@
         { "map": 228, "field": "f_0006_005", "draft": true, "description": "A wide settlement, longer north to south. You come in at the south end, by the door back to the cave. A scene starts in the middle, and the door on is at the far north end. Doors on the west side lead to side rooms to examine." },
         { "map": 229, "field": "f_0006_006", "draft": true, "description": "A long hall running north. You come in at the south end, by the door back. Three murals line each of the east and west walls, and more stand at the north end. Someone to talk to stands west of the path, a little way in." }
       ]
+    },
+    {
+      "chapter": 10,
+      "maps": [
+        { "map": 565, "field": "f_0161_001", "draft": true, "description": "A long, narrow hall running north. You come in near its south end; behind you, at the south end, is the way back out to the runner. The door on is straight ahead at the north end. People stand along the hall." },
+        { "map": 566, "field": "f_0161_002", "draft": true, "description": "A huge hall climbing north. You come in at the south end, by the door back. A sealed door on the east side opens in a scene. In the middle, down low, a door leads below; high at the far north end, the door on. Two chests, nine pickups." },
+        { "map": 567, "field": "f_0161_003", "draft": true, "description": "A vast floor. You come in at the south end, by the door back; a battle starts on your first visit. Far north, an east hall and a west hall each hold a set fight. The door on stands in the middle, raised. Four chests, 21 pickups." },
+        { "map": 568, "field": "f_0161_004", "draft": true, "description": "A short room running north. You come in at the south end, by the door back. On your first visit a scene and a battle start at once, and afterwards you are moved back up to the huge hall." },
+        { "map": 569, "field": "f_0161_005", "draft": true, "description": "A wide hub rising to the north-east. You come in at the south end. Just north, a sealed door opens in a scene; past it, doors east and west lead to two wings. Resting rooms: one near the entrance, one high in the north-east by the door on." },
+        { "map": 570, "field": "f_0161_006", "draft": true, "description": "A long hall running east. You come in at the west end. On your first visit enemies appear, and the doors stay locked until they are beaten. The door at the far east end opens on a scene and a battle, then returns you to the hub." },
+        { "map": 571, "field": "f_0161_007", "draft": true, "description": "A maze of rooms stretching far west. You come in at the east end, by the door back. Many doors carry you between its rooms; the door on is at the far west end, a little north. Three chests and 15 pickups." },
+        { "map": 572, "field": "f_0161_008", "draft": true, "description": "A short room running west. You come in at the east end. On your first visit a scene and a battle start at once, and afterwards you are moved back to the hub." },
+        { "map": 574, "field": "f_0161_010", "draft": true, "description": "West, then north. You come in at the east end. Partway west a battle starts, and the way back stays shut until the next door. At the west end a door opens on a scene; past it a path climbs north, with scenes, to the last door." }
+      ]
     }
   ]
 }

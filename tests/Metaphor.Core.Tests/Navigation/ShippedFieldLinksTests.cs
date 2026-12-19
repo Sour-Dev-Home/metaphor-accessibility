@@ -14,7 +14,8 @@ namespace Metaphor.Core.Tests.Navigation;
 /// warship's first two maps. Chapter 7 (#2233) adds the warship's floors past them, Brilhaven's tavern, the village the
 /// runner reaches and the next dungeon's entrance. Chapter 8 (#2234) adds that dungeon's floors on its path, the
 /// village's two inns, the mountain town's four maps and its tavern, and the theatre's three floors. Chapter 9 (#2235) adds
-/// the forest's six maps, from its trail to the hall at its end.</summary>
+/// the forest's six maps, from its trail to the hall at its end. Chapter 10 (#2236) adds the capital's dungeon floors
+/// reached from its entrance, all but its two resting rooms.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedFieldLinksTests
 {
@@ -60,6 +61,10 @@ public sealed class ShippedFieldLinksTests
     // Chapter 9's fields on its path (docs/findings/chapter9-story-steps-static.md): the forest's f_0006_001 to _006.
     private static readonly int[] ChapterNineMaps = [18, 19, 226, 227, 228, 229];
 
+    // Chapter 10's fields (docs/findings/chapter10-story-steps-static.md): f_0161_001 to _008 and _010; the resting rooms
+    // _009 and _011 have no arrival in the world model and stay out.
+    private static readonly int[] ChapterTenMaps = [565, 566, 567, 568, 569, 570, 571, 572, 574];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -69,7 +74,7 @@ public sealed class ShippedFieldLinksTests
         {
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
                 ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
-                ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) ||
+                ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) || ChapterTenMaps.Contains(map) ||
                 FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
@@ -169,6 +174,16 @@ public sealed class ShippedFieldLinksTests
         // The cave's door down to the settlement and the settlement's door on to the hall can be named by where they lead.
         Assert.Contains(FieldLinks.ForMap(227)!.Doors, door => door.Name == "FOREST05_Goto_worship" && door.ToMap == 228);
         Assert.Contains(FieldLinks.ForMap(228)!.Doors, door => door.Name == "FOREST05_Goto_end" && door.ToMap == 229);
+    }
+
+    [Fact]
+    public void ChapterTensFieldsShipWithTheirDoors()
+    {
+        Assert.All(ChapterTenMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // The hub's doors to its two wings and on to the last floor can be named by where they lead.
+        Assert.Contains(FieldLinks.ForMap(569)!.Doors, door => door.Name == "door_0003" && door.ToMap == 570);
+        Assert.Contains(FieldLinks.ForMap(569)!.Doors, door => door.Name == "door_0004" && door.ToMap == 571);
+        Assert.Contains(FieldLinks.ForMap(569)!.Doors, door => door.Name == "door_0002" && door.ToMap == 574);
     }
 
     [Fact]

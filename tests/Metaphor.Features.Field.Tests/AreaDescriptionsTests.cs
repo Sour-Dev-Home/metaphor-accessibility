@@ -202,6 +202,18 @@ public sealed class AreaDescriptionsTests
     // to the hall at its end.
     private static readonly int[] ChapterNineMaps = [18, 19, 226, 227, 228, 229];
 
+    // Chapter 10's new maps (#2236, docs/findings/chapter10-story-steps-static.md): the capital's dungeon, f_0161_001 to
+    // _008 and _010.
+    private static readonly int[] ChapterTenMaps = [565, 566, 567, 568, 569, 570, 571, 572, 574];
+
+    [Fact]
+    public void EveryChapterTenMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(ChapterTenMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterNineMapListedHasADraftDescription()
     {
@@ -275,7 +287,7 @@ public sealed class AreaDescriptionsTests
 
         Assert.Empty(problems);
         Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
-            .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Concat(ChapterNineMaps).Order(), shipped.Maps.Order());
+            .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Concat(ChapterNineMaps).Concat(ChapterTenMaps).Order(), shipped.Maps.Order());
     }
 
     private static string WithDescription(string text) =>

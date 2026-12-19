@@ -58,8 +58,10 @@ public static class DungeonMissionFlags
     /// the top set dungeon row's text (<c>0x3c0e</c>, <c>MissionText_Dungeon01_01</c>) while the field row was
     /// <c>0x116e</c>'s (by ear, 2026-12-05 run 3). In town (<c>f_0001_001</c>) with <c>0x3c0d</c> set the field row
     /// matched. The other <c>f_015x</c> fields, and that the game's own test is the field, are [NEEDS VERIFICATION].
+    /// Chapter 10's dungeon, <c>f_0161</c>, is one too: its kind-5 points are dungeon rows 72 to 83, and its scripts set
+    /// those rows' flags by constants (docs/findings/chapter10-story-steps-static.md, same build; not heard).
     /// </summary>
-    public static bool IsStoryDungeon(int fileA) => fileA is >= 150 and <= 159;
+    public static bool IsStoryDungeon(int fileA) => fileA is (>= 150 and <= 159) or 161;
 
     /// <summary>The first row's flag.</summary>
     public const int FirstFlag = 0x3c0c;

@@ -82,6 +82,44 @@ public sealed class ObjectiveGatingTests
         Assert.Equal((36.3f, 1438.1f), (target.Unit.X, target.Unit.Z));
     }
 
+    // Chapter 10 (#2236, docs/findings/chapter10-story-steps-static.md, game build 548ddc95; not heard): row 89, the
+    // capital's dungeon. By day O leads from map 1 to the runner's prompt, by night to the inn; on the last floor, once
+    // dungeon row 83 (0x3c5f) is set, to the last door rather than the game's marker past it.
+    [Theory]
+    [InlineData(1, 1, 1, false, 3200f, -4091.1f)]
+    [InlineData(1, 1, 1, true, -6606.8f, 2256.6f)]
+    [InlineData(574, 161, 10, false, -20000f, 23521.8f)]
+    public void ChapterTenLeadsToTheDungeonByDayAndTheInnByNight(int map, int a, int b, bool night, float x, float z)
+    {
+        var target = ChapterTen(map, a, b, night ? [0x1c2a] : []).Find(map, At(0, 0)).Target;
+
+        Assert.NotNull(target);
+        Assert.Equal((x, z), (target.Unit.X, target.Unit.Z));
+    }
+
+    [Fact]
+    public void ChapterTensLastDoorWaitsForItsDungeonRow()
+    {
+        var guide = ChapterTen(574, 161, 10, [], lastDungeonFlag: 0x3c5e);
+
+        Assert.Null(guide.Find(574, At(0, 0)).Target);
+    }
+
+    // Field rows 0 to 89 set, as in the #1708 test above, and dungeon rows up to lastDungeonFlag.
+    private static ObjectiveGuide ChapterTen(int map, int a, int b, int[] more, int lastDungeonFlag = 0x3c5f)
+    {
+        var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
+            ObjectiveData.WaypointsFile));
+        var missionRows = Enumerable.Range(0, 90).Select(row => new MainMissionRow(MainMissionFlags.First + row, $"R{row}")).ToList();
+        return new ObjectiveGuide(
+            flag => flag is >= MainMissionFlags.First and < MainMissionFlags.First + 90 ||
+                flag is >= DungeonMissionFlags.FirstFlag && flag <= lastDungeonFlag || more.Contains(flag),
+            () => missionRows, m => m == map ? (a, b) : null,
+            new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline),
+            new FittedMapToWorld(new Dictionary<string, MapConversion>()),
+            ObjectiveData.ParseWaypoints(json), markerGates: ObjectiveData.ParseMarkerGates(json));
+    }
+
     [Fact]
     public void BeforeTheStepTheMarkerLeadsAndTheLaterWaypointWaits()
     {
