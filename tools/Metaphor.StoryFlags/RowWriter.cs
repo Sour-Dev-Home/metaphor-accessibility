@@ -18,7 +18,7 @@ public static class RowWriter
 
     /// <summary>The rows and the flags their setters need. A row no event ends is an explicit unknown, with the count
     /// of all unknown <c>BitOn</c> call sites, any of which might.</summary>
-    /// <remarks><paramref name="alsoSet"/> is <see cref="RowSetters.AlsoSet"/>. <paramref name="testedUnset"/> lists every flag any script event tests that no event sets, the explicit
+    /// <remarks><paramref name="alsoSet"/> is <see cref="RowSetters.AlsoSet(IReadOnlyList{StoryEvent}, IReadOnlyList{RowSetter})"/>. <paramref name="testedUnset"/> lists every flag any script event tests that no event sets, the explicit
     /// unknowns of validation (a).</remarks>
     public static string Json(IReadOnlyList<RowSetter> rows, NeededFlags needed, IReadOnlyList<UnknownSetter> unknowns,
         IReadOnlyList<int> testedUnset, IReadOnlyList<int>? alsoSet = null)

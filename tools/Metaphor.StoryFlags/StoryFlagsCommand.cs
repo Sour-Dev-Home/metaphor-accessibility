@@ -178,10 +178,10 @@ public static class StoryFlagsCommand
                 error.WriteLine($"no field objective table named {Path.GetFileName(table)} there");
                 return 2;
             }
-            var rows = RowSetters.For([.. objectives.Select(o => o.Flag)], result.Events, FirstRow, objectives.Count - 1);
+            var rows = RowSetters.ToEnd([.. objectives.Select(o => o.Flag)], result.Events, FirstRow);
             var needed = RowSetters.Needed(rows, result.Events);
             File.WriteAllText(rowsOut, RowWriter.Json(rows, needed, result.Unknowns, testedUnset,
-                rows.Count == 0 ? [] : RowSetters.AlsoSet(result.Events, rows[0].Starts, rows[^1].Starts)), new System.Text.UTF8Encoding(false));
+                RowSetters.AlsoSet(result.Events, rows)), new System.Text.UTF8Encoding(false));
             output.WriteLine($"rows {rows.Count}: {rows.Count(r => r.Setters.Count > 0)} with a setter, " +
                 $"{rows.Count(r => r.Setters.Count == 0)} unknown, {rows.Count(r => RowSetters.Proof(r) == "proven")} proven; needed flags {needed.Set.Count} set, {needed.Unset.Count} unset; " +
                 $"wrote {Path.GetFileName(rowsOut)}");

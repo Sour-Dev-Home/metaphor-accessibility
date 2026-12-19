@@ -152,4 +152,16 @@ public sealed class RowSettersTests
         Assert.Equal("the table's last row: no later row ends it",
             doc.RootElement.GetProperty("rows")[0].GetProperty("unknown").GetProperty("reason").GetString());
     }
+    [Fact]
+    public void ToEndWritesEveryRowFromTheFirstToTheTablesLast() =>
+        Assert.Equal([1, 2, 3], RowSetters.ToEnd(Flags, [], 1).Select(r => r.Row));
+
+    [Fact]
+    public void AlsoSetOverRowsSpansTheFirstRowsFlagToTheLastRowsFlag()
+    {
+        var events = new[] { Event("a", sets: [0x100, 0x300]), Event("b", sets: [0x103, 0x301]), Event("c", sets: [0x104, 0x302]) };
+
+        Assert.Equal([0x100, 0x103, 0x300, 0x301], RowSetters.AlsoSet(events, RowSetters.ToEnd(Flags, events, 0)));
+        Assert.Empty(RowSetters.AlsoSet(events, []));
+    }
 }

@@ -38,6 +38,21 @@ public static class RowSetters
         return rows;
     }
 
+    /// <summary>Rows <paramref name="first"/> to the table's last, the end of the game (#2226).</summary>
+    public static IReadOnlyList<RowSetter> ToEnd(IReadOnlyList<int> rowFlags, IReadOnlyList<StoryEvent> events, int first)
+    {
+        ArgumentNullException.ThrowIfNull(rowFlags);
+        return For(rowFlags, events, first, rowFlags.Count - 1);
+    }
+
+    /// <summary><see cref="AlsoSet(IReadOnlyList{StoryEvent}, int, int)"/> from the first of <paramref name="rows"/>'
+    /// flags to the last's; empty with no rows.</summary>
+    public static IReadOnlyList<int> AlsoSet(IReadOnlyList<StoryEvent> events, IReadOnlyList<RowSetter> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Count == 0 ? [] : AlsoSet(events, rows[0].Starts, rows[^1].Starts);
+    }
+
     /// <summary>Whether the game's data proves how <paramref name="row"/> ends (#2226): <c>proven</c> when an event that
     /// sets the next row's own flag has a place (a field's object) or a calendar slot; <c>guessed</c> when the row ends
     /// only through a later row's flag, only through unplaced calls, or by no event at all, and for the table's last

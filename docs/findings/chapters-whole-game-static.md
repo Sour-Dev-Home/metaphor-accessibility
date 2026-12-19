@@ -80,7 +80,7 @@ The scheduler slot that sets each chapter's first flag, read from the row setter
 | 10 | `schedule_01_09` day 26 `yoake` | 30 | dungeon clear (`D11_clear_yoru`, no slot) |
 | 11 | dungeon clear; first slot `schedule_01_10` day 25 `yoru` | none | `schedule_03_01` day 1 `yoake` (row 94) |
 
-Each limit, counted from its slot, ends within a day of the next row-ending slot (06-12 + 10 is 06-22, row 19's
+The limits checked, counted from their slots with 30-day months, end within a day of the next row-ending slot (06-12 + 10 is 06-22, row 19's
 `day_22_gozen`; 07-05 + 12 is 07-17, row 42's `day_17_asa`; 09-13 + 10 is 09-23, row 78's `day_23_gozen`), so the
 deadlines and the chapters line up; that the limits are the chapters' deadlines is `[NEEDS VERIFICATION]`.
 `schedule_02_12` (row 93's `day_35_asa`) and `schedule_03_01` come after `schedule_01_12` in the row order; reading
