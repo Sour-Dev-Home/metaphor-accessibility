@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --footprints, docs/findings/prop-footprints-from-dcl-boxes-static.md",
+  "field": "f_0161_007",
+  "props": [
+    {"id": 1, "name": "obj_001", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [6103.2, 2853.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 2, "name": "obj_002", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [6199.0, 2932.0], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 3, "name": "obj_003", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [6898.0, 2853.3], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 5, "name": "obj_005", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [6796.2, 2932.0], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 114, "name": "obj_114", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [19854.0, 11995.2], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 117, "name": "obj_117", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [20154.6, 13995.4], "half": [32.6, 32.4], "yaw": 0.0}]},
+    {"id": 121, "name": "obj_121", "raw": "0x026d0004", "solid": true, "y": 0.0, "boxes": [{"at": [8289.0, 11698.4], "half": [32.6, 32.4], "yaw": 0.0}]}
+  ]
+}

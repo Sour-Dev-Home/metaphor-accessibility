@@ -285,6 +285,7 @@ the game.
 | `objectiveStoryTriggers` | When the current objective has no marker or waypoint in this area, O guides to the next story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), such as the rest area's, O says "Use the rest menu". Otherwise O works as before. | `true` |
 | `routeGapBridges` | When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the walking map leaves out, and you're in an area further away, the route leads on through the areas between and down or up to it, instead of saying there's no path and pointing straight. Still being tested. | testing, off |
 | `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow gap in level floor, the beep leads straight on over it, with nothing to press. | `true` |
+| `routeAroundProps` | Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which the game's walking map leaves out, keeping clear of them. When that finds no way, the route goes over the map alone, as before. Still being tested. | testing, off |
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, `fieldResultItems`. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
@@ -660,6 +661,7 @@ read as one list, without its group names.
   - `field.objectiveStoryTriggers`
   - `field.routeGapBridges`
   - `field.routeCrossings`
+  - `field.routeAroundProps`
   - `field.lockPause`
   - `field.turnPings`
   - `limits.field.turnPingDegrees`

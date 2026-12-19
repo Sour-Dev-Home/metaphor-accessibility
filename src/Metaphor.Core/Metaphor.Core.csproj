@@ -38,6 +38,10 @@
       <CustomAdditionalCompileInputs Include="../../data/fields/released-fields.txt" />
       <EmbeddedResource Include="../../data/fields/maps/%(ReleasedField.Identity).json"
                         LogicalName="Metaphor.Core.fields.%(ReleasedField.Identity).json" />
+      <!-- Their props' footprints (#2189, PropFootprints), for the fields that have props. -->
+      <EmbeddedResource Include="../../data/fields/footprints/%(ReleasedField.Identity).json"
+                        Condition="Exists('../../data/fields/footprints/%(ReleasedField.Identity).json')"
+                        LogicalName="Metaphor.Core.footprints.%(ReleasedField.Identity).json" />
     </ItemGroup>
   </Target>
 

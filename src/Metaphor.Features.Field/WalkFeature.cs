@@ -24,6 +24,13 @@ public enum WalkFeature
         "gap in level floor, the beep leads straight on over it, with nothing to press.")]
     RouteCrossings,
 
+    /// <summary>Routes round the boxes and props the walking map leaves walkable (#2189).</summary>
+    [SettingKey("field", "routeAroundProps", "Routes round boxes", Testing = true, Order = 2149,
+        Description = "Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which " +
+        "the game's walking map leaves out, keeping clear of them. When that finds no way, the route goes over the " +
+        "map alone, as before.")]
+    RouteAroundProps,
+
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
     [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
