@@ -15,7 +15,7 @@ public enum DropBand
 }
 
 /// <summary>A run of walkable cells whose edge drops away: the world-model area it bounds, its two ends on the edge,
-/// how many cell sides it spans, the least and most drop under it (null when open), the way out over the edge (a unit
+/// how many cell sides it spans, the band of its deepest side (open only when no side has a floor below), the least and most drop under it (null when open), the way out over the edge (a unit
 /// ground vector, x and z), and points along it at least <see cref="FieldEdges.PointSpacing"/> apart, the ends first, for
 /// nearness: a run may turn corners, so the ends alone don't trace it.</summary>
 public sealed record Ledge(int Area, Vector3 From, Vector3 To, int Cells, DropBand Band, float? Drop, float? MaxDrop,
@@ -157,19 +157,19 @@ public static class FieldEdges
                 }
             }
         }
-        // A run: sides facing the same way in a line of linked cells, or turning a corner of one cell, in one band.
+        // A run: sides facing the same way in a line of linked cells, or turning a corner of one cell, whatever their
+        // drop (a run split by band would drop its pieces under MinCells); its band is its deepest side's.
         var runs = new DisjointSets<(NavCell, int)>(sides.Keys);
-        foreach (var ((cell, way), drop) in sides)
+        foreach (var (cell, way) in sides.Keys)
         {
             foreach (var turn in (int[])[1, 3])
             {
                 var along = (way + turn) % 4;
-                if (graph.Neighbour(cell, along) is { } next && sides.TryGetValue((next, way), out var other) &&
-                    other.Band == drop.Band)
+                if (graph.Neighbour(cell, along) is { } next && sides.ContainsKey((next, way)))
                 {
                     runs.Join((cell, way), (next, way));
                 }
-                if (sides.TryGetValue((cell, along), out var corner) && corner.Band == drop.Band)
+                if (sides.ContainsKey((cell, along)))
                 {
                     runs.Join((cell, way), (cell, along));
                 }
@@ -182,7 +182,8 @@ public static class FieldEdges
             var (from, to) = Ends(points);
             var drops = run.Select(s => sides[s].Drop).OfType<float>().ToList();
             var out_ = run.Aggregate(Vector2.Zero, (sum, s) => sum + new Vector2(OffsetX[s.Item2], OffsetZ[s.Item2]));
-            ledges.Add(new(Mode(run.Select(s => areaOf(s.Item1))), from, to, run.Count, sides[run[0]].Band,
+            ledges.Add(new(Mode(run.Select(s => areaOf(s.Item1))), from, to, run.Count,
+                drops.Count > 0 ? Band(drops.Max()).Item1 : DropBand.Open,
                 drops.Count > 0 ? drops.Min() : null, drops.Count > 0 ? drops.Max() : null, Unit(out_),
                 Thin([from, to, .. points])));
         }

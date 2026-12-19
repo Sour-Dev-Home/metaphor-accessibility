@@ -100,6 +100,59 @@ public sealed class FieldEdgesTests
         Assert.Equal((DropBand.Step, 57.5f), (ledge.Band, ledge.Drop));
     }
 
+    // A floor from x0 to x1 and z0 to z1 at height y.
+    private static (Vector3[], int[]) Patch(float x0, float x1, float z0, float z1, float y) =>
+        ([new(x0, y, z0), new(x1, y, z0), new(x1, y, z1), new(x0, y, z1)], [0, 1, 2, 0, 2, 3]);
+
+    [Fact]
+    public void AFloorJustAboveThePastTheEdgeIsNoLedge() =>
+        Assert.Empty(Edges(Mesh(Floor(-100, 80, 0), Floor(80, 300, 10), Floor(80, 300, -50))).Ledges);
+
+    [Fact]
+    public void AFloorOnlyAtTheSecondProbeGivesTheDrop()
+    {
+        // The first probe (x 90) has nothing under it; the second (x 105) has the floor 50 below.
+        var ledge = Assert.Single(Edges(Mesh(Floor(-100, 80, 0), Floor(95, 300, -50))).Ledges);
+
+        Assert.Equal((DropBand.Step, 50f), (ledge.Band, ledge.Drop));
+    }
+
+    [Fact]
+    public void OneEdgeOverTwoDepthsIsOneLedgeBandedByItsDeepest()
+    {
+        // Past x 80 the floor is 50 below for z under 40, 400 below beyond.
+        var ledge = Assert.Single(Edges(Mesh(Floor(-100, 80, 0), Patch(80, 300, -100, 40, -50), Patch(80, 300, 40, 200, -400))).Ledges);
+
+        Assert.Equal((DropBand.High, 50f, 400f, Size), (ledge.Band, MathF.Round(ledge.Drop!.Value), MathF.Round(ledge.MaxDrop!.Value), ledge.Cells));
+    }
+
+    [Fact]
+    public void TheStageWritesEachReleasedFieldAndRemovesOthers()
+    {
+        var root = Directory.CreateTempSubdirectory("edges-").FullName;
+        try
+        {
+            Assert.Equal(1, FieldEdgesRun.Run(_ => null, root, FieldEdgesRun.Folder, TextWriter.Null, TextWriter.Null));
+            Directory.CreateDirectory(Path.Combine(root, FieldEdgesRun.Folder));
+            File.WriteAllText(Path.Combine(root, WorldCheckRun.ReleasedList), "# released\nf_0001_001\n");
+            File.WriteAllText(Path.Combine(root, FieldEdgesRun.Folder, "f_0002_002.json"), "{}");
+
+            Assert.Equal(0, FieldEdgesRun.Run(_ => null, root, FieldEdgesRun.Folder, TextWriter.Null, TextWriter.Null));
+
+            Assert.Equal(["f_0001_001.json"], Directory.EnumerateFiles(Path.Combine(root, FieldEdgesRun.Folder)).Select(Path.GetFileName));
+            var json = File.ReadAllText(Path.Combine(root, FieldEdgesRun.Folder, "f_0001_001.json"));
+            Assert.Equal("0 ledges (0 step, 0 fall, 0 high, 0 open), 0 stairs, 0 ramps, 0 water", FieldEdgesRun.Summary(json));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheEdgesStageWantsAnArchive() =>
+        Assert.Equal(2, FieldGeometryCommand.Run(["--edges"], _ => null, TextWriter.Null, TextWriter.Null));
+
     [Fact]
     public void StairsCellsThatClimbAreStairsWithTheirWayUp()
     {

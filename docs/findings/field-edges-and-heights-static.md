@@ -22,7 +22,7 @@ every released field to `data/fields/edges/<field>.json`.
 ## Evidence
 
 - **Heights.** Every released field's `.NAV` gives a cell height of 3 (the header's `ch`), so a cell's floor is known
-  to 3 units; cells are 20 across (10 in `f_0011_002`). The climb (50) and the agent's radius (50 or 100) and height
+  to 3 units; cells are 20 across (10 in `f_0011_002`). The climb (50) and the agent's radius (100 in 24 released fields, 50 in 13, 25 in `f_0011_002`) and height
   are in the same header (`nav` in each edges file).
 - **Area ids.** Over the 374 `.NAV` files with tiles, cells carry 0 (not walkable) and 63 (walkable, upstream), and
   also 1 to 13 and 62; the count of files with each: 1: 87, 2: 29, 3: 134, 4: 56, 5: 62, 6: 8, 7: 41, 8: 38, 9: 4,
@@ -66,18 +66,18 @@ every released field to `data/fields/edges/<field>.json`.
   - else the highest walkable floor below gives the drop; with none at either probe, the highest triangle of any slope
     under the first (a bank) does; with nothing at all the ledge is **open**.
 
-  The sides join into runs along linked cells and round single-cell corners, within one band: `step` (a drop up to
-  100), `fall` (to 300), `high`, `open`. Runs under 3 sides are left out. Each run keeps its ends, least and most drop,
+  The sides join into runs along linked cells and round single-cell corners, whatever their drop. A run's band is its
+  deepest side's: `step` (a drop up to 100), `fall` (to 300), `high`; `open` when no side has a floor below. Runs under 3 sides are left out. Each run keeps its ends, least and most drop,
   the way out (a unit ground vector) and points at least 100 apart for nearness. The bands and the 3-side floor are
   ours, for speech. In `f_0150_002` the yard's top edge (area 0, z -1424, x 256 to 956) is a step ledge of 77 facing
-  south, where the 2026-12-04 session's player crossed between the yards at x 688 (the fort case in the gaps note).
+  −z (`out` [0, -1]), where the 2026-12-04 session's player crossed between the yards at x 688 (the fort case in the gaps note).
 - **Ramps.** Cells of other areas with a grade of 0.25 or more (about 14°), joined into linked runs of 10 cells or
   more that rise 50 or more. Stairs runs need 3 cells and a rise of 30. Each keeps its bottom and top (the middle of the
   cells within a tenth of the rise of each end) and the way up.
-- **The released fields** (38, `data/fields/released-fields.txt`), from `--edges`: 2,430 ledges (472 step, 437
-  fall, 660 high, 861 open), 215 stairs, 537 ramps, no water. By chapter, from the guidance report's field chapters:
-  chapter 1 (25 fields) 1,918 ledges (444 step, 376 fall, 470 high, 628 open), 140 stairs, 442 ramps; chapter 2 (12
-  fields) 512 ledges (28 step, 61 fall, 190 high, 233 open), 75 stairs, 95 ramps; `f_3020_001`, in no chapter, none.
+- **The released fields** (38, `data/fields/released-fields.txt`), from `--edges`: 2,694 ledges (475 step, 554
+  fall, 871 high, 794 open), 215 stairs, 537 ramps, no water. By chapter, from the guidance report's field chapters:
+  chapter 1 (25 fields) 2,160 ledges (452 step, 494 fall, 626 high, 588 open), 140 stairs, 442 ramps; chapter 2 (12
+  fields) 534 ledges (23 step, 60 fall, 245 high, 206 open), 75 stairs, 95 ramps; `f_3020_001`, in no chapter, none.
 - **Guidance check.** The guidance report's `edge-near` flags an objective marker or waypoint within the agent's
   radius plus 100 (the points' spacing) of a fall, high or open ledge of its area or height. On main at this change it
   flags 2: `f_0151_003` kind 5 #6 at (-23245, 2496), 67 from an open ledge, and `f_0153_021` kind 5 #25 at (-28,
@@ -99,5 +99,7 @@ every released field to `data/fields/edges/<field>.json`.
   be walked off at all `[NEEDS VERIFICATION by ear]`. Open ledges may be map borders as much as chasms.
 - Whether the probe distance finds the real edge where the floor narrows to under two radii; a ledge's drop is to the
   highest floor under the probe, which on a stepped slope may be an intermediate step.
+- A railing lower than half the agent's height (75) doesn't count as a wall, so a railed balcony is a ledge; and
+  corners where the edge turns between two cells (concave) don't join, so such a run is two.
 - Stairs versus ramps in towns, where area 62 is nearly absent.
 - What the area ids mean beyond 62 and the material reading (13, and the `C`, `E`, `W` flags).

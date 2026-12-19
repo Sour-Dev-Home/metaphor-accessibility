@@ -54,7 +54,8 @@ public static class GuidanceReport
     /// <summary>A navmesh big enough to have hit the route search's old limit (#2035, #2040).</summary>
     public const string Large = "large";
 
-    /// <summary>An objective marker or waypoint within an agent's radius of a drop deeper than a step (#2197).</summary>
+    /// <summary>An objective marker or waypoint within an agent's radius plus 100 (the ledge points' spacing) of a
+    /// ledge deeper than a step (#2197).</summary>
     public const string EdgeNear = "edge-near";
 
     /// <summary>The checks in report order.</summary>
