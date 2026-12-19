@@ -14,3 +14,8 @@
 docs/players/reference/settings.md merge=settings-reference
 # Solution file (#1656): two branches that each add a project line merge by keeping both; the full check's build catches a bad union.
 Metaphor.slnx merge=union
+# The guidance report (#2252) is generated from the world model, so most parallel PRs change it. Union never conflicts;
+# a merge that commits itself then runs its staleness check (the pre-merge-commit hook), and the full stage's
+# TheCommittedReportIsCurrent test fails a stale or garbled file, so a wrong one can't merge quietly. Regenerate it
+# after a merge. GitHub's own merges ignore this and still conflict.
+data/fields/guidance-report.json merge=union
