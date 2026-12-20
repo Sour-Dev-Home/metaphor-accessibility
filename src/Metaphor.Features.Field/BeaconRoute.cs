@@ -70,9 +70,10 @@ internal sealed class BeaconRoute(
     }
 
     /// <summary>Whether the player at <paramref name="pose"/> stands in an action crossing's spot and faces its landing
-    /// closely enough (<see cref="FacingLimit"/>) that only using it is left: nothing to walk to.</summary>
+    /// closely enough (<see cref="FacingLimit"/>) that only using it is left: nothing to walk to. Never at a jump the game
+    /// starts by itself (<see cref="CrossingKind.AutoJump"/>, #2387): there the beep goes on toward the landing.</summary>
     public bool WaitsAtCrossing(FieldPose pose) =>
-        here is { Crossing: not null, Aim: { } land } &&
+        here is { Crossing: not null, Aim: { } land } && here.Kind != CrossingKind.AutoJump &&
         Math.Abs(CameraFrame.Normalised(Math.Atan2(land.X - pose.X, land.Z - pose.Z) - pose.Heading)) <= FacingLimit;
 
     /// <summary>The widest angle from the landing that counts as facing it: inside the game's own 90°, at pi/2

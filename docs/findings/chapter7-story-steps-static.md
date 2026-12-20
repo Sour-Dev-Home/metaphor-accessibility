@@ -92,7 +92,8 @@ and 217 entered.
 
 **Step 3, the second night.** Map 223 is a long climb (`r_1`–`r_5` return volumes, `d1`–`d3` falls, the action spots
 `j11` and `j12` joining its two parts), so the route check finds no path to `e_2` from its one arrival; the draft names
-the target. The search point is map 221's kind 6 marker (380, -720); that it is `gather_pos_006` is a guess.
+the target. Since #2387 the routes follow its kind 6 spots, jumps the game starts on entry
+([finding](field-action-spot-kind-6-jumps-on-entry-static.md)), and the sweep reaches `e_2`. The search point is map 221's kind 6 marker (380, -720); that it is `gather_pos_006` is a guess.
 
 **Step 6, the tavern.** Map 10's `OCEAN03_INN01` leads to map 35 and has no placed door; map 35's `INN02_OCEAN03`
 lands the player on map 10's arrival 2 (14538, 29100), the first draft of the square's route. The game's #54 there

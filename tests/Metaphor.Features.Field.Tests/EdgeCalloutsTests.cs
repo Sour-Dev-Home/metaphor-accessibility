@@ -178,6 +178,18 @@ public sealed class EdgeCalloutsTests
         Assert.Equal(["Jump across on the left"], Said());
     }
 
+    // #2387: a jump the game starts on entry is named as one, so a player knows walking in sets it off.
+    [Fact]
+    public void AJumpOnEntrySaysSo()
+    {
+        places = new([], [], [new(new(220, 0, 250), new(800, 0, 250), 100, null, CrossingKind.AutoJump)]);
+        var callouts = Callouts();
+
+        Walk(callouts, 0, 1, 2);
+
+        Assert.Equal(["Jump on entry on the left"], Said());
+    }
+
     [Fact]
     public void EachSettingTellsOnlyItsOwnAndNothingWhileSpeakingOrOutOfFreeRoam()
     {

@@ -299,6 +299,11 @@ public sealed class FakeFieldGame
                 crossed.Add((Map.Id, new PlacedThing("hole", ThingKind.Hole, near.X, near.Y, near.Z,
                     Lands: new Arrival(Map.Id, far.X, far.Y, far.Z))));
             }
+            if (AutoCrossingHere() is { } jump)
+            {
+                Cross(jump);
+                return;
+            }
             if (Entered() is { } door)
             {
                 Arrive(door);
@@ -306,6 +311,13 @@ public sealed class FakeFieldGame
             }
         }
     }
+
+    // A spot that jumps the player by itself once their position is in its box, on its floor (kind 6, #2387,
+    // docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md): no confirm, no facing, no flag. It is tested
+    // before the triggers of the same step, which the jump leaves behind; whether the game's volume test allows for the
+    // player's body, as the triggers here do, is [NEEDS VERIFICATION].
+    private PlacedThing? AutoCrossingHere() => Map.Things.FirstOrDefault(thing =>
+        thing is { Kind: ThingKind.Crossing, Auto: true, Lands: not null } && thing.Holds(X, Z) && thing.OnFloor(Y));
 
     // Whether a step to (x, z) goes nearer a closed door than it lets the player. One who starts nearer, as at an arrival
     // beside it, may walk away from it but not round it.
@@ -401,7 +413,7 @@ public sealed class FakeFieldGame
     // The action spot a confirm uses, after everyone and every door, as in the game: the player stands in its box, faces
     // within 90° of its landing, and its flag is set (docs/findings/field-action-spots-join-areas-static.md).
     private PlacedThing? CrossingInReach() => Map.Things.FirstOrDefault(thing =>
-        thing is { Kind: ThingKind.Crossing, Lands: { } lands } && thing.Holds(X, Z) && thing.OnFloor(Y) &&
+        thing is { Kind: ThingKind.Crossing, Auto: false, Lands: { } lands } && thing.Holds(X, Z) && thing.OnFloor(Y) &&
         thing.Active(flags.Contains) && Math.Cos(Math.Atan2(lands.X - thing.X, lands.Z - thing.Z) - Heading) >= 0);
 
     // Over the break to the spot's landing, out of free roam for a while; what the player lands in is set off.

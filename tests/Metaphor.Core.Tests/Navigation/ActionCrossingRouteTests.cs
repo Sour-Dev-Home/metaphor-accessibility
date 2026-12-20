@@ -219,16 +219,41 @@ public sealed class ActionCrossingRouteTests
             map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh())).Plan(1, new(x, 0, 170), InLast).Outcome);
     }
 
-    // Kinds 6 and 7 aren't decoded, and a flag that can't be read is something unknown to wait for.
+    // Kind 7 isn't decoded, and a flag that can't be read is something unknown to wait for. A jump on entry (kind 6,
+    // #2387) counts when it lands on a walkable area: map 223's o_j spots land on none.
     [Fact]
     public void OnlyJumpsWithAKnownConditionAreRead()
     {
         var links = Links(string.Join(',',
             Row(FirstSpot, FirstLanding, kind: 1), Row(FirstSpot, FirstLanding, kind: 6), Row(FirstSpot, FirstLanding, kind: 7),
+            Row(FirstSpot, FirstLanding, kind: 6, landArea: "null"), Row(FirstSpot, FirstLanding, kind: 6, flag: "\"0x2b54\"", landArea: "4"),
             Row(FirstSpot, FirstLanding, flag: "\"soon\""), Row(FirstSpot, FirstLanding, flag: "\"0x2b54\"")));
 
-        Assert.Equal([CrossingKind.JumpUp, CrossingKind.DashJump], links.Crossings.Select(crossing => crossing.Kind));
-        Assert.Equal((2, (int?)null, (int?)Flag), (links.Crossings.Count, links.Crossings[0].Flag, links.Crossings[^1].Flag));
+        Assert.Equal([CrossingKind.JumpUp, CrossingKind.AutoJump, CrossingKind.DashJump], links.Crossings.Select(crossing => crossing.Kind));
+        Assert.Equal((3, (int?)null, (int?)Flag), (links.Crossings.Count, links.Crossings[0].Flag, links.Crossings[^1].Flag));
+        // The game tests no flag for a jump on entry.
+        Assert.Null(links.Crossings[1].Flag);
+    }
+
+    // #2387: a route goes over jumps on entry as over any crossing, and says which kind each is.
+    [Fact]
+    public void TheRouteGoesOverJumpsOnEntry()
+    {
+        var plan = Planner(Row(FirstSpot, FirstLanding, kind: 6, landArea: "1") + "," + Row(SecondSpot, SecondLanding, kind: 6, landArea: "2"))
+            .Plan(1, InFirst, InLast);
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Equal([CrossingKind.AutoJump, CrossingKind.AutoJump], plan.Crossings.Select(crossing => crossing.Kind));
+    }
+
+    // Map 223's climb (#2387): its twelve j spots, each landing on a walkable area; the fourteen o_j spots land on none.
+    [Fact]
+    public void Map223sJumpsOnEntryComeWithItsLinks()
+    {
+        var crossings = FieldLinks.ForCrossings(156, 13)!.Crossings;
+
+        Assert.Equal(12, crossings.Count);
+        Assert.All(crossings, crossing => Assert.Equal(CrossingKind.AutoJump, crossing.Kind));
     }
 
     // Map 143's field ships its crossings alone: its gaps and doors still reach nothing else.
@@ -340,8 +365,9 @@ public sealed class ActionCrossingRouteTests
     private static FieldLinks Links(string rows, string gaps = "") => FieldLinks.Parse(new MemoryStream(Encoding.UTF8.GetBytes(
         $$"""{"fields":[{"field":"x","gaps":[{{gaps}}],"crossings":[{{rows}}]}]}""")))["x"];
 
-    private static string Row(Vector3 at, Vector3 land, int kind = 3, string flag = "null") =>
-        $$"""{"at":[{{at.X}},{{at.Y}},{{at.Z}}],"size":[300,300,300],"land":[{{land.X}},{{land.Y}},{{land.Z}}],"kind":{{kind}},"flag":{{flag}}}""";
+    private static string Row(Vector3 at, Vector3 land, int kind = 3, string flag = "null", string? landArea = null) =>
+        $$"""{"at":[{{at.X}},{{at.Y}},{{at.Z}}],"size":[300,300,300],"land":[{{land.X}},{{land.Y}},{{land.Z}}],"kind":{{kind}},"flag":{{flag}}""" +
+        (landArea is null ? "}" : $$""","landArea":{{landArea}}}""");
 
     private static WalkGraph Mesh(params NavBytes.Layer[] more) => new(NavMeshFile.Parse(NavBytes.File(
         [.. more.Select(layer => layer.Entry()), .. Enumerable.Range(0, 3).Select(area => NavBytes.Layer.Open(3 * area, 0, 16, 20).Entry())], cellSize: 20, tileCells: 16, climb: 50))!);

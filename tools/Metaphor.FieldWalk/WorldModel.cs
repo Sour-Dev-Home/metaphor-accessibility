@@ -105,10 +105,12 @@ public sealed record Arrival(int Map, float X, float Y, float Z, double Heading 
 /// them on the first time they open it.</param>
 /// <param name="Prompt">For a trigger, whether it is a prompt the player confirms in (a <c>.hittbl</c> row of kind 2,
 /// docs/findings/field-prompt-volumes-are-kind-2-rows.md), not one they walk into.</param>
+/// <param name="Auto">For a crossing, whether the game takes it by itself once the player is in its box, with no confirm,
+/// facing or flag (a kind 6 row, #2387, docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).</param>
 public sealed record PlacedThing(
     string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100,
     Box? Box = null, int? Requires = null, int? Done = null,
-    float? Rise = null, Arrival? Lands = null, bool Prompt = false)
+    float? Rise = null, Arrival? Lands = null, bool Prompt = false, bool Auto = false)
 {
     /// <summary>Whether it acts while the flags read as <paramref name="flags"/> says.</summary>
     public bool Active(Func<int, bool> flags)

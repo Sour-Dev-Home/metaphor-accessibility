@@ -14,7 +14,7 @@ public sealed record FieldIndexEntry(int Map, string? Field, string Status, IRea
 /// or partial field walks on that field's navmesh, read through <c>nav</c> when first walked, and holds the field's
 /// doors (<see cref="ThingKind.Door"/>, by name), its collision volumes (<see cref="ThingKind.Trigger"/>, by name, in
 /// their box; those with a destination lead there), its action spots that jump (<see cref="ThingKind.Crossing"/>,
-/// #2054) and, when the file has placed objects, its NPCs
+/// #2054; kind 6 by itself, #2387) and, when the file has placed objects, its NPCs
 /// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is its full extent, scale applied: the first value
 /// across, the second the ground depth, the third its height (docs/findings/field-hit-volume-scale.md), within which, or
 /// <see cref="OneFloor"/> when that is more, the player must stand: map 169 has a way on 5,200 units over another path.
@@ -218,15 +218,18 @@ public sealed class FieldFilesWorld : IWorldModel
             Prompt: volume.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.Number && kind.GetInt32() == 2);
     }
 
-    // An action spot of a jump's kind (docs/findings/field-action-spots-join-areas-static.md), or null.
+    // An action spot of a jump's kind (docs/findings/field-action-spots-join-areas-static.md), or null. Kind 6 jumps
+    // once the player is in its box, wherever it lands, on the floor or off it (#2387,
+    // docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).
     private static PlacedThing? Crossing(JsonElement crossing, JsonElement[] maps) =>
         Text(crossing, "name") is { } name && At(crossing, "at") is { } at && At(crossing, "size") is { } size &&
-        At(crossing, "land") is { } land && maps.Length > 0 && crossing.GetProperty("kind").GetInt32() is >= 1 and <= 3
+        At(crossing, "land") is { } land && maps.Length > 0 && crossing.GetProperty("kind").GetInt32() is (>= 1 and <= 3) or 6
             ? new PlacedThing(
                 name, ThingKind.Crossing, at.X, at.Y, at.Z,
                 Box: new Box(size.X / 2, size.Y / 2, crossing.GetProperty("turn").GetDouble()),
-                Requires: Flag(crossing, "flag"), Rise: size.Z / 2,
-                Lands: new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z))
+                Requires: crossing.GetProperty("kind").GetInt32() == 6 ? null : Flag(crossing, "flag"), Rise: size.Z / 2,
+                Lands: new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z),
+                Auto: crossing.GetProperty("kind").GetInt32() == 6)
             : null;
 
     // The hole in a gap's floor (#1580), or null.

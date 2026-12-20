@@ -94,7 +94,7 @@ public sealed class RealMapsTests
         Assert.Equal(new Arrival(7, 0, 0, -50), Assert.Single(world.Arrivals(7)));
     }
 
-    // #2054: the jumps alone (kinds 1 to 3), each with its box, flag and landing on the same map.
+    // #2054: the jumps alone (kinds 1 to 3, and 6 by itself, #2387), each with its box, flag and landing on the same map.
     [Fact]
     public void AFieldFileReadsItsActionSpots()
     {
@@ -105,12 +105,17 @@ public sealed class RealMapsTests
         File.WriteAllText(Path.Combine(folder.Path, "f_0009_001.json"), """
             {"format": 2, "fields": [{"field": "f_0009_001", "maps": [7], "doors": [], "arrivals": [], "volumes": [], "crossings": [
               {"id": 0, "name": "in_1", "at": [10, 0, 20], "size": [300, 200, 100], "turn": 0, "land": [10, 5, 620], "kind": 3, "flag": "0x2b54"},
-              {"id": 1, "name": "other", "at": [0, 0, 0], "size": [300, 300, 300], "turn": 0, "land": [9, 9, 9], "kind": 6, "flag": null}]}]}
+              {"id": 1, "name": "j1", "at": [0, 0, 0], "size": [300, 300, 300], "turn": 0, "land": [9, 9, 9], "kind": 6, "flag": "0x2b54"},
+              {"id": 2, "name": "other", "at": [0, 0, 0], "size": [300, 300, 300], "turn": 0, "land": [9, 9, 9], "kind": 7, "flag": null}]}]}
             """);
 
-        var spot = Assert.Single(FieldFilesWorld.Load(folder.Path, (_, _) => null).Map(7)!.Things);
+        var things = FieldFilesWorld.Load(folder.Path, (_, _) => null).Map(7)!.Things;
+        Assert.Equal(["in_1", "j1"], things.Select(thing => thing.Id));
+        var spot = things[0];
 
-        Assert.Equal((ThingKind.Crossing, "in_1", 0x2b54, new Arrival(7, 10, 5, 620)), (spot.Kind, spot.Id, spot.Requires, spot.Lands));
+        Assert.Equal((ThingKind.Crossing, "in_1", 0x2b54, new Arrival(7, 10, 5, 620), false), (spot.Kind, spot.Id, spot.Requires, spot.Lands, spot.Auto));
+        // The game tests no flag for a jump on entry.
+        Assert.Equal((ThingKind.Crossing, true, (int?)null), (things[1].Kind, things[1].Auto, things[1].Requires));
         Assert.True(spot.Holds(155, 110) && spot.OnFloor(50));
         Assert.False(spot.Holds(165, 20) || spot.Holds(10, 125) || spot.OnFloor(51));
     }

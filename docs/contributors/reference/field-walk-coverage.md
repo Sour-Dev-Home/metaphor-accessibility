@@ -208,7 +208,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 
 ## Maps
 
-354 of 606 maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach 294 of its 314 ways on (94%).
+354 of 606 maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach 295 of its 314 ways on (94%).
 
 | Reason | Maps |
 | --- | --- |
@@ -218,14 +218,14 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | no ways on | 59 |
 | no arrival on the ground | 25 |
 | no .NAV | 21 |
-| some ways on not reached | 12 |
+| some ways on not reached | 11 |
 | MapData.bin names no field | 1 |
 
-What a walk would take to reach the 16 ways on no route reaches (#2349), by the world model: an action spot that lands at least 150 higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only a way on not itself reached leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.
+What a walk would take to reach the 15 ways on no route reaches (#2349), by the world model: an action spot that lands at least 150 higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only a way on not itself reached leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.
 
 | Cause | Maps | Ways on | Maps' ids |
 | --- | --- | --- | --- |
-| none found | 5 | 6 | 12, 118, 199, 208, 223 |
+| none found | 4 | 5 | 12, 118, 199, 208 |
 | off the ground | 4 | 6 | 214, 219, 220, 363 |
 | an arrival no way on uses | 3 | 4 | 10, 181, 210 |
 
@@ -454,7 +454,7 @@ What a walk would take to reach the 16 ways on no route reaches (#2349), by the 
 | 220 | f_0156_010 | parsed | yes | 2 | 1 | some ways on not reached |
 | 221 | f_0156_011 | parsed | yes | 1 | 1 |  |
 | 222 | f_0156_012 | parsed | yes | 0 | 0 | no ways on |
-| 223 | f_0156_013 | parsed | yes | 1 | 0 | some ways on not reached |
+| 223 | f_0156_013 | parsed | yes | 1 | 1 |  |
 | 224 | f_0156_014 | parsed | yes | 0 | 0 | no arrival on the ground |
 | 225 | f_0156_015 | parsed | yes | 5 | 5 |  |
 | 226 | f_0006_003 | parsed | yes | 3 | 3 |  |

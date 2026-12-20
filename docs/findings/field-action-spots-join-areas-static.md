@@ -48,7 +48,10 @@ flag, names), and the loader wasn't found.
 `fldChara::vf1` registers beside the classes `fldCharaAct_JumpUp` and `fldCharaAct_JumpDown`. Kind 3 hands the
 controller a move to the landing's position; the script functions `FldActionHitSetDashJumpFollowPath` and
 `FldActionHitSetDashJumpHitStop` work on action hits, so it is the dash jump (by name). Kind 6 starts act `0x2a`
-without a prompt (only `f_0156_013`) and kind 7 is on a test field; neither was followed.
+without a prompt (only `f_0156_013`): it is followed in
+[`field-action-spot-kind-6-jumps-on-entry-static.md`](field-action-spot-kind-6-jumps-on-entry-static.md), where the act
+beside `fldCharaAct_DashJump` turns out to be kind 6's and map 223's script calls the dash jump functions on its kind 6
+spots, so kind 3's name rests on the script functions' names alone. Kind 7 is on a test field and wasn't followed.
 
 **When the prompt comes.** In `fldActionHit::vf3`, for kinds 1 to 3:
 
