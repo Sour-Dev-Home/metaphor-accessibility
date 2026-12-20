@@ -232,6 +232,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   floor above, no path found" (or "below"), or "No path found to the objective" on the marker's own floor (#2048).
   On days the game leaves to you, with no place to go for the story, it says "Your time is free; no set place to go" and
   leaves guidance to something you picked on (#2111).
+- While guidance leads you, with `shutDoors` on (the default), a shut door just ahead on the way, or where it leads,
+  is said once each time you start guidance: "Shut door ahead", or "Shut door ahead, marked locked". With `gateWaits`
+  on (testing) the same line adds what the door waits for, such as "Waits for a switch, 12 steps north" (#2056).
 - `Y`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and

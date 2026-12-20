@@ -106,6 +106,7 @@ public sealed partial class Beacon
     private Task<BeaconTarget>? picking;
     private long pickingSince;
     private volatile bool active;
+    private int starts;
     private bool polled;
     private long polledAt;
     private double distance;
@@ -156,6 +157,10 @@ public sealed partial class Beacon
 
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Active => active;
+
+    /// <summary>How many times guidance has been started; carrying on after an interruption isn't a start. What
+    /// <see cref="DoorAhead"/> says its doors once per (#2056).</summary>
+    internal int Starts => Volatile.Read(ref starts);
 
     /// <summary>What it guides to, or null while idle or still picking (<see cref="Choice"/>): auto-walk's target with
     /// nothing picked (#184).</summary>
@@ -285,6 +290,7 @@ public sealed partial class Beacon
         sounding = false;
         nextPulseAt = milliseconds();
         offLine.Forget();
+        Interlocked.Increment(ref starts);
         active = true;
     }
 

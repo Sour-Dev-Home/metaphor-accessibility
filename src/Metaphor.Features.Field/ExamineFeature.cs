@@ -70,8 +70,9 @@ public enum ExamineFeature
     /// </summary>
     [SettingKey("field", "shutDoors", "Shut doors on the way", Order = 2477,
         Description = "While the guidance leads you, says \"Shut door ahead\" when the next door on the way is shut, with " +
-        "\"marked locked\" when the game shows it as locked. The way still leads to the door, where you open it. Nothing is " +
-        "said about a door the mod can't read.")]
+        "\"marked locked\" when the game shows it as locked. With what locked doors wait for on, the same line adds it. It is " +
+        "said once each time guidance starts, also when the door is where it leads. The way still leads to the door, " +
+        "where you open it. Nothing is said about a door the mod can't read.")]
     ShutDoors,
 
     /// <summary>What a locked door waits for, from the mechanisms data (#2223, <see cref="GateWaits"/>).

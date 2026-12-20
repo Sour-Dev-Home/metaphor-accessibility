@@ -24,13 +24,15 @@ public sealed class DoorAheadTests
     private bool on = true;
     private RouteOutcome outcome = RouteOutcome.Found;
     private RouteCrossing[] crossings = [];
+    private bool waits = true;
     private long now = 1000;
 
     public DoorAheadTests()
     {
         beacon = new Beacon(field, new RecordingCues(), guidance, () => now, routes: new BendPlanner(() => outcome, () => crossings),
             run: plan => Task.FromResult(plan()));
-        doors = new DoorAhead(field, announcer, () => now, () => on, log.Add);
+        doors = new DoorAhead(field, announcer, () => now, () => on, log.Add,
+            new GateWaits(GateWaitsTests.Data, _ => false, () => waits, () => true));
     }
 
     // The route goes 600 north, then 2,000 east; its target is at the end.
@@ -133,13 +135,88 @@ public sealed class DoorAheadTests
         Assert.Empty(Hear(Door(150, 300, Shut), Door(0, 300, Shut, y: 400), Door(700, 600, Shut), Door(0, -200, Shut)));
     }
 
+    // The guidance names a door it leads to, not that it is shut.
     [Fact]
-    public void TheTargetItselfIsNotSaid()
+    public void ATargetThatIsAShutDoorIsSaid()
     {
-        field.Pose = new FieldPose(1500, 0, 600, 0);
+        beacon.Start(new BeaconTarget(Door(2000, 600, Shut), null));
+        Assert.Empty(Hear(Door(2000, 600, Shut)));
+        field.Pose = new(0, 0, 600, 0);
+        Assert.Empty(Hear(Door(2000, 600, Shut)));
+        field.Pose = new(1500, 0, 600, 0);
+
+        Assert.Equal(["Shut door ahead"], Hear(Door(2000, 600, Shut)));
+    }
+
+    [Fact]
+    public void ADoorBesideATargetThatIsNotADoorIsNotSaid()
+    {
+        Guide();
+        Assert.Empty(Hear(Door(2050, 600, Shut)));
+        field.Pose = new(0, 0, 600, 0);
+        Assert.Empty(Hear(Door(2050, 600, Shut)));
+        field.Pose = new(1500, 0, 600, 0);
+
+        Assert.Empty(Hear(Door(2050, 600, Shut)));
+    }
+
+    [Fact]
+    public void CarryingOnAfterAnInterruptionDoesNotSayItAgain()
+    {
+        Guide();
+        Hear(Door(0, 300, Shut));
+        field.Roaming = false;
+        Assert.Empty(Hear(Door(0, 300, Shut)));
+        field.Roaming = true;
+        Assert.Empty(Hear(Door(0, 300, Shut)));
+        now += Beacon.FreeRoamSettleMilliseconds;
+
+        Assert.Empty(Hear(Door(0, 300, Shut)));
+    }
+
+    // The made-up door at z 100 of map 7 waits for the switch 12 steps north (GateWaitsTests).
+    [Fact]
+    public void WhatTheDoorWaitsForIsSaidInTheSameLine()
+    {
         Guide();
 
-        Assert.Empty(Hear(Door(2000, 600, Shut)));
+        Assert.Equal(["Shut door ahead. Waits for a switch, 12 steps north"], Hear(Door(0, 100, Shut)));
+        Assert.Equal(["Shut door ahead, marked locked. Waits for a switch, 12 steps north"],
+            Hear(Door(0, 100, Locked)));
+        Assert.Empty(Hear(Door(0, 100, Locked)));
+    }
+
+    [Fact]
+    public void WithWhatDoorsWaitForOffOnlyTheDoorIsSaid()
+    {
+        waits = false;
+        Guide();
+
+        Assert.Equal(["Shut door ahead"], Hear(Door(0, 100, Shut)));
+    }
+
+    [Fact]
+    public void ADoorThatWaitsButHasNoKnownStateOrIsOpenSaysNothing()
+    {
+        Guide();
+
+        Assert.Empty(Hear(Door(0, 100, null)));
+        Assert.Empty(Hear(Door(0, 100, new DoorState(null, DoorState.FoundLocked, null))));
+        Assert.Empty(Hear(Door(0, 100, Open)));
+    }
+
+    [Fact]
+    public void EachStartSaysItOnceMoreAndNotOnceTheDoorIsOpen()
+    {
+        Guide();
+        Hear(Door(0, 300, Shut));
+        Guide();
+
+        Assert.Equal(["Shut door ahead"], Hear(Door(0, 300, Shut)));
+        Assert.Empty(Hear(Door(0, 300, Shut)));
+        Assert.Empty(Hear(Door(0, 300, Open)));
+        Guide();
+        Assert.Empty(Hear(Door(0, 300, Open)));
     }
 
     [Fact]

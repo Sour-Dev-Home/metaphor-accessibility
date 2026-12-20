@@ -7,15 +7,18 @@ using Metaphor.Core.Announcements;
 namespace Metaphor.Features.Field;
 
 /// <summary>Says when the next door on the route the beacon follows is shut (#2056): "Shut door ahead", with "marked
-/// locked" when the game's own prompt and map show it locked. The route still leads to the door, since the player opens it
-/// there. A door whose state is unread or unknown ends the look ahead with nothing said, and so does having no route: the
+/// locked" when the game's own prompt and map show it locked, and, in the same line, what <see cref="GateWaits"/> says the
+/// door waits for. The route still leads to the door, since the player opens it there; a target that is itself a shut door
+/// is said too. A door whose state is unread or unknown ends the look ahead with nothing said, and so does having no route: the
 /// mod never claims a state it didn't read. The state's meaning is static reading
-/// (docs/findings/field-door-open-and-lock-state-static.md, game build 548ddc95, Steam build 18330018), so this is testing
-/// until a by-ear session checks it. Idea: Unseen Desire (see <see cref="DoorState"/>).
+/// (docs/findings/field-door-open-and-lock-state-static.md, game build 548ddc95, Steam build 18330018), and the setting passed
+/// by ear on 2026-12-17 (#2154). Idea: Unseen Desire (see <see cref="DoorState"/>).
 /// <para>The field controls call <see cref="Check"/> on every keyboard read, as for <see cref="ReachCallouts"/>. It reads
 /// the field only in free roam, with a route, and at most once per <see cref="CheckIntervalMilliseconds"/>. A door is said
-/// once; again after it was seen open, its mark changed, or the guidance ended or changed map, so nothing learned outlives
-/// a reload.</para></summary>
+/// once per start of the guidance; again after it was seen open, its mark changed, or the guidance ended or changed map, so
+/// nothing learned outlives a reload. Saying it on the way is Unseen Desire's idea too (GPL-3.0,
+/// github.com/AquaRose7/unseen-desire, commit a849efc9baa7fd12f665f66d782ebe139b64c199,
+/// p5r.accessibility/Components/Navigation/MapCursor.cs lines 445-446), re-implemented; no code taken.</para></summary>
 [Metaphor.Core.Settings.FeatureSetting<ExamineFeature>(ExamineFeature.ShutDoors)]
 public sealed class DoorAhead
 {
@@ -47,15 +50,18 @@ public sealed class DoorAhead
     private readonly Func<bool> on;
     private readonly Action<string>? log;
     private readonly List<(Vector3 At, bool Locked)> said = [];
+    private readonly GateWaits? gates;
     private int? saidOn;
+    private int saidFor;
     private long checkedAt;
     private bool checkedOnce;
 
     /// <summary>Callouts that read <paramref name="field"/> while <paramref name="on"/> says so, speak through
     /// <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/> and write each door said, as numbers, to
-    /// <paramref name="log"/> when there is one (dev mode).</summary>
+    /// <paramref name="log"/> when there is one (dev mode). <paramref name="gates"/> adds what a door waits for.</summary>
     public DoorAhead(
-        IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on, Action<string>? log = null)
+        IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
+        GateWaits? gates = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -67,6 +73,7 @@ public sealed class DoorAhead
         this.milliseconds = milliseconds;
         this.on = on;
         this.log = log;
+        this.gates = gates;
     }
 
     /// <summary>Looks along <paramref name="beacon"/>'s route when a check is due, and says its next door when that is
@@ -91,6 +98,11 @@ public sealed class DoorAhead
                     said.Clear();
                     return;
                 }
+                if (saidFor != beacon.Starts)
+                {
+                    saidFor = beacon.Starts;
+                    said.Clear();
+                }
                 if (beacon.RouteAhead is { Count: > 0 } route && roam.Open() && field.Read() is { } view)
                 {
                     text = Look(view, route, beacon.Target);
@@ -110,8 +122,8 @@ public sealed class DoorAhead
 
     /// <summary>The next door <paramref name="route"/> leads through from where the view's player stands, within
     /// <see cref="LookAhead"/>, with how far along it is and how near the route passes it: the first that isn't known to
-    /// be open; null for none. A door within <see cref="OnRoute"/> of <paramref name="goal"/> is the target itself, which
-    /// the guidance has named.</summary>
+    /// be open; null for none. A door within <see cref="OnRoute"/> of <paramref name="goal"/>, a target that isn't a
+    /// door, is left out.</summary>
     internal static (FieldUnit Door, double Along, double Off)? Next(
         FieldView view, IReadOnlyList<Vector3> route, Vector3? goal)
     {
@@ -145,7 +157,8 @@ public sealed class DoorAhead
                 Forget(unit);
             }
         }
-        var goal = target is { } to ? new Vector3(to.Unit.X, to.Unit.Y, to.Unit.Z) : (Vector3?)null;
+        // A door beside a target of another kind isn't on the way: the route ends before going through it.
+        var goal = target is { Unit: { Kind: not FieldKind.Door } to } ? new Vector3(to.X, to.Y, to.Z) : (Vector3?)null;
         if (Next(view, route, goal) is not var (door, along, off) || door.Door is not { Shut: true } state)
         {
             return null;
@@ -155,11 +168,14 @@ public sealed class DoorAhead
         {
             return null;
         }
+        // Worked out before the door counts as said, so a read that throws leaves it to be said.
+        var waits = gates?.For(view, door);
         Forget(door);
         said.Add((at, state.MarkedLocked));
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"door ahead id={door.Id ?? "?"} along={along:0} off={off:0} {state.Log}"));
-        return state.MarkedLocked ? LockedText : ShutText;
+        var shut = state.MarkedLocked ? LockedText : ShutText;
+        return waits is null ? shut : $"{shut}. {waits}";
     }
 
     private void Forget(FieldUnit door) => said.RemoveAll(was => was.At == new Vector3(door.X, door.Y, door.Z));
