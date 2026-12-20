@@ -300,7 +300,9 @@ public sealed class FakeFieldGame
 
     // Sets off each trigger the player has just walked into, once until they leave it; an exit the player steps on
     // leads on, its arrival returned. A prompt volume's story waits for a confirm (ConfirmOnDoor); one that leads to
-    // another map still leads on when walked into, as before (#1871 review: the runner's cabin and deck).
+    // another map still leads on when walked into, as before (#1871 review: the runner's cabin and deck), and then runs
+    // its story as a confirm would: that the game takes the player through only on a confirm, after any choice its
+    // script asks, is [NEEDS VERIFICATION] (docs/findings/field-prompt-volumes-are-kind-2-rows.md; #2347 row 67).
     private Arrival? Entered()
     {
         Arrival? leads = null;
@@ -313,6 +315,11 @@ public sealed class FakeFieldGame
                 if (!thing.Prompt)
                 {
                     Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));
+                }
+                else if (leads is null && thing.Leads is not null)
+                {
+                    Apply([.. graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains),
+                        .. graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains)]);
                 }
                 leads ??= thing.Leads;
             }
