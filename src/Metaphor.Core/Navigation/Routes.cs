@@ -83,7 +83,51 @@ public sealed class NavRoutePlanner : IRoutePlanner
         Plan(mapId, start, target, avoid, floorKnown, floor: null);
 
     /// <inheritdoc/>
-    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor)
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor) =>
+        Plan(mapId, start, target, avoid, floorKnown, floor, spot: null);
+
+    /// <summary>The most areas of the cells tried for one prompt box; each failed try searches a whole area.</summary>
+    private const int MaxBoxTries = 3;
+
+    // The route to the cell of box nearest target that one is found to (#2368): the player's own walkable area first,
+    // then the others' nearest cells, which gaps or crossings may reach. Its end is the plan's Edge, so the beacon says
+    // it is as near as the cells go. Null when none is reached.
+    internal RoutePlan? PlanIntoBox(int mapId, Vector3 start, Vector3 target, Vector3? avoid, PromptBox box)
+    {
+        if (fileFor(mapId) is not { } named || load(named.A, named.B) is not { IsCompletedSuccessfully: true, Result: { } graph })
+        {
+            return null;
+        }
+        if (avoid is { } blockedSpot)
+        {
+            graph = graph.Avoiding(blockedSpot, AvoidRadius);
+        }
+        var areas = AreaLabels.For(graph);
+        int? mine = graph.NearestCell(start, RouteSearch.Vertical(graph.File), StartRadiusCells) is { } first
+            ? areas.Of(first)
+            : null;
+        // CellsNear looks no further than 32 cells from the target, whatever the box's size.
+        var spots = graph.CellsNear(target with { Y = box.At.Y }, box.Rise, radiusCells: 32)
+            .Where(cell => box.Holds(graph.Centre(cell)))
+            .OrderBy(cell => Vector3.DistanceSquared(graph.Centre(cell), target with { Y = box.At.Y }))
+            .DistinctBy(areas.Of)
+            .OrderBy(cell => areas.Of(cell) != mine)
+            .Take(MaxBoxTries);
+        foreach (var spot in spots)
+        {
+            var at = graph.Centre(spot);
+            var plan = Plan(mapId, start, at, avoid, floorKnown: true, floor: null, spot);
+            if (plan.Outcome == RouteOutcome.Found)
+            {
+                return plan with { Edge = at, Detail = plan.Detail + " prompt-box" };
+            }
+        }
+        return null;
+    }
+
+    // As the public Plan; with spot that cell is the only goal.
+    private RoutePlan Plan(
+        int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor, NavCell? spot)
     {
         if (mapId is not { } id)
         {
@@ -118,7 +162,9 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
         }
-        var goals = RouteSearch.GoalCells(graph, target, vertical, floorKnown).Take(MaxGoalTries).ToList();
+        List<NavCell> goals = spot is { } only
+            ? [only]
+            : [.. RouteSearch.GoalCells(graph, target, vertical, floorKnown).Take(MaxGoalTries)];
         // A target past the mesh's edge (#1580: f_0150_004's marker, 1280 units out) takes a cell on the way to it.
         var edged = false;
         if (goals.Count == 0 && EdgeGoal(graph, target, start, first) is { } edge)
@@ -210,7 +256,8 @@ public sealed class NavRoutePlanner : IRoutePlanner
             !(avoid is not null && read.Result is { } whole && RouteSearch.Search(whole, first, goals, ref searched).Path is not null);
         if (broken &&
             RouteCrossings.OverCrossings(
-                graph, others.Prepend(first), [.. goals, .. ActionCrossings.BesideIsland(graph, goals[0], target, vertical)],
+                graph, others.Prepend(first),
+                [.. goals, .. spot is null ? ActionCrossings.BesideIsland(graph, goals[0], target, vertical) : []],
                 open, [.. spots!.Gaps, .. spots.Holes], vertical, ref searched) is { } over &&
             (goals.Contains(over.Goal) || over.Legs.Any(leg => leg.By is not null)))
         {
