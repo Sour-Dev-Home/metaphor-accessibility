@@ -203,8 +203,9 @@ public sealed class FieldLinks
         return doors;
     }
 
-    // Crossings of a jump's kind (6 and 7 aren't decoded) with a spot, a landing and a size; one whose flag isn't null or "0x" and hex is left
-    // out, since it waits for something unknown.
+    // Crossings of a jump's kind (7 isn't decoded) with a spot, a landing and a size; one whose flag isn't null or "0x" and hex is left
+    // out, since it waits for something unknown. A jump on entry (kind 6) counts only when it lands on a walkable area: map
+    // 223's o_j spots land on none, beside its death volumes (docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).
     private static List<ActionCrossing> CrossingsOf(JsonElement field)
     {
         var crossings = new List<ActionCrossing>();
@@ -216,14 +217,20 @@ public sealed class FieldLinks
         {
             if (row.ValueKind == JsonValueKind.Object &&
                 row.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.Number && k.TryGetInt32(out var kind) &&
-                (CrossingKind)kind is CrossingKind.JumpUp or CrossingKind.JumpDown or CrossingKind.DashJump && Flag(row) is (true, var flag) &&
+                ((CrossingKind)kind is CrossingKind.JumpUp or CrossingKind.JumpDown or CrossingKind.DashJump ||
+                    ((CrossingKind)kind == CrossingKind.AutoJump && LandsOnArea(row))) && Flag(row) is (true, var flag) &&
                 Point(row, "at") is { } at && Point(row, "land") is { } land && Point(row, "size") is { } size)
             {
-                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, flag, (CrossingKind)kind));
+                // The game tests no flag for a jump on entry.
+                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, (CrossingKind)kind == CrossingKind.AutoJump ? null : flag,
+                    (CrossingKind)kind));
             }
         }
         return crossings;
     }
+
+    private static bool LandsOnArea(JsonElement row) =>
+        row.TryGetProperty("landArea", out var area) && area.ValueKind == JsonValueKind.Number;
 
     /// <summary>How far across the ground from a ladder's end its volume reaches: <c>fldGmcLadder::vf7</c> builds each
     /// end's volume 150 units each way (game build 548ddc95, docs/findings/ladders-join-the-warship-decks-static.md).

@@ -713,10 +713,27 @@ public sealed class BeaconTests
         Assert.Equal(["Guiding to Testa", Beacon.CrossingText, "Reached Testa"], Said());
     }
 
+    // #2387: at a jump the game starts by itself the beep goes on toward the landing, faced or not: no press is left.
+    [Fact]
+    public void AtAJumpOnEntryTheBeepGoesOnWhenFacingTheLanding()
+    {
+        var plan = new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(600, 0, 1000), new(600, 0, 2000)], "")
+        { Crossings = [new(0, 150, CrossingKind.AutoJump)] };
+        var routed = Routed(new FixedPlanner(plan));
+
+        routed.Start(Person(600, 2000));
+        routed.Tick();
+        Stand(routed, 0, 1000, Math.PI / 2);
+
+        Assert.Equal(Beacon.AutoJumpText, Said().Last());
+        Assert.NotNull(routed.Bearing);
+    }
+
     // #2102: the game's data tells a jump up from a jump down.
     [Theory]
     [InlineData(CrossingKind.JumpUp, Beacon.JumpUpText)]
     [InlineData(CrossingKind.JumpDown, Beacon.JumpDownText)]
+    [InlineData(CrossingKind.AutoJump, Beacon.AutoJumpText)]
     [InlineData(CrossingKind.DashJump, Beacon.CrossingText)]
     [InlineData(CrossingKind.Ladder, Beacon.LadderText)]
     public void AtACrossingItSaysWhichWayItGoes(CrossingKind kind, string line)

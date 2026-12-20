@@ -66,7 +66,8 @@ public sealed class DungeonMechanismsTests
            {"name": "down_003", "at": [1, 1, 1], "land": [2, 2, 2], "kind": 2, "flag": "0x2b55", "area": 0, "landArea": null},
            {"name": "up_003", "at": [2, 2, 2], "land": [1, 1, 1], "kind": 1, "flag": null, "area": null, "landArea": 0},
            {"name": "in_1", "at": [3, 3, 3], "land": [4, 4, 4], "kind": 3, "flag": null, "area": 0, "landArea": 9},
-           {"name": "odd", "at": [3, 3, 3], "land": [4, 4, 4], "kind": 6, "flag": null, "area": 0, "landArea": 0}]}
+           {"name": "j1", "at": [3, 3, 3], "land": [4, 4, 4], "kind": 6, "flag": null, "area": 0, "landArea": 0},
+           {"name": "odd", "at": [3, 3, 3], "land": [4, 4, 4], "kind": 7, "flag": null, "area": 0, "landArea": 0}]}
         """;
 
     private static Dictionary<string, byte[]> Scripts() => new()
@@ -176,8 +177,8 @@ public sealed class DungeonMechanismsTests
         var field = DungeonMechanisms.ForField(Parse(World), _ => null);
 
         Assert.Equal([("drop", "down_003", 0x2b55), ("jump-up", "up_003", (int?)null), ("dash-jump", "in_1", null),
-            ("spot", "odd", null)], field.Mechanisms.Select(m => (m.Kind, m.Name, m.Flag)).OrderBy(m => m.Name == "down_003" ? 0 :
-            m.Name == "up_003" ? 1 : m.Name == "in_1" ? 2 : 3));
+            ("auto-jump", "j1", null), ("spot", "odd", null)], field.Mechanisms.Select(m => (m.Kind, m.Name, m.Flag)).OrderBy(m => m.Name == "down_003" ? 0 :
+            m.Name == "up_003" ? 1 : m.Name == "in_1" ? 2 : m.Name == "j1" ? 3 : 4));
         var dash = field.Mechanisms.Single(m => m.Name == "in_1");
         Assert.Equal((0, 9), (dash.Area, dash.LandArea));
     }

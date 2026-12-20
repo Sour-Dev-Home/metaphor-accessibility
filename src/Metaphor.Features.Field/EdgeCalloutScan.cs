@@ -104,6 +104,7 @@ public static class EdgeCalloutScan
     {
         CrossingKind.JumpDown => "Jump down",
         CrossingKind.JumpUp => "Jump up",
+        CrossingKind.AutoJump => "Jump on entry",
         _ => "Jump across",
     };
 

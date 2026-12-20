@@ -60,12 +60,13 @@ public static class DungeonMechanisms
     /// <summary>A volume the player walks into that changes gimmicks.</summary>
     public const string Trigger = "trigger";
 
-    /// <summary>Action spot kinds 1, 2 and 3 (docs/findings/field-action-spots-join-areas-static.md); any other kind
-    /// is <c>spot</c>.</summary>
-    public const string JumpUp = "jump-up", Drop = "drop", DashJump = "dash-jump", Spot = "spot";
+    /// <summary>Action spot kinds 1, 2, 3 (docs/findings/field-action-spots-join-areas-static.md) and 6, the jump the
+    /// game starts on entry (docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md); any other kind is
+    /// <c>spot</c>.</summary>
+    public const string JumpUp = "jump-up", Drop = "drop", DashJump = "dash-jump", AutoJump = "auto-jump", Spot = "spot";
 
     /// <summary>Every kind, in the order a field lists them.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = [Lift, Warp, Lock, Switch, Trigger, JumpUp, Drop, DashJump, Spot];
+    public static IReadOnlyList<string> Kinds { get; } = [Lift, Warp, Lock, Switch, Trigger, JumpUp, Drop, DashJump, AutoJump, Spot];
 
     // The shared helpers, by what calling one makes a function (docs/findings/dungeon-mechanisms-static.md).
     private static readonly HashSet<string> LiftHelpers = new(StringComparer.Ordinal) { "DNG_G_D4elevater" };
@@ -204,7 +205,7 @@ public static class DungeonMechanisms
         }
         foreach (var c in crossings.EnumerateArray())
         {
-            var kind = c.GetProperty("kind").GetInt32() switch { 1 => JumpUp, 2 => Drop, 3 => DashJump, _ => Spot };
+            var kind = c.GetProperty("kind").GetInt32() switch { 1 => JumpUp, 2 => Drop, 3 => DashJump, 6 => AutoJump, _ => Spot };
             yield return new(kind, ".act", c.GetProperty("name").GetString() ?? "", Vec3(c.GetProperty("at")),
                 OptInt(c, "area"), null, null, none, [], [], [], Vec3(c.GetProperty("land")), OptInt(c, "landArea"),
                 c.GetProperty("flag").GetString() is { } flag ? int.Parse(flag[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture) : null);

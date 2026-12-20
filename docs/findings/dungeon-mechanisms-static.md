@@ -28,6 +28,7 @@ field, with what each waits for and which scripts set those flags. The guidance 
 | `switch` | something the player uses (gimmick, object, chest, gather point) whose function names a gimmick it changes | 0 | 2 |
 | `trigger` | a volume whose function names a gimmick it changes | 14 | 2 |
 | `jump-up`, `drop`, `dash-jump` | action table kinds 1, 2, 3 | 0, 0, 8 | 16, 16, 10 |
+| `auto-jump` | action table kind 6, a jump on entry ([#2387](field-action-spot-kind-6-jumps-on-entry-static.md)) | 0 | 0 (all 26 on map 223, chapter 7) |
 
 Chapters as the [guidance report](../../data/fields/guidance-report.json) places the fields (chapter 1: maps 138 and
 144 to 146; chapter 2: maps 156 to 176, with mechanisms on 157 to 169). No hazard that hurts the player is in a released field. The nearest thing is

@@ -15,8 +15,10 @@ public sealed class SweepMapReachTests
     private const string North = "[160, 0, 300]";
     private const string WayOn = """{"name": "way_on", "at": [160, 0, 350], "to": {"map": 1, "position": 0, "at": [160, 0, 50]}}""";
 
-    [Fact]
-    public void AWayOnIsReachedFromAReachedEntryAMoveALandingAGapOrALoadButNotOtherwise()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void AWayOnIsReachedFromAReachedEntryAMoveALandingAGapOrALoadButNotOtherwise(int kind)
     {
         var folder = Directory.CreateTempSubdirectory("metaphor-sweep-maps-").FullName;
         try
@@ -39,10 +41,10 @@ public sealed class SweepMapReachTests
                 "gaps": [{"from": 0, "to": 1, "start": [160, 0, 150], "end": [160, 0, 270], "crossable": true}],
                 "doors": [
                 """ + WayOn + "]");
-            // Map 5: an action spot lands the player in the north.
-            Field(folder, 5, """
+            // Map 5: an action spot lands the player in the north; a jump on entry (kind 6, #2387) as well as one up.
+            Field(folder, 5, $$"""
                 "crossings": [{"name": "up", "at": [160, 0, 100], "size": [100, 100, 100], "turn": 0, "land": [160, 0, 300],
-                  "kind": 1, "flag": null}],
+                  "kind": {{kind}}, "flag": null}],
                 "doors": [
                 """ + WayOn + "]");
             // Map 6: nothing joins the parts.

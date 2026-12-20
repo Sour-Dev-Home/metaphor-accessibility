@@ -69,6 +69,9 @@ public sealed partial class Beacon
     /// <inheritdoc cref="BeaconText.JumpDownText"/>
     public const string JumpDownText = BeaconText.JumpDownText;
 
+    /// <inheritdoc cref="BeaconText.AutoJumpText"/>
+    public const string AutoJumpText = BeaconText.AutoJumpText;
+
     /// <inheritdoc cref="BeaconText.LadderText"/>
     public const string LadderText = BeaconText.LadderText;
 

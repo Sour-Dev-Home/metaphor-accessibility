@@ -31,6 +31,12 @@ internal static class BeaconText
     /// <summary><see cref="CrossingText"/> at a spot whose action is a jump down.</summary>
     public const string JumpDownText = "Jump down here. Face the beep and interact";
 
+    /// <summary><see cref="CrossingText"/> at a spot that jumps the player by itself once they are in it (#2387,
+    /// <see cref="CrossingKind.AutoJump"/>): no press, no facing (docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).
+    /// The route reaches the spot only inside its volume, so the line comes as the jump starts: it says what happened and
+    /// what to do next [NEEDS VERIFICATION by ear].</summary>
+    public const string AutoJumpText = "Jumping. Walk on toward the beep";
+
     /// <summary><see cref="CrossingText"/> at a ladder's end (#2224, <see cref="CrossingKind.Ladder"/>): the press there
     /// climbs it (docs/findings/ladders-join-the-warship-decks-static.md) [NEEDS VERIFICATION by ear].</summary>
     public const string LadderText = "Take the ladder here. Face the beep and interact";
@@ -40,6 +46,7 @@ internal static class BeaconText
     {
         CrossingKind.JumpUp => JumpUpText,
         CrossingKind.JumpDown => JumpDownText,
+        CrossingKind.AutoJump => AutoJumpText,
         CrossingKind.Ladder => LadderText,
         _ => CrossingText,
     };

@@ -249,6 +249,43 @@ public sealed class FieldWalkPlayerTests
         Assert.Equal("9 in_1 (0, 900)", Sweep.Crossed(game));
     }
 
+    // #2387: a kind 6 spot (map 223's climb) jumps the player over as soon as they walk into it, with no confirm.
+    [Fact]
+    public void AJumpOnEntryTakesThePlayerOverWhenTheyWalkIn()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(
+                9, "Climb", 9002, 1, [new Ground(-300, 0, 300, 1000, 0), new Ground(-300, 1400, 300, 2000, 0)],
+                [new PlacedThing("j1", ThingKind.Crossing, 0, 0, 900, Box: new Box(100, 100), Rise: 100,
+                    Lands: new Arrival(9, 0, 0, 1500), Auto: true)])),
+            new InMemoryFlagGraph([]), new Arrival(9, 0, 0, 500));
+
+        for (var i = 0; i < 200 && game.Crossed.Count == 0; i++)
+        {
+            game.Frame([WalkKeys.W], 20);
+        }
+
+        Assert.Equal(1500, game.Z);
+        Assert.Equal("9 j1 (0, 900)", Sweep.Crossed(game));
+    }
+
+    // A confirm in a jump on entry's box does nothing: the game starts it on entry alone.
+    [Fact]
+    public void AConfirmInAJumpOnEntrysBoxDoesNotCross()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(
+                9, "Climb", 9002, 1, [new Ground(-300, 0, 300, 1000, 0), new Ground(-300, 1400, 300, 2000, 0)],
+                [new PlacedThing("j1", ThingKind.Crossing, 0, 0, 900, Box: new Box(100, 100), Rise: 100,
+                    Lands: new Arrival(9, 0, 0, 1500), Auto: true)])),
+            new InMemoryFlagGraph([]), new Arrival(9, 0, 0, 900));
+
+        game.Frame([WalkKeys.Confirm], 20);
+
+        Assert.Equal(900, game.Z);
+        Assert.Empty(game.Crossed);
+    }
+
     // A hole the world model lists (#1580, map 169's stair head) is walked over, and the walk names it; one it doesn't stops
     // the player.
     [Theory]

@@ -4,8 +4,9 @@ using System.Numerics;
 namespace Metaphor.Core.Navigation;
 
 /// <summary>What using a crossing does, by its row's number in the game's action table: the executable starts the act beside
-/// its class <c>fldCharaAct_JumpUp</c>, the one beside <c>fldCharaAct_JumpDown</c>, or the dash jump (game build 548ddc95,
-/// docs/findings/field-action-spots-join-areas-static.md).</summary>
+/// its class <c>fldCharaAct_JumpUp</c>, the one beside <c>fldCharaAct_JumpDown</c>, the dash jump, or, on stepping in, the
+/// act beside <c>fldCharaAct_DashJump</c> (game build 548ddc95, docs/findings/field-action-spots-join-areas-static.md,
+/// docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).</summary>
 public enum CrossingKind
 {
     /// <summary>A jump up to a higher floor.</summary>
@@ -16,6 +17,10 @@ public enum CrossingKind
 
     /// <summary>A dash jump over a break.</summary>
     DashJump = 3,
+
+    /// <summary>A jump the game starts by itself once the player is inside the spot, with no prompt, no press and no
+    /// flag (#2387): map 223's climb (docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).</summary>
+    AutoJump = 6,
 
     /// <summary>A climb up or down a ladder (#2224): not a row of the action table but the mod's own number for one of the
     /// ladder table's ladders, between its two ends (docs/findings/ladders-join-the-warship-decks-static.md).</summary>
