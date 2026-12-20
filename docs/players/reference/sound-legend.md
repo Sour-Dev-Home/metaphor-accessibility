@@ -85,6 +85,12 @@ set 3's files play whole. [NEEDS VERIFICATION] whether set 3's sounds are heard 
 The sonar's first-time tips are spoken once, the first time each kind sounds. They say what the sound is and which key
 holds the sonar.
 
+The scan pulse (`field.scanPulse`, testing) plays the same kind sounds once each, on a press of `PageDown` or `LT` and
+`RT` held then `X`: a ring goes out to the sonar's range over 2 seconds (`limits.field.scanPulseTime`), and each thing
+pings as it is reached, so nearer things come first. A drop pings with the wall-ahead sound and the objective with the
+guidance beep's note. At most 8 (`limits.field.scanPulsePings`), at least 0.3 seconds apart. `[NEEDS VERIFICATION]` by
+ear.
+
 ## Walls and the edge of where you can walk
 
 Controlled by `field.wallTones`; the volume is `limits.field.wallVolume` and the range, where a wall starts to sound,

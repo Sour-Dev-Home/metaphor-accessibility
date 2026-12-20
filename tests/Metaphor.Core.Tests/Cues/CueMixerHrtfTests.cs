@@ -14,6 +14,15 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
     private const double MakeupDecibels = 2; // StereoStage.HrtfMakeupDecibels, internal to Core
     private readonly List<string> logged = [];
 
+    [Theory]
+    [InlineData(ToneChannel.ScanPulse)]
+    [InlineData(ToneChannel.ScanPulseSecond)]
+    public void TheScanPulsesPingsGoThroughTheHrtfAsTheSonarsDo(ToneChannel channel)
+    {
+        // #2287: the scan pings with the sonar's sounds, so it is placed as the sonar is.
+        Assert.True(CueMixer.Spatialised(channel));
+    }
+
     [Fact]
     public void AnHrtfToneOnAPannedChannelOrWithoutHrtfIsPannedExactlyAsBefore()
     {

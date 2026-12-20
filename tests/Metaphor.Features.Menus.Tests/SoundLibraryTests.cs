@@ -246,6 +246,26 @@ public sealed class SoundLibraryTests
     }
 
     [Fact]
+    public void TheScanPulseRowPlaysTheSonarsSoundsInTurnEachQuieterOnItsOwnChannel()
+    {
+        // #2287: a person, a door, a pickup and an enemy, one spacing apart, as a scan pings them nearest first.
+        var source = new FakeSource { Answer = CueSample.FromSamples("one", [.. Enumerable.Repeat(0.5f, 44100)]) };
+        var library = new SoundLibrary(cues, source: () => source);
+
+        library.Play(SoundLibrary.Entries.Single(e => e.Spoken == "Scan pulse"));
+
+        var held = Assert.Single(cues.HeldTones);
+        Assert.Equal(ToneChannel.ScanPulse, held.Channel);
+        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "sonar-enemies.wav"], source.Asked);
+        var samples = held.Tone.Sample!.Samples.ToArray();
+        var spacing = SoundLibrary.SequenceSpacingMilliseconds * CueWave.SampleRate / 1000;
+        Assert.Equal(4 * spacing, samples.Length);
+        var starts = Enumerable.Range(0, 4).Select(n => samples[n * spacing]).ToList();
+        Assert.Equal(starts.OrderDescending(), starts);
+        Assert.True(starts[3] > 0);
+    }
+
+    [Fact]
     public void TheEnemyPulsePlaysOnlyItsFirstFourTenthsOfASecond()
     {
         var long4s = CueSample.FromSamples("sight-zone-pulse.wav", new float[CueWave.SampleRate * 4]);

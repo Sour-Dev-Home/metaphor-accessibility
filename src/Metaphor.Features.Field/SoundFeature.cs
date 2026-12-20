@@ -24,6 +24,16 @@ public enum SoundFeature
         "it on keeps a held mode, and sets always when the mode was off.")]
     SonarToggle,
 
+    /// <summary>The scan pulse: one press pings what is around (#2287, <see cref="ScanPulseControl"/>).</summary>
+    [SettingKey("field", "scanPulse", "Scan pulse", Testing = true, Order = 2092, Description = "In free roam, Page " +
+        "Down, or LT and RT held then X on the pad, sends one ring out to the sonar's range (`limits.field.sonarRange`) " +
+        "over about 2 seconds. Each thing it reaches pings once from its direction, nearer things first, with the " +
+        "sonar's sound for its kind: people, objects, exits, pickups and enemies, the wall's sound for a drop, and " +
+        "the guidance beep's note for the objective, which is always in. At most 8 pings, at least 0.3 seconds " +
+        "apart: the nearest of each kind first, then the rest, nearest first. The continuous sonar goes quiet while " +
+        "it plays. \"Nothing nearby\" when there is nothing. The time and the most pings are in `limits`.")]
+    ScanPulse,
+
     /// <summary>The wall tones ahead, behind, left and right of the camera (#830).</summary>
     [SettingKey("field", "wallTones", "Wall tones", Order = 2100, Description = "A low steady tone " +
         "for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps " +
