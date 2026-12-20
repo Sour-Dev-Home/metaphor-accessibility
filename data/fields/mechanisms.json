@@ -8,7 +8,7 @@
       {"kind": "drop", "source": ".act", "name": "down_001", "at": [6852.0, -1698.2, 27881.0], "area": 9, "land": [6922.0, -1698.0, 27881.0], "landArea": 9, "flag": "0x19d6"}
     ]},
     {"field": "f_0150_002", "maps": [138], "mechanisms": [
-      {"kind": "lock", "source": "door", "name": "door_0012", "at": [-8350.3, -1461.6, 2271.6], "area": null, "script": "door/door_0150_002", "function": "door_0012", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": []}
+      {"kind": "lock", "source": "door", "name": "door_0012", "at": [-8350.3, -1461.6, 2271.6], "area": null, "script": "door/door_0150_002", "function": "door_0012", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null}
     ]},
     {"field": "f_0151_006", "maps": [144], "mechanisms": [
       {"kind": "dash-jump", "source": ".act", "name": "in_1", "at": [-11604.6, -400.8, -3193.5], "area": 0, "land": [-12208.2, -405.2, -3198.5], "landArea": 1, "flag": null},
@@ -171,7 +171,7 @@
     {"field": "f_0156_002", "maps": [212], "mechanisms": [
       {"kind": "warp", "source": "door", "name": "door1", "at": [406.2, 0.0, -250.8], "area": null, "script": "door/door_0156_002", "function": "door1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null},
       {"kind": "warp", "source": "door", "name": "door3", "at": [1094.2, 191.3, 3500.0], "area": null, "script": "door/door_0156_002", "function": "door3", "needs": {"flags": ["0x2e03", "0x2e37"], "items": [], "quests": [], "side": false}, "sets": ["0x2e37"], "targets": [], "maps": [], "clears": [], "opensWith": null},
-      {"kind": "lock", "source": "door", "name": "door4", "at": [-250.0, 0.0, 2378.7], "area": null, "script": "door/door_0156_002", "function": "door4", "needs": {"flags": ["0x2e03", "0x2e37"], "items": [], "quests": [], "side": false}, "sets": ["0x2e37"], "targets": [], "maps": [], "clears": [], "opensWith": []},
+      {"kind": "lock", "source": "door", "name": "door4", "at": [-250.0, 0.0, 2378.7], "area": null, "script": "door/door_0156_002", "function": "door4", "needs": {"flags": ["0x2e03", "0x2e37"], "items": [], "quests": [], "side": false}, "sets": ["0x2e37"], "targets": [], "maps": [], "clears": [], "opensWith": null},
       {"kind": "dash-jump", "source": ".act", "name": "in_1", "at": [-3128.1, -382.7, 3104.0], "area": 2, "land": [-2673.4, -382.7, 3103.0], "landArea": 2, "flag": null},
       {"kind": "dash-jump", "source": ".act", "name": "in_2", "at": [-2847.1, -382.7, 3105.7], "area": 2, "land": [-3283.4, -382.7, 3108.2], "landArea": 2, "flag": null}
     ]},
@@ -206,7 +206,7 @@
       {"kind": "warp", "source": "door", "name": "door7", "at": [20138.7, 1.1, 1.5], "area": null, "script": "door/door_0156_009", "function": "door7", "needs": {"flags": ["0x2e06"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null},
       {"kind": "warp", "source": "door", "name": "door8", "at": [11000.0, 0.0, -652.5], "area": null, "script": "door/door_0156_009", "function": "door8", "needs": {"flags": ["0x11b6", "0x2e06"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null},
       {"kind": "warp", "source": "door", "name": "door9", "at": [12501.6, -379.5, -3406.7], "area": null, "script": "door/door_0156_009", "function": "door9", "needs": {"flags": ["0x11b6", "0x2e06"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null},
-      {"kind": "lock", "source": "door", "name": "door10", "at": [15215.0, 382.0, 0.0], "area": null, "script": "door/door_0156_009", "function": "door10", "needs": {"flags": ["0x2e06", "0x2e08"], "items": [], "quests": [], "side": false}, "sets": ["0x2905", "0x2e08"], "targets": [], "maps": [], "clears": ["0x1c2a"], "opensWith": []}
+      {"kind": "lock", "source": "door", "name": "door10", "at": [15215.0, 382.0, 0.0], "area": null, "script": "door/door_0156_009", "function": "door10", "needs": {"flags": ["0x2e06", "0x2e08"], "items": [], "quests": [], "side": false}, "sets": ["0x2905", "0x2e08"], "targets": [], "maps": [], "clears": ["0x1c2a"], "opensWith": null}
     ]},
     {"field": "f_0156_010", "maps": [220], "mechanisms": [
       {"kind": "warp", "source": "door", "name": "door1", "at": [-322.5, 0.0, 0.0], "area": null, "script": "door/door_0156_010", "function": "door1", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null}
@@ -289,11 +289,11 @@
     ]},
     {"field": "f_0158_001", "maps": [198], "mechanisms": [
       {"kind": "lock", "source": "door", "name": "door_0002", "at": [-866.1, 0.0, 11725.0], "area": null, "script": "door/door_0158_001", "function": "door_0002", "needs": {"flags": ["0x300f", "0x3015"], "items": [], "quests": [], "side": false}, "sets": ["0x3002", "0x300f"], "targets": [], "maps": [], "clears": ["0x2906"], "opensWith": null},
-      {"kind": "lock", "source": "door", "name": "door_0003", "at": [2210.7, -40.0, 9225.0], "area": null, "script": "door/door_0158_001", "function": "door_0003", "needs": {"flags": ["0x3006", "0x300e"], "items": [], "quests": [], "side": false}, "sets": ["0x300e"], "targets": [], "maps": [], "clears": [], "opensWith": []},
-      {"kind": "lock", "source": "door", "name": "door_0004", "at": [2210.7, -40.0, 7275.0], "area": null, "script": "door/door_0158_001", "function": "door_0004", "needs": {"flags": ["0x3006", "0x300d"], "items": [], "quests": [], "side": false}, "sets": ["0x300d"], "targets": [], "maps": [], "clears": [], "opensWith": []},
-      {"kind": "lock", "source": "door", "name": "door_0005", "at": [2210.7, -40.0, 5325.0], "area": null, "script": "door/door_0158_001", "function": "door_0005", "needs": {"flags": ["0x300a", "0x3010", "0x3011"], "items": [], "quests": [], "side": false}, "sets": ["0x3011"], "targets": [], "maps": [], "clears": [], "opensWith": []},
-      {"kind": "lock", "source": "door", "name": "door_0006", "at": [1201.9, -40.0, 5325.0], "area": null, "script": "door/door_0158_001", "function": "door_0006", "needs": {"flags": ["0x3006", "0x300c"], "items": [], "quests": [], "side": false}, "sets": ["0x300c"], "targets": [], "maps": [], "clears": [], "opensWith": []},
-      {"kind": "lock", "source": "door", "name": "door_0007", "at": [1201.7, -40.0, 9225.0], "area": null, "script": "door/door_0158_001", "function": "door_0007", "needs": {"flags": ["0x3006", "0x300b", "0x3015"], "items": [], "quests": [], "side": false}, "sets": ["0x300b"], "targets": [], "maps": [], "clears": [], "opensWith": []}
+      {"kind": "lock", "source": "door", "name": "door_0003", "at": [2210.7, -40.0, 9225.0], "area": null, "script": "door/door_0158_001", "function": "door_0003", "needs": {"flags": ["0x3006", "0x300e"], "items": [], "quests": [], "side": false}, "sets": ["0x300e"], "targets": [], "maps": [], "clears": [], "opensWith": null},
+      {"kind": "lock", "source": "door", "name": "door_0004", "at": [2210.7, -40.0, 7275.0], "area": null, "script": "door/door_0158_001", "function": "door_0004", "needs": {"flags": ["0x3006", "0x300d"], "items": [], "quests": [], "side": false}, "sets": ["0x300d"], "targets": [], "maps": [], "clears": [], "opensWith": null},
+      {"kind": "lock", "source": "door", "name": "door_0005", "at": [2210.7, -40.0, 5325.0], "area": null, "script": "door/door_0158_001", "function": "door_0005", "needs": {"flags": ["0x300a", "0x3010", "0x3011"], "items": [], "quests": [], "side": false}, "sets": ["0x3011"], "targets": [], "maps": [], "clears": [], "opensWith": null},
+      {"kind": "lock", "source": "door", "name": "door_0006", "at": [1201.9, -40.0, 5325.0], "area": null, "script": "door/door_0158_001", "function": "door_0006", "needs": {"flags": ["0x3006", "0x300c"], "items": [], "quests": [], "side": false}, "sets": ["0x300c"], "targets": [], "maps": [], "clears": [], "opensWith": null},
+      {"kind": "lock", "source": "door", "name": "door_0007", "at": [1201.7, -40.0, 9225.0], "area": null, "script": "door/door_0158_001", "function": "door_0007", "needs": {"flags": ["0x3006", "0x300b", "0x3015"], "items": [], "quests": [], "side": false}, "sets": ["0x300b"], "targets": [], "maps": [], "clears": [], "opensWith": null}
     ]},
     {"field": "f_0158_002", "maps": [199], "mechanisms": [
       {"kind": "drop", "source": ".act", "name": "d_1", "at": [-493.9, 2000.0, -207.8], "area": 3, "land": [-493.0, 1500.0, -36.0], "landArea": 1, "flag": null},

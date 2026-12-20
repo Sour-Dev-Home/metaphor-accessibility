@@ -58,9 +58,10 @@ the library after its own functions, so the first function of a name is the fiel
 
 **What a mechanism waits for.** The `needs` are the function's constant `BitGet`s, `GetBagItem`s and
 `Quest_GetStatus`es. `side` means it asks which side of the door the player is on. Whether a flag is wanted on or off
-isn't in `needs`; since #2186 a lock's or a lift's `opensWith` gives it, from running the function over every mix of
-its needs ([how](cathedral-guidance-report-flags-static.md)). `clears` lists the flags a function turns off. `setters` lists, for each such flag, every function in the archive's 2,180 scripts
-that sets it with a constant `BitOn`. A helper copied into many scripts is one entry, `name (n scripts)`.
+isn't in `needs`. Since #2186 a lock's or a lift's `opensWith` gives it, from running the function over
+every mix of its needs ([how](cathedral-guidance-report-flags-static.md)). `clears` lists the flags it turns off.
+`setters` lists, for each such flag, every function in the archive's 2,180 scripts that sets it with a constant
+`BitOn`. A helper copied into many scripts is one entry, `name (n scripts)`.
 
 ### Chapter 2: the cathedral
 

@@ -6,8 +6,13 @@ namespace Metaphor.FieldGeometry;
 /// smallest mixes that reach an opening helper are kept. A flag is on when <c>BitGet</c> gives 1, an item when
 /// <c>GetBagItem</c> gives 1, a quest when <c>Quest_GetStatus</c> gives 2, the value the scripts' own debug helper
 /// <c>checkQuest_debugInfo</c> prints as "accepted". Every other call gives null, read as 0 or false: no enemy near,
-/// and a question answered with its first choice. Opcodes and their meanings as in
-/// docs/raw-sources/squirrel-3-opcodes-2026-12-05.md; on game build 548ddc95… (Steam build 18330018;
+/// and a question answered with its first choice (so a door behind a yes/no question and a fight reads as needing
+/// nothing). Opcodes and their meanings as in docs/raw-sources/squirrel-3-opcodes-2026-12-05.md; that
+/// <c>PREPCALLK</c> puts <c>this</c> in register <c>arg3</c>, that a <c>CALL</c> whose <c>arg0</c> is 255 keeps no
+/// result, and what <c>LOADBOOL</c>, <c>LOADFLOAT</c>, <c>DLOAD</c> and <c>DMOVE</c> write are read from the game's
+/// scripts, as <see cref="ScriptCallArgs"/> reads them, not from <c>sqvm.cpp</c>: <c>[NEEDS VERIFICATION]</c>. Any
+/// other opcode leaves its target unknown, and a test or jump on an unknown value, or a <c>JCMP</c>, leaves the gate
+/// unread. On game build 548ddc95… (Steam build 18330018;
 /// docs/findings/cathedral-guidance-report-flags-static.md).</summary>
 public static class MechanismGate
 {
@@ -18,15 +23,20 @@ public static class MechanismGate
     public const int MaxNeeds = 8;
 
     private const byte Load = 1, LoadInt = 2, LoadFloat = 3, DLoad = 4, TailCall = 5, Call = 6, PrepCallK = 8,
-        Move = 10, Eq = 15, Ne = 16, Return = 23, LoadBool = 26, DMove = 27, Jmp = 28, Jz = 30, And = 43, Or = 44,
-        Not = 46;
+        Move = 10, Eq = 15, Ne = 16, Return = 23, LoadBool = 26, DMove = 27, Jmp = 28, JCmp = 29, Jz = 30, And = 43,
+        Or = 44, Not = 46;
+
+    // A value an opcode the gate doesn't model wrote: testing it leaves the gate unread.
+    private static readonly object Unknown = new();
 
     // The shared helpers that open the way: a door's opening, a map change, the lift.
     private static readonly string[] Opening = ["DNG_G_Dooropen", "DNG_G_callfield", "DNG_G_D4elevater"];
 
     /// <summary>The smallest sets of <paramref name="needs"/> under which <paramref name="function"/> opens, each as
-    /// <see cref="Name"/>s: none means it never opens, one empty set that it always does. Null when it can't be read
-    /// this way: a lock by side, more than <see cref="MaxNeeds"/> needs, or a run that loops.</summary>
+    /// <see cref="Name"/>s; one empty set means it always does. Null when it can't be read this way: a lock by side,
+    /// more than <see cref="MaxNeeds"/> needs, a run that loops or tests a value it can't model, or no mix reaching an
+    /// opening helper it knows (map 212's <c>door4</c> opens through <c>DNG_G_SlideDoor_mayadoor</c>, which isn't
+    /// one), so "never opens" is never claimed.</summary>
     public static IReadOnlyList<IReadOnlyList<string>>? Opens(SquirrelFunction function, MechanismNeeds needs)
     {
         ArgumentNullException.ThrowIfNull(function);
@@ -49,6 +59,10 @@ public static class MechanismGate
                     opening.Add(mask);
                     break;
             }
+        }
+        if (opening.Count == 0)
+        {
+            return null;
         }
         // Smallest: no other opening set is a strict subset of it.
         return [.. opening.Where(m => !opening.Any(o => o != m && (o & m) == o))
@@ -129,6 +143,12 @@ public static class MechanismGate
                         registers[ins.Arg0] = result;
                     }
                     break;
+                case Eq or Ne when Unread(Get(ins.Arg2)) || Unread(ins.Arg3 != 0 ? null : Get(ins.Arg1)):
+                case Not when Unread(Get(ins.Arg1)):
+                case (And or Or) when Unread(Get(ins.Arg2)):
+                case Jz when Unread(Get(ins.Arg0)):
+                case JCmp:
+                    return null;
                 case Eq or Ne:
                     var same = Number(Get(ins.Arg2)) == Number(ins.Arg3 != 0 ? Const(ins.Arg1) : Get(ins.Arg1));
                     registers[ins.Arg0] = ins.Op == Eq ? same : !same;
@@ -159,12 +179,14 @@ public static class MechanismGate
                     break;
                 default:
                     // Anything else that writes leaves its target unknown.
-                    registers[ins.Arg0] = null;
+                    registers[ins.Arg0] = Unknown;
                     break;
             }
         }
         return false;
     }
+
+    private static bool Unread(object? value) => ReferenceEquals(value, Unknown);
 
     // A value as the scripts compare it: an integer, a bool as 0 or 1, anything else (unknown, a string) as 0.
     private static long Number(object? value) => value switch

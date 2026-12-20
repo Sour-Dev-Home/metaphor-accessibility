@@ -5,7 +5,8 @@
   --all`, `--objective-routes`, `--mechanisms`, `--script-dump` and `--script-calls`), nothing extracted; only derived
   numbers, ids and names are written
 - **Sources:** [`squirrel-3-opcodes-2026-12-05.md`](../raw-sources/squirrel-3-opcodes-2026-12-05.md); builds on
-  [`dungeon-mechanisms-static.md`](dungeon-mechanisms-static.md), [`world-model-guidance-report-static.md`](world-model-guidance-report-static.md),
+  [`dungeon-mechanisms-static.md`](dungeon-mechanisms-static.md),
+  [`world-model-guidance-report-static.md`](world-model-guidance-report-static.md),
   [`chapter2-story-steps-static.md`](chapter2-story-steps-static.md),
   [`map-icon-point-variant-is-the-minimap-floor-static.md`](map-icon-point-variant-is-the-minimap-floor-static.md) and
   [`map-169-lift-changes-maps-static.md`](map-169-lift-changes-maps-static.md)
@@ -110,7 +111,7 @@ what opens it.
 | 168 | Does the lift work only after flag `0x2b3c`? | Yes. `gimmick/gimmick_0153_013` `gimmick_035`: with `0x2b3c` off it shows `MES_D04_05_Elevator_00` and ends. With it on and `0x2b3e` off, the first ride plays `sD04_13_05`, sets `0x2b3e` and changes to map 169 position 0. After that it calls `DNG_G_D4elevater`. `0x2b3c` is set only by `collision/f_0153_013` `c023`, with no flag test of its own. The lifts on 164 and 165 test `0x2b3c` the same way (`opensWith`); 169's needs nothing |
 | 158 | `door_0016` and `door_0017` with quests 3 and 6 | `door/door_0153_003`: each opens (`DNG_G_Dooropen`) when `Quest_GetStatus(3) == 2` or `Quest_GetStatus(6) == 2`, else `DNG_G_Doorlocked(true)`. Status 2 is what the scripts' own debug helper `checkQuest_debugInfo` prints as "accepted", so they open while quest 3 or 6 is accepted. A later status (cleared) locks them again, as far as the test goes. Both quests are side quests ([quests](../../data/quests/quests.json): 3 from map 1, 6 from map 157), so neither door is on the story's way |
 | 159 | Is arrival 5 ever used? | Not by a script. The only calls in the archive that name map 159 with a constant are `collision/f_0153_001` `w_2` (position 0) and `door/door_0153_001` `door_0002` (position 1). No door in the world model leads to position 5. Map 159's own position calls are `e_3`'s `FldPlayerSetPos(7)` and the quest-boss helpers' 1 and 2. After `door_0001`'s scene (`e04_017_101m`, `0x3c19`), `DNG_G_SetFormation` puts the party at (-1000, 3090, 3600). That point is inside area 0's bounds, not area 8's, and from area 0 the route check reaches marker #12 (above). Event files aren't read, so an event that places the player at arrival 5 isn't ruled out: `[NEEDS VERIFICATION]` |
-| 168 | What brings the player to arrival 12 (area 3, `tbox_002`)? | Not a script with a constant, and not the lift. `DNG_G_D4elevater` lands on 169 position 0, 168 position 1, 165 position 10 and 164 position 5. The calls naming map 168 are the lift's first ride (169), 167's `door_0006` and 168's `door_0002` (position 0), and the rest room's `DNG_G_Saferoom(168, 2, …)`. How area 3 is reached stays for play |
+| 168 | What brings the player to arrival 12 (area 3, `tbox_002`)? | Not a script with a constant, and not the lift. `DNG_G_D4elevater` lands on 169 position 0, 168 position 1, 165 position 10 and 164 position 5. The calls naming map 168 are the lift's first ride (169), 167's `door_0006` and 168's `door_0002` (position 0), and the rest room's `DNG_G_Saferoom(168, 2, â€¦)`. How area 3 is reached stays for play |
 | 156 to 172 | The by-ear doors (156 `door_0002`, 158 `door_0018`, 159 `door_0004`, 164 `door_0001`, 167 `door_0001` and `door_0006`, 168 `door_0007`, 171 `door_0001`, 172 `door_0001` and `door_0002`) | None of their functions calls a lock helper or tests a flag before opening: each calls `DNG_G_callfield_areachange(_dooropen)` or `DNG_G_Dooropen_and_runfront`, and the shared `DNG_G_callfield_areachange_dooropen` tests only its own arguments. 172's `door_0002` asks a yes/no question (`MES_D04_06_e02_001`) before the last room's fight. 165's `door_0005` is the one lock (above) |
 
 Related: 164's draft waypoint at `collision_026` (row 16, after `0x3c1d`) is consistent with the script. `c026` turns
@@ -121,13 +122,17 @@ the party back while `0x2b21` is off. `0x2b21` is set only by 164's `door_0003`,
 on/off mix of the flags, items and quests it tests. It keeps the smallest mixes that reach an opening helper
 (`DNG_G_Dooropen*`, `DNG_G_callfield*`, `DNG_G_D4elevater`). A flag is on when `BitGet` gives 1, an item when
 `GetBagItem` gives 1, and a quest when `Quest_GetStatus` gives 2. Every other call gives nothing, read as 0 or false:
-no enemy near, and a question answered with its first choice. `[]` means the function never opens, and `[[]]` means
-it always does. `null` means unread: a lock by side, a function that hands part of its test to its own lower-case
-function, more than 8 needs, or a run that loops. It agrees with the hand readings above: 165 `door_0005`
-`[["0x2b30"], ["0x2b32"]]`, 158 `door_0016`/`_0017` `[["quest 3"], ["quest 6"]]`, the lifts on 164, 165 and 168
-`[["0x2b3c"]]`. The mechanisms also list the flags a function turns off (`clears`), so `gather_pos_003` now shows
-`0x2b54`. Doors whose script only locks (138's `door_0012`, 198's `door_0003` to `_0007`) read `[]`: the script
-never opens them, whatever else might.
+no enemy near, and a question answered with its first choice. So 168's `door_0002`, behind a question and battle 835,
+reads `[[]]` (needs nothing); that a fight or a "no" is no gate is that assumption's, not the script's
+`[NEEDS VERIFICATION]`. `null` means unread: a lock by side, a test held in the script's own lower-case function, more
+than 8 needs, a run that loops, a `JCMP` or a test of a value an opcode it doesn't model wrote, or no mix reaching a
+known opener. The last is why it never claims a door never opens: 212's `door4` opens through
+`DNG_G_SlideDoor_mayadoor`, which the gate doesn't know. That `PREPCALLK` puts `this` in `arg3`, that a `CALL` with
+`arg0` 255 keeps no result, and what `LOADBOOL`, `DLOAD` and `DMOVE` write are read from the scripts, as
+`ScriptCallArgs` reads them, not from `sqvm.cpp`: `[NEEDS VERIFICATION]`. The gate agrees with the hand readings
+above: 165 `door_0005` `[["0x2b30"], ["0x2b32"]]`, 158 `door_0016`/`_0017` `[["quest 3"], ["quest 6"]]`, the lifts on
+164, 165 and 168 `[["0x2b3c"]]`. The mechanisms also list the flags a function turns off (`clears`), so
+`gather_pos_003` now shows `0x2b54`.
 
 **Large maps (#2035).** Since #2035 the route search closes up to every cell a navmesh file holds
 (`PathFinder.DefaultMaxVisited`, 4,194,304), which is also the most a navmesh file can hold (`NavMeshFile.MaxCells`).
@@ -158,8 +163,10 @@ matching the header.
    door_0005`, and likewise `npc/npc_D04_10_01 talk01`, `gimmick/gimmick_0153_013 gimmick_035 b2 barrier setup
    DNG_G_D4elevater`, `gather/gather_0153_013 gather_pos_003`, `door/door_0153_013 door_0002`,
    `collision/f_0153_013 c023`, `door/door_0153_003 door_0016 door_0017 checkQuest_debugInfo`,
-   `door/door_0153_004 door_0001 door_0004`, `collision/f_0153_009 c026`, and each by-ear door's function.
+   `door/door_0153_004 door_0001 door_0004`, `collision/f_0153_009 c026`, `door/door_0156_002 door4`, and each
+   by-ear door's function.
 6. `... --script-calls base.cpk BitOn,BitOff 0x2b55,0x2b54,0x2b3c,0x2b30,0x2b32,0x2b04,0x2b3a,0x2b21` (each flag's
    only setters), and `... --script-calls base.cpk "*" 159,168` (every call naming map 159 or 168; about a minute each).
 7. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --mechanisms base.cpk`, then `--guidance-report`;
-   `dotnet test tests/Metaphor.Features.Field.Tests --filter "MechanismGateTests|ScriptDumpRunTests|DungeonMechanismsTests|GuidanceReportTests"`.
+   `dotnet test tests/Metaphor.Features.Field.Tests --filter
+   "MechanismGateTests|ScriptDumpRunTests|DungeonMechanismsTests|GuidanceReportTests"`.

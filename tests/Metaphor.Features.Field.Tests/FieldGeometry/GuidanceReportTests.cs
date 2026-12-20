@@ -673,9 +673,6 @@ public sealed class GuidanceReportTests
             l.EndsWith("asks which side the player is on; it opens with 0x2b30, or with item 0x500e and quest 3", StringComparison.Ordinal));
         Assert.Contains(lines, l => l.EndsWith("lift gimmick_002 to maps 3 4 (it runs with 0x2b3c)", StringComparison.Ordinal));
 
-        var never = GuidanceReport.Build(Inputs with { Mechanisms = Mechanisms.Replace("\"maps\": []}]}]", "\"maps\": [], \"opensWith\": []}]}]", StringComparison.Ordinal) })
-            .Select(l => l.ToString());
-        Assert.Contains(never, l => l.EndsWith("asks which side the player is on; its script never opens it", StringComparison.Ordinal));
     }
 
     [Fact]

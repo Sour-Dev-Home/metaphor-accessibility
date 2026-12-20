@@ -80,12 +80,12 @@ internal static class GuidanceMechanisms
             (Opening(lockOn.Opens, "open") is { } opens ? "; " + opens : "");
     }
 
-    // What opens a lock or runs a lift, in words ("its script never opens it", "it opens with 0x2b30, or with 0x2b32"),
-    // or null when unread or nothing is needed.
+    // What opens a lock or runs a lift, in words ("it opens with 0x2b30, or with 0x2b32"), or null when unread or
+    // nothing is needed.
     private static string? Opening(IReadOnlyList<IReadOnlyList<string>>? opens, string verb) => opens switch
     {
         null => null,
-        [] => $"its script never {verb}s it",
+        [] => null,
         [[]] => null,
         _ => $"it {verb}s with " + string.Join(", or with ", opens.Select(set => string.Join(" and ", set))),
     };

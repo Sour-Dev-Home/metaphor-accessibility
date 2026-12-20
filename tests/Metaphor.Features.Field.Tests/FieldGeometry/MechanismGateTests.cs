@@ -8,8 +8,8 @@ namespace Metaphor.Features.Field.Tests.FieldGeometry;
 [Trait("Category", "Unit")]
 public sealed class MechanismGateTests
 {
-    private const byte LoadInt = 2, Call = 6, PrepCallK = 8, Move = 10, Eq = 15, Return = 23, LoadBool = 26, Jmp = 28,
-        Jz = 30, Or = 44;
+    private const byte LoadInt = 2, Call = 6, PrepCallK = 8, Move = 10, Eq = 15, Ne = 16, Return = 23, LoadBool = 26,
+        Jmp = 28, JCmp = 29, Jz = 30, And = 43, Or = 44, Not = 46, Unmodelled = 22;
 
     private static MechanismNeeds Needs(int[]? flags = null, int[]? items = null, int[]? quests = null, bool side = false) =>
         new(flags ?? [], items ?? [], quests ?? [], side);
@@ -100,13 +100,44 @@ public sealed class MechanismGateTests
         Assert.Equal([[]], MechanismGate.Opens(door, Needs()));
     }
 
+    // No mix reaching a known opener is unread, not "never": the door may open through a helper the gate doesn't know.
     [Fact]
-    public void ADoorOnlyLockedNeverOpens()
+    public void ADoorNoMixOpensIsUnread()
     {
         var door = Fn(["DNG_G_Doorlocked"], new(0, PrepCallK, 1, 0, 2), new(1, LoadBool, 3, 0, 0),
             new(1, Call, 255, 2, 2), new(0, Return, 255, 0, 0));
 
-        Assert.Empty(MechanismGate.Opens(door, Needs([0x2b30]))!);
+        Assert.Null(MechanismGate.Opens(door, Needs([0x2b30])));
+    }
+
+    // NE, NOT and AND as the raw source gives them: opens only with 0x10 off and 0x20 on.
+    [Fact]
+    public void NotEqualNotAndAndAreRead()
+    {
+        var door = Fn(["BitGet", "DNG_G_Dooropen"],
+            new(0, PrepCallK, 1, 0, 2), new(0x10, LoadInt, 3, 0, 0), new(1, Call, 1, 2, 2),
+            new(0, Not, 1, 1, 0),
+            new(5, And, 1, 1, 0),
+            new(0, PrepCallK, 2, 0, 3), new(0x20, LoadInt, 4, 0, 0), new(2, Call, 2, 3, 2),
+            new(0, LoadInt, 3, 0, 0), new(3, Ne, 2, 2, 0), new(2, Move, 1, 0, 0),
+            new(2, Jz, 1, 0, 0), new(1, PrepCallK, 1, 0, 2), new(1, Call, 255, 2, 1),
+            new(0, Return, 255, 0, 0));
+
+        // With 0x10 on, AND jumps past the open; with it off, 0x20 must be on.
+        Assert.Equal([["0x20"]], MechanismGate.Opens(door, Needs([0x10, 0x20])));
+    }
+
+    // A JCMP, or a test of what an opcode the gate doesn't model wrote, leaves the gate unread rather than wrong.
+    [Fact]
+    public void AnUnmodelledTestIsUnread()
+    {
+        var jcmp = Fn(["DNG_G_Dooropen"], new SquirrelInstruction(2, JCmp, 1, 2, 3),
+            new(0, PrepCallK, 1, 0, 2), new(1, Call, 255, 2, 1), new(0, Return, 255, 0, 0));
+        var unmodelled = Fn(["DNG_G_Dooropen"], new SquirrelInstruction(0, Unmodelled, 1, 2, 0), new(2, Jz, 1, 0, 0),
+            new(0, PrepCallK, 1, 0, 2), new(1, Call, 255, 2, 1), new(0, Return, 255, 0, 0));
+
+        Assert.Null(MechanismGate.Opens(jcmp, Needs()));
+        Assert.Null(MechanismGate.Opens(unmodelled, Needs()));
     }
 
     [Fact]
