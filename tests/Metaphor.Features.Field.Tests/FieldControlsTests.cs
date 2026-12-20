@@ -421,6 +421,8 @@ public sealed class FieldControlsTests
     private sealed class FixedCalendar : Metaphor.Core.IGameCalendar
     {
         public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);
+
+        public int? DaysLeft() => null;
     }
 
     // The HUD date (#192) ends "where am I" only while its testing setting is on.

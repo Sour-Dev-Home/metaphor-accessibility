@@ -18,10 +18,13 @@ public sealed record MechanismNeeds(IReadOnlyList<int> Flags, IReadOnlyList<int>
 /// it is (<paramref name="Source"/>: <c>.hit</c>, <c>door</c>, <c>.gmk</c>, <c>.obj</c>, <c>chest</c>, <c>gather</c>,
 /// <c>.act</c>), where it stands and on which walkable area, the script function the game runs for it, what that
 /// function waits for, the flags it sets, the gimmicks it changes (<paramref name="Targets"/>), the maps a lift stops
-/// at, and for an action spot its landing, the landing's area and the flag it waits for.</summary>
+/// at, and for an action spot its landing, the landing's area and the flag it waits for; the flags it turns off
+/// (<paramref name="Clears"/>), and for a lock or a lift what opens it (<see cref="MechanismGate.Opens"/>, null when
+/// unread).</summary>
 public sealed record Mechanism(string Kind, string Source, string Name, Vector3? At, int? Area, string? Script,
     string? Function, MechanismNeeds Needs, IReadOnlyList<int> Sets, IReadOnlyList<string> Targets,
-    IReadOnlyList<int> Maps, Vector3? Land = null, int? LandArea = null, int? Flag = null);
+    IReadOnlyList<int> Maps, Vector3? Land = null, int? LandArea = null, int? Flag = null,
+    IReadOnlyList<int>? Clears = null, IReadOnlyList<IReadOnlyList<string>>? Opens = null);
 
 /// <summary>A field's mechanisms.</summary>
 public sealed record FieldMechanisms(string Field, IReadOnlyList<int> Maps, IReadOnlyList<Mechanism> Mechanisms);
@@ -156,12 +159,14 @@ public static class DungeonMechanisms
         var calls = ScriptCallArgs.Read(function).ToList();
         // One level into the script's own lower-case functions (b2 calls barrier, e_3 calls check_player); the
         // shared helpers (DNG_G_, upper case, _wait) are read only by name.
+        var followed = false;
         foreach (var call in calls.ToList())
         {
             if (call.Name != function.Name && call.Name.Length > 0 && char.IsLower(call.Name[0]) &&
                 byName.TryGetValue(call.Name, out var local))
             {
                 calls.AddRange(ScriptCallArgs.Read(local));
+                followed = true;
             }
         }
         var names = calls.Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
@@ -183,8 +188,10 @@ public static class DungeonMechanisms
         var needs = new MechanismNeeds(Numbers("BitGet"), Numbers("GetBagItem"), Numbers("Quest_GetStatus"),
             names.Overlaps(SideCalls));
         IReadOnlyList<int> maps = lift is null ? [] : [LiftHelpers.Order(StringComparer.Ordinal).ToList().IndexOf(lift)];
+        // The gate is read from the function alone, so not when its own lower-case functions hold part of it.
+        var opens = kind is Lock or Lift && !followed ? MechanismGate.Opens(function, needs) : null;
         return new(kind, thing.Source, thing.Name, thing.At, thing.Area, script, function.Name, needs, Numbers("BitOn"),
-            targets, maps);
+            targets, maps, Clears: Numbers("BitOff"), Opens: opens);
     }
 
     private static IEnumerable<Mechanism> Spots(JsonElement world)
@@ -328,6 +335,7 @@ public static class DungeonMechanisms
         return head + $", \"script\": {OptStr(m.Script)}, \"function\": {OptStr(m.Function)}, \"needs\": {{\"flags\": {Flags(m.Needs.Flags)}, " +
             $"\"items\": [{string.Join(", ", m.Needs.Items.Select(Int))}], \"quests\": [{string.Join(", ", m.Needs.Quests.Select(Int))}], " +
             $"\"side\": {Bool(m.Needs.Side)}}}, \"sets\": {Flags(m.Sets)}, \"targets\": [{string.Join(", ", m.Targets.Select(Str))}], " +
-            $"\"maps\": [{string.Join(", ", m.Maps.Select(Int))}]}}";
+            $"\"maps\": [{string.Join(", ", m.Maps.Select(Int))}], \"clears\": {Flags(m.Clears ?? [])}, " +
+            $"\"opensWith\": {(m.Opens is { } o ? "[" + string.Join(", ", o.Select(set => "[" + string.Join(", ", set.Select(Str)) + "]")) + "]" : "null")}}}";
     }
 }

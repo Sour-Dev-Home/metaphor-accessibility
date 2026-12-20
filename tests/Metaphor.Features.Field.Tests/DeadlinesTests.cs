@@ -97,6 +97,64 @@ public sealed class DeadlinesTests
         Assert.Equal("8 days left", countdown(On(6, 14, Asa)));
     }
 
+    // The game's own counter 3, when read, gives the number; the flag still says whether a deadline runs.
+    [Fact]
+    public void TheGamesCounterIsUsedWhenItIsRead()
+    {
+        var off = NoDeadlineFlag(false);
+
+        Assert.Equal(new DaysLeftCount(7, DaysLeftSource.Counter), Shipped.Count(On(6, 14, Asa), off, counter: 7));
+        Assert.Null(Shipped.Count(On(7, 1, 6), NoDeadlineFlag(true), counter: 1));
+    }
+
+    // 0 is init_everyday's "NO limit!": a new game reads flag 0x1163 off before 06-11, and says no countdown.
+    [Fact]
+    public void ACounterOfZeroIsNoDeadline()
+    {
+        var off = NoDeadlineFlag(false);
+
+        Assert.Null(Shipped.Count(On(6, 5, Hiru), off, counter: 0));
+        Assert.Null(Shipped.Count(On(7, 17, Asa), off, counter: 0));
+        Assert.Null(Deadlines.Countdown(() => true, () => Shipped, off, () => 0)(On(6, 5, Hiru)));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-1)]
+    [InlineData(366)]
+    public void AnUnreadOrUnlikelyCounterFallsBackToTheCalendar(int? counter)
+    {
+        Assert.Equal(
+            new DaysLeftCount(8, DaysLeftSource.Derived), Shipped.Count(On(6, 14, Asa), NoDeadlineFlag(false), counter));
+    }
+
+    [Fact]
+    public void TheCountdownSaysTheCounterAndLogsWhichOneItUsed()
+    {
+        int? counter = 7;
+        var log = new List<string>();
+        var countdown = Deadlines.Countdown(() => true, () => Shipped, NoDeadlineFlag(false), () => counter, log.Add);
+
+        Assert.Equal("7 days left", countdown(On(6, 14, Asa)));
+        counter = null;
+        Assert.Equal("8 days left", countdown(On(6, 14, Asa)));
+        Assert.Equal(
+            [
+                "deadline counter=7 derived=8 used=counter (#192)",
+                "deadline counter=none derived=8 used=derived (#192)",
+            ],
+            log);
+    }
+
+    [Fact]
+    public void ACounterReadThatThrowsFallsBackToTheCalendar()
+    {
+        var countdown = Deadlines.Countdown(
+            () => true, () => Shipped, NoDeadlineFlag(false), () => throw new InvalidOperationException("unreadable"));
+
+        Assert.Equal("8 days left", countdown(On(6, 14, Asa)));
+    }
+
     [Fact]
     public void NoCountdownSaysNothing()
     {

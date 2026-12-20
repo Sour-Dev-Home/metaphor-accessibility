@@ -58,8 +58,10 @@ the library after its own functions, so the first function of a name is the fiel
 
 **What a mechanism waits for.** The `needs` are the function's constant `BitGet`s, `GetBagItem`s and
 `Quest_GetStatus`es. `side` means it asks which side of the door the player is on. Whether a flag is wanted on or off
-isn't read: `[NEEDS VERIFICATION]`. `setters` lists, for each such flag, every function in the archive's 2,180 scripts
-that sets it with a constant `BitOn`. A helper copied into many scripts is one entry, `name (n scripts)`.
+isn't in `needs`. Since #2186 a lock's or a lift's `opensWith` gives it, from running the function over
+every mix of its needs ([how](cathedral-guidance-report-flags-static.md)). `clears` lists the flags it turns off.
+`setters` lists, for each such flag, every function in the archive's 2,180 scripts that sets it with a constant
+`BitOn`. A helper copied into many scripts is one entry, `name (n scripts)`.
 
 ### Chapter 2: the cathedral
 
@@ -77,7 +79,7 @@ that sets it with a constant `BitOn`. A helper copied into many scripts is one e
 | 165 | `door_0015` | lock | `0x2b38`, `0x2b39`, the side | the zombie room; `0x2b39` is set by gather point `gather_pos_000` |
 | 168 | `door_0001`, `door_0013` | lock | the side | `door_0013` shows `MES_D04_05_DoorStop_closed`, then `_open`: a door stop, opened from one side |
 | 168 | `door_0002` | lock | `0x2b04`, `0x2b3a` | plays `b2` and `b3`; sets `0x2b04`, the flag `b2`'s gimmick table row carries |
-| 168 | gather point `gather_pos_003` | switch | | the colossus scene: plays `ford_zo`, sets `0x2b55`, which drops `down_003` and `down_004` wait for |
+| 168 | gather point `gather_pos_003` | switch | | the colossus scene: plays `ford_zo`, sets `0x2b55`, which drops `down_003` and `down_004` wait for, and clears `0x2b54`, which `down_001` and `down_002` wait for |
 | 168 | volume `collision_023` | trigger | | shows `ele`; sets `0x2b3c`, which opens the lift |
 | 158, 159, 165, 167, 168 | `up_*`, `down_*`, `in_*` | jump-up, drop, dash-jump | `down_001`, `_002`: `0x2b54` (set by `gimmick_0153_013` `setup`) | as in the [action spots](field-action-spots-join-areas-static.md) |
 

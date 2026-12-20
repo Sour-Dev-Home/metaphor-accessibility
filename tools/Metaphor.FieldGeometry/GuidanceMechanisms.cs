@@ -5,9 +5,11 @@ using System.Text.Json;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>What the guidance report reads of one mechanism in <c>data/fields/mechanisms.json</c> (#2192): its kind,
-/// name, where it stands and lands, the maps a lift stops at, and what a lock waits for.</summary>
+/// name, where it stands and lands, the maps a lift stops at, what a lock waits for, and what opens a lock or a lift
+/// (<see cref="MechanismGate.Opens"/>, null when unread).</summary>
 internal sealed record GuidanceMechanism(string Kind, string Name, Vector3? At, int? Area, Vector3? Land, int? LandArea,
-    IReadOnlyList<int> Maps, IReadOnlyList<int> Flags, IReadOnlyList<int> Items, IReadOnlyList<int> Quests, bool Side);
+    IReadOnlyList<int> Maps, IReadOnlyList<int> Flags, IReadOnlyList<int> Items, IReadOnlyList<int> Quests, bool Side,
+    IReadOnlyList<IReadOnlyList<string>>? Opens = null);
 
 /// <summary>The mechanisms file as the guidance report uses it (docs/findings/dungeon-mechanisms-static.md): lifts and
 /// action spot landings that join an island, and the lock in a door's script.</summary>
@@ -74,8 +76,19 @@ internal static class GuidanceMechanisms
         {
             parts.Add("asks which side the player is on");
         }
-        return "its script locks it" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : "");
+        return "its script locks it" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : "") +
+            (Opening(lockOn.Opens, "open") is { } opens ? "; " + opens : "");
     }
+
+    // What opens a lock or runs a lift, in words ("it opens with 0x2b30, or with 0x2b32"), or null when unread or
+    // nothing is needed.
+    private static string? Opening(IReadOnlyList<IReadOnlyList<string>>? opens, string verb) => opens switch
+    {
+        null => null,
+        [] => null,
+        [[]] => null,
+        _ => $"it {verb}s with " + string.Join(", or with ", opens.Select(set => string.Join(" and ", set))),
+    };
 
     /// <summary>The mechanisms that join the group of <paramref name="inGroup"/> areas: a lift standing on it, and an
     /// action spot whose landing is within <see cref="LandingReach"/> of one of its areas but on none of them, from off
@@ -87,7 +100,8 @@ internal static class GuidanceMechanisms
         {
             if (m.Kind == DungeonMechanisms.Lift && inGroup(m.Area))
             {
-                yield return $"lift {m.Name} to maps {string.Join(" ", m.Maps.Select(n => Inv($"{n}")))}";
+                yield return $"lift {m.Name} to maps {string.Join(" ", m.Maps.Select(n => Inv($"{n}")))}" +
+                    (Opening(m.Opens, "run") is { } opens ? $" ({opens})" : "");
             }
             else if (m.Land is { } land && !inGroup(m.Area) && !inGroup(m.LandArea) &&
                 areas.Where(a => inGroup(a.Id)).Select(a => Distance(a, land)).Where(d => d <= LandingReach).Order()
@@ -128,7 +142,10 @@ internal static class GuidanceMechanisms
             needs.ValueKind == JsonValueKind.Object ? Ints(needs, "flags") : [],
             needs.ValueKind == JsonValueKind.Object ? Ints(needs, "items") : [],
             needs.ValueKind == JsonValueKind.Object ? Ints(needs, "quests") : [],
-            needs.ValueKind == JsonValueKind.Object && needs.GetProperty("side").GetBoolean());
+            needs.ValueKind == JsonValueKind.Object && needs.GetProperty("side").GetBoolean(),
+            m.TryGetProperty("opensWith", out var o) && o.ValueKind == JsonValueKind.Array
+                ? [.. o.EnumerateArray().Select(set => (IReadOnlyList<string>)[.. set.EnumerateArray().Select(x => x.GetString() ?? "")])]
+                : null);
     }
 
     private static int Hex(string text) => int.Parse(text.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);

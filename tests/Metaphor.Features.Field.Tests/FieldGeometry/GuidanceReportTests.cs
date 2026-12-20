@@ -661,6 +661,20 @@ public sealed class GuidanceReportTests
             lines);
     }
 
+    // What opens a lock or runs a lift, where the mechanisms file read it (#2186).
+    [Fact]
+    public void ALockAndALiftSayWhatOpensThem()
+    {
+        var mechanisms = Mechanisms.Replace("\"maps\": [3, 4]}", "\"maps\": [3, 4], \"opensWith\": [[\"0x2b3c\"]]}", StringComparison.Ordinal)
+            .Replace("\"maps\": []}]}]", "\"maps\": [], \"opensWith\": [[\"0x2b30\"], [\"item 0x500e\", \"quest 3\"]]}]}]", StringComparison.Ordinal);
+        var lines = GuidanceReport.Build(Inputs with { Mechanisms = mechanisms }).Select(l => l.ToString()).ToList();
+
+        Assert.Contains(lines, l => l.StartsWith("door-check f_0001_001: INN", StringComparison.Ordinal) &&
+            l.EndsWith("asks which side the player is on; it opens with 0x2b30, or with item 0x500e and quest 3", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.EndsWith("lift gimmick_002 to maps 3 4 (it runs with 0x2b3c)", StringComparison.Ordinal));
+
+    }
+
     [Fact]
     public void TheFileHoldsTheTotalsEachChaptersCountsAndALinePerFlag()
     {

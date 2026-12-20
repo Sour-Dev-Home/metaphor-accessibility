@@ -130,6 +130,16 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
     /// <summary>The party's MAG, or null when unknown.</summary>
     public int? Mag() => Data() is { } data ? ModuleMemoryReader.ReadInt32(data + MagAt) : null;
 
+    // The days left to a story deadline (#192), in the same block: counter 3 of the ints at G+0x233f4 that CounterGet
+    // reads (its handler 0x904a10 is a thunk to 0x3b07e0, which returns G+0x233f4 + 4 x index; Ghidra 12.2, decompile
+    // 0x904a10 and 0x3b07e0, 2026-12-20). The scripts' set_day_limit(n) is CounterSet(3, n), and init_everyday takes
+    // one off while it is above 0 (docs/findings/deadline-countdown-and-weather-static.md). Read-only. Build 548ddc95…
+    // (Steam 18330018).
+    private const int DaysLeftAt = 0x233f4 + 3 * 4;
+
+    /// <summary>Counter 3, the days left to the story deadline, or null when unknown.</summary>
+    public int? DaysLeft() => Data() is { } data ? ModuleMemoryReader.ReadInt32(data + DaysLeftAt) : null;
+
     /// <summary>Follower <paramref name="follower"/>'s rank (#199), the int at
     /// <see cref="Core.Menus.FollowerRanks.OffsetOf"/> that the 2026-12-03 session's capture matched against the
     /// Followers screen (docs/findings/follower-rank-array-by-follower-id.md); null when unknown or not a rank.</summary>
