@@ -25,7 +25,7 @@ Nothing here has been seen or heard in the game.
 The scheduler's update (`0x72b630`) runs in states. In one it formats `day_%02d_<slot>` from the time index
 (`0x3b03e0`) and runs that function of the month's script. In the next it waits while that script still runs. When the
 script has ended, it moves on only if the byte at `0x2ee79f0` is 0 (and a check in protected code passes): it calls a
-thunk into protected code that steps the time, then plays the slot for the new time index, or reloads the month's
+thunk into protected code, not read, which by the next paragraphs steps the time, then plays the slot for the new time index, or reloads the month's
 script when the month changed. If that thunk returns 0, the scheduler ends.
 
 Code writes the byte at `0x2ee79f0` in five places. `FldMapRequestFile` (`0x522510`) sets it to 1 first thing. The
@@ -41,7 +41,7 @@ link is `[NEEDS VERIFICATION]`. The step itself is in protected code and wasn't 
 
 ### One call steps one slot
 
-The scripts name it so. The runner's activities call `func_longtrip_connect_hiru_to_yugata` by day and
+This is read from the scripts' names and text, not from the protected step (`[NEEDS VERIFICATION]` in the game). The runner's activities call `func_longtrip_connect_hiru_to_yugata` by day and
 `func_longtrip_connect_yoru_to_shinya` by night; each calls `SeqCallCalendar()` once. The inn's bed asks "Maybe it's
 time to call it a night...?" only when the time is 5 (`yoru`), and "Should I use this opportunity to take a break?"
 otherwise. So the bed is offered by day too, and at `hiru` it also sets `0x2198`.
@@ -56,7 +56,7 @@ then call `SeqCallCalendar()` themselves: a slot that loads a field has to resta
 `FldMorningIsNeed()` says a morning event waits. `common_asa`, `common_shinya`, `init_everyday` and `dayskip` load
 nothing. `tools/Metaphor.StoryFlags --calendar` now writes `loadsField` for each played slot. A slot loads a field when it
 calls a `Func_CallField_` or `SeqCallField_` function, or one of its script's own functions that does. A function that
-asks `FldMorningIsNeed()` doesn't count, so no morning event is taken to wait (`[NEEDS VERIFICATION]`). In
+asks `FldMorningIsNeed()` doesn't count at all, even for a field it would load on another branch, so no morning event is taken to wait (`[NEEDS VERIFICATION]`). In
 `schedule_01_06`, 20 of 23 `hiru`, 20 of 26 `yoru`, 2 of 4 `gozen`, 2 of 26 `asa` and no `yoake`, `yugata` or `shinya`
 load one.
 
@@ -110,12 +110,13 @@ sets `0x9a0`. Nothing to model.
    `Col_Bed`, `DNG_G_Return`, `door_0153_004`'s `door_0004`, `f_0001_003`'s `Col_e05_002_001m`,
    `door_0001_002`'s `KING02_INN01`, and `schedule_01_06`'s `day_11_*`, `day_22_*` to `day_25_*`, `common_*`, `D4_*`
    and `commonTraverlTerm_*`.
-3. The messages: the game's English `col_0011_001_INN_01.msg`, `fld_AccessPoint.msg` and
-   `col_0006_005_FOREST_01.msg`, decompiled to text.
+3. The messages: `col_0011_001_INN_01.msg`, `fld_AccessPoint.msg` and `col_0006_005_FOREST_01.msg` under
+   `extracted/msg108/EN/message/field/` (the English message text already in the main checkout's git-ignored
+   `extracted/` folder, whose `game-build.txt` names this build).
 4. `pwsh scripts/dev/ghidra.ps1 batch <file>` with `decompile 0x72b630`, `0x7299a0`, `0x728da0`, `0x522510`,
    `0x10702b0`, `0x3b03e0`, `0x3b0390`, `0x910090`, `0x9100c0`; `global 0x2ee79f0`; `callers 0x7299a0`,
    `callers FldMapRequestFile`. `0x910090` and `0x9100c0` are single jumps into protected code, not followed.
 5. `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --calendar extracted/time` rewrites
    `data/calendar/schedule.json` with `loadsField`; the other two calendar files come out unchanged.
-6. `dotnet run --project tools/Metaphor.FieldWalk -c Release -- sweep --events out/sf/story-events.json` regenerates
-   `docs/contributors/reference/field-walk-coverage.md`.
+6. `dotnet run --project tools/Metaphor.FieldWalk -c Release -- sweep --events out/sf/story-events.json --out
+   docs/contributors/reference/field-walk-coverage.md` regenerates the coverage table.

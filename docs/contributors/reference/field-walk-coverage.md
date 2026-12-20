@@ -8,58 +8,58 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 
 ## Rows
 
-22 of 94 rows reached by a walk (23%); 22 of the 25 with a field walk (88%). 44 of the 59 that time ends are reached in simulation (75%).
+22 of 94 rows reached by a walk (23%); 22 of the 25 with a field walk (88%). 45 of the 59 that time ends are reached in simulation (76%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
-Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity passing one slot, or the dungeon's clear script once its last stage is walked. Each slot passed sets its flags. That the game's bed, camp, trip or activity moves time so is unverified by ear.
+Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity by day, or the dungeon's clear script once its last stage is walked. Each rest, activity or calendar call moves time a slot, and the scheduler then plays on to the next slot that loads a field, setting each slot's flags (docs/findings/calendar-time-movers-static.md). That the game offers an activity where the walk takes one is unverified by ear.
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 0x1168 | walk-in | 151 | reached | 72.0 | 1 | 0 |  |  |
 | 2 | 0x116a | walk-in | 3 | reached | 13.6 | 2 | 0 |  |  |
-| 3 | 0x116c | calendar, by interact | 26 | reached in simulation | 0.4 | 1 | 0 | 26 collision_004 (-121, 0) | walk to map 26's calendar call, pass time, rest at map 20 collision_003 |
-| 4 | 0x116e | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0001_001 to f_0150_002 (3 paths, 4 days by the travel data, 2 by the schedule), pass time |
+| 3 | 0x116c | calendar, by interact | 26 | reached in simulation | 0.4 | 1 | 0 | 26 collision_004 (-121, 0) | walk to map 26's calendar call |
+| 4 | 0x116e | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0001_001 to f_0150_002 (3 paths, 4 days by the travel data, 2 by the schedule) |
 | 5 | 0x116f | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 374 collision_000 |
-| 6 | 0x1170 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 374 collision_000 |
-| 7 | 0x1173 | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0150_002 to f_0151_001 (2 paths, 2 days by the travel data, 0 by the schedule), pass time ×2, rest at map 147 collision_002 |
-| 8 | 0x1174 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 147 collision_002, travel f_0151_001 to f_0001_001 (1 paths, 1 days by the travel data, 3 by the schedule) |
+| 6 | 0x1170 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on |
+| 7 | 0x1173 | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0150_002 to f_0151_001 (2 paths, 2 days by the travel data, 0 by the schedule), pass time, rest at map 147 collision_002 |
+| 8 | 0x1174 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, travel f_0151_001 to f_0001_001 (1 paths, 1 days by the travel data, 3 by the schedule) |
 | 9 | 0x1176 | interact | 2 | reached | 59.0 | 2 | 0 |  |  |
 | 10 | 0x1177 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 11 | 0x117a | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
 | 12 | 0x117b | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
 | 13 | 0x117c | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
-| 14 | 0x117d | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 14 | 0x117d | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 15 | 0x117e | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 16 | 0x1183 | walk-in | 169 | reached | 27.9 | 2 | 0 |  |  |
 | 17 | 0x1184 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
 | 18 | 0x1185 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
-| 19 | 0x1186 | menu/calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×39, rest at map 20 collision_003 ×10 |
+| 19 | 0x1186 | menu/calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×10, rest at map 20 collision_003 ×10 |
 | 20 | 0x1187 | walk-in | 3 | reached | 16.7 | 2 | 0 |  |  |
-| 21 | 0x1188 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2, rest at map 20 collision_003 |
-| 22 | 0x1189 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 21 | 0x1188 | calendar | - | reached in simulation | - | 0 | 0 |  | the calendar call of the event that started it |
+| 22 | 0x1189 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on |
 | 23 | 0x118a | talk | 5 | reached | 37.0 | 1 | 0 |  |  |
-| 24 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time ×2 |
-| 25 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time ×2 |
+| 24 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time |
+| 25 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time |
 | 26 | 0x118f | walk-in | 114 | reached | 2.4 | 1 | 0 |  |  |
-| 27 | 0x1193 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 ×2, pass time ×7 |
-| 28 | 0x1194 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×3, rest at map 452 collision_bed |
+| 27 | 0x1193 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
+| 28 | 0x1194 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, rest at map 452 collision_bed |
 | 29 | 0x1195 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
 | 30 | 0x1196 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
-| 31 | 0x1197 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 06-28 yoru (map 5) |
-| 32 | 0x1199 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
-| 33 | 0x119a | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×10, rest at map 114 collision_025 ×3 |
+| 31 | 0x1197 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 32 | 0x1199 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time |
+| 33 | 0x119a | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×3, rest at map 114 collision_025 ×3 |
 | 34 | 0x119b | call/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, menu) |
-| 35 | 0x11a0 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time ×4 |
-| 36 | 0x11a1 | call/gem/gimmick/obj/tbox/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed, pass time ×4 |
-| 37 | 0x11a2 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed, pass time ×4 |
+| 35 | 0x11a0 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time |
+| 36 | 0x11a1 | call/gem/gimmick/obj/tbox/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed |
+| 37 | 0x11a2 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed |
 | 38 | 0x11a3 | walk-in | 184 | reached | 43.6 | 1 | 0 |  |  |
 | 39 | 0x11a4 | walk-in | 184 | failed | 2.1 | 3 | 2 |  | the mod gave no guidance: "…" |
 | 40 | 0x11a5 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 07-04 yoru (map 7) |
 | 41 | 0x11a9 | call/gem/gimmick/obj/tbox | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
-| 42 | 0x11aa | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×48, rest at map 452 collision_bed ×12 |
-| 43 | 0x11ae | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×14, rest at map 114 collision_025 ×3 |
-| 44 | 0x11af | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
-| 45 | 0x11b1 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 34 collision_001 ×2, pass time ×6 |
+| 42 | 0x11aa | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×13, rest at map 452 collision_bed ×12 |
+| 43 | 0x11ae | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×4, rest at map 114 collision_025 ×3 |
+| 44 | 0x11af | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 45 | 0x11b1 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 34 collision_001 |
 | 46 | 0x11b2 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
 | 47 | 0x11b3 | walk-in | 225 | reached | 16.3 | 2 | 0 |  |  |
 | 48 | 0x11b4 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 07-22 yoru (map 10) |
@@ -70,41 +70,41 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 53 | 0x11ba | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 08-13 yoru (map 219) |
 | 54 | 0x11bc | walk-in | 9 | reached | 56.8 | 2 | 0 |  |  |
 | 55 | 0x11bd | call/gimmick/tbox | - | no walk | - | 0 | 0 |  | no field event ends it (call, gimmick, tbox) |
-| 56 | 0x11c0 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
-| 57 | 0x11c1 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time ×2 |
-| 58 | 0x11c2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×4, rest at map 114 collision_025 |
-| 59 | 0x11c4 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×4, rest at map 114 collision_025 |
+| 56 | 0x11c0 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 57 | 0x11c1 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
+| 58 | 0x11c2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time, rest at map 114 collision_025 |
+| 59 | 0x11c4 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on |
 | 60 | 0x11c5 | call/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, menu) |
 | 61 | 0x11c7 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
 | 62 | 0x11c8 | talk | 12 | reached | 54.1 | 1 | 0 |  |  |
 | 63 | 0x11cc | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
 | 64 | 0x11cd | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
 | 65 | 0x11d2 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 08-19 yoru (map 12) |
-| 66 | 0x11d3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 43 collision_001, pass time ×2 |
+| 66 | 0x11d3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 43 collision_001, pass time |
 | 67 | 0x11d4 | interact | 12 | failed | 96.8 | 5 | 2 |  | the mod gave no guidance: "…" |
-| 68 | 0x11d8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 68 | 0x11d8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 69 | 0x11d9 | interact | 16 | reached | 58.0 | 1 | 0 |  |  |
 | 70 | 0x11da | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 09-09 yoru (map 14) |
 | 71 | 0x11db | walk-in | 200 | reached | 10.9 | 2 | 0 |  |  |
 | 72 | 0x11dc | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 09-10 yoru (map 198) |
 | 73 | 0x11dd | entry | - | no walk | - | 0 | 0 |  | no field event ends it (entry) |
-| 74 | 0x11de | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time ×2 |
+| 74 | 0x11de | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
 | 75 | 0x11df | entry | - | no walk | - | 0 | 0 |  | f_0159_001 has no arrival on its ground |
-| 76 | 0x11e2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 76 | 0x11e2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 77 | 0x11e3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
-| 78 | 0x11f0 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×42, rest at map 49 collision_Bed ×10 |
-| 79 | 0x11f1 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
-| 80 | 0x11f2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×3, rest at map 20 collision_003 |
+| 78 | 0x11f0 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×11, rest at map 49 collision_Bed ×10 |
+| 79 | 0x11f1 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 80 | 0x11f2 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, rest at map 20 collision_003 |
 | 81 | 0x11f3 | walk-in | 3 | reached | 13.9 | 2 | 0 |  |  |
 | 82 | 0x11f6 | walk-in | 226 | reached | 53.1 | 2 | 0 |  |  |
 | 83 | 0x11f8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 84 | 0x11f9 | talk | 229 | failed | 50.5 | 8 | 0 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 8 times without arriving) |
 | 85 | 0x11fa | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
 | 86 | 0x11fb | calendar | - | not reached in simulation | - | 0 | 0 |  | no open way on the travel map from 09-25 asa (map 2) |
-| 87 | 0x11fc | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 87 | 0x11fc | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 88 | 0x11fd | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 89 | 0x1202 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
-| 90 | 0x1203 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×121, rest at map 20 collision_003 ×29 |
+| 90 | 0x1203 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×30, rest at map 20 collision_003 ×29 |
 | 91 | 0x1204 | call/menu/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 92 | 0x1205 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 93 | 0x1208 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 10-26 yoru (map 58) |

@@ -195,6 +195,45 @@ public sealed class TimeWalksTests
     }
 
     [Fact]
+    public void AfterAScriptedTripTheSchedulerPlaysOnToTheNextSlotThatLoadsAField()
+    {
+        // The trip ends at yugata, which loads nothing; yoru places the player at the inn, whose bed ends the row's night.
+        var slots = new[]
+        {
+            Slot("06-02 asa", on: [Starts], places: 5, calls: ["startSpecialTravel"]),
+            Slot("06-04 yugata", calls: ["endSpecialTravel"]),
+            Slot("06-04 yoru", places: 5),
+            Slot("06-05 asa", on: [Ends]),
+        };
+        TravelPath path = new("Grand", 0, 1, "f_0001_001", "f_0011_001", "town", 2, [Starts], []);
+
+        var plan = Time(slots, reachable: true, [path]).Plan(Row("06-05 asa"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.Travel, TimeAction.Rest], plan.Steps.Select(step => step.Action));
+        Assert.Equal(GameTime.Parse("06-04 yoru"), plan.Steps[0].To);
+    }
+
+    [Fact]
+    public void TheSweepMovesARowOnByTheCallOfTheEventBeforeOnlyWhenThatRowWasReached()
+    {
+        var (walks, time) = Committed.Value;
+        var marked = new RealWalks(
+            RealMapsTests.DataFolder(), walks.World, archive: null,
+            [new("f_0001_003", "collision", "Col_e05_002_001m", [0x1186], [0x1187], [0x1187], Calendar: true)]);
+        RowWalk Twenty(bool reached) => new(20, 0x1187, "walk-in", 3, true, reached, 1_000, 2, 0, "");
+        RowWalk twentyOne = new(21, 0x1188, "calendar", null, false, false, 0, 0, 0, "no field event ends it (calendar)");
+
+        var reached = Sweep.Simulate([Twenty(true), twentyOne], marked, time, []);
+        var stuck = Sweep.Simulate([Twenty(false), twentyOne], marked, time, []);
+
+        Assert.True(reached[1].Reached, reached[1].Reason);
+        Assert.Equal("the calendar call of the event that started it", reached[1].Reason);
+        Assert.False(stuck[1].Reached);
+        Assert.Contains("wasn't reached", stuck[1].Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ARowWalkedToItsCalendarCallNeedsThatWalkToGetThere()
     {
         var time = Time([Slot("06-02 hiru", places: 5), Slot("06-02 yugata", on: [Ends])], reachable: true);
