@@ -262,8 +262,8 @@ public sealed class ActionCrossingRouteTests
         Assert.Null(FieldLinks.ForCrossings(3, 4));
         // Map 183's drop by the way down into the waterway waits for 0x2cfd (chapter 4, #2230); map 9's down_001 by the
         // southern ferry pier waits for 0x19d6 (chapter 6, #2232). The warship's ladders are shut by 0x2e04 and 0x2e05
-        // (#2224).
-        Assert.Equal((6, 0x19d6, 0x2e05), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
+        // (#2224). Map 187's ladder down into the cistern waits for 0x2d5a (#2369).
+        Assert.Equal((7, 0x19d6, 0x2e05), (FieldLinks.CrossingFlags.Count, FieldLinks.CrossingFlags[0], FieldLinks.CrossingFlags[^1]));
     }
 
     // Chapter 4's floors with breaks are released fields (#2230): the sandworm's burrow (map 181) and the alley down to
