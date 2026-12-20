@@ -48,13 +48,14 @@ public sealed class StealthSectionEntryScanTests
     public void AFieldWithoutASourceHasNoEntrySection() =>
         Assert.Null(StealthSectionEntryScan.ForField(World("f_0156_004"), _ => Dungeon7(), Source));
 
-    // Map 212's start is an NPC's talk, two calls above the registration.
+    // Map 212's start is an NPC's talk, two calls above the registration; of the flags it sets, only the one the end
+    // clears opens the window.
     [Fact]
     public void TheStartMayReachTheRegistrationTwoCallsDown()
     {
         var script = Script(
             Fn("talk01", ("DNG_G_D7_NPC_TALKEDEVENT", [0x2e43L])),
-            Fn("DNG_G_D7_NPC_TALKEDEVENT", ("BitOn", [0x2e62L]), ("DNG_G_EnemySetUp_Sneak", ["Hakken1", "Break1", 0x521L])),
+            Fn("DNG_G_D7_NPC_TALKEDEVENT", ("BitOn", [0x2e43L]), ("BitOn", [0x3c41L]), ("BitOn", [0x2e62L]), ("DNG_G_EnemySetUp_Sneak", ["Hakken1", "Break1", 0x521L])),
             Fn("DNG_G_EnemySetUp_Sneak", (StealthSectionScan.Register, [null, null])),
             Fn("DNG_G_D7_2_EN_END", ("BitOff", [0x2e62L]), ("BitOn", [0x2e15L])));
         StealthEntrySource[] source = [new("f_0156_002", "npc/npc_D07_02_01_2", "talk01", "DNG_G_D7_2_EN_END")];

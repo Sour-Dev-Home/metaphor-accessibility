@@ -67,7 +67,7 @@ fight.
 
 | Map | Field | Starts | Ends | Under way while |
 | --- | --- | --- | --- | --- |
-| 212 | `f_0156_002` | an NPC's `talk01` (`npc/npc_D07_02_01_2` to `_04_2`) calls `DNG_G_D7_NPC_TALKEDEVENT` | `DNG_G_D7_2_EN_END` | `0x2e62` set; `0x2e15`, `0x3c42` clear |
+| 212 | `f_0156_002` | each of four NPCs' `talk01` (`npc/npc_D07_02_01_2` to `_04_2`) calls `DNG_G_D7_NPC_TALKEDEVENT` with its own flag (`0x2e43` to `0x2e46`); it sets that flag and starts the section once all four are set | `DNG_G_D7_2_EN_END` | `0x2e62` set; `0x2e15`, `0x3c42` clear |
 | 215 | `f_0156_005` | `init/fini_0156_005`'s `pre_fadein_init`, while `0x2e19` is clear | `DNG_G_D7_5_EN_END` | `0x2e62` set; `0x2e3e`, `0x3c45` clear |
 | 217 | `f_0156_007` | `init/fini_0156_007`'s `pre_fadein_init`, while `0x2e1c` is clear | `DNG_G_D7_7_EN_END` | `0x2e62` set; `0x2e3d`, `0x3c46` clear |
 
@@ -95,9 +95,9 @@ fight.
   stunned back down.
 
 The entry scene registers only while `0x2e19` (or `0x2e1c`) is clear, and the scene itself sets it. Whether the
-registrations outlast leaving the map and coming back mid-section is `[NEEDS VERIFICATION]`; the window above holds
-either way, as the flags stay. Whether `FieldUnit.Stunned` reads an enemy stunned here as stunned, so the warning
-drops it, is `[NEEDS VERIFICATION by ear]`.
+registrations outlast leaving the map and coming back mid-section is `[NEEDS VERIFICATION]`: the flags stay, so the
+warning would still speak there even if the game no longer watched for the player. Whether `FieldUnit.Stunned`
+reads an enemy stunned here as stunned, so the warning drops it, is `[NEEDS VERIFICATION by ear]`.
 
 `tools/Metaphor.FieldGeometry --stealth` reads this into `data/fields/stealth-sections.json`: for each released field,
 the one trigger volume that reaches `FldEntryEnemyDiscoverScript_Register` (directly or one level into the script's own
