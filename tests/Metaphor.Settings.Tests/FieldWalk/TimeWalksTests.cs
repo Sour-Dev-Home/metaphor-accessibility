@@ -119,6 +119,17 @@ public sealed class TimeWalksTests
 
         Assert.False(plan.Reached);
         Assert.Contains("no bed or camp", plan.Problem, StringComparison.Ordinal);
+        Assert.DoesNotContain("time skip", plan.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithNoBedInReachAndNoFieldForDaysTheNightIsATimeSkip()
+    {
+        var plan = Time([Slot("06-02 yoru", on: [Starts], places: 5), Slot("06-05 asa", on: [Ends])], reachable: false)
+            .Plan(Row("06-05 asa"));
+
+        Assert.False(plan.Reached);
+        Assert.Contains("no slot loads a field before 06-05 asa: a time skip", plan.Problem, StringComparison.Ordinal);
     }
 
     [Fact]
