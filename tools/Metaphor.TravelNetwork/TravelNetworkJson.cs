@@ -7,17 +7,28 @@ namespace Metaphor.TravelNetwork;
 /// </summary>
 public sealed record TravelIndexEntry(string Region, string Status, string? Reason, int Destinations, int Routes);
 
+/// <summary>The fast travel list's line in the index: whether it was read, why not, and its row count.</summary>
+public sealed record FastTravelIndexEntry(string Status, string? Reason, int Points);
+
+/// <summary>What the index lists: each region, then the fast travel list.</summary>
+public sealed record TravelIndex(IReadOnlyList<TravelIndexEntry> Regions, FastTravelIndexEntry FastTravel);
+
 /// <summary>Writes the travel network (#2195) as the world model writes its files (#1869): each file carries the format
 /// version, the game build and the source.</summary>
 public static class TravelNetworkJson
 {
     /// <summary>The files' format; bump it when a key changes meaning. 2: <c>days</c> became <c>roadValue</c>, which
-    /// isn't the days (#2201); destinations gained <c>camp</c>, and a route's <c>days</c> is a one-path trip's.</summary>
-    public const int Format = 2;
+    /// isn't the days (#2201); destinations gained <c>camp</c>, and a route's <c>days</c> is a one-path trip's. 3: routes
+    /// gained <c>way</c>, the index gained <c>fastTravel</c>, and <c>fast-travel.json</c> was added (#2195).</summary>
+    public const int Format = 3;
+
+    /// <summary>The fast travel list's file name.</summary>
+    public const string FastTravelFile = "fast-travel.json";
 
     /// <summary>The days of a trip along one path, written as each route's <c>days</c>: <c>0xf2e670</c> starts at 1 and
-    /// adds a day only for camps strictly between the route's ends, which one path has none of (build 548ddc95,
-    /// docs/findings/travel-network-static.md#days). A trip over several paths is not their sum.</summary>
+    /// adds a day only for camps strictly between the route's ends, which one path has none of; <c>0x4f5e70</c> puts the
+    /// start back in front of the route before the count (build 548ddc95, docs/findings/travel-network-static.md#days).
+    /// A trip over several paths is not their sum.</summary>
     public const int OnePathTripDays = 1;
 
     /// <summary>The game build the tables were read from.</summary>
@@ -80,6 +91,7 @@ public static class TravelNetworkJson
                 json.WriteNumber("from", r.From);
                 json.WriteNumber("to", r.To);
                 json.WriteNumber("type", r.Type);
+                Optional(json, "way", r.Way);
                 json.WriteNumber("roadMap", r.RoadMap);
                 json.WriteNumber("roadValue", r.RoadValue);
                 json.WriteNumber("days", OnePathTripDays);
@@ -90,15 +102,55 @@ public static class TravelNetworkJson
         });
     }
 
-    /// <summary>The index of every region.</summary>
-    public static string Index(IEnumerable<TravelIndexEntry> entries)
+    /// <summary>The fast travel list's file: the flags that gate the whole list, then each row.</summary>
+    public static string FastTravel(IEnumerable<FastTravelPoint> points)
     {
-        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(points);
+        return Write(json =>
+        {
+            Header(json);
+            json.WriteStartArray("unverified");
+            json.WriteStringValue("gate");
+            json.WriteStringValue("limited");
+            json.WriteEndArray();
+            json.WriteStartArray("needs");
+            json.WriteNumberValue(FastTravelTable.UnlockFlag);
+            json.WriteEndArray();
+            json.WriteNumber("offWhen", FastTravelTable.OffFlag);
+            json.WriteStartArray("points");
+            foreach (var p in points)
+            {
+                json.WriteStartObject();
+                json.WriteNumber("id", p.Id);
+                json.WriteNumber("map", p.Map);
+                Optional(json, "field", p.Field);
+                json.WriteBoolean("released", p.Released);
+                Flags(json, "needs", p.Needs);
+                Flags(json, "needsOff", p.NeedsOff);
+                if (p.Gate >= 0)
+                {
+                    json.WriteNumber("gate", p.Gate);
+                }
+                Optional(json, "check", p.Check);
+                if (p.Limited)
+                {
+                    json.WriteBoolean("limited", true);
+                }
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
+        });
+    }
+
+    /// <summary>The index of every region and of the fast travel list.</summary>
+    public static string Index(TravelIndex index)
+    {
+        ArgumentNullException.ThrowIfNull(index);
         return Write(json =>
         {
             Header(json);
             json.WriteStartArray("regions");
-            foreach (var e in entries)
+            foreach (var e in index.Regions)
             {
                 json.WriteStartObject();
                 json.WriteString("region", e.Region);
@@ -109,6 +161,11 @@ public static class TravelNetworkJson
                 json.WriteEndObject();
             }
             json.WriteEndArray();
+            json.WriteStartObject("fastTravel");
+            json.WriteString("status", index.FastTravel.Status);
+            Optional(json, "reason", index.FastTravel.Reason);
+            json.WriteNumber("points", index.FastTravel.Points);
+            json.WriteEndObject();
         });
     }
 
@@ -121,22 +178,22 @@ public static class TravelNetworkJson
 
     private static void When(Utf8JsonWriter json, TravelCondition when)
     {
-        json.WriteStartArray("needs");
-        foreach (var flag in when.Needs)
-        {
-            json.WriteNumberValue(flag);
-        }
-        json.WriteEndArray();
-        json.WriteStartArray("needsOff");
-        foreach (var flag in when.NeedsOff)
-        {
-            json.WriteNumberValue(flag);
-        }
-        json.WriteEndArray();
+        Flags(json, "needs", when.Needs);
+        Flags(json, "needsOff", when.NeedsOff);
         if (when.Disabled)
         {
             json.WriteBoolean("disabled", true);
         }
+    }
+
+    private static void Flags(Utf8JsonWriter json, string key, IEnumerable<int> flags)
+    {
+        json.WriteStartArray(key);
+        foreach (var flag in flags)
+        {
+            json.WriteNumberValue(flag);
+        }
+        json.WriteEndArray();
     }
 
     private static void Optional(Utf8JsonWriter json, string key, string? value)

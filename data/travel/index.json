@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
   "regions": [
@@ -60,5 +60,9 @@
       "destinations": 0,
       "routes": 0
     }
-  ]
+  ],
+  "fastTravel": {
+    "status": "parsed",
+    "points": 99
+  }
 }

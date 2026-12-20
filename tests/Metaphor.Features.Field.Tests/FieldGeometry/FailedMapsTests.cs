@@ -80,6 +80,13 @@ public sealed class FailedMapsTests
         Assert.Equal([1, 2], Assert.Single(people).Caller.Chapters);
     }
 
+    // data/travel/fast-travel.json (#2195) holds points, not destinations: it names no travel map point.
+    [Fact]
+    public void ATravelFileWithNoDestinationsHasNoTravelPoints()
+    {
+        Assert.Empty(FailedMaps.TravelPoints("data/travel/fast-travel.json", """{"points": [{"id": 0, "map": 2}]}"""));
+    }
+
     // An event timeline with two 0x30-byte objects at 0x40: a character (type 0x01000101) and the field f_0017_001
     // (type 3).
     private static byte[] Evt()

@@ -119,11 +119,15 @@ public static class FailedMaps
             new MapCaller(EventStage, s.Scene, null, chapterOf(s.Scene) is { } c ? [c] : [])));
 
     /// <summary>The travel points of a travel network file's JSON (<c>data/travel/&lt;region&gt;.json</c>) and their
-    /// maps.</summary>
+    /// maps; none for a file with no <c>destinations</c>, such as <c>fast-travel.json</c> (#2195).</summary>
     public static IEnumerable<(int? Map, string? Field, MapCaller Caller)> TravelPoints(string region, string json)
     {
         using var document = JsonDocument.Parse(json);
-        return [.. document.RootElement.GetProperty("destinations").EnumerateArray()
+        if (!document.RootElement.TryGetProperty("destinations", out var destinations))
+        {
+            return [];
+        }
+        return [.. destinations.EnumerateArray()
             .Where(d => d.GetProperty("map").ValueKind == JsonValueKind.Number)
             .Select(d => ((int?)d.GetProperty("map").GetInt32(), (string?)null, new MapCaller(Travel, region,
                 $"{Text(d, "name") ?? Int(d.GetProperty("id").GetInt32())} by {Text(d, "script") ?? "no script"}", (IReadOnlyList<int>)[])))];

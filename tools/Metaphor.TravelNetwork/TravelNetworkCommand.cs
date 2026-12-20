@@ -21,13 +21,17 @@ public static class TravelNetworkCommand
     /// docs/findings/travel-map-route-select-and-days-static.md).</summary>
     public static readonly IReadOnlyList<string> Regions = ["Grand", "Martyra", "Brilhaven", "Virga", "Altavely", "Intercity"];
 
+    /// <summary>The rows of the fast travel list, which the exe loads by this name (<c>0x8994a0</c>,
+    /// docs/findings/travel-network-static.md#fast-travel).</summary>
+    public const string FastTravelPath = "COMMON/init/data/MapShortcut.bin";
+
     /// <summary>Regions with tables in the archive that the exe names no prefix for, so it never loads them.</summary>
     public static readonly IReadOnlyList<string> Unused = ["Amaurot", "Mount", "Paran"];
 
     private const string Usage =
         "usage: travel-network <cpk> [--out-dir <folder>]\n" +
-        "  reads COMMON/ui/worldmap/TownmapPathData_<region>_point.bin and _path.bin, and writes <region>.json and\n" +
-        "  index.json to data/travel by default; map ids are resolved through data/fields/maps/index.json and\n" +
+        "  reads COMMON/ui/worldmap/TownmapPathData_<region>_point.bin and _path.bin and COMMON/init/data/MapShortcut.bin,\n" +
+        "  and writes <region>.json, fast-travel.json and index.json to data/travel by default; map ids are resolved through data/fields/maps/index.json and\n" +
         "  data/fields/released-fields.txt; the archive is named by file name only, such as base.cpk, and found\n" +
         "  beside METAPHOR_GAME_EXE";
 
@@ -73,23 +77,27 @@ public static class TravelNetworkCommand
         var released = File.ReadAllLines(ReleasedFields).Select(l => l.Trim()).Where(l => l.Length > 0)
             .ToHashSet(StringComparer.Ordinal);
         using var archive = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        var paths = Regions.SelectMany(r => new[] { PointPath(r), PathPath(r) }).ToList();
+        var paths = Regions.SelectMany(r => new[] { PointPath(r), PathPath(r) }).Append(FastTravelPath).ToList();
         var files = CpkArchive.LookupMany(archive, paths, MaxFileSize);
         var folder = outDir ?? Folder;
         Directory.CreateDirectory(folder);
-        var entries = Generate(p => files[p].Bytes, m => fields.GetValueOrDefault(m), released.Contains,
+        var index = Generate(p => files[p].Bytes, m => fields.GetValueOrDefault(m), released.Contains,
             (name, json) => File.WriteAllText(Path.Combine(folder, name), json, new UTF8Encoding(false)));
-        foreach (var e in entries)
+        foreach (var e in index.Regions)
         {
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"{e.Region}: {e.Status}{(e.Reason is null ? "" : " (" + e.Reason + ")")}, {e.Destinations} destinations, {e.Routes} routes"));
         }
-        return entries.Any(e => e.Status == "failed") ? 1 : 0;
+        var fast = index.FastTravel;
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"fast travel: {fast.Status}{(fast.Reason is null ? "" : " (" + fast.Reason + ")")}, {fast.Points} points"));
+        return index.Regions.Any(e => e.Status == "failed") || fast.Status == "failed" ? 1 : 0;
     }
 
-    /// <summary>Builds each of <see cref="Regions"/> from the tables <paramref name="read"/> gives, writes its file and
-    /// then the index through <paramref name="write"/> (name, JSON), and returns the index's entries.</summary>
-    public static IReadOnlyList<TravelIndexEntry> Generate(Func<string, byte[]?> read, Func<int, string?> fieldOf,
+    /// <summary>Builds each of <see cref="Regions"/> and the fast travel list from the tables <paramref name="read"/>
+    /// gives, writes their files and then the index through <paramref name="write"/> (name, JSON), and returns the
+    /// index.</summary>
+    public static TravelIndex Generate(Func<string, byte[]?> read, Func<int, string?> fieldOf,
         Func<string, bool> released, Action<string, string> write)
     {
         ArgumentNullException.ThrowIfNull(read);
@@ -114,8 +122,19 @@ public static class TravelNetworkCommand
             entries.Add(new(name, "parsed", null, region.Destinations.Count, region.Routes.Count));
         }
         entries.AddRange(Unused.Select(name => new TravelIndexEntry(name, "unused", "the exe names no table prefix for it", 0, 0)));
-        write("index.json", TravelNetworkJson.Index(entries));
-        return entries;
+        FastTravelIndexEntry fast;
+        if (read(FastTravelPath) is { } table && FastTravelTable.Parse(table, fieldOf, released) is { } shortcuts)
+        {
+            write(TravelNetworkJson.FastTravelFile, TravelNetworkJson.FastTravel(shortcuts));
+            fast = new("parsed", null, shortcuts.Count);
+        }
+        else
+        {
+            fast = new("failed", "the table is missing or doesn't parse", 0);
+        }
+        var index = new TravelIndex(entries, fast);
+        write("index.json", TravelNetworkJson.Index(index));
+        return index;
     }
 
     /// <summary>Each map id's field from the world model's index JSON.</summary>
