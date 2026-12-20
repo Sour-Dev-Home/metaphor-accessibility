@@ -14,11 +14,11 @@ public sealed record CollectableBindings(int GuideKey, int ListKey, int GuideBut
 {
     /// <summary>F4 (<c>0x73</c>) to guide and F10 (<c>0x79</c>) to list; RB with B (<c>0x2000</c>) and RB with L3
     /// (<c>0x0002</c>) on the pad. The mod's own choices (#2171): the game's default keyboard map gives no action F4 or
-    /// F10 (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build 548ddc95…, Steam build 18330018;
-    /// that F10 reaches the game's input read without the system menu taking it is [NEEDS VERIFICATION] by ear), and
-    /// the digit 0 is the game's Reset Camera. Under RB the sonar and the area overview use X and Y and the scan R3;
-    /// B and L3 were free. RB is held back in free roam and the face button or stick click is hidden while the chord
-    /// is held.</summary>
+    /// F10 (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build 548ddc95…, Steam build 18330018; the
+    /// game's window procedure returns before DefWindowProcW for F10, so no window menu opens:
+    /// docs/findings/window-proc-typed-text.md), and the digit 0 is the game's Reset Camera. Under RB the sonar and the
+    /// area overview use X and Y and the scan R3; B and L3 were free. RB is held back in free roam and the face button
+    /// or stick click is hidden while the chord is held.</summary>
     public static CollectableBindings Default { get; } = new(0x73, 0x79, OverviewBindings.Layer | 0x2000, OverviewBindings.Layer | 0x0002);
 
     /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the
