@@ -167,7 +167,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c43 | 49 | entry | 213 | 215 | reached | 215 | 68.6 | 3 |  |  |
 | 0x3c44 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c45 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
-| 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 380.9 | 40 |  | pressed O 40 times without arriving |
 | 0x3c47 | 49 | interact | 216 | 220 | failed | 215 | 193.7 | 40 |  | pressed O 40 times without arriving |
 | 0x3c48 | 49 | interact | 219 | 219 | failed | 219 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 
