@@ -373,10 +373,13 @@ public sealed class GuidanceReportTests
     }
 
     // Map 219's #60 stands 956 units past door10, a door that loads no map but whose lock the mechanisms file reads
-    // (#2345): past it, as past an exit. Past a door no script of which is read, or too far past, it is still a line.
+    // (#2345), as does map 574's door_0002, which ends the dungeon by the calendar (kind end): past it, as past an exit.
+    // Past a door no script of which is read, or too far past, it is still a line.
     [Theory]
     [InlineData("lock", 4900, false)]
     [InlineData("lock", 7000, true)]
+    [InlineData("end", 4900, false)]
+    [InlineData("end", 7000, true)]
     [InlineData("warp", 4900, true)]
     public void AMarkerOffTheGroundPastADungeonsLockedDoorIsNotOffGround(string kind, int door, bool line)
     {

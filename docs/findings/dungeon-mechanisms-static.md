@@ -25,6 +25,7 @@ field, with what each waits for and which scripts set those flags. The guidance 
 | `lift` | calls `DNG_G_D4elevater` | 0 | 4 (maps 164, 165, 168, 169) |
 | `warp` | calls a `DNG_G_SlideDoorWarp_*` or `DNG_G_StairsWarp_D8` | 0 | 0 |
 | `lock` | a door function (a door naming a gimmick without a lock is left out: map 138's `door_0001` names a sound) calling `DNG_G_Doorlocked`, `DNG_G_LockedDoorAccess`, `DNG_G_Doorscanner*` or `FldDoorSetLockState` | 1 | 13 |
+| `end` | a door function calling `SeqCallCalendar` and no lock or warp helper: the calendar moves on through it. Map 574's `door_0002` ends the dungeon ([#2345](ladders-join-the-warship-decks-static.md#the-five-off-ground-dungeon-markers)); the other three (maps 2 and 10's inn doors, `f_0153_003`'s `door_0001`) were not checked [NEEDS VERIFICATION] | not counted | not counted (four doors in all) |
 | `switch` | something the player uses (gimmick, object, chest, gather point) whose function names a gimmick it changes | 0 | 2 |
 | `trigger` | a volume whose function names a gimmick it changes | 14 | 2 |
 | `jump-up`, `drop`, `dash-jump` | action table kinds 1, 2, 3 | 0, 0, 8 | 16, 16, 10 |

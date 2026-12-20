@@ -203,7 +203,7 @@ Left, each with why:
 - **Map 219's #60 off the ground**, 956 units past `door10`, the door whose script ends the dungeon. The report's
   past-exit rule counts only doors that load a map; widening it to doors that load none would also move a line each
   on maps 199 and 574 whose doors aren't read. Since #2345 a door whose lock `mechanisms.json` reads counts too, which
-  `door10`'s does and 199's and 574's don't ("The deck doors and map 219" below).
+  `door10`'s does and 199's doesn't; 574's `door_0002` is read as an `end` door, #2345 ("The deck doors and map 219" below).
 - **Map 114's #53 off the ground**, 670 units past `GoToBackDeck` but behind it (cosine -0.96), so not past it.
 - **Islands** (12): map 212's lower deck (area 0, #52 by `door5`) and its rooms (area 1), joined only by steps rising
   438; maps 215 and 217's lower decks and the #55 ledges at their east ends; map 223's two parts, joined by `j11` and
@@ -253,9 +253,9 @@ For #2345: the virtual walk of the warship's stages stopped on maps 215 and 219 
   needed at `door10`: #60 leads there.
 - **The report.** A dungeon marker off the ground within 2,500 units (`PastExit`) of a door whose lock
   `mechanisms.json` reads now counts as past that door, as past an exit (`GuidanceChains.PastALockedDoor`). Map 219's
-  #60 is the only one it moves: chapter 7's marker-off-ground goes from 2 to 1, the whole report's from 18 to 17. Of the
+  #60 is the only one it moves: chapter 7's marker-off-ground goes from 2 to 1, the whole report's from 18 to 17 (and to 16 with map 574's #83, past an `end` door). Of the
   34 dungeon markers off the ground on the report's fields, 28 stand past an exit that loads a map, 1 past a read lock
-  (#60), and 5 past neither (maps 151, 185, 186, 199 and 574), which stay lines.
+  (#60), 1 past an `end` door (#83), and 4 past neither (maps 151, 185, 186 and 199), which stay lines.
 
 ### Map 220 in the walk (#2375)
 
