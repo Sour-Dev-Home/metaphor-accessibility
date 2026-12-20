@@ -195,13 +195,14 @@ public sealed class BumpObstaclesTests
         [NavBytes.Layer.Open(0, 0, Size, floor: 0).Blocked(0, 0).Entry()], tileCells: Size, climb: 2))!);
 
     private bool Record(FieldPose pose, bool devMode = true, bool loaded = true, int? map = 5,
-        IReadOnlyList<GroundBox>? footprints = null)
+        IReadOnlyList<GroundBox>? footprints = null, IReadOnlyList<FieldUnit>? units = null, bool viewRead = true)
     {
         var store = Store();
         var recorder = new BumpRecorder(
             store, id => id == 5 ? (151, 7) : null,
             (_, _) => loaded ? Task.FromResult<WalkGraph?>(Graph()) : new TaskCompletionSource<WalkGraph?>().Task,
-            (_, _) => footprints ?? [], () => devMode, () => 1234);
+            (_, _) => footprints ?? [], () => devMode, () => 1234,
+            () => viewRead ? new FieldView(pose.X, pose.Y, pose.Z, pose.Heading, units ?? [], MapId: 5) : null);
         var recorded = recorder.Record(map, pose);
         Assert.Equal(recorded, store.Bumps(Field).Count == 1);
         Assert.All(store.Bumps(Field), bump => Assert.Equal(1234, bump.At));
@@ -225,6 +226,33 @@ public sealed class BumpObstaclesTests
     [Fact]
     public void AFootprintOnAnotherFloorDoesNotHideABump() =>
         Assert.True(Record(new(45, 0, 45, 0), footprints: [new GroundBox(new(45, 55), new(5, 5), 0, 900)]));
+
+    private static FieldUnit At(FieldKind kind, float x, float z) => new(kind, x, 0, z);
+
+    // The rule (#2365): no bump within BumpRecorder.DoorReach of a door is kept, so a shut door is never learned as a
+    // wall. Our own choice, the simpler of the issue's two.
+    [Fact]
+    public void ABumpAtAShutDoorIsNotKeptAsAnObstacle()
+    {
+        var shut = new[] { At(FieldKind.Door, 45, 60) };
+        Assert.False(Record(new(45, 0, 45, 0), units: shut));
+        Assert.False(Record(new(45, 0, 45, 1.5), units: shut));
+    }
+
+    [Fact]
+    public void ABumpFarFromEveryDoorOrNextToAPersonIsStillKept()
+    {
+        Assert.True(Record(new(45, 0, 45, 0), units:
+            [At(FieldKind.Door, 45 + (BumpRecorder.DoorReach * 2), 45), At(FieldKind.Person, 45, 50)]));
+    }
+
+    [Fact]
+    public void ADoorOnAnotherFloorDoesNotHideABump() =>
+        Assert.True(Record(new(45, 0, 45, 0), units: [new FieldUnit(FieldKind.Door, 45, 900, 50)]));
+
+    [Fact]
+    public void AViewThatCannotBeReadKeepsNothingSoADoorIsNeverMissed() =>
+        Assert.False(Record(new(45, 0, 45, 0), viewRead: false));
 
     [Fact]
     public void NothingIsRecordedWhileTheMapsGraphIsStillLoadingOrItsFileUnknown()
