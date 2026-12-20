@@ -47,6 +47,7 @@ public static class EventWriter
                 scenes = e.Node.Scenes,
                 calendar = e.Node.Calendar,
                 calendarAlways = e.Node.CalendarAlways,
+                loads = e.Node.Loads.Select(load => new { map = load.Map, position = load.Position }),
                 branches = e.Node.Branches.Select(b => new
                 {
                     sets = b.Sets.Select(Hex),

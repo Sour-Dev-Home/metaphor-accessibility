@@ -123,14 +123,15 @@ public static class CoverageTable
     {
         var walked = stages.Count(stage => stage.Walked);
         var reached = stages.Count(stage => stage.Reached);
+        var arrived = stages.Count(stage => stage.Reached && !stage.Walked);
         text.AppendLine().AppendLine("## Dungeon flags").AppendLine()
             .AppendLine("One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.").AppendLine()
-            .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {stages.Count} flags reached ({Percent(reached, stages.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {stages.Count} flags reached ({Percent(reached, stages.Count)}){(arrived > 0 ? $", {arrived} on the arrival the stage before reached, with nothing to walk" : "")}; {reached - arrived} of the {walked} with a field walk ({Percent(reached - arrived, walked)}).").AppendLine()
             .AppendLine("| Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |")
             .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var stage in stages)
         {
-            var result = !stage.Walked ? "no walk" : stage.Reached ? "reached" : "failed";
+            var result = !stage.Walked ? stage.Reached ? "reached on arrival" : "no walk" : stage.Reached ? "reached" : "failed";
             text.AppendLine(CultureInfo.InvariantCulture,
                 $"| 0x{stage.Flag:x} | {stage.Row} | {stage.Trigger} | {Map(stage.From)} | {Map(stage.To)} | {result} | {Map(stage.StoppedOn)} | {(stage.Walked ? (stage.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {stage.Presses} | {Cell(stage.Crossed)} | {Cell(stage.Reason)} |");
         }

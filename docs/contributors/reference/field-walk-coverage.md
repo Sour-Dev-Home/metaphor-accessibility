@@ -130,7 +130,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-48 of 71 flags reached (68%); 48 of the 53 with a field walk (91%).
+52 of 71 flags reached (73%), 2 on the arrival the stage before reached, with nothing to walk; 50 of the 53 with a field walk (94%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c11 | 7 | entry | 139 | 140 | reached | 140 | 136.1 | 1 |  |  |
 | 0x3c12 | 7 | walk-in | 140 | 145 | reached | 145 | 378.4 | 8 | 143 in_1 (-19600, -796), 143 in_5 (-23701, -1605), 144 in_1 (-11605, -3194), 144 in_6 (-15750, -1185), 499 rest menu (555, 0), 144 door_0001 (-22200, 4000) |  |
 | 0x3c13 | 7 | walk-in | 145 | 145 | reached | 146 | 52.7 | 2 |  |  |
-| 0x3c14 | 7 | entry | - | - | no walk | - | - | 0 |  | the way on that sets it leads into map 146, whose entry ends it |
+| 0x3c14 | 7 | entry | - | - | reached on arrival | - | - | 0 |  | the script that sets it loads map 146, whose entry ends it |
 | 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 |  | row 7, which no field event ends, comes before map 156, whose entry ends it |
 | 0x3c16 | 11 | walk-in | 156 | 159 | reached | 159 | 84.5 | 3 |  |  |
 | 0x3c17 | 11 | walk-in | 159 | 159 | reached | 159 | 77.2 | 2 | 159 in_1 (1388, 6693) |  |
@@ -188,7 +188,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c47 | 49 | interact | 216 | 220 | failed | 220 | 441.7 | 40 |  | pressed O 40 times without arriving |
 | 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
 | 0x3c4c | 63 | entry | 203 | 206 | reached | 206 | 219.4 | 6 |  |  |
-| 0x3c4d | 63 | walk-in | 206 | 207 | reached | 207 | 564.6 | 2 |  |  |
+| 0x3c4d | 63 | walk-in | 206 | 207 | reached | 207 | 542.6 | 2 |  |  |
 | 0x3c4e | 63 | interact | 207 | 207 | reached | 207 | 94.4 | 1 |  |  |
 | 0x3c4f | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c50 | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
@@ -198,11 +198,11 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c56 | 89 | walk-in | 567 | 567 | reached | 567 | 2.9 | 2 |  |  |
 | 0x3c57 | 89 | walk-in | 567 | 567 | reached | 567 | 0.0 | 0 |  |  |
 | 0x3c58 | 89 | walk-in | 567 | 567 | reached | 567 | 0.0 | 0 |  |  |
-| 0x3c59 | 89 | entry | 567 | 566 | failed | 567 | 157.7 | 40 |  | pressed O 40 times without arriving |
+| 0x3c59 | 89 | entry | 567 | 566 | reached | 566 | 38.6 | 1 |  |  |
 | 0x3c5a | 89 | interact | 566 | 569 | reached | 569 | 83.2 | 5 |  |  |
-| 0x3c5b | 89 | entry | 569 | 572 | failed | 569 | 600.0 | 26 |  | the mod said it was at the objective, but the row's trigger didn't fire there (the time budget ran out) |
-| 0x3c5c | 89 | interact | 570 | 570 | reached | 569 | 62.8 | 3 |  |  |
-| 0x3c5d | 89 | entry | - | - | no walk | - | - | 0 |  | the way on that sets it leads into map 569, whose entry ends it |
+| 0x3c5b | 89 | interact | 569 | 570 | reached | 569 | 91.9 | 4 |  |  |
+| 0x3c5d | 89 | entry | 569 | 572 | reached | 569 | 190.5 | 4 |  |  |
+| 0x3c5c | 89 | entry | - | - | reached on arrival | - | - | 0 |  | the script that sets it loads map 569, whose entry ends it |
 | 0x3c5e | 89 | interact | 569 | 574 | reached | 574 | 136.2 | 2 |  |  |
 | 0x3c5f | 89 | interact | 574 | 574 | reached | 574 | 95.6 | 1 |  |  |
 

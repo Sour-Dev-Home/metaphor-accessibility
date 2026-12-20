@@ -237,7 +237,10 @@ public sealed class FakeFieldGame
 
     private static string ObjectiveLabel(int row) => string.Create(CultureInfo.InvariantCulture, $"MissionText_FieldWalk_{row}");
 
-    private void Arrive(Arrival at)
+    // An entry script that loads a map moves the player on (#2377); a chain of them stops after this many.
+    private const int MaxEntryMoves = 4;
+
+    private void Arrive(Arrival at, int moves = 0)
     {
         Map = World.Map(at.Map) ?? throw new InvalidOperationException($"no map {at.Map}");
         // The entry script may set the party down elsewhere (map 215's upper deck once 0x2e04 is on: EntryPlacement), a
@@ -248,7 +251,16 @@ public sealed class FakeFieldGame
         inside.Clear();
         changing = Arrived == 0 ? 0 : MapChangeMilliseconds;
         Arrived++;
+        // Read before the entry's effects apply: the block that loads may set the flag that shuts it, as map 568's
+        // post_fadein_init sets 0x3130 and loads map 566's position 0 (story-events.json, build 548ddc95).
+        var moved = graph.MovedOnEntry(Map.Id, flags.Contains);
         Apply(graph.Effects(Map.Id, EntryThing, TriggerKind.Entry, flags.Contains));
+        if (moved is { } load && moves < MaxEntryMoves && World.Arrivals(load.Map) is var arrivals &&
+            load.Position >= 0 && load.Position < arrivals.Count)
+        {
+            Arrive(arrivals[load.Position], moves + 1);
+            return;
+        }
         Entered();
     }
 

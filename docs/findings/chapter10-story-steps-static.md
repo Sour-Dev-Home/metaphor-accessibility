@@ -212,6 +212,28 @@ Of the 12 stages, 9 are reached. The other 3 are gaps in the walk, not in the gu
 `0x3c5f`, the last stage, is reached, so row 89 is now reached in simulation ("dungeon clear"). The sweep gives 59 of the
 60 rows that time ends (58 before) and 48 of 71 dungeon flags (39 of 59). The two walk gaps are filed as #2377.
 
+### The walk gaps closed (#2377)
+
+- **Map loads on arrival.** `fini_0161_004.cnut`'s `post_fadein_init` (map 568), under `BitGet(0x3130) == 0`, sets
+  `0x3130` and calls `DNG_G_callfield_areachange_eventend(566, 0)`; `fini_0161_008.cnut`'s (map 572), under
+  `BitGet(0x314b) == 0`, sets `0x314b` and `0x3c5c` and calls it with `(569, 0)` (step 9). `tools/Metaphor.StoryFlags
+  --events` now writes each block's map loads with two integer constants as `loads` (a loader name as
+  `HelperMapCalls` reads them: its list, or a name starting `DNG_G_callfield`), when the load runs every time the block
+  does. 162 of the 5,618 events have one, 18 of them in entry scripts. The walk moves the player to that map's arrival
+  on entry, and a dungeon stage whose ending event loads a map starts the next stage there.
+- **The wings' order.** Map 569's icon points (`mip_0161_005_000.dat`, kind 5) hold #79 twice, at (1313, 1101) and
+  (737, 1101), #80 at the first and #81 at the second: both wings are marked at row 79, so the data allows either
+  order. Neither wing's event needs the other's flags (map 570's `door_0004` needs `0x313a`, map 572's entry nothing),
+  and map 569's `0x3c5e` needs `0x313b` and `0x3142`, one from each. Where the next two stages' events are independent
+  like this, the walk now takes the one fewer crossings away first: the east wing, map 570, one crossing from map 569,
+  as the guidance led in #2375's transcript.
+- **A stage that ends on arrival.** With the east wing first, map 572's entry sets `0x3c5c` and loads map 569, whose
+  entry sets `0x3c5e` at once, so `0x3c5c`'s stage has nothing to walk. The sweep counts such a stage reached when the
+  stage before was ("reached on arrival"); chapter 1's `0x3c14` is the other one.
+
+All 12 stages are now reached: 52 of 71 dungeon flags (48 before), 2 of them on arrival, and 50 of the 53 walked (48).
+The rows are unchanged: 31 of 94 by a walk, 59 of the 60 that time ends.
+
 ## Steps
 
 .NET SDK 9.0.319, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install, its SHA-256 matching the header; Python
@@ -237,6 +259,11 @@ Of the 12 stages, 9 are reached. The other 3 are gaps in the walk, not in the gu
    [the events note](story-events-from-scripts-static.md#steps), step 2; `dotnet run --project tools/Metaphor.FieldWalk
    -c Release -- flag 0x3c54 --events out/sf/story-events.json --transcript`, and the same for each flag to `0x3c5f`;
    then `... -- sweep --events out/sf/story-events.json --out docs/contributors/reference/field-walk-coverage.md`.
+8. 2026-12-20, #2377: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk
+   COMMON/field/source/script/init/fini_0161_004.cnut post_fadein_init`, and the same for `fini_0161_008.cnut`; the map
+   icon points extracted with `tools/Metaphor.CpkExtract` (`mip_0161_005_000.dat` to `mip_0161_007_000.dat`) and read as
+   `MapIconPoints.Parse` does (count at `0xc`, first entry at `0x10`, x and y `u16` at `+0x4` and `+0x6`, kind at
+   `+0xc`, number at `+0x10`); then step 7's `--events` and `sweep` again.
 
 ## By-ear checklist
 

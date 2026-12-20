@@ -1,3 +1,5 @@
+using Metaphor.Features.Field;
+
 namespace Metaphor.StoryFlags;
 
 /// <summary>One guarded block of a script function: the flags that must be on and off for it to run, and what it does:
@@ -37,6 +39,11 @@ public sealed record StoryNode(
     /// <summary>The scripts that hold this block, in path order, when <see cref="ScriptFolder.Shared"/> merged it from
     /// more than one (its <see cref="Script"/> is then <c>*</c>); empty otherwise (#2349).</summary>
     public IReadOnlyList<string> SharedBy { get; init; } = [];
+
+    /// <summary>The maps the block loads with constants (<see cref="StepKind.MapLoad"/>), in order: each a load under
+    /// the block's own guards on no branch of it, so it runs every time the block does, as far as the jumps this reader
+    /// follows go (#2377: map 568's <c>post_fadein_init</c> moves the player to map 566).</summary>
+    public IReadOnlyList<MapCall> Loads { get; init; } = [];
 }
 
 /// <summary>Effects of a <see cref="StoryNode"/> that run together on only some of the block's runs (#2326).
@@ -67,13 +74,8 @@ public static class StoryNodes
     public static IReadOnlyList<StoryNode> Build(string script, string function, IReadOnlyList<ScriptStep> steps, string? when)
     {
         var guards = Guards(steps);
-        var blocks = new List<(HashSet<(int Flag, bool On)> Key, List<ScriptStep> Effects)>();
-        foreach (var step in steps)
+        HashSet<(int Flag, bool On)> Key(ScriptStep step)
         {
-            if (step.Kind is not (StepKind.Set or StepKind.Clear or StepKind.Scene or StepKind.Calendar))
-            {
-                continue;
-            }
             var key = new HashSet<(int, bool)>();
             foreach (var (test, jump, alone) in guards)
             {
@@ -83,6 +85,16 @@ public static class StoryNodes
                     key.Add((test.Flag, test.On!.Value != flipped));
                 }
             }
+            return key;
+        }
+        var blocks = new List<(HashSet<(int Flag, bool On)> Key, List<ScriptStep> Effects)>();
+        foreach (var step in steps)
+        {
+            if (step.Kind is not (StepKind.Set or StepKind.Clear or StepKind.Scene or StepKind.Calendar))
+            {
+                continue;
+            }
+            var key = Key(step);
             var index = blocks.FindIndex(b => b.Key.SetEquals(key));
             if (index < 0)
             {
@@ -109,6 +121,8 @@ public static class StoryNodes
                 AfterChoice = steps.Any(s => s.Kind == StepKind.Choice && s.At < effects[0].At),
                 Branches = branches,
                 CalendarAlways = calendarAlways,
+                Loads = [.. steps.Where(load => load.Kind == StepKind.MapLoad && Key(load).SetEquals(key) &&
+                    Jumps(steps, load.At).SetEquals(Shared(steps, effects))).Select(load => load.Load!.Value)],
             };
             nodes.Add(blocks.Count == 1 ? node : node with { Id = $"{node.Id}#{nodes.Count + 1}:{Label(effects[0])}" });
         }
@@ -121,15 +135,8 @@ public static class StoryNodes
     // when a call is in no group.
     private static (List<StoryBranch> Groups, bool Always) Branches(IReadOnlyList<ScriptStep> steps, List<ScriptStep> effects)
     {
-        var jumps = steps.Where(s => s.Kind == StepKind.JumpIfFalse && s.Target > s.At).ToList();
-        var keys = effects.Select(e => jumps
-            .Select(j => Covers(steps, j, e.At) is { } flipped ? $"{j.At}{(flipped ? "!" : "")}" : null)
-            .OfType<string>().ToHashSet(StringComparer.Ordinal)).ToList();
-        var shared = keys.Skip(1).Aggregate(new HashSet<string>(keys[0], StringComparer.Ordinal), (all, key) =>
-        {
-            all.IntersectWith(key);
-            return all;
-        });
+        var keys = effects.Select(e => Jumps(steps, e.At)).ToList();
+        var shared = Shared(steps, effects);
         var calls = effects.Zip(keys).Where(pair => pair.First.Kind == StepKind.Calendar).Select(pair => pair.Second).ToList();
         return ([.. effects.Zip(keys)
             .Where(pair => pair.Second.Count > shared.Count)
@@ -138,6 +145,20 @@ public static class StoryNodes
                 group.Select(pair => pair.First), calls.Any(call => call.IsSubsetOf(group.First().Second))))],
             calls.Any(call => call.Count == shared.Count));
     }
+
+    // The forward conditional jumps that guard the instruction at `at` (Covers), each marked "!" when reversed.
+    private static HashSet<string> Jumps(IReadOnlyList<ScriptStep> steps, int at) => steps
+        .Where(s => s.Kind == StepKind.JumpIfFalse && s.Target > s.At)
+        .Select(j => Covers(steps, j, at) is { } flipped ? $"{j.At}{(flipped ? "!" : "")}" : null)
+        .OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+    // The jumps every one of a block's effects shares: the block's own conditions.
+    private static HashSet<string> Shared(IReadOnlyList<ScriptStep> steps, List<ScriptStep> effects) =>
+        effects.Skip(1).Aggregate(Jumps(steps, effects[0].At), (all, effect) =>
+        {
+            all.IntersectWith(Jumps(steps, effect.At));
+            return all;
+        });
 
     private static string Label(ScriptStep effect) => effect.Kind switch
     {

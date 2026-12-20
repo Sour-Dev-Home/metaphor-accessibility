@@ -15,7 +15,8 @@ public sealed record RowWalk(
 
 /// <summary>One dungeon stage's walk in a sweep (#2037): its flag and row, how its end is set off, the maps it starts
 /// on and leads to (none without a walk), the map the player stopped on, and whether they got there, how long it took,
-/// and why not.</summary>
+/// and why not. A stage with no walk is reached when it ends on the arrival the stage before reached (#2377,
+/// <see cref="StagePlan.OnArrival"/>).</summary>
 public sealed record StageWalk(
     int Flag, int Row, string Trigger, int? From, int? To, int? StoppedOn, bool Reached, long Milliseconds, int Presses,
     string Reason, string Crossed = "")
@@ -219,7 +220,7 @@ public static partial class Sweep
         {
             if (plan is not { Goal: { } goal, Start: { } start })
             {
-                results.Add(new(plan.Flag, plan.Row, plan.Trigger, null, null, null, false, 0, 0, plan.Problem ?? "no walk"));
+                results.Add(Unwalked(plan, results));
                 continue;
             }
             using var field = VirtualField.Start(stages.Fixture(plan), settings);
@@ -234,6 +235,16 @@ public static partial class Sweep
                 $"flag 0x{plan.Flag:x}: {(summary.Reached ? "reached" : $"stopped on map {field.Game.Map.Id}: {results[^1].Reason}")}"));
         }
         return results;
+    }
+
+    /// <summary>The result of <paramref name="plan"/>, which has no walk, after the stages <paramref name="before"/>: reached
+    /// when it ends on the arrival the stage before reached (<see cref="StagePlan.OnArrival"/>, #2377).</summary>
+    public static StageWalk Unwalked(StagePlan plan, IReadOnlyList<StageWalk> before)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(before);
+        return new(plan.Flag, plan.Row, plan.Trigger, null, null, null, plan.OnArrival && before is [.., { Reached: true }], 0, 0,
+            plan.Problem ?? "no walk");
     }
 
     /// <summary>Each map of the index: whether it loads with ground, and which of its ways on a route reaches from its

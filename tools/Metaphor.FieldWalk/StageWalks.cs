@@ -11,14 +11,21 @@ namespace Metaphor.FieldWalk;
 /// <param name="Start">Where the walk starts, or null when there is none.</param>
 /// <param name="Flags">The flags set at its start.</param>
 /// <param name="Problem">Why there is no walk, or null.</param>
+/// <param name="OnArrival">Whether it ends on the arrival the stage before ends at, with nothing to walk: the entry of the
+/// map that stage's way on, or its entry script's map load, leads to sets the next flag (#2377).</param>
 public sealed record StagePlan(
-    int Flag, int Row, string Trigger, WalkGoal? Goal, Arrival? Start, IReadOnlyCollection<int> Flags, string? Problem);
+    int Flag, int Row, string Trigger, WalkGoal? Goal, Arrival? Start, IReadOnlyCollection<int> Flags, string? Problem,
+    bool OnArrival = false);
 
 /// <summary>One walk for each dungeon flag of a <see cref="Dungeon"/> (#2037), over the story events of #1870 (game build
 /// 548ddc95). Each starts where its flag was set, not at whichever arrival reaches its target, so a map no way leads
 /// through shows as one: on a volume or a door at that spot, on a map's entry at the arrival the way from the stage
 /// before leads to. Where the world model has no such way (a scene or a calendar step lies between), the walk starts at
-/// the target map's first arrival on ground, and a stage that only ends by that scene has no walk.</summary>
+/// the target map's first arrival on ground, and a stage that only ends by that scene has no walk. The stages go in flag
+/// order, except where the next two flags' events need none of each other's flags, so the data allows either order:
+/// then the one fewer crossings away comes first (#2377: chapter 10's east wing before the west, where #2375's walk was
+/// led; that the guidance always leads to the nearer is [NEEDS VERIFICATION]).
+/// </summary>
 public sealed class StageWalks
 {
     /// <summary>Chapter 1's first dungeon flag.</summary>
@@ -63,36 +70,70 @@ public sealed class StageWalks
         var flags = new HashSet<int>();
         var firstFlag = dungeon.FirstFlag;
         var at = EventFor(firstFlag, null) is { } first && walks.World.Map(first.Map) is { } firstMap ? walks.StartOn(firstMap) : null;
+        var moved = false;
         Pass(flags, EventFor(firstFlag, null)?.Record, firstFlag);
-        for (var flag = firstFlag; flag <= dungeon.LastFlag; flag++)
+        var left = Enumerable.Range(firstFlag + 1, dungeon.LastFlag - firstFlag).ToList();
+        var flag = firstFlag;
+        while (true)
         {
             var row = dungeon.Row(flag);
             var start = StartFlags(flags, row);
-            if (EventFor(flag + 1, at?.Map, start) is not { } ends)
+            // Past the last flag, the event that ends the last stage.
+            var next = left.Count == 0 ? dungeon.LastFlag + 1 : Next(left, at, start);
+            if (EventFor(next, at?.Map, start) is not { } ends)
             {
                 plans.Add(new(flag, row, "-", null, null, start, "no field event of the story events ends it"));
                 // A scene, a fight or a map's script sets the next flag all the same (the warship's 0x3c41 to 0x3c47,
                 // docs/findings/chapter7-story-steps-static.md): the stages after start with it set.
-                flags.Add(flag + 1);
-                continue;
+                flags.Add(next);
             }
-            var (plan, next) = Plan(flag, row, at, ends, start);
-            plans.Add(plan);
-            at = next;
-            Pass(flags, ends.Record, flag + 1);
+            else
+            {
+                var (plan, after, loaded) = Plan(flag, next, row, at, moved, ends, start);
+                plans.Add(plan);
+                (at, moved) = (after, loaded);
+                Pass(flags, ends.Record, next);
+            }
+            if (!left.Remove(next))
+            {
+                return plans;
+            }
+            flag = next;
         }
-        return plans;
     }
 
-    // The plan of one stage, and where the player stands once it has ended.
-    private (StagePlan Plan, Arrival? Next) Plan(
-        int flag, int row, Arrival? at, (StoryTriggerRecord Record, int Map) ends, IReadOnlyCollection<int> start)
+    // The flag whose stage comes next: the first left, or the second when its event needs neither the first, nor a flag
+    // an event of the first's field sets, nor a flag left, and lies fewer crossings from `at`. The last flag keeps its
+    // place: its stage ends the dungeon. Chapter 10's west wing (0x3c5c, map 572's entry) and east wing (0x3c5d, map
+    // 570's door_0004) need none of each other's flags, and map 569's 0x3c5e needs 0x3142, which map 572's init sets
+    // (story-events.json, build 548ddc95).
+    private int Next(List<int> left, Arrival? at, IReadOnlyCollection<int> start)
+    {
+        if (left is not [var first, var second, ..] || second >= dungeon.LastFlag || at is null ||
+            EventFor(first, at.Map, start) is not { } one || EventFor(second, at.Map, start) is not { } other)
+        {
+            return left[0];
+        }
+        var before = events.Where(record => record.Field == one.Record.Field).SelectMany(record => record.Sets).ToHashSet();
+        var independent = !other.Record.Needs.Any(need => need == first || before.Contains(need) || left.Contains(need));
+        return independent && Hops(other.Map, at.Map) < Hops(one.Map, at.Map) ? second : first;
+    }
+
+    private int Hops(int to, int from) => MapLinks.Hops(walks.World, to).GetValueOrDefault(from, int.MaxValue);
+
+    // The plan of one stage, which `next`'s event ends, and where the player stands once it has ended: where the event's
+    // map load puts them (#2377), with true, else where its way on leads. `moved`: `at` is such a load's.
+    private (StagePlan Plan, Arrival? Next, bool Moved) Plan(
+        int flag, int next, int row, Arrival? at, bool moved, (StoryTriggerRecord Record, int Map) ends,
+        IReadOnlyCollection<int> start)
     {
         var world = walks.World;
         var map = world.Map(ends.Map)!;
         var kind = StoryFlagGraph.Kind(ends.Record)!.Value;
         var trigger = kind switch { TriggerKind.WalkIn => "walk-in", TriggerKind.Interact => "interact", _ => "entry" };
-        var between = Between(row, flag);
+        var between = Between(row, flag, next);
+        var loaded = ends.Record.Loads is [var load, ..] && world.Arrivals(load.Map) is var arrivals &&
+            load.Position >= 0 && load.Position < arrivals.Count ? arrivals[load.Position] : null;
         var lands = at is null ? null : at.Map == map.Id ? at : between is null ? Lands(world, at, map.Id) : null;
         var first = walks.StartOn(map);
         // The event's other needs, as a row's walk takes its setter's; not its own flags.
@@ -101,26 +142,31 @@ public sealed class StageWalks
         {
             return lands is null || lands == at
                 ? (new(flag, row, trigger, null, null, flags,
-                    lands is not null ? $"the way on that sets it leads into map {map.Id}, whose entry ends it"
-                    : between is { } scene ? $"row {scene}, which no field event ends, comes before map {map.Id}, whose entry ends it"
-                    : $"no way on the world model places leads from map {at?.Map} to map {map.Id}"), lands ?? first)
-                : (new(flag, row, trigger, new(flag + 1, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null), lands);
+                    lands is null
+                        ? between is { } scene ? $"row {scene}, which no field event ends, comes before map {map.Id}, whose entry ends it"
+                            : $"no way on the world model places leads from map {at?.Map} to map {map.Id}"
+                        : moved ? $"the script that sets it loads map {map.Id}, whose entry ends it"
+                        : $"the way on that sets it leads into map {map.Id}, whose entry ends it",
+                    OnArrival: lands is not null), loaded ?? lands ?? first, loaded is not null)
+                : (new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null), loaded ?? lands,
+                    loaded is not null);
         }
         var thing = map.Things.First(placed => Is(map.Id, placed, ends.Record));
         var (x, y, z) = RealWalks.Approach(map, thing);
         // The last stage's event sets no dungeon flag: its own first flag stands for it.
-        var target = ends.Record.Sets.Contains(flag + 1) ? flag + 1 : ends.Record.Sets[0];
+        var target = ends.Record.Sets.Contains(next) ? next : ends.Record.Sets[0];
         var goal = new WalkGoal(target, map.Id, x, z, Confirm: kind == TriggerKind.Interact, Y: y);
         var from = lands is null ? first : at;
         return (from is null
                 ? new(flag, row, trigger, null, null, flags, $"map {map.Id} has no arrival on its ground")
                 : new(flag, row, trigger, goal, from, flags, null),
-            thing.Leads is { } leads && world.Map(leads.Map) is not null ? leads : new(map.Id, x, y, z));
+            loaded ?? (thing.Leads is { } leads && world.Map(leads.Map) is not null ? leads : new(map.Id, x, y, z)),
+            loaded is not null);
     }
 
     // The first row that no field event ends (a calendar step) from the stage's row to the next stage's, or null.
-    private int? Between(int row, int flag) => flag == dungeon.LastFlag ? null
-        : walks.Rows.FirstOrDefault(between => between.Row >= row && between.Row < dungeon.Row(flag + 1) &&
+    private int? Between(int row, int flag, int next) => flag == dungeon.LastFlag ? null
+        : walks.Rows.FirstOrDefault(between => between.Row >= row && between.Row < dungeon.Row(next) &&
             between.Setters.All(setter => setter.Walk is null))?.Row;
 
     // Where the shortest chain of doors and exits from `at` lands on map `to`, or null when there is none.

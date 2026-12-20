@@ -12,6 +12,10 @@ public interface IWorldModel
 
     /// <summary>Every map the model holds.</summary>
     IReadOnlyList<WorldMap> Maps { get; }
+
+    /// <summary>Map <paramref name="id"/>'s arrival points in index order, the position a map load names (#2377); none
+    /// unless the model knows them.</summary>
+    IReadOnlyList<Arrival> Arrivals(int id) => [];
 }
 
 /// <summary>What a placed thing is to the fake game: which of the game's lists it is read from, and how the mod learns

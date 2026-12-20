@@ -248,6 +248,25 @@ public sealed class StageWalksTests
         Assert.Contains("| 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 |  | no way on |", table, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AStageThatEndsOnTheArrivalTheStageBeforeReachedCountsAsReached()
+    {
+        // #2377: map 572's entry script sets 0x3c5c and moves the player to map 569, whose entry sets 0x3c5e at once.
+        var plan = new StagePlan(0x3c5c, 89, "entry", null, null, [], "moves the player to map 569, whose entry ends it",
+            OnArrival: true);
+        var walked = new StageWalk(0x3c5d, 89, "entry", 569, 572, 569, true, 60_000, 3, "");
+        var failed = walked with { Reached = false };
+
+        var arrived = Sweep.Unwalked(plan, [walked]);
+        var table = CoverageTable.Of([], [], "548ddc95", "follow-the-mod", storyEvents: true, [walked, arrived]);
+
+        Assert.True(arrived.Reached);
+        Assert.False(Sweep.Unwalked(plan, [failed]).Reached);
+        Assert.False(Sweep.Unwalked(plan with { OnArrival = false }, [walked]).Reached);
+        Assert.Contains("2 of 2 flags reached (100%), 1 on the arrival the stage before reached, with nothing to walk; 1 of the 1 with a field walk (100%).", table, StringComparison.Ordinal);
+        Assert.Contains("| 0x3c5c | 89 | entry | - | - | reached on arrival | - | - | 0 |  | moves the player to map 569, whose entry ends it |", table, StringComparison.Ordinal);
+    }
+
     private static StagePlan Plan(int flag) => new StageWalks(Walks(game: null)).Plans.Single(plan => plan.Flag == flag);
 
     private static RealWalks Walks(GameArchive? game, IReadOnlyList<StoryTriggerRecord>? events = null)
