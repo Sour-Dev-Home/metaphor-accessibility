@@ -219,6 +219,15 @@ Left, each with why:
   arrival in the world model, so the route check can't start there; **map 198** has no arrival in the world model
   either, so the route check can't start there.
 
+### Row 67's walk (#2347)
+
+The game's #67 on map 12 converts to (-5035, 31242), inside `collision_025` (`data/fields/maps/f_0004_001.json`: kind 2,
+3600 by 6000 turned 45°, leading to map 114). The walk let a prompt volume with a way on lead on when walked into, but
+ran its story only on a confirm, so walking toward #67 crossed the box's edge to map 114 with `0x11d4` unset, and map
+114 has no #67. The walk now runs the prompt's story when it leads on (`tools/Metaphor.FieldWalk/FakeFieldGame.cs`),
+and row 67 is reached. The guidance data was right; that the game asks before it takes the player through is
+[NEEDS VERIFICATION].
+
 ## Steps
 
 .NET SDK 9.0.319, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install, its SHA-256 matching the header; Python

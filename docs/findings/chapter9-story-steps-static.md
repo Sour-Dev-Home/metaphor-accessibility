@@ -176,8 +176,8 @@ Left, each with why:
 that script stands at as its names. `data/fields/maps/f_0006_006.json` (the field's `.npc` layout) gives `talk01` only
 to `npc_0006_006_FOREST_06_01` at (498.2, -33.9, 1842.9); `npc_0006_006_FOREST_01` at (0, 16.1, 8559.2) runs `talk02`,
 placed from `0x11f9` (`data/people/placements.json`, its from flags guessed). The game's #84 converts to (629, 1753)
-(`--objective-routes 83-85 f_0006_006`), about 160 units from the person, and nearer `npc_0006_006_FOREST_06_02` and
-`_06_03`, whose layout rows name no script.
+(`--objective-routes 83-85 f_0006_006`), about 160 units from the person and 39 from `npc_0006_006_FOREST_06_03`,
+whose layout row names no script.
 
 - **Waypoints:** a draft at that person for row 84 on map 229, and #84 off there, so `O` leads to the person.
 - **The walk** took `FOREST_01`'s spot as the talk, because it matched the setter by name only; it now keeps the

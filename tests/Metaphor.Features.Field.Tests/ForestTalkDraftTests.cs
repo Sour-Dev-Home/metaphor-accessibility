@@ -3,7 +3,7 @@ namespace Metaphor.Features.Field.Tests;
 /// <summary>Row 84 on map 229 (<c>f_0006_006</c>, #2347): the talk that ends it is
 /// <c>npc_0006_006_FOREST_001_01</c>'s <c>talk01</c> (<c>data/objectives/row-setters.json</c>), which only
 /// <c>npc_0006_006_FOREST_06_01</c> runs, at (498.2, -33.9, 1842.9) (<c>data/fields/maps/f_0006_006.json</c>). The
-/// game's #84 stands about 160 units from that person, nearer two bystanders with no script, so the shipped
+/// game's #84 stands about 160 units from that person, nearer a bystander with no script, so the shipped
 /// <c>data/objectives/waypoints.json</c> drafts the person and turns the marker off (game build 548ddc95,
 /// docs/findings/chapter9-story-steps-static.md).</summary>
 [Trait("Category", "Unit")]
