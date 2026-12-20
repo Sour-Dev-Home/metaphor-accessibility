@@ -1,0 +1,50 @@
+namespace Metaphor.FieldWalk;
+
+/// <summary>A dungeon whose stages the sweep walks (#2037, #1871): its dungeon flags, the objective row current in each,
+/// the event past its last flag that ends the walk, and the clear script whose row that walk ends. Over the story events
+/// of #1870 (game build 548ddc95).</summary>
+/// <param name="Name">What the table calls it.</param>
+/// <param name="FirstFlag">Its first dungeon flag.</param>
+/// <param name="LastFlag">Its last walked dungeon flag.</param>
+/// <param name="RowOf">The objective row current in each stage, from the first flag on.</param>
+/// <param name="LastField">The field of the event that ends the last stage, which sets no later dungeon flag.</param>
+/// <param name="LastThing">That event's function.</param>
+/// <param name="Clear">The clear script whose row the last stage's walk ends, as the row setters name it.</param>
+public sealed record Dungeon(
+    string Name, int FirstFlag, int LastFlag, IReadOnlyList<int> RowOf, string LastField, string LastThing, string Clear)
+{
+    /// <summary>Chapter 1's dungeons, maps 137 to 176: the stages of the mine and the cathedral, cleared by
+    /// <c>common_D4_clear_yoru</c> (row 18). The rows each stage holds are the rows' maps in the table on #1871
+    /// (2026-12-16), and <c>row-setters.json</c>'s and <c>story-triggers.json</c>'s steps; that each stays current for
+    /// its whole stage is [NEEDS VERIFICATION]. No event of chapter 1 sets the flag after 0x3c25 (<c>f_0153_021</c>,
+    /// map 176, sets it on entry), so its stage ends at that map's <c>e_2</c>, whose scene the story events name; that
+    /// the scene leads on to map 389, where row 17 ends, is [NEEDS VERIFICATION].</summary>
+    public static readonly Dungeon ChapterOne = new(
+        "chapter 1", StageWalks.FirstFlag, StageWalks.LastFlag,
+        [
+            1, 1, 4, 5, 5, // 0x3c0c to 0x3c10: maps 137, 151 and 138
+            7, 7, 7, 7, 7, // 0x3c11 to 0x3c15: maps 139 to 146
+            11, 11, 11, 14, // 0x3c16 to 0x3c19: maps 156 and 159
+            16, 16, 16, 16, 16, 16, 16, 16, // 0x3c1a to 0x3c21: maps 157 to 168
+            17, 17, 17, 17, // 0x3c22 to 0x3c25: maps 169 to 176
+        ],
+        "f_0153_021", "e_2", "common_D4_clear");
+
+    /// <summary>The warship, maps 211 to 225 and 232: dungeon flags 0x3c3f (map 211) to 0x3c48 (map 220's <c>e_1</c>),
+    /// then map 219's <c>door10</c> (needs 0x2e06, which <c>e_1</c> sets with 0x3c48), which sets 0x2e08; with it on,
+    /// <c>common_D7_clear_yoru</c> sets row 49's 0x11b5 that night (docs/findings/chapter7-story-steps-static.md). The
+    /// first stage is chapter 6's visit: map 225's <c>e_1</c> sets 0x3c40 with row 47's 0x11b3
+    /// (docs/findings/chapter6-story-steps-static.md, step 6); row 49 is current from 0x11b4 for the rest. The second
+    /// night's flags (0x3c49 to 0x3c4b, row 51) follow a calendar placement, not a way on, and aren't walked.</summary>
+    public static readonly Dungeon Warship = new(
+        "the warship", 0x3c3f, 0x3c48, [47, 49, 49, 49, 49, 49, 49, 49, 49, 49], "f_0156_009", "door10", "common_D7_clear");
+
+    /// <summary>The dungeons the sweep walks, in story order.</summary>
+    public static readonly IReadOnlyList<Dungeon> Walked = [ChapterOne, Warship];
+
+    /// <summary>The row current in <paramref name="flag"/>'s stage.</summary>
+    public int Row(int flag) => RowOf[flag - FirstFlag];
+
+    /// <summary>Whether <paramref name="flag"/> is one of this dungeon's walked flags.</summary>
+    public bool Holds(int flag) => flag >= FirstFlag && flag <= LastFlag;
+}

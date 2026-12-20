@@ -90,7 +90,11 @@ public sealed class TimeWalks
 {
     // Fields of a place whose rest spot is on another field: the capital (f_0001) sleeps at its inn (f_0011_001, map 20,
     // where day_11_yoru and day_23_yoru place the player), the runner's deck (f_0031) in its cabin (f_0030_001's Col_Bed,
-    // docs/findings/objective-free-days-and-night-static.md).
+    // docs/findings/objective-free-days-and-night-static.md), Brilhaven (f_0003) in the Spider's Den (f_0013_001's
+    // Col_Bed, whose door INN01_OCEAN03 leads to map 10, f_0003_003: data/fields/maps/f_0013_001.json). That bed sleeps
+    // from 0x11ae until 0x11bd while days are left (counter 3 not 0); on the last day only with 0x1a39 on, or at calendar
+    // time 5 with 0x2e01 on and 0x11b4 off (field-geometry --script-dump base.cpk collision/f_0013_001 Col_Bed, build
+    // 548ddc95, docs/findings/chapter7-story-steps-static.md).
     // A field whose travel-map point is another's: the capital's inn (f_0011) is left from the capital's point
     // (f_0001_001, data/travel/grand.json point 0).
     private static readonly Dictionary<string, string> TravelsFrom = new(StringComparer.Ordinal)
@@ -101,6 +105,7 @@ public sealed class TimeWalks
     private static readonly Dictionary<string, string> RestsAt = new(StringComparer.Ordinal)
     {
         ["f_0001"] = "f_0011",
+        ["f_0003"] = "f_0013",
         ["f_0031"] = "f_0030",
     };
 
@@ -149,6 +154,17 @@ public sealed class TimeWalks
 
     /// <summary>The slot that sets <paramref name="flag"/>, or null when none does.</summary>
     public GameTime? SetBy(int flag) => schedule.Setting(flag)?.At;
+
+    /// <summary>The slot a field event started <paramref name="row"/> in: the latest played slot before its calendar step
+    /// that places the player or sets a row's flag, as <see cref="Plan"/> starts it. Null when a slot sets its start flag
+    /// or no calendar step ends it.</summary>
+    public GameTime? EventSlot(StoryRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return schedule.Setting(row.Starts) is null && row.Setters.FirstOrDefault(setter => setter.When is not null) is { When: { } when }
+            ? Start(row, GameTime.Parse(when))?.At
+            : null;
+    }
 
     /// <summary>Whether <paramref name="row"/> is one time ends: a calendar step ends it and no field event does, or the
     /// dungeon's clear script does (<c>common_D4_clear_yoru</c>, row 18).</summary>
