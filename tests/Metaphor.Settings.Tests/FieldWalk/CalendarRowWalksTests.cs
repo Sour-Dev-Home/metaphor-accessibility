@@ -127,6 +127,32 @@ public sealed class CalendarRowWalksTests
         }
     }
 
+    [Fact]
+    public void ACalendarCallOnAnotherBranchThanTheSetIsNotCalledWithIt()
+    {
+        // The inn door's shape (#2326): one branch sets 0x1176, another calls the calendar; a block with no branches calls
+        // it with every flag it sets.
+        var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, """
+            {"events": [
+              {"trigger": "interact", "field": "f_0001_002", "object": "door", "key": "KING02_INN01", "needs": [], "needsOff": [], "sets": ["0x1176", "0x17a"], "calendar": true,
+               "branches": [{"sets": ["0x1176", "0x17a"], "clears": [], "scenes": [], "calendar": false}, {"sets": [], "clears": [], "scenes": [], "calendar": true}]},
+              {"trigger": "walk-in", "field": "f_0001_003", "object": "volume", "key": "Col_e05_002_001m", "needs": ["0x1186"], "needsOff": ["0x1187"], "sets": ["0x1187"], "calendar": true, "branches": []}
+            ]}
+            """);
+        try
+        {
+            var events = StoryData.Events(file);
+
+            Assert.False(events[0].CallsCalendarWith(0x1176));
+            Assert.True(events[1].CallsCalendarWith(0x1187));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     // #1871 row 3: story-triggers.json lists the prompt Col_e02_003_001 as a walk-in collision, so the fake game set
     // 0x116b as the player's body brushed its box, and the prompt was spent before they could confirm in it.
     [Fact]

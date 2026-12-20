@@ -49,6 +49,8 @@ public sealed class StoryFlagsTests
 
         public Code Off(int flag) => Call("BitOff", flag);
 
+        public Code Calendar() => Op(ScriptSteps.PrepCallK, Constant("SeqCallCalendar"), 1).Op(ScriptSteps.Call, 1, 1);
+
         public Code Scene(string id) =>
             Op(ScriptSteps.PrepCallK, Constant("SeqCallEvent"), 1).Op(ScriptSteps.Load, Constant(id), 2).Op(ScriptSteps.Call, 1, 1);
 
@@ -190,6 +192,46 @@ public sealed class StoryFlagsTests
         Assert.Equal([0xa, 0xb], nodes[0].Needs);
         Assert.Empty(nodes[1].Needs);
         Assert.Empty(nodes[1].NeedsOff);
+    }
+
+    [Fact]
+    public void ACalendarCallOnOnlyOneOfTwoBranchesIsOnItsBranch()
+    {
+        // if (x) { BitOn(A); } else { SeqCallCalendar(); }: x is no flag, so both effects are one block (#2326).
+        var code = new Code().Op(ScriptSteps.Jz, 4, 9).On(0xa).Jump(2).Calendar();
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.True(node.Calendar);
+        Assert.Equal([0xa], node.Sets);
+        Assert.Equal(2, node.Branches.Count);
+        Assert.Equal([0xa], node.Branches[0].Sets);
+        Assert.False(node.Branches[0].Calendar);
+        Assert.Empty(node.Branches[1].Sets);
+        Assert.True(node.Branches[1].Calendar);
+    }
+
+    [Fact]
+    public void ACalendarCallAfterTheBranchesRunsEveryTime()
+    {
+        // if (x) { BitOn(A); } SeqCallCalendar();
+        var code = new Code().Op(ScriptSteps.Jz, 3, 9).On(0xa).Calendar();
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.True(node.Calendar);
+        var branch = Assert.Single(node.Branches);
+        Assert.Equal([0xa], branch.Sets);
+        Assert.False(branch.Calendar);
+    }
+
+    [Fact]
+    public void EffectsUnderTheSameConditionsAreOnNoBranch()
+    {
+        // if (x) { BitOn(A); SeqCallCalendar(); }: a condition every effect shares is the block's own.
+        var code = new Code().Op(ScriptSteps.Jz, 5, 9).On(0xa).Calendar();
+
+        Assert.Empty(Assert.Single(Nodes(code)).Branches);
     }
 
     [Fact]

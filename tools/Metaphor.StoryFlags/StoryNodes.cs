@@ -23,6 +23,27 @@ public sealed record StoryNode(
     /// <summary>Whether the function asks the player to choose before the block's first effect: the block may depend on
     /// the answer (#1870).</summary>
     public bool AfterChoice { get; init; }
+
+    /// <summary>The block's effects that run on only some of its runs, grouped by the branch they sit on (#2326): each
+    /// group is under conditions the block's other effects don't share, such as an <c>if</c> on a choice's answer or the
+    /// <c>else</c> of a test this reader can't name. An effect in no group runs every time the block runs.</summary>
+    public IReadOnlyList<StoryBranch> Branches { get; init; } = [];
+}
+
+/// <summary>Effects of a <see cref="StoryNode"/> that run together on only some of the block's runs (#2326).</summary>
+public sealed record StoryBranch(IReadOnlyList<int> Sets, IReadOnlyList<int> Clears, IReadOnlyList<string> Scenes, bool Calendar)
+{
+    /// <summary>The branch's effects from <paramref name="effects"/>, in order.</summary>
+    public static StoryBranch Of(IEnumerable<ScriptStep> effects)
+    {
+        ArgumentNullException.ThrowIfNull(effects);
+        var all = effects.ToList();
+        return new(
+            [.. all.Where(e => e.Kind == StepKind.Set).Select(e => e.Flag).Distinct()],
+            [.. all.Where(e => e.Kind == StepKind.Clear).Select(e => e.Flag).Distinct()],
+            [.. all.Where(e => e.Kind == StepKind.Scene).Select(e => e.Scene!).Distinct()],
+            all.Any(e => e.Kind == StepKind.Calendar));
+    }
 }
 
 /// <summary>Splits a function's steps into <see cref="StoryNode"/>s by the conditions that guard each effect.</summary>
@@ -72,10 +93,30 @@ public static class StoryNodes
             {
                 Calendar = effects.Any(e => e.Kind == StepKind.Calendar),
                 AfterChoice = steps.Any(s => s.Kind == StepKind.Choice && s.At < effects[0].At),
+                Branches = Branches(steps, effects),
             };
             nodes.Add(blocks.Count == 1 ? node : node with { Id = $"{node.Id}#{nodes.Count + 1}:{Label(effects[0])}" });
         }
         return nodes;
+    }
+
+    // The effects grouped by the conditional jumps that guard them (Covers), leaving out the jumps every effect shares:
+    // those are the block's own conditions. The effects every one of the block's runs reaches are in no group.
+    private static List<StoryBranch> Branches(IReadOnlyList<ScriptStep> steps, List<ScriptStep> effects)
+    {
+        var jumps = steps.Where(s => s.Kind == StepKind.JumpIfFalse && s.Target > s.At).ToList();
+        var keys = effects.Select(e => jumps
+            .Select(j => Covers(steps, j, e.At) is { } flipped ? $"{j.At}{(flipped ? "!" : "")}" : null)
+            .OfType<string>().ToHashSet(StringComparer.Ordinal)).ToList();
+        var shared = keys.Skip(1).Aggregate(new HashSet<string>(keys[0], StringComparer.Ordinal), (all, key) =>
+        {
+            all.IntersectWith(key);
+            return all;
+        });
+        return [.. effects.Zip(keys)
+            .Where(pair => pair.Second.Count > shared.Count)
+            .GroupBy(pair => string.Join(',', pair.Second.Order(StringComparer.Ordinal)), StringComparer.Ordinal)
+            .Select(group => StoryBranch.Of(group.Select(pair => pair.First)))];
     }
 
     private static string Label(ScriptStep effect) => effect.Kind switch

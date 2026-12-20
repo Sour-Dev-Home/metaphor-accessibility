@@ -39,10 +39,16 @@ public sealed record StoryRow(int Row, int Starts, int EndedBy, int? Later, IRea
 
 /// <summary>An event of <c>story-triggers.json</c> (#1870): on a field's volume, door or entry, while its flags allow,
 /// it sets flags. <paramref name="Step"/> is the story step flag it fires before, or null. <paramref name="Calendar"/>:
-/// its block calls <c>SeqCallCalendar()</c> (<c>story-events.json</c>'s <c>calendar</c>).</summary>
+/// its block calls <c>SeqCallCalendar()</c> (<c>story-events.json</c>'s <c>calendar</c>). <paramref name="CalledWith"/>:
+/// when that call is on one branch of the block, the flags set on that same branch (<c>branches</c>, #2326); null when
+/// it runs every time the block does.</summary>
 public sealed record StoryTriggerRecord(
     string Field, string Kind, string? Function, IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff,
-    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false);
+    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false, IReadOnlyList<int>? CalledWith = null)
+{
+    /// <summary>Whether the run of the event that sets <paramref name="flag"/> calls the calendar too.</summary>
+    public bool CallsCalendarWith(int flag) => Calendar && (CalledWith ?? Sets).Contains(flag);
+}
 
 /// <summary>Reads #1870's story data: <c>data/objectives/row-setters.json</c> (format 1, game build 548ddc95…) and
 /// <c>story-triggers.json</c>.</summary>
@@ -104,8 +110,17 @@ public static class StoryData
             .Select(pair => new StoryTriggerRecord(
                 Text(pair.Story, "field")!, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
                 Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
-                Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True))];
+                Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
+                CalledWith: CalendarBranch(pair.Story) is { } branch ? Flags(branch, "sets") : null))];
     }
+
+    // The branch of an event's block its calendar call is on (story-events.json's `branches`, #2326), or null when the
+    // call is on none: it runs every time the block does.
+    private static JsonElement? CalendarBranch(JsonElement story) =>
+        story.TryGetProperty("branches", out var branches) && branches.ValueKind == JsonValueKind.Array
+            ? branches.EnumerateArray().Cast<JsonElement?>().FirstOrDefault(branch =>
+                branch!.Value.TryGetProperty("calendar", out var called) && called.ValueKind == JsonValueKind.True)
+            : null;
 
     // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…"), when
     // it is one that runs on arrival, or null.

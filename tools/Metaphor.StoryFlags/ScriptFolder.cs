@@ -52,7 +52,8 @@ public static class ScriptFolder
         ArgumentNullException.ThrowIfNull(nodes);
         static string Key(StoryNode n) => string.Join('|', n.Function, n.Id[(n.Script.Length + n.Function.Length + 1)..],
             string.Join(',', n.Needs), string.Join(',', n.NeedsOff), string.Join(',', n.Sets), string.Join(',', n.Clears),
-            string.Join(',', n.Scenes), n.When, n.Calendar, n.AfterChoice);
+            string.Join(',', n.Scenes), n.When, n.Calendar, n.AfterChoice, string.Join(';', n.Branches.Select(b =>
+                $"{string.Join(',', b.Sets)}/{string.Join(',', b.Clears)}/{string.Join(',', b.Scenes)}/{b.Calendar}")));
         var counts = nodes.GroupBy(Key).ToDictionary(g => g.Key, g => g.Select(n => n.Script).Distinct().Count());
         var merged = new List<StoryNode>();
         var emitted = new HashSet<string>();
