@@ -376,8 +376,8 @@ public sealed class BattleModule : IFeatureModule
                     On = () => settings.Current.IsOn(BattleFeature.BattleEnemyConditions),
                 }.Says,
         };
-        context.AddControls(settings.Input(
-            BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks, enemyHp.Look)));
+        context.AddControls(settings.Input(BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks,
+            new BattleMoreKey(enemyHp, () => battleBindings().DetailsKey, context.BattleScene.InBattle))));
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyKeys, enemyHp.Keyboard)));
         context.AddControls(settings.Input(

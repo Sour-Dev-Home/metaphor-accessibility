@@ -1,3 +1,4 @@
+field.areaArrival | Area description on arrival | off | testing
 field.areaDescription | Area description | on | done
 field.areaOverview | Area overview | off | testing
 field.areaOverviewShops | Shopkeepers in the area overview | off | testing

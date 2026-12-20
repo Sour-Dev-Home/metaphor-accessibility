@@ -244,16 +244,26 @@ public enum FieldFeature
     /// <summary>The area description key (#698, <see cref="AreaDescriptionControl"/>).</summary>
     [SettingKey("field", "areaDescription", "Area description", Order = 2025, Description = "P " +
         "says a short, hand-written description of the place you are in, or its name when it has no description " +
-        "yet.")]
+        "yet. F3, or RB with X, the \"tell me more\" key, says it too, then the doors and exits with " +
+        "`areaOverview` on.")]
     AreaDescription,
+
+    /// <summary>The area description on arrival (#1037, <see cref="AreaArrival"/>), testing until a by-ear session
+    /// hears it on arriving in a new area and not over a scene.</summary>
+    [SettingKey("field", "areaArrival", "Area description on arrival", Testing = true, Order = 2024, Description =
+        "The first time you arrive in an area, once you can move, its hand-written description is said, once. The " +
+        "areas you have arrived in are remembered between sessions; the mod can't tell one save from another. " +
+        "Areas with no description yet say nothing, and are described once one is written.")]
+    AreaArrival,
 
     /// <summary>The area overview key (#2169, <see cref="AreaOverviewControl"/>), testing until a by-ear session hears
     /// it in the mine and in town.</summary>
     [SettingKey("field", "areaOverview", "Area overview", Testing = true, Order = 2026, Description = "6, or RB " +
         "with Y, says what the whole area holds, not only what is near: \"This area: 2 doors, 1 not visited; 3 " +
-        "chests, 1 opened; 4 people.\" F3, or RB with X, then says each door and exit, nearest first, with where it " +
-        "leads when known and whether you have been through it. Doors you go through are remembered between " +
-        "sessions, per area; the mod can't tell one save from another. Chests count as opened only with " +
+        "chests, 1 opened; 4 people.\" F3, or RB with X, the \"tell me more\" key, says the area's " +
+        "description, then each door and exit, nearest first, with where it leads when known and whether you have " +
+        "been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, " +
+        "per area; the mod can't tell one save from another. Chests count as opened only with " +
         "`openedChests` on.")]
     AreaOverview,
 

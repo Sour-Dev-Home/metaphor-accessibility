@@ -64,19 +64,29 @@ internal static class ExploreWiring
             () => w.StickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames,
             () => w.StickKeys().ScanButtons));
         // The area description key (#698): our hand-written text, built in, else the place's name.
-        context.AddControls(new AreaDescriptionControl(
+        var descriptions = AreaDescriptions.Shipped(problem => log?.FieldRead("area descriptions: " + problem));
+        var area = new AreaDescriptionControl(
             field, context.Output(FieldFeature.AreaDescription).Now, feature => settings.Current.IsOn(feature),
-            () => w.FieldKeys().AreaKey, AreaDescriptions.Shipped(problem => log?.FieldRead("area descriptions: " + problem)),
-            place.Name)
+            () => w.FieldKeys().AreaKey, descriptions, place.Name)
         {
             Hold = () => w.FieldKeys().HoldButtons,
             Button = () => w.FieldKeys().AreaButton,
-        });
+        };
+        context.AddControls(area);
+        // The area description on arrival (#1037), testing: once per area, the areas kept beside the doors gone through.
+        context.AddControls(new AreaArrival(
+            field, VisitedAreas.Load(context.ConfigFolder, problem => log?.FieldRead(problem)),
+            () => settings.Current.IsOn(FieldFeature.AreaArrival), descriptions.Of,
+            context.Output(FieldFeature.AreaArrival).Now, context.Clock));
         // The area overview (#2169), testing: the whole map's doors, chests and people (and shopkeepers, by the people
         // table's shop spots), and the doors gone through.
         w.OverviewKeys = settings.Live(OverviewBindings.From);
-        AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys, map =>
+        var overview = AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys, map =>
             w.FieldTables.FileOf(map) is { } file ? w.Placements.Value.On(MapIconPoints.FieldName(file.A, file.B)) : []);
+        // The field's "tell me more" key (#1037): the area's description, then its doors and exits.
+        context.AddControls(new FieldMoreKey(
+            field, context.Output(FieldFeature.AreaDescription, FieldFeature.AreaOverview).Now,
+            feature => settings.Current.IsOn(feature), w.OverviewKeys, area.Line, overview.Details));
         // The chests and items of the whole area (#2171), testing: a list, and guidance to the nearest unopened one.
         w.CollectKeys = settings.Live(CollectableBindings.From);
         context.AddControls(new CollectablesControl(
