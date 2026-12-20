@@ -80,11 +80,13 @@ public static class StealthSectionScan
         return new(field, maps, starts[0].Name, [.. ends.Select(e => e.Name)], on, off);
     }
 
-    /// <summary>The stealth sections of <paramref name="worlds"/>, the fields with none left out.</summary>
+    /// <summary>The stealth sections of <paramref name="worlds"/>, the fields with none left out: a trigger volume's,
+    /// else one registered on entry (<see cref="StealthSectionEntryScan"/>, #2384).</summary>
     public static IReadOnlyList<StealthSection> Build(IEnumerable<JsonElement> worlds, Func<string, byte[]?> read)
     {
         ArgumentNullException.ThrowIfNull(worlds);
-        return [.. worlds.Select(w => ForField(w, read)).OfType<StealthSection>()];
+        return [.. worlds.Select(w => ForField(w, read) ??
+            StealthSectionEntryScan.ForField(w, read, StealthSectionEntryScan.Sources)).OfType<StealthSection>()];
     }
 
     /// <summary>The sections as our JSON, a line each.</summary>
