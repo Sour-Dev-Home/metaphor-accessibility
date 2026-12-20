@@ -143,7 +143,7 @@ Route check (`--objective-routes 89-89`) over 14 fields (maps 20, 1, 2, 3, 114 a
 | `f_0161_003` (567) | 77 | marker on area 2, no (0/4) | draft at the door on, yes (4/4) |
 | `f_0161_004` (568) | none | none, no (0/1) | draft at the door back, yes (1/1) |
 | `f_0161_007` (571) | 79 | marker, no (0/3) | draft at the door on, yes (3/3) |
-| `f_0161_010` (574) | 83 | marker off the ground, yes (2/2) | draft at the last door, yes (2/2) |
+| `f_0161_010` (574) | 83 | marker off the ground (past `door_0002`), yes (2/2) | draft at the last door, yes (2/2) |
 
 14 lines, 14 with no target, before; 33 lines (each dungeon row its own), 9 with no target, after: the "no dungeon
 row" lines of seven floors, a state the player isn't in once map 565's `init` sets row 72; map 571 at row 81 (the
@@ -163,7 +163,7 @@ false alarm the report can tell by itself.
 |---|---|---|
 | no-marker | 1 | 3 |
 | flat-marker | 0 | 7 |
-| marker-off-ground | 0 | 1 |
+| marker-off-ground | 0 | 0 |
 | island | 0 | 6 |
 | door-check | 0 | 15 |
 | All | 1 | 32 |
@@ -179,8 +179,8 @@ Left, each with why:
 - **Map 571's flat markers and island** (3): #79 and #81 are turned off for row 89, but the report reads `"off"` only
   for kind-4 markers. A kind-5 marker is current by the dungeon row, which the report can't tie to a field row, so
   the rule isn't taught here.
-- **Map 574's #83 off the ground** (1): gated off from `0x3c5f`, the flag that makes it current; the report reads
-  no `before` gates.
+- **Map 574's #83 off the ground** (was 1): gated off from `0x3c5f`, the flag that makes it current; the report reads
+  no `before` gates. Since #2345 it stands 1,702 past `door_0002`, read as an `end` door, so no line.
 - **Map 567's flat markers and islands** (5 and 4): #74 and #75 stand over the two side halls' raised floors (areas 14
   and 17), #76 by `e_10` over an upper layer (area 1), #77 on a high floor (area 2); which level each means is for a
   by-ear run. **Map 566's island** (area 25, #78 by the door on, high at the north end), the same.

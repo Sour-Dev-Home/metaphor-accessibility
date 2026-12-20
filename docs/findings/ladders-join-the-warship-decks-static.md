@@ -100,24 +100,38 @@ party to the upper deck (above): that is the walk's to follow.
 ### The five off-ground dungeon markers
 
 Of the report's dungeon markers off the walkable ground, five stood past neither an exit that loads a map nor a door
-whose lock `mechanisms.json` reads ([chapter 7](chapter7-story-steps-static.md#the-deck-doors-and-map-219)). Each stays
-a line:
+whose lock `mechanisms.json` reads ([chapter 7](chapter7-story-steps-static.md#the-deck-doors-and-map-219)). The
+distances below are to the nearest area's bounding box, a lower bound on the distance to a walkable cell. One is now
+read (574); four stay lines, each with the step by ear that settles it.
 
+- **Map 574 (`f_0161_010`) #83 (fixed)** at (-20004, 25224): 1,702 past `door_0002` at (-20000, 1232.2, 23521.8), the
+  end of the strip that is area 15 (z 23,470 to 24,710, 607 short of the marker). The door has no target in the door
+  table. Its script asks to go on, saves, opens the door (`DNG_G_Dooropen_and_runfront`), plays `e14_012_001` and
+  `e14_013_001` (or `e14_036_001` and a game over with `0x941`), sets `0x3104` and calls `SeqCallCalendar`: the
+  dungeon ends through it. `--mechanisms` now reads a door that calls `SeqCallCalendar` and no lock or warp helper as
+  kind `end`, and the guidance report counts a dungeon marker within 2,500 of one as past a door, as it does for a lock
+  (`GuidanceChains.PastALockedDoor`). The player stands at the door; the waypoints file already leads there from
+  `0x3c5f` (row 89, `draft`, gate a story flag; [chapter 10](chapter10-story-steps-static.md)).
 - **Map 151 (`f_0150_004`) #1** at (-20561, -22135): 1,220 units west of area 1's edge; the nearest exit, the walk-in
-  `collision_004` (`c001`, to map 1), is 3,504 away, past the 2,500 the report takes as past an exit. Row
-  1's two waypoints stand by that exit.
-- **Map 185 (`f_0155_003`) #38** at (-8818, 32778): 4,504 past `door_0001` (to map 187), outside the 2,500, as
-  [chapter 5](chapter5-story-steps-static.md) found.
-- **Map 186 (`f_0155_004`) #39** at (-4965, 30150): its four doors have no position (no single scene entry holds their
-  ids), so no rule can test them; no script loads the map ([chapter 5](chapter5-story-steps-static.md)).
-- **Map 199 (`f_0158_002`) #70** at (-3588, 1812), floor 4,900: 618 west of area 5's edge, 1,361 past `door_0002`, which
-  has no target and whose script function returns at once (no call, no flag), so it is neither an exit nor a lock.
-- **Map 574 (`f_0161_010`) #83** at (-20004, 25224): 1,702 past `door_0002`, which has no target in the door table. Its
-  script asks to go on, saves, opens the door, plays `e14_012_001` and `e14_013_001` (or `e14_036_001` and a game over
-  with `0x941`), sets `0x3104` and calls `SeqCallCalendar`: the dungeon ends through it. The report reads no door
-  scripts' scene or calendar calls, so it can't count that as an exit; a rule for doors that end a field this way would
-  need those calls in the world model or the mechanisms file. The waypoints file's gate turns map 574's markers off from
-  `0x3c5f` and leads to `door_0002` instead ([chapter 10](chapter10-story-steps-static.md)).
+  `collision_004` (`c001`, to map 1), is 3,504 away, past the 2,500 the report takes as past an exit. Row 1's two
+  waypoints stand by that exit. Where the player stands to use it is not shown by the data: `[NEEDS VERIFICATION]`.
+  By ear: walk area 1's western edge (x about -19,341) and listen for the marker's beep, and for whether the story
+  step starts there or only at the exit.
+- **Map 185 (`f_0155_003`) #38** at (-8818, 32778): 2,998 past area 0's edge (z 29,780), and 4,504 past `door_0001`
+  (to map 187), outside the 2,500, as [chapter 5](chapter5-story-steps-static.md) found. Its neighbours, #37 (variant 1,
+  (-6244, 29196)) and a kind 3 marker at (-8746, 33714), are off the ground too (#37's variant 0, (-7738, 30060), as well; #37 variant 1 stands inside area 0's z range, so its gap
+  is another one): the stretch past z 29,780 has no navmesh, so the data doesn't walk it. `[NEEDS VERIFICATION]`. By ear: from `door_0001`'s arrival
+  (arrival 1, (-7696, 1040, 28114)) walk north and note where the ground ends and whether a scene or a map change
+  follows.
+- **Map 186 (`f_0155_004`) #39** at (-4965, 30150): 512 past area 0's edge (z 29,637); arrival 1 (-4969, 684, 28267),
+  where map 185's door sets the player down, is 1,883 south. Its four doors have no position (no single scene entry
+  holds their ids), so no rule can test them; no script loads the map ([chapter 5](chapter5-story-steps-static.md)).
+  `[NEEDS VERIFICATION]`. By ear: from arrival 1 walk north along area 0 to its end and listen for the marker.
+- **Map 199 (`f_0158_002`) #70** at (-3588, 1812), floor 4,900: 618 west of area 5's edge (x -2,970, floor 5,012),
+  1,361 past `door_0002` at (-2227, 5010, 1800), which has no target and whose script function returns at once (no
+  call, no flag), so it is neither an exit nor a lock nor an end (`DungeonMechanisms` reads it as none).
+  `[NEEDS VERIFICATION]`. By ear: on the top floor (area 5) walk west to the door and past its edge, and note whether
+  the ground continues and where the marker sounds.
 
 ## Steps
 
@@ -140,3 +154,7 @@ a line:
 5. 2026-12-20 (#2224), same SDK and build: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk
    --objective-routes 49-61 f_0156_005 f_0156_007 --out <file>`, then once more with the check's planner given no
    crossings (a local, uncommitted edit of `ObjectiveRouteCheck.Planner`) for the counts before.
+6. 2026-12-20 (#2345), same SDK and build: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk
+   --mechanisms`, then `--guidance-report`; each marker's distances read from `data/fields/maps/<field>.json`'s areas,
+   doors and arrivals. `--script-dump base.cpk door/door_0158_002 door_0002` and `door/door_0161_010 door_0002` for the
+   two doors.
