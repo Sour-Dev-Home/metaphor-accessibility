@@ -1,7 +1,5 @@
-using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
-using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -37,7 +35,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     IArchetypeNodeSpeech
 {
     // The study state a node fetches after its name (docs/findings/class-name-and-battle-item-tab-serials.md).
-    private const string StudiedLabel = "System_Academy_24";
+    internal const string StudiedLabel = "System_Academy_24";
     private const string RequirementLabel = "System_Academy_02";
 
     /// <summary>The flags the pick fetches a member's name with.</summary>
@@ -48,22 +46,6 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
 
     /// <summary>The character pick, by its owner's class on build 548ddc95.</summary>
     public static Screen CharacterPick { get; } = new("Archetype Tree", "AcademiaClassGetCharaSel@ope@ui@app");
-
-    // The tree's own choice, which tells no cursor (docs/findings/archetype-tree-scene-and-choice-static.md).
-    private const string TreeClass = "AcademiaClassSelectChoice@ope@ui@app";
-    private static readonly ScreenEvent OnTheTree = new(ScreenChange.FocusMoved, null, TreeClass, 0, null);
-
-    // The screens of the tree's visit: the pick, and the details and class change it opens
-    // (docs/findings/follower-and-archetype-tree-screen-classes-static.md). The tree's own fetches come while one of
-    // them is the last screen told.
-    private static readonly HashSet<string> TreeScreens = new(StringComparer.Ordinal)
-    {
-        CharacterPick.ScreenClass,
-        TreeClass,
-        CursorScreens.AcademiaDetailsClass,
-        "AcademiaClassDetailLearnChoice@ope@ui@app",
-        ArchetypeChangeFocus.Screen.ScreenClass,
-    };
 
     private readonly MessageSerials serials;
     private readonly IAnnouncer announcer;
@@ -137,7 +119,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             {
                 onPick = change.ScreenClass == CharacterPick.ScreenClass;
                 // The details the tree opens may reach here named as any details view is (#1973): no end of the visit.
-                inTree = TreeScreens.Contains(change.ScreenClass)
+                inTree = ArchetypeTreeScreens.All.Contains(change.ScreenClass)
                     || (inTree && change.ScreenClass == SkillGetScreens.ScreenClass);
                 // A step left unfinished when the tree closed, or before a new pick, quiets nothing after it.
                 if (!inTree || (change.Screen == CharacterPick && change.Change == ScreenChange.Entered))
@@ -330,7 +312,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             {
                 focused = node is not null;
             }
-            return focused && on() && Shown() is { TakesInput: true } ? OnTheTree : null;
+            return focused && on() && Shown() is { TakesInput: true } ? ArchetypeTreeScreens.OnTheTree : null;
         }
     }
 
@@ -340,7 +322,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
-        if (!on() || !(TreeScreens.Contains(focus.ScreenClass) || (OnNode && focus.ScreenClass == SkillGetScreens.ScreenClass)))
+        if (!on() || !(ArchetypeTreeScreens.All.Contains(focus.ScreenClass) || (OnNode && focus.ScreenClass == SkillGetScreens.ScreenClass)))
         {
             return null;
         }
@@ -362,28 +344,8 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             condition = unlock;
         }
         var tree = Shown();
-        bool IsUnnamed(int id) => tree?.IsUnnamed(id) == true;
-        // An Unknown node's fetch doesn't say which it is: the one under the cursor now, if the tree doesn't name that.
-        var classId = !names.IsSecret(focused) ? names.ClassIdOf(focused)
-            : tree?.Focused is { } under && IsUnnamed(under) ? under : null;
-        var secret = names.IsSecret(focused) || (classId is { } which && IsUnnamed(which));
-        var description = !secret && Describe?.Invoke() == true ? names.Description(focused) : null;
-        var tables = ValuesOn() ? Tables : null;
-        var studied = state is { } known && serials.FindBySerial(known)?.Label == StudiedLabel;
-        // Every archetype the record needs, from the table, when it names them all; else the ones the tree fetched.
-        var listed = !studied && classId is { } own && tables is not null
-            ? tables.Prerequisites(own).Select(need => IsUnnamed(need.ClassId) ? names.Unknown : Needed(need)).ToArray()
-            : [];
-        // The panel shows a studied archetype no condition, so what it was last filled with is another one's.
-        var unlocks = !studied && condition is not null ? names.UnlockLine(condition) : null;
-        string?[] parts = [description, unlocks, state is { } study ? serials.TextOf(study, cleaner) : null,
-            .. listed.Length > 0 && listed.All(name => name is not null)
-                ? listed
-                : studied ? [] : needed.Select(serial => Needed(tables, classId, serial)),
-            studied || classId is not { } costly || tables is null ? null : Cost(tables, costly, shown),
-            !secret && classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
-        var said = SpeechJoin.Parts(parts);
-        return said.Length > 0 ? said : null;
+        return new ArchetypeNodeDetails(serials, cleaner, names).Line(
+            focused, state, needed, shown, condition, tree, Describe, () => ValuesOn() ? Tables : null);
     }
 
     /// <summary>The archetype tables (#160, #933): the details add each archetype the focused one needs with its rank,
@@ -393,39 +355,6 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
 
     /// <summary>Whether <see cref="Tables"/> is used, read at each press; off when not given.</summary>
     public Func<bool> ValuesOn { get; init; } = () => false;
-
-    // A needed archetype's name, with the rank studying the focused one needs of it when the tables give it (#933).
-    private string? Needed(IArchetypeTables? tables, int? classId, int neededSerial)
-    {
-        if (neededSerial == ArchetypeNodeNames.UnnamedNeed)
-        {
-            return names.Unknown;
-        }
-        var name = ClassNames.Text(serials, neededSerial, cleaner);
-        return name is not null && classId is { } id && names.ClassIdOf(neededSerial) is { } needed
-            && tables?.NeededRank(id, needed) is { } rank
-                ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {rank}")
-                : name;
-    }
-
-    // A needed archetype from the study table as "<name> rank <n>", or null when it has no name (#933).
-    private string? Needed(ArchetypePrerequisite need) =>
-        names.SerialOf(need.ClassId) is { } serial && ClassNames.Text(serials, serial, cleaner) is { } name
-            ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {need.Rank}")
-            : null;
-
-    // The MAG studying class classId costs: the game's own figure, discounts included, when it gave one for this
-    // archetype; else the table's, said as before discounts, since a follower's ability can lower it (#933).
-    private static string? Cost(IArchetypeTables tables, int classId, (int Id, int Mag)? shown)
-    {
-        if (shown is { } game && game.Id == classId)
-        {
-            return game.Mag > 0 ? string.Create(CultureInfo.InvariantCulture, $"{game.Mag} MAG") : null;
-        }
-        return tables.StudyCost(classId) is { } cost
-            ? string.Create(CultureInfo.InvariantCulture, $"{cost} MAG before discounts")
-            : null;
-    }
 
     /// <summary>Ends the pick's run of names, and the node's focus: a cursor input means a screen with a cursor has it.
     /// </summary>
