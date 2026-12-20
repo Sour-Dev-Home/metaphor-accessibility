@@ -13,12 +13,15 @@ public sealed record RowSetter(
     string Id, string Trigger, string? Field, string? Thing, string? Key, IReadOnlyList<string> Names,
     IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff, bool CallsCalendar = false, string? When = null)
 {
-    /// <summary>How a walk sets it off, or null when no walk can: a calendar step, a scene, a menu and the rest.</summary>
+    /// <summary>How a walk sets it off, or null when no walk can: a calendar step, a scene, a menu and the rest. A call
+    /// in a field's entry script's arrival function (<c>fini_0156_009.cnut:post_fadein_init</c>, row 51) runs on
+    /// arrival, as <see cref="StoryData.Events"/> reads it (#2351).</summary>
     public TriggerKind? Walk => Field is null ? null : Trigger switch
     {
         "walk-in" => TriggerKind.WalkIn,
         "interact" or "talk" => TriggerKind.Interact,
         "entry" => TriggerKind.Entry,
+        "call" when StoryData.EntryFunction(Id) is not null => TriggerKind.Entry,
         _ => null,
     };
 
@@ -140,10 +143,16 @@ public static class StoryData
 
     // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…", or a
     // shared "*:init~2" with entryFields), when it is one that runs on arrival, or null.
-    private static string? EntryFunction(JsonElement story)
+    private static string? EntryFunction(JsonElement story) =>
+        Text(story, "id") is { } id ? EntryFunction(id, Strings(story, "entryFields").Length > 0) : null;
+
+    /// <summary>The arrival function (<c>init</c>, <c>pre_fadein_init</c>, <c>post_fadein_init</c>) of a field's entry
+    /// script that event id <paramref name="id"/> names, or null; <paramref name="shared"/>: a <c>*:</c> block with
+    /// entry fields counts too.</summary>
+    internal static string? EntryFunction(string id, bool shared = false)
     {
-        if (Text(story, "id") is not { } id || id.Split(':') is not [var script, var function, ..] ||
-            !(id.Contains("/init/fini_", StringComparison.Ordinal) || (script == "*" && Strings(story, "entryFields").Length > 0)))
+        if (id.Split(':') is not [var script, var function, ..] ||
+            !(id.Contains("/init/fini_", StringComparison.Ordinal) || (script == "*" && shared)))
         {
             return null;
         }
@@ -242,6 +251,11 @@ public sealed class StoryFlagGraph : IFlagGraph
     }
 
     public IReadOnlyCollection<int> Start { get; }
+
+    public Arrival? PlacedOnEntry(int map, Func<int, bool> flags) =>
+        fieldOf(map) is { } field && EntryPlacement.Known.FirstOrDefault(known => known.Field == field && known.Applies(flags)) is { } placed
+            ? new Arrival(map, placed.X, placed.Y, placed.Z)
+            : null;
 
     public IReadOnlyList<FlagChange> Effects(int map, string thing, TriggerKind trigger, Func<int, bool> flags)
     {

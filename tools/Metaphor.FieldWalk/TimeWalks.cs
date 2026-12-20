@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Metaphor.FieldWalk;
 
@@ -127,19 +128,24 @@ public sealed class TimeWalks
         ["f_0031"] = "f_0030",
     };
 
+    // A dungeon's clear script: common_D4_clear_yoru (row 18), D11_clear_yoru (row 89).
+    private static readonly Regex ClearScript = new(@":(common_)?D[0-9]+_clear_", RegexOptions.CultureInvariant);
+
     private readonly GameSchedule schedule;
     private readonly IReadOnlyList<TravelPath> paths;
     private readonly IReadOnlyList<RestSpot> rests;
     private readonly IReadOnlyList<StoryRow> rows;
     private readonly Func<RestSpot, bool> reachable;
     private readonly Func<int, string?> fieldOf;
+    private readonly IReadOnlyList<StoryTriggerRecord> events;
 
     /// <summary>A simulation over <paramref name="schedule"/>, <paramref name="paths"/> and <paramref name="rests"/>
     /// for <paramref name="rows"/>; <paramref name="reachable"/> says whether a map's arrival reaches a rest spot on foot,
-    /// <paramref name="fieldOf"/> names a map's field.</summary>
+    /// <paramref name="fieldOf"/> names a map's field; <paramref name="events"/>, the story events, give the other flags
+    /// the events that ended the rows before set.</summary>
     public TimeWalks(
         GameSchedule schedule, IReadOnlyList<TravelPath> paths, IReadOnlyList<RestSpot> rests, IReadOnlyList<StoryRow> rows,
-        Func<RestSpot, bool> reachable, Func<int, string?> fieldOf)
+        Func<RestSpot, bool> reachable, Func<int, string?> fieldOf, IReadOnlyList<StoryTriggerRecord>? events = null)
     {
         ArgumentNullException.ThrowIfNull(schedule);
         ArgumentNullException.ThrowIfNull(paths);
@@ -151,6 +157,7 @@ public sealed class TimeWalks
         this.rows = rows;
         this.reachable = reachable;
         this.fieldOf = fieldOf;
+        this.events = events ?? [];
     }
 
     /// <summary>Over the repository's <paramref name="dataFolder"/> and the world of <paramref name="walks"/>; a rest spot
@@ -164,7 +171,7 @@ public sealed class TimeWalks
             TravelPath.Load(Path.Combine(dataFolder, "travel")), RestSpot.Of(world), walks.Rows,
             spot => world.Map(spot.Map) is { } map && RealWalks.Approach(map, spot.Thing) is var (x, y, z) &&
                 walks.StartFor(map, x, y, z) is not null,
-            world.FieldOf);
+            world.FieldOf, walks.Events);
     }
 
     /// <summary>Why a row the dungeon's clear script ends isn't reached when its last stage wasn't walked.</summary>
@@ -179,8 +186,8 @@ public sealed class TimeWalks
     public GameTime? EventSlot(StoryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return schedule.Setting(row.Starts) is null && row.Setters.FirstOrDefault(setter => setter.When is not null) is { When: { } when }
-            ? Start(row, GameTime.Parse(when))?.At
+        return schedule.Setting(row.Starts) is null && row.Setters.FirstOrDefault(setter => setter.When is not null) is { } timed
+            ? Start(row, GameTime.Of(timed))?.At
             : null;
     }
 
@@ -208,7 +215,7 @@ public sealed class TimeWalks
         GameTime? fromAt = null)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.Setters.FirstOrDefault(setter => setter.When is not null) is not { When: { } when })
+        if (row.Setters.FirstOrDefault(setter => setter.When is not null) is not { } timed)
         {
             // Row 18: common_D4_clear_yoru's first block sets the row's start and end flags together (story-events.json).
             return ClearsDungeon(row)
@@ -217,7 +224,7 @@ public sealed class TimeWalks
                     : new(row, [], false, NotCleared)
                 : new(row, [], false, "no calendar step or clear script ends it");
         }
-        var target = GameTime.Parse(when);
+        var target = GameTime.Of(timed);
         var start = Start(row, target);
         if (start is null)
         {
@@ -227,6 +234,7 @@ public sealed class TimeWalks
         // approximation of the story order, [NEEDS VERIFICATION] where a travel path's flags fall between.
         var first = rows.Min(any => any.Starts);
         var flags = new HashSet<int>(Enumerable.Range(first, Math.Max(0, row.Starts - first + 1)));
+        flags.UnionWith(SetBefore(row));
         var now = start.At;
         var map = start.Places ?? from ?? schedule.Before(now).FirstOrDefault(slot => slot.Places is not null)?.Places;
         Apply(start, flags, ref map);
@@ -280,11 +288,11 @@ public sealed class TimeWalks
                     // Row 93: day_26_yoru fights the last battle (DNG_G_callbattle 633) and ends with
                     // Func_CallField_MapID(58, 2), the study (--script-dump base.cpk
                     // COMMON/scheduler/script/schedule_01_10.cnut day_26_yoru, build 548ddc95). Its end, 0x1208, is set
-                    // by schedule_02_12's day_35_asa, a script GameSchedule.Load leaves out; schedule_01_11's day_05
-                    // skips 15 days (dayskip_15) and calls SetYear (data/calendar/schedule.json). That this is the
-                    // ending's time skip is [NEEDS VERIFICATION].
+                    // by schedule_02_12's day_35_asa; the slots between hold only init_everyday, and schedule_01_11's
+                    // day_05 skips 15 days (dayskip_15) and calls SetYear (data/calendar/schedule.json). What moves time
+                    // on from the study, and that this is the ending's time skip, are [NEEDS VERIFICATION] (#2351).
                     return new(row, steps, false, schedule.At(target) is null
-                        ? $"{problem}, and its end, {target}, is in no schedule script the walk loads (it loads schedule_01_*)"
+                        ? $"{problem}, and its end, {target}, is in no schedule script the walk loads"
                         : problem);
                 }
                 map = spot.Map;
@@ -302,10 +310,25 @@ public sealed class TimeWalks
             : new(row, steps, false, string.Create(CultureInfo.InvariantCulture, $"{target} doesn't set 0x{row.Target:x}"));
     }
 
-    // Row 18: every setter is common_D4_clear_yoru, the dungeon's clear script, wherever it is called from.
+    // The flags other than rows' that the events ending the rows before set, as a walk of them leaves them: row 81's
+    // f_0001_003 Col_e11_005_001 sets 0x1b0f, which shows the travel path row 86's trip takes (story-events.json,
+    // data/travel/grand.json path 0 to 21, build 548ddc95). An approximation, as the row range is: the events' own needs,
+    // the clears they make and the slots' Off flags since are not read, so a flag may stand that the game has cleared.
+    private IEnumerable<int> SetBefore(StoryRow row)
+    {
+        var rowFlags = rows.SelectMany(any => new[] { any.Starts, any.EndedBy }).ToHashSet();
+        var ids = rows.Where(before => before.Row < row.Row).SelectMany(before => before.Setters)
+            .Select(setter => setter.Id).ToHashSet(StringComparer.Ordinal);
+        return events.Where(record => record.Id is { } id && ids.Contains(id))
+            .SelectMany(record => record.Sets).Where(flag => !rowFlags.Contains(flag));
+    }
+
+    // Row 18: every setter is common_D4_clear_yoru, the dungeon's clear script, wherever it is called from. Row 89's is
+    // D11_clear_yoru, with no common_ (row-setters.json); the schedule calls it on the 09-26 to 10-26 yoru slots
+    // (data/calendar/schedule.json), as it calls the others.
     private static bool ClearsDungeon(StoryRow row) =>
-        row.Setters.All(setter => setter.Id.Contains(":common_D", StringComparison.Ordinal) &&
-            setter.Id.Contains("_clear_", StringComparison.Ordinal));
+        row.Setters.All(setter => ClearScript.IsMatch(setter.Id));
+
 
     // The slot the row starts in: the one that sets its flag; otherwise, for a row a field event starts, the latest played
     // slot before its end that places the player or sets a row's flag (the time that event happened in).
@@ -338,7 +361,7 @@ public sealed class TimeWalks
     // The next slot, its flags applied.
     private GameTime Advance(GameTime now, HashSet<int> flags, ref int? map)
     {
-        var next = now.Next();
+        var next = schedule.Next(now);
         if (schedule.At(next) is { } slot)
         {
             Apply(slot, flags, ref map);
@@ -353,14 +376,15 @@ public sealed class TimeWalks
         map = slot.Places ?? map;
     }
 
-    // A scripted trip from `now` to the slot that ends it: open paths of the travel map must lead to the field the
-    // schedule then places the player on. The schedule sets its length: scripted trips read no day count
+    // A scripted trip from `now` to the slot that ends it: open paths of the travel map must lead to the place (f_AAAA)
+    // of the field the schedule then places the player on (row 86's trip ends on map 2, f_0001_002, while the capital's
+    // point leads to f_0001_001). The schedule sets its length: scripted trips read no day count
     // (docs/findings/travel-network-static.md#days). The walk takes no free trips, whose days are 1 plus the camps on
     // the route but its first stop and destination (leaving out the first stop is [NEEDS VERIFICATION]).
     private TimeStep? Travel(GameTime now, HashSet<int> flags, ref int? map)
     {
         var open = paths.Where(path => path.Open(flags.Contains)).ToList();
-        var from = map is { } on && fieldOf(on) is { Length: >= 6 } here ? TravelsFrom.GetValueOrDefault(here[..6], here[..6]) : null;
+        var from = map is { } on ? Place(fieldOf(on)) : null;
         var at = now;
         while (schedule.At(at) is not { EndsTravel: true })
         {
@@ -371,7 +395,8 @@ public sealed class TimeWalks
             }
         }
         var arrives = schedule.From(at).FirstOrDefault(slot => slot.Places is not null)?.Places;
-        if (from is null || arrives is not { } to || fieldOf(to) is not { } field || Route(open, field, from) is not { Count: > 0 } route)
+        if (from is null || arrives is not { } to || fieldOf(to) is not { Length: >= 6 } field ||
+            Route(open, Place(field)!, from) is not { Count: > 0 } route)
         {
             return null;
         }
@@ -381,28 +406,42 @@ public sealed class TimeWalks
             $"{route[0].FromField} to {field} ({route.Count} {(route.Count == 1 ? "path" : "paths")}, {days} days by the schedule)"));
     }
 
-    // The chain of open paths that ends at a point leading to `field` and starts at one of the player's place (f_AAAA),
-    // or null when none joins them.
-    private static List<TravelPath>? Route(IReadOnlyList<TravelPath> open, string field, string from)
+    // The shortest chain of open paths from a point of the player's place (f_AAAA) to one of `place`, each turned to run
+    // the way the trip goes, or null when none joins them. A path joins its two points either way: the travel map's route
+    // builder (0x4f4ec0) takes a path's other end whichever of its two points the route stands on
+    // (docs/findings/travel-network-static.md#days, build 548ddc95). A point leads to a place: the schedule then places
+    // the player on one of its maps.
+    private static List<TravelPath>? Route(IReadOnlyList<TravelPath> open, string place, string from)
     {
-        List<TravelPath>? best = null;
-        foreach (var last in open.Where(path => path.ToField == field))
+        var legs = open.SelectMany(path => new[]
         {
-            var chain = new List<TravelPath> { last };
-            while (!Starts(chain) &&
-                open.FirstOrDefault(path => path.Region == chain[0].Region && path.To == chain[0].From && !chain.Contains(path)) is { } before)
+            path,
+            path with { From = path.To, To = path.From, FromField = path.ToField, ToField = path.FromField, FromName = null },
+        }).ToList();
+        var chains = new Queue<List<TravelPath>>(legs.Where(leg => Place(leg.FromField) == from).Select(leg => new List<TravelPath> { leg }));
+        var seen = new HashSet<(string, int)>();
+        while (chains.TryDequeue(out var chain))
+        {
+            var last = chain[^1];
+            if (Place(last.ToField) == place)
             {
-                chain.Insert(0, before);
+                return chain;
             }
-            if (Starts(chain) && (best is null || chain.Count < best.Count))
+            if (seen.Add((last.Region, last.To)))
             {
-                best = chain;
+                foreach (var next in legs.Where(leg => leg.Region == last.Region && leg.From == last.To && !chain.Any(
+                    taken => taken.Region == leg.Region && (taken.From == leg.To || taken.To == leg.To))))
+                {
+                    chains.Enqueue([.. chain, next]);
+                }
             }
         }
-        return best;
-
-        bool Starts(List<TravelPath> chain) => chain[0].FromField?.StartsWith(from, StringComparison.Ordinal) == true;
+        return null;
     }
+
+    // The place (f_AAAA) a field travels as: its own, or the one whose point it leaves from.
+    private static string? Place(string? field) =>
+        field is { Length: >= 6 } ? TravelsFrom.GetValueOrDefault(field[..6], field[..6]) : null;
 
     // A rest spot for a player on `map`: on its own field first, then its place's (f_AAAA), then the place it sleeps at.
     private RestSpot? RestFor(int map)

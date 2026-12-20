@@ -152,7 +152,10 @@ descriptor `0x2bbd890`, only `0x4d8f90` writes `+0x34`:
 2. `0x4f4ec0` calls `0x4f4200`, a depth-first search over the shown paths (`0xf354b0`). It starts at the destination
    and records each chain that reaches the current point, reversed by `0x14aea30` (a byte reverse), so each route runs
    from the current point to the destination. Up to four are kept. `0x4f4ec0` then copies the chosen route
-   into the result, from its second point on, so the start is left out.
+   into the result, from its second point on, so the start is left out. Before the search, `0x4f4ec0` lists each
+   point's neighbours over its shown paths: for a path the point stands on, it takes the path's first point (byte
+   `+0x0`), or its second (`+0x1`) when the first is the point itself. So a path joins its two points either way,
+   whichever column holds which (#2351; the virtual walk's scripted trips take paths so).
 3. `0x4d8f90` stores `0xf2e670(route, region)` at `+0x34`. `0xf2e670` starts at 1, then reads point column 4 (the
    type) of the route's points from the second to the second-to-last, and adds 1 for each of type 10.
 

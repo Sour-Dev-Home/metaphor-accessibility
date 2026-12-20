@@ -143,11 +143,50 @@ public sealed class WarshipRowsTests
         Assert.False(chapterOne.Reached);
     }
 
-    private static StageWalks Stages()
+    [Fact]
+    public void BackOnMap215WithTheKeyTheEntryScriptSetsThePartyOnTheUpperDeck()
+    {
+        // fini_0156_005's post_fadein_init, with 0x2e04 on and 0x2e1a off, sets the party at (11330, -191, -290)
+        // (docs/findings/ladders-join-the-warship-decks-static.md). door3's arrival, 3, is on the lower deck.
+        var walks = Committed.Value;
+        var map = walks.World.MapsOf("f_0156_005").Single();
+        var door3 = new Arrival(map, 2782.6f, -574, -1117.4f);
+        FakeFieldGame Game(params int[] flags) => new(
+            walks.World, new StoryFlagGraph(walks.Rows, [], flags, walks.World.FieldOf, walks.World.FunctionOf), door3);
+
+        var withKey = Game(0x2e04);
+        var before = Game();
+        var again = Game(0x2e04, 0x2e1a);
+
+        Assert.Equal((11330f, -290f), (withKey.X, withKey.Z));
+        Assert.Equal((2782.6f, -1117.4f), (before.X, before.Z));
+        Assert.Equal((2782.6f, -1117.4f), (again.X, again.Z));
+    }
+
+    [Fact]
+    public void AnEntryBlockWhoseFlagsWaitIsNotTakenAsPlayedWithTheBlockThatEndedTheStage()
+    {
+        // fini_0156_005's post_fadein_init: one block sets 0x3c44 on the first arrival, another sets 0x2e1a only once map
+        // 216's entry has set 0x2e04 (story-events.json, build 548ddc95). Taking both as played kept the party on the
+        // lower deck in 0x3c47's walk.
+        StoryTriggerRecord[] events =
+        [
+            .. Events,
+            new("f_0156_005", "entry", "post_fadein_init", [], [0x2e19], [0x2e19, 0x3c44, 0x2906]),
+            new("f_0156_005", "entry", "post_fadein_init", [0x2e04], [0x2e1a], [0x2e1a]),
+        ];
+
+        var flags = Stages(events).Plans.Single(plan => plan.Flag == 0x3c47).Flags;
+
+        Assert.Contains(0x2e19, flags);
+        Assert.DoesNotContain(0x2e1a, flags);
+    }
+
+    private static StageWalks Stages(IReadOnlyList<StoryTriggerRecord>? events = null)
     {
         var data = RealMapsTests.DataFolder();
         var world = FieldFilesWorld.Load(Path.Combine(data, "fields", "maps"), (_, _) => null, (_, _) => null);
-        return new(new RealWalks(data, world, archive: null, Events), Dungeon.Warship);
+        return new(new RealWalks(data, world, archive: null, events ?? Events), Dungeon.Warship);
     }
 
     // No ground without the game's archive: every bed is taken as reachable, as in TimeWalksTests.
