@@ -147,6 +147,35 @@ public sealed class TimeWalksTests
     }
 
     [Fact]
+    public void TheLaterYearsSchedulerScriptsLoadAsLaterMonths()
+    {
+        // schedule_02_12 (year 2's month 12) holds 35 days, then schedule_03_01 (data/calendar/schedule.json).
+        var schedule = GameSchedule.Load(Path.Combine(RealMapsTests.DataFolder(), "calendar", "schedule.json"));
+        var ending = new GameTime(24, 35, 1);
+        StoryRow Ended(int number) => Committed.Value.Walks.Rows.Single(row => row.Row == number);
+
+        Assert.Contains(0x1208, schedule.At(ending)!.On);
+        Assert.Contains(0x1209, schedule.At(new GameTime(25, 1, 0))!.On);
+        Assert.Equal(new GameTime(24, 31, 0), schedule.Next(new GameTime(24, 30, 6)));
+        Assert.Equal(new GameTime(25, 1, 0), schedule.Next(new GameTime(24, 35, 6)));
+        Assert.Equal(new GameTime(12, 1, 0), schedule.Next(new GameTime(11, 30, 6)));
+        Assert.Equal(ending, GameTime.Of(Ended(93).Setters.Single()));
+        Assert.Equal("year 2 12-35 asa", ending.ToString());
+    }
+
+    [Fact]
+    public void RowNinetyFourStartsOnTheEndingsMorning()
+    {
+        var (walks, time) = Committed.Value;
+
+        var plan = time.Plan(walks.Rows.Single(row => row.Row == 94));
+
+        // 0x1208 is set on year 2's 12-35 asa and 0x1209 on year 3's 01-01 yoake: a day's step from map 2 ends it.
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.PlaysOn, TimeAction.PassTime], plan.Steps.Select(step => step.Action));
+    }
+
+    [Fact]
     public void ByDayOneActivityPlaysOnUntilASlotLoadsAField()
     {
         // day_11_hiru to day_11_yoru: the empty yugata loads nothing, so one call reaches the evening.
@@ -219,6 +248,63 @@ public sealed class TimeWalksTests
         Assert.False(shut.Reached);
         Assert.Contains("travel map", shut.Problem, StringComparison.Ordinal);
         Assert.False(elsewhere.Reached);
+    }
+
+    [Fact]
+    public void AScriptedTripTakesAPathFromEitherEndToThePlaceTheScheduleArrivesIn()
+    {
+        // Row 86's way back: the path joins the capital's point (f_0001_001) to the forest's, and the schedule places the
+        // player on another map of the capital. Here the player is on map 7 (f_0150_002) and the schedule places them on
+        // map 5, the capital's inn, which travels as the capital.
+        var back = new[]
+        {
+            Slot("06-02 asa", on: [Starts], places: 7, calls: ["startSpecialTravel"]),
+            Slot("06-04 yugata", on: [Ends], calls: ["endSpecialTravel"]),
+            Slot("06-04 yoru", places: 5),
+        };
+        // And out: from the inn to map 7, over a path whose point leads to another map of f_0150.
+        var outward = new[]
+        {
+            Slot("06-02 asa", on: [Starts], places: 5, calls: ["startSpecialTravel"]),
+            Slot("06-04 yugata", on: [Ends], calls: ["endSpecialTravel"]),
+            Slot("06-04 yoru", places: 7),
+        };
+        TravelPath path = new("Grand", 0, 1, "f_0001_001", "f_0150_003", "town", [Starts], []);
+
+        var reversed = Time(back, reachable: true, [path]).Plan(Row("06-04 yugata"));
+        var byPlace = Time(outward, reachable: true, [path]).Plan(Row("06-04 yugata"));
+
+        Assert.True(reversed.Reached, reversed.Problem);
+        Assert.StartsWith("f_0150_003 to f_0011_001 (1 path", reversed.Steps[0].Note, StringComparison.Ordinal);
+        Assert.True(byPlace.Reached, byPlace.Problem);
+    }
+
+    [Fact]
+    public void TheFlagsAnEarlierRowsEventSetOpenATripsPath()
+    {
+        // Row 81's f_0001_003 Col_e11_005_001 sets 0x1b0f, which shows the path row 86's trip takes (story-events.json).
+        const int Side = 0x1b0f;
+        var slots = new[]
+        {
+            Slot("06-02 asa", on: [Starts], places: 5, calls: ["startSpecialTravel"]),
+            Slot("06-04 yugata", on: [Ends], calls: ["endSpecialTravel"]),
+            Slot("06-04 yoru", places: 7),
+        };
+        StoryRow before = new(0, 0xff, Starts, null,
+            [new("f_0001_003.cnut:Col_e11_005_001", "walk-in", "f_0001_003", null, null, [], [], [])]);
+        var row = Row("06-04 yugata");
+        StoryTriggerRecord record = new("f_0001_003", "collision", "Col_e11_005_001", [], [], [Starts, Side],
+            Id: "f_0001_003.cnut:Col_e11_005_001");
+        TimeWalks Walks(IReadOnlyList<StoryTriggerRecord> events) => new(
+            new GameSchedule(slots), [new("Grand", 0, 1, "f_0001_001", "f_0150_002", "town", [Side], [])], [],
+            [before, row], _ => true, map => map switch { 5 => "f_0011_001", 7 => "f_0150_002", _ => null }, events);
+
+        var opened = Walks([record]).Plan(row);
+        var shut = Walks([]).Plan(row);
+
+        Assert.True(opened.Reached, opened.Problem);
+        Assert.False(shut.Reached);
+        Assert.Contains("travel map", shut.Problem, StringComparison.Ordinal);
     }
 
     [Fact]

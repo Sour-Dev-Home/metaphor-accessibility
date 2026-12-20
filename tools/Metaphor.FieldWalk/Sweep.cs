@@ -52,6 +52,10 @@ public static partial class Sweep
         });
     }
 
+    /// <summary>Why a row a dungeon's clear script ends isn't reached when <see cref="Dungeon.Walked"/> has no such dungeon
+    /// (row 89's <c>D11_clear_yoru</c>, #2351).</summary>
+    public const string NoStageWalk = "its dungeon's clear script ends it, and the sweep walks none of that dungeon's stages";
+
     /// <summary>How long a row's walk may take.</summary>
     public const long RowBudgetMilliseconds = 180_000;
 
@@ -187,6 +191,7 @@ public static partial class Sweep
                 Simulated = true,
                 Reason = plan.Reached ? plan.Summary
                     : walk.Walked && !walk.Reached ? $"{plan.Problem}: {walk.Reason}"
+                    : plan.Problem == TimeWalks.NotCleared && dungeon is null ? NoStageWalk
                     : plan.Problem ?? "",
             });
         }

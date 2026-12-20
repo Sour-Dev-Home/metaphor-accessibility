@@ -31,15 +31,15 @@ public sealed class NightRestsTests
     }
 
     [Fact]
-    public void TheLastBattlesNightSaysTheRowsEndIsInAScheduleTheWalkDoesNotLoad()
+    public void TheLastBattlesNightStopsAtTheStudyNowThatTheRowsEndIsLoaded()
     {
         var walks = Committed.Value;
         // day_26_yoru fights the last battle and leaves the player in the study (map 58); schedule_02_12's day_35_asa
-        // sets 0x1208.
+        // sets 0x1208, a slot the walk now loads (#2351), so only the night is left unexplained.
         var plan = Time(walks).Plan(walks.Rows.Single(any => any.Row == 93));
 
         Assert.False(plan.Reached);
-        Assert.Contains("its end, 12-35 asa, is in no schedule script the walk loads", plan.Problem, StringComparison.Ordinal);
+        Assert.Equal("no bed or camp the world model places reaches the player at 10-26 yoru (map 58)", plan.Problem);
     }
 
     private static TimeWalks Time(RealWalks walks)
