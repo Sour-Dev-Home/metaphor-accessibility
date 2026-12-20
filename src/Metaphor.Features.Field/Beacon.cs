@@ -77,11 +77,16 @@ public sealed partial class Beacon
     /// <summary><see cref="CrossingText"/> at a spot whose action is a jump down.</summary>
     public const string JumpDownText = "Jump down here. Face the beep and interact";
 
+    /// <summary><see cref="CrossingText"/> at a ladder's end (#2224, <see cref="CrossingKind.Ladder"/>): the press there
+    /// climbs it (docs/findings/ladders-join-the-warship-decks-static.md) [NEEDS VERIFICATION by ear].</summary>
+    public const string LadderText = "Take the ladder here. Face the beep and interact";
+
     /// <summary>What is said at a crossing's spot, by what using it does.</summary>
     public static string TextFor(CrossingKind kind) => kind switch
     {
         CrossingKind.JumpUp => JumpUpText,
         CrossingKind.JumpDown => JumpDownText,
+        CrossingKind.Ladder => LadderText,
         _ => CrossingText,
     };
 

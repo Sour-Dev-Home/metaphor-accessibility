@@ -41,6 +41,37 @@ public sealed class CrossingFlagsTests
         Assert.False(flags.Usable(1));
     }
 
+    // #2224: a ladder's shutting flag counts as off only once read off; unread, unreadable or with the setting off it
+    // counts as on, so the ladder is never used on a guess.
+    [Fact]
+    public void AFlagIsOffOnlyOnceReadOff()
+    {
+        var flags = Flags();
+        Assert.False(flags.Off(2));
+
+        flags.Poll();
+        Assert.Equal([false, true, false], Enumerable.Range(1, 3).Select(flags.Off));
+
+        on = false;
+        flags.Poll();
+        Assert.False(flags.Off(2));
+    }
+
+    [Theory]
+    [InlineData(true, null, true)]
+    [InlineData(true, 2, true)]
+    [InlineData(true, 1, false)]
+    [InlineData(true, 3, false)]
+    [InlineData(false, null, false)]
+    [InlineData(false, 2, false)]
+    public void ALadderIsUsedWithItsSettingOnAndItsShuttingFlagReadOff(bool ladders, int? shut, bool used)
+    {
+        var flags = new CrossingFlags(() => on, flag => game[flag], () => [1, 2, 3], () => now, () => ladders);
+        flags.Poll();
+
+        Assert.Equal(used, flags.Ladders(shut));
+    }
+
     private CrossingFlags Flags() => new(() => on, flag =>
     {
         reads++;

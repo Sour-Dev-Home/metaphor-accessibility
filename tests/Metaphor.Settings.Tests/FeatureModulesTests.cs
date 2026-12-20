@@ -658,9 +658,26 @@ public sealed class FeatureModulesTests
         flags.Keys([]);
 
         // Three since chapter 4 (#2230): map 183's drop waits for 0x2cfd. Four since chapter 6 (#2232): map 9's down_001
-        // by the southern ferry pier waits for 0x19d6.
-        Assert.Equal(on ? 4 : 0, read.Count);
+        // by the southern ferry pier waits for 0x19d6. Six since the warship's ladders (#2224): 0x2e04 and 0x2e05 shut them.
+        Assert.Equal(on ? 6 : 0, read.Count);
         Assert.Equal(on, flags.Usable(0x2b54));
+    }
+
+    // #2224: ladders are used only with routeLadders on, and only once the flag that shuts them reads off.
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void LaddersFollowTheirSettingAndShuttingFlag(bool ladders, bool shut, bool used)
+    {
+        var registered = Registered(withReport: false, fieldRoaming: true, storyFlag: _ => shut);
+        registered.Context.Settings.Load(
+            $$"""{ "field": { "routeCrossings": true, "routeLadders": {{(ladders ? "true" : "false")}} } }""");
+
+        var flags = registered.Added[typeof(FieldModule)].OfType<CrossingFlags>().Single();
+        flags.Keys([]);
+
+        Assert.Equal(used, flags.Ladders(0x2e04));
     }
 
     // #1598: the playthrough probes poll only in dev mode, and only when the hook layer provided their reads (its

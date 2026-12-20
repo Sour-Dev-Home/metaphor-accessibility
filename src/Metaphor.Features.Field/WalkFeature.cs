@@ -24,6 +24,15 @@ public enum WalkFeature
         "gap in level floor, the beep leads straight on over it, with nothing to press.")]
     RouteCrossings,
 
+    /// <summary>With <see cref="RouteCrossings"/>, routes climb the game's ladders between their two ends (#2224).
+    /// </summary>
+    [SettingKey("field", "routeLadders", "Routes up and down ladders", Testing = true, Order = 2148,
+        Description = "When a ladder is the way to the guidance beep's target, such as between the warship's decks, " +
+        "the route leads to its end, as it does across a break in the floor. There the mod says \"" + Beacon.LadderText +
+        "\", the beep plays from the other end, and guidance carries on once you're there. A ladder the story has shut " +
+        "isn't used.")]
+    RouteLadders,
+
     /// <summary>Routes round the boxes and props the walking map leaves walkable (#2189).</summary>
     [SettingKey("field", "routeAroundProps", "Routes round boxes", Testing = true, Order = 2149,
         Description = "Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which " +

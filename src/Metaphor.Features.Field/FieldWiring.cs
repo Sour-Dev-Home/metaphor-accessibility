@@ -207,14 +207,16 @@ internal sealed class FieldWiring
         // The game's own spots over a break in the floor (#2054) and its narrow holes (#1580), testing: used when
         // nothing else finds a route, and a spot that waits for a story flag only while that reads set.
         var crossings = new CrossingFlags(
-            () => settings.Current.IsOn(WalkFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock);
+            () => settings.Current.IsOn(WalkFeature.RouteCrossings), context.StoryFlag, () => FieldLinks.CrossingFlags, clock,
+            () => settings.Current.IsOn(WalkFeature.RouteLadders));
         w.Crossings = crossings;
         context.AddControls(crossings);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         NavRoutePlanner Planner(Func<int, int, Task<WalkGraph?>?> load) => new(navFiles, load, FieldLinks.For,
             () => settings.Current.IsOn(WalkFeature.RouteGapBridges),
             (a, b) => settings.Current.IsOn(WalkFeature.RouteCrossings) ? FieldLinks.ForCrossings(a, b) : null,
-            crossings.Usable);
+            crossings.Usable,
+            crossings.Ladders);
         // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
         // and round the spots blocked bumps confirmed (#2198), testing too.
         var bumpSpots = WalkWiring.BumpSpots(w);

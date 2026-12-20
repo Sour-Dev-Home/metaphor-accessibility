@@ -247,15 +247,14 @@ public static class ObjectiveRouteCheck
         }
         var toWorld = new OverriddenMapToWorld(data.Conversions, MiniMapFrameSource.FromArchive(open, _ => { }));
         var meshes = new NavMeshSource(open, _ => { }, capacity: 64);
-        // The testing settings are on, as for the story guess and exit fallback: gap bridges too (#1580).
-        var planner = new NavRoutePlanner(tables.FileOf, meshes.Load, FieldLinks.For, () => true);
+        HashSet<int> set = [];
+        var planner = Planner(tables.FileOf, meshes.Load, flag => set.Contains(flag));
         if (!SpinWait.SpinUntil(() => !toWorld.Loading, Wait))
         {
             log("route check: the minimap tables didn't load in time");
         }
         var storyOn = false;
         var exitsOn = false;
-        HashSet<int> set = [];
         bool? Flag(int flag) => set.Contains(flag);
         var guiding = withWaypoints ? data.Waypoints : Array.Empty<ObjectiveWaypoint>();
         // A fresh guide per ask: a guide keeps its progress along a waypoint route between asks.
@@ -343,6 +342,16 @@ public static class ObjectiveRouteCheck
         }
         return lines;
     }
+
+    /// <summary>The check's planner: the testing settings are on, as for the story guess and exit fallback, so gap
+    /// bridges (#1580) and the action crossings, holes and ladders (#2054, #2224; map 169's stair top, map 215's decks)
+    /// are used, each crossing and ladder by <paramref name="set"/>, the row's flags: one waiting for a flag is a way
+    /// once it is set, and a ladder is shut while the flag that shuts it is.</summary>
+    public static NavRoutePlanner Planner(
+        Func<int, (int A, int B)?> fileOf, Func<int, int, Task<WalkGraph?>?> load, Func<int, bool> set,
+        Func<int, int, FieldLinks?>? crossings = null) =>
+        new(fileOf, load, FieldLinks.For, () => true, crossings ?? FieldLinks.ForCrossings,
+            flag => flag is not { } id || set(id), shut => shut is not { } id || !set(id));
 
     private static string Place(Vector3 at) => float.IsNaN(at.X) ? "already there"
         : string.Create(CultureInfo.InvariantCulture, $"({at.X:0},{at.Z:0})");

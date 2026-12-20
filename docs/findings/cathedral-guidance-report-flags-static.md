@@ -86,7 +86,7 @@ Left, each with why:
 | 158 | area 14, chest `tbox_000` (1901, -486, -43) | No join in the files. Its gaps run to areas 38 and 46, where action spots `in_2` and `in_1` (kind 3) start and land, at (3557, -486, -301) and (3867, -486, -295): likely the way in [NEEDS VERIFICATION]. A chest, not a story step |
 | 159 | area 8, arrival 5 (0, 3090, 3303), marker #12 (-8, 4175) | Its gaps to areas 0 and 2 are level, about 233 units across, with a wall cell. `door_0001` (0, 3090, 4913) is just past it. The route check reaches #12 from arrival 0 but not from arrival 5, 872 units from it in the same room [NEEDS VERIFICATION in play] |
 | 168 | area 3, chest `tbox_002`, arrival 12 | No exit in the world model leads to arrival 12, and no gap or spot joins area 3. A chest, not a story step |
-| 169 | area 1, the upper floor (exit `w_2`, markers #21, #22) | Joined by the stair, whose top has a narrow hole that #2082 routes over with `field.routeCrossings`; the lift changes maps (#2057), so it is no step here. The report now names the holes. The route check builds its planner without crossings, so it reaches #21 and #22 only from the upper arrivals 1 and 2 |
+| 169 | area 1, the upper floor (exit `w_2`, markers #21, #22) | Joined by the stair, whose top has a narrow hole that #2082 routes over with `field.routeCrossings`; the lift changes maps (#2057), so it is no step here. The report now names the holes. The route check built its planner without crossings, so it reached #21 and #22 only from the upper arrivals 1 and 2; since #2224 it goes over crossings and holes by the row's flags and reaches them, and rows 16 and 17's story guesses, from all 4 (step 5) |
 | 171 | area 7 (246 cells), marker #23 (14720, 28) | A step 42 units up with a wall cell; #23 also has ground on area 0 within 160, and the route check reaches it from 4 of 4 arrivals |
 | 176 | area 1, the last room (marker #25) | Handled by #2200: `e_2`'s question moves the party there; the story guess leads to `e_2` on row 17 (yes, 2 of 2) |
 | 158, 159, 165, 167, 168 | islands joined by action spots | Listed with their joins, as for chapter 1; #2054's crossings |
@@ -156,6 +156,9 @@ matching the header.
 3. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` prints the lines and
    `chapter 2:` counts.
 4. `dotnet test tests/Metaphor.Features.Field.Tests --filter "FieldMarkersTests|GuidanceReportTests"`.
+5. 2026-12-20 (#2224), same SDK and build: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk
+   --objective-routes 9-18 f_0153_014 --out <file>`: rows 16 and 17 and dungeon rows 21 and 22 route from 4 of 4
+   arrivals; with the check's planner given no crossings (a local, uncommitted edit), 2 of 4.
 
 2026-12-20 (the script facts), same SDK and build:
 

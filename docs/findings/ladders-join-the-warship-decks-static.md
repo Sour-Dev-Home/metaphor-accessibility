@@ -82,9 +82,16 @@ names the flag that shuts it and doesn't weigh it, as it doesn't an action spot'
 is now "joined by ladder 10 (top on it, shut by 0x2e04)", and the same for 11 and 12. After `0x2e04` that join is
 shut: the line is right only for the descent before it.
 
-**Not done.** The mod's routes (`FieldLinks`, `field.routeCrossings`) read action spots only, so the guide on the upper
-deck still has no way down to `door3`; routing over a ladder needs its shutting flag and its own words, and a by-ear
-check. The model 211 entries, which would join the lower deck to the catwalks (areas 9, 10), aren't modelled: no row and
+**Routes (#2224).** `FieldLinks.Ladders` reads each ladder whose row is on and whose two ends are placed as two one-way
+crossings, bottom to top and back, with its end's reach the 150 of `vf7`'s volumes. With `field.routeCrossings` and
+`field.routeLadders` (testing) on, a route takes one only while the flag that shuts it reads off, and says
+"Take the ladder here. Face the beep and interact" at its end. That the press at an end climbs the ladder and lands the
+player at the other end, and that the facing test is met by facing the other end, are [NEEDS VERIFICATION by ear]. The
+route check (`--objective-routes 49-61 f_0156_005 f_0156_007`), which now goes over crossings, holes and ladders by the
+row's flags, reaches map 215's #55 from 16 of 17 arrivals (3 before), #57 and #59 from all 17 (16 and 15), and map
+217's #55 from 13 of 14 (3).
+
+**Not done.** The model 211 entries, which would join the lower deck to the catwalks (areas 9, 10), aren't modelled: no row and
 no end volumes. `0x3c47`'s walk returns the player onto the lower deck by `door3`'s arrival, where the game moves the
 party to the upper deck (above): that is the walk's to follow.
 
@@ -128,3 +135,6 @@ a line:
    `door/door_0161_010 door_0002` for the markers.
 4. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --all` writes `ladders`, then
    `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report`.
+5. 2026-12-20 (#2224), same SDK and build: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk
+   --objective-routes 49-61 f_0156_005 f_0156_007 --out <file>`, then once more with the check's planner given no
+   crossings (a local, uncommitted edit of `ObjectiveRouteCheck.Planner`) for the counts before.

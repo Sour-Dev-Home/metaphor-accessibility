@@ -57,9 +57,10 @@ public sealed class FieldLinks
 
     private FieldLinks(
         IReadOnlyList<NavLink> gaps, IReadOnlyList<NavLink> holes, IReadOnlyList<int> maps,
-        IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings)
+        IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings, IReadOnlyList<ActionCrossing> ladders)
     {
         Crossings = crossings;
+        Ladders = ladders;
         Gaps = gaps;
         Holes = holes;
         Maps = maps;
@@ -85,10 +86,18 @@ public sealed class FieldLinks
     /// <summary>The game's action spots that jump from one spot to another (#2054).</summary>
     public IReadOnlyList<ActionCrossing> Crossings { get; }
 
-    /// <summary>Every story flag a shipped action crossing waits for (#2054), each once.</summary>
+    /// <summary>The ladders whose table row is on and whose two ends are placed (#2224), each as two crossings of
+    /// <see cref="CrossingKind.Ladder"/>, bottom to top and back, with the flag it waits for and the one that shuts it
+    /// (docs/findings/ladders-join-the-warship-decks-static.md: maps 215 and 217's decks). Kept apart from
+    /// <see cref="Crossings"/>, which the drop callouts and ledges read.</summary>
+    public IReadOnlyList<ActionCrossing> Ladders { get; }
+
+    /// <summary>Every story flag a shipped action crossing or ladder waits for or is shut by (#2054, #2224), each once.
+    /// </summary>
     public static IReadOnlyList<int> CrossingFlags =>
         [.. Shipped.Value.Values.Concat(ShippedForCrossings.Value.Values)
-            .SelectMany(links => links.Crossings).Select(crossing => crossing.Flag).OfType<int>().Distinct().Order()];
+            .SelectMany(links => links.Crossings.Concat(links.Ladders)).SelectMany(crossing => new[] { crossing.Flag, crossing.Shut })
+            .OfType<int>().Distinct().Order()];
 
     /// <summary>The shipped links of file <c>f_AAAA_BBB</c> with its action crossings (#2054), for a route that nothing
     /// else finds: those of <see cref="For"/>, or of a field shipped for its crossings alone; null for any other.</summary>
@@ -151,7 +160,7 @@ public sealed class FieldLinks
                     }
                 }
             }
-            fields[name.GetString()!] = new(gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field));
+            fields[name.GetString()!] = new(gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field), LaddersOf(field));
         }
         return fields;
     }
@@ -216,8 +225,36 @@ public sealed class FieldLinks
         return crossings;
     }
 
-    private static (bool Known, int? Flag) Flag(JsonElement row) =>
-        !row.TryGetProperty("flag", out var value) ? (false, null)
+    /// <summary>How far across the ground from a ladder's end its volume reaches: <c>fldGmcLadder::vf7</c> builds each
+    /// end's volume 150 units each way (game build 548ddc95, docs/findings/ladders-join-the-warship-decks-static.md).
+    /// </summary>
+    public const float LadderReach = 150;
+
+    // Ladders that are on ("on": true) with a bottom and a top, both ways; one whose flags aren't null or "0x" and hex is
+    // left out, as a crossing's is.
+    private static List<ActionCrossing> LaddersOf(JsonElement field)
+    {
+        var ladders = new List<ActionCrossing>();
+        if (!field.TryGetProperty("ladders", out var rows) || rows.ValueKind != JsonValueKind.Array)
+        {
+            return ladders;
+        }
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind == JsonValueKind.Object &&
+                row.TryGetProperty("on", out var on) && on.ValueKind == JsonValueKind.True &&
+                Flag(row) is (true, var flag) && Flag(row, "until") is (true, var shut) &&
+                Point(row, "bottom") is { } bottom && Point(row, "top") is { } top)
+            {
+                ladders.Add(new(bottom, top, LadderReach, flag, CrossingKind.Ladder, shut));
+                ladders.Add(new(top, bottom, LadderReach, flag, CrossingKind.Ladder, shut));
+            }
+        }
+        return ladders;
+    }
+
+    private static (bool Known, int? Flag) Flag(JsonElement row, string property = "flag") =>
+        !row.TryGetProperty(property, out var value) ? (false, null)
         : value.ValueKind == JsonValueKind.Null ? (true, null)
         : value.ValueKind == JsonValueKind.String && value.GetString() is ['0', 'x', .. var hex] &&
             int.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var flag) ? (true, flag)
