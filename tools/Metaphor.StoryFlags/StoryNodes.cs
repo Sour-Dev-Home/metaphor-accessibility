@@ -33,6 +33,10 @@ public sealed record StoryNode(
     /// <summary>Whether a <c>SeqCallCalendar()</c> runs every time the block runs: one in no group of
     /// <see cref="Branches"/> (#2326).</summary>
     public bool CalendarAlways { get; init; }
+
+    /// <summary>The scripts that hold this block, in path order, when <see cref="ScriptFolder.Shared"/> merged it from
+    /// more than one (its <see cref="Script"/> is then <c>*</c>); empty otherwise (#2349).</summary>
+    public IReadOnlyList<string> SharedBy { get; init; } = [];
 }
 
 /// <summary>Effects of a <see cref="StoryNode"/> that run together on only some of the block's runs (#2326).

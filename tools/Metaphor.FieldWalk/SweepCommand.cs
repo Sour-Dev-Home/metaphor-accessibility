@@ -123,7 +123,7 @@ public static class SweepCommand
         }
         var stages = Dungeon.Walked.SelectMany(dungeon => Sweep.Stages(new StageWalks(walks, dungeon), stagePlayer, error.WriteLine, settings)).ToList();
         var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings), walks, TimeWalks.Load(data, walks), stages);
-        var maps = rowsOnly ? [] : Sweep.Maps(walks);
+        var maps = rowsOnly ? [] : Sweep.Maps(walks, error.WriteLine);
         var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings,
             ChapterRows.Of(File.ReadAllText(Path.Combine(data, "objectives", "chapters.json"))));
         if (outFile is not null)
