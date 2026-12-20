@@ -30,22 +30,20 @@ public sealed partial class Beacon
     /// <summary>How long each pulse sounds.</summary>
     public const long PulseMilliseconds = 80;
 
-    /// <summary>The ground distance, in game units, that counts as arrived for any kind. Running covers about 700 units a
-    /// second (by-ear walk of 2026-11-21, on PR #643), so this is about a fifth of a second's run, and the doors' near
-    /// reach.</summary>
-    public const double ArrivalDistance = 150;
+    /// <inheritdoc cref="BeaconPulse.ArrivalDistance"/>
+    public const double ArrivalDistance = BeaconPulse.ArrivalDistance;
 
-    /// <summary>The gap between pulse starts at <see cref="ArrivalDistance"/> or nearer.</summary>
-    public const long NearIntervalMilliseconds = 200;
+    /// <inheritdoc cref="BeaconPulse.NearIntervalMilliseconds"/>
+    public const long NearIntervalMilliseconds = BeaconPulse.NearIntervalMilliseconds;
 
-    /// <summary>The gap between pulse starts at the nearby list's radius or farther.</summary>
-    public const long FarIntervalMilliseconds = 1200;
+    /// <inheritdoc cref="BeaconPulse.FarIntervalMilliseconds"/>
+    public const long FarIntervalMilliseconds = BeaconPulse.FarIntervalMilliseconds;
 
-    /// <summary>The pitch straight ahead: A5.</summary>
-    public const double AheadHertz = 880;
+    /// <inheritdoc cref="BeaconPulse.AheadHertz"/>
+    public const double AheadHertz = BeaconPulse.AheadHertz;
 
-    /// <summary>The pitch straight behind: A4, an octave down.</summary>
-    public const double BehindHertz = 440;
+    /// <inheritdoc cref="BeaconPulse.BehindHertz"/>
+    public const double BehindHertz = BeaconPulse.BehindHertz;
 
     /// <summary>The pulses' volume, within the sound cue volume.</summary>
     public const int Volume = 80;
@@ -53,45 +51,32 @@ public sealed partial class Beacon
     /// <summary>How long free roam must have held after it ended before the beep plays again (#709).</summary>
     public const long FreeRoamSettleMilliseconds = 1000;
 
-    /// <summary>What is said, once per start, when a route was asked for and none found (#690).</summary>
-    public const string NoPathText = "No path found, pointing straight";
+    /// <inheritdoc cref="BeaconText.NoPathText"/>
+    public const string NoPathText = BeaconText.NoPathText;
 
-    /// <summary>What is said, once per start, when no route reaches the target but one leads part of the way (#2021:
-    /// map 143's walkable cells break between the player and the marker); <see cref="NearestText"/> follows at its end.
-    /// </summary>
-    public const string PartWayText = "No full path found, guiding part of the way";
+    /// <inheritdoc cref="BeaconText.PartWayText"/>
+    public const string PartWayText = BeaconText.PartWayText;
 
-    /// <summary>What is said, before the target's name, once the player is as near as the walkable cells go to a target
-    /// past them (#1871: an inn's door, its marker inside); the beep goes on.</summary>
-    public const string NearestText = "Nearest walkable point to ";
+    /// <inheritdoc cref="BeaconText.NearestText"/>
+    public const string NearestText = BeaconText.NearestText;
 
-    /// <summary>What is said on coming to one of the game's own spots that cross a break in the floor (#2054): the beep
-    /// then plays from the landing, and the game's press that talks to a person uses the spot once the player faces
-    /// that way (docs/findings/field-action-spots-join-areas-static.md) [NEEDS VERIFICATION by ear].</summary>
-    public const string CrossingText = "Crossing here. Face the beep and interact to go across";
+    /// <inheritdoc cref="BeaconText.CrossingText"/>
+    public const string CrossingText = BeaconText.CrossingText;
 
-    /// <summary><see cref="CrossingText"/> at a spot whose action is a jump up (#2102, <see cref="CrossingKind.JumpUp"/>).
-    /// </summary>
-    public const string JumpUpText = "Jump up here. Face the beep and interact";
+    /// <inheritdoc cref="BeaconText.JumpUpText"/>
+    public const string JumpUpText = BeaconText.JumpUpText;
 
-    /// <summary><see cref="CrossingText"/> at a spot whose action is a jump down.</summary>
-    public const string JumpDownText = "Jump down here. Face the beep and interact";
+    /// <inheritdoc cref="BeaconText.JumpDownText"/>
+    public const string JumpDownText = BeaconText.JumpDownText;
 
-    /// <summary><see cref="CrossingText"/> at a ladder's end (#2224, <see cref="CrossingKind.Ladder"/>): the press there
-    /// climbs it (docs/findings/ladders-join-the-warship-decks-static.md) [NEEDS VERIFICATION by ear].</summary>
-    public const string LadderText = "Take the ladder here. Face the beep and interact";
+    /// <inheritdoc cref="BeaconText.LadderText"/>
+    public const string LadderText = BeaconText.LadderText;
 
-    /// <summary>What is said at a crossing's spot, by what using it does.</summary>
-    public static string TextFor(CrossingKind kind) => kind switch
-    {
-        CrossingKind.JumpUp => JumpUpText,
-        CrossingKind.JumpDown => JumpDownText,
-        CrossingKind.Ladder => LadderText,
-        _ => CrossingText,
-    };
+    /// <inheritdoc cref="BeaconText.TextFor(CrossingKind)"/>
+    public static string TextFor(CrossingKind kind) => BeaconText.TextFor(kind);
 
-    /// <summary>What is said when guidance ends by itself after a scene or on another map (#1581).</summary>
-    public const string OffText = "Guidance off";
+    /// <inheritdoc cref="BeaconText.OffText"/>
+    public const string OffText = BeaconText.OffText;
 
     private readonly Lock gate = new();
     private readonly IFieldReads field;
@@ -208,34 +193,20 @@ public sealed partial class Beacon
         }
     }
 
-    /// <summary>Whether a thing already counts as reached: the game's reach test for its kind, or within
-    /// <see cref="ArrivalDistance"/>.</summary>
-    public static bool Arrived(NearbyThing thing)
-    {
-        ArgumentNullException.ThrowIfNull(thing);
-        return Arrived(thing.Distance, thing.InReach);
-    }
+    /// <inheritdoc cref="BeaconPulse.Arrived(NearbyThing)"/>
+    public static bool Arrived(NearbyThing thing) => BeaconPulse.Arrived(thing);
 
-    /// <summary>As <see cref="Arrived(NearbyThing)"/>, for a ground distance and the reach test's answer.</summary>
-    public static bool Arrived(double distance, bool inReach) => inReach || distance <= ArrivalDistance;
+    /// <inheritdoc cref="BeaconPulse.Arrived(double, bool)"/>
+    public static bool Arrived(double distance, bool inReach) => BeaconPulse.Arrived(distance, inReach);
 
-    /// <summary>From -1 (left) to +1 (right) for a bearing, left positive: full left or right at the side, centred
-    /// ahead and behind.</summary>
-    public static double Pan(double bearing) => CameraFrame.Pan(bearing);
+    /// <inheritdoc cref="BeaconPulse.Pan(double)"/>
+    public static double Pan(double bearing) => BeaconPulse.Pan(bearing);
 
-    /// <summary>The pitch for a bearing: <see cref="AheadHertz"/> ahead, <see cref="BehindHertz"/> behind, halfway at
-    /// the side.</summary>
-    public static double Hertz(double bearing) =>
-        BehindHertz + ((AheadHertz - BehindHertz) * (1 + Math.Cos(bearing)) / 2);
+    /// <inheritdoc cref="BeaconPulse.Hertz(double)"/>
+    public static double Hertz(double bearing) => BeaconPulse.Hertz(bearing);
 
-    /// <summary>The gap between pulse starts for a ground distance: straight-line from
-    /// <see cref="NearIntervalMilliseconds"/> at <see cref="ArrivalDistance"/> to <see cref="FarIntervalMilliseconds"/>
-    /// at the nearby list's radius, held beyond both.</summary>
-    public static long IntervalMilliseconds(double distance)
-    {
-        var t = Math.Clamp((distance - ArrivalDistance) / (Nearby.Radius - ArrivalDistance), 0, 1);
-        return NearIntervalMilliseconds + (long)Math.Round((FarIntervalMilliseconds - NearIntervalMilliseconds) * t);
-    }
+    /// <inheritdoc cref="BeaconPulse.IntervalMilliseconds(double)"/>
+    public static long IntervalMilliseconds(double distance) => BeaconPulse.IntervalMilliseconds(distance);
 
     /// <summary>Starts guiding to <paramref name="next"/>, in place of any target before, and says so.
     /// <paramref name="from"/> is where to look for it again after an interruption, the same place when null.</summary>
