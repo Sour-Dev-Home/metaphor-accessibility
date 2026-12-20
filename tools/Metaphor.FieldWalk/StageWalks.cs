@@ -167,9 +167,11 @@ public sealed class StageWalks
         {
             return;
         }
+        // A block may run before or after the one that ended the stage: its needs may be that one's flags, its shut-offs
+        // are read before it.
         var then = flags.Union(record.Sets).ToHashSet();
         flags.UnionWith(events.Where(other => (other.Field, other.Function, other.Kind) == (record.Field, record.Function, record.Kind) &&
-                (other == record || (other.Needs.All(then.Contains) && !other.NeedsOff.Any(then.Contains))))
+                (other == record || (other.Needs.All(then.Contains) && !other.NeedsOff.Any(flags.Contains))))
             .SelectMany(other => other.Sets).Where(set => set <= flag || set >= DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows));
         flags.Add(flag);
     }

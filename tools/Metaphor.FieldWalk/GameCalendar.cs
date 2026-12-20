@@ -28,8 +28,9 @@ public readonly record struct GameTime(int Month, int Day, int Slot) : IComparab
     {
         ArgumentNullException.ThrowIfNull(setter);
         var at = Parse(setter.When ?? throw new ArgumentException("the setter has no when", nameof(setter)));
-        var name = setter.Id.IndexOf("schedule_", StringComparison.Ordinal);
-        return name >= 0 && int.TryParse(setter.Id.AsSpan(name + "schedule_".Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+        const string Scheduler = "scheduler/script/schedule_";
+        var name = setter.Id.IndexOf(Scheduler, StringComparison.Ordinal);
+        return name >= 0 && int.TryParse(setter.Id.AsSpan(name + Scheduler.Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
             ? at with { Month = ((year - 1) * MonthsInYear) + at.Month }
             : at;
     }

@@ -312,7 +312,8 @@ public sealed class TimeWalks
 
     // The flags other than rows' that the events ending the rows before set, as a walk of them leaves them: row 81's
     // f_0001_003 Col_e11_005_001 sets 0x1b0f, which shows the travel path row 86's trip takes (story-events.json,
-    // data/travel/grand.json path 0 to 21, build 548ddc95). The clears these events make aren't read.
+    // data/travel/grand.json path 0 to 21, build 548ddc95). An approximation, as the row range is: the events' own needs,
+    // the clears they make and the slots' Off flags since are not read, so a flag may stand that the game has cleared.
     private IEnumerable<int> SetBefore(StoryRow row)
     {
         var rowFlags = rows.SelectMany(any => new[] { any.Starts, any.EndedBy }).ToHashSet();
@@ -407,8 +408,9 @@ public sealed class TimeWalks
 
     // The shortest chain of open paths from a point of the player's place (f_AAAA) to one of `place`, each turned to run
     // the way the trip goes, or null when none joins them. A path joins its two points either way: the travel map's route
-    // builder (0x4f4ec0) takes a path's other end whichever of its two points the route stands on (the shared Ghidra
-    // project, build 548ddc95). A point leads to a place: the schedule then places the player on one of its maps.
+    // builder (0x4f4ec0) takes a path's other end whichever of its two points the route stands on
+    // (docs/findings/travel-network-static.md#days, build 548ddc95). A point leads to a place: the schedule then places
+    // the player on one of its maps.
     private static List<TravelPath>? Route(IReadOnlyList<TravelPath> open, string place, string from)
     {
         var legs = open.SelectMany(path => new[]

@@ -10,7 +10,7 @@ A story call in a person's script, which row-setters.json lists with no field, i
 
 ## Rows
 
-29 of 94 rows reached by a walk (31%); 29 of the 29 with a field walk (100%). 56 of the 59 that time ends are reached in simulation (95%).
+31 of 94 rows reached by a walk (33%); 31 of the 31 with a field walk (100%). 58 of the 60 that time ends are reached in simulation (97%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
 Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with earlier sweeps. By chapter (a main mission, data/objectives/chapters.json; "chapter" is our word):
@@ -21,11 +21,11 @@ Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with
 - Chapter 4, rows 33 to 40: 2 reached by a walk, 5 in simulation, 1 not reached.
 - Chapter 5, rows 41 to 41: 0 reached by a walk, 1 in simulation, 0 not reached.
 - Chapter 6, rows 42 to 48: 2 reached by a walk, 5 in simulation, 0 not reached.
-- Chapter 7, rows 49 to 61: 4 reached by a walk, 7 in simulation, 2 not reached.
+- Chapter 7, rows 49 to 61: 5 reached by a walk, 7 in simulation, 1 not reached.
 - Chapter 8, rows 62 to 77: 5 reached by a walk, 10 in simulation, 1 not reached.
-- Chapter 9, rows 78 to 88: 3 reached by a walk, 6 in simulation, 2 not reached.
+- Chapter 9, rows 78 to 88: 4 reached by a walk, 7 in simulation, 0 not reached.
 - Chapter 10, rows 89 to 89: 0 reached by a walk, 0 in simulation, 1 not reached.
-- Chapter 11, rows 90 to 95: 0 reached by a walk, 3 in simulation, 2 not reached.
+- Chapter 11, rows 90 to 95: 0 reached by a walk, 4 in simulation, 1 not reached.
 
 Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/), as long as the schedule says (the walk takes no free trips), an activity by day, or the dungeon's clear script once its last stage is walked. Each rest, activity or calendar call moves time a slot, and the scheduler then plays on to the next slot that loads a field, setting each slot's flags (docs/findings/calendar-time-movers-static.md). That the game offers an activity where the walk takes one is unverified by ear.
 
@@ -81,7 +81,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 48 | 0x11b4 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 34 collision_001 |
 | 49 | 0x11b5 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
 | 50 | 0x11b6 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×20, rest at map 34 collision_001 ×20 |
-| 51 | 0x11b8 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
+| 51 | 0x11b8 | call | 219 | reached | 0.0 | 0 | 0 |  |  |
 | 52 | 0x11b9 | interact | 1 | reached | 62.3 | 1 | 0 |  |  |
 | 53 | 0x11ba | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
 | 54 | 0x11bc | walk-in | 9 | reached | 56.8 | 2 | 0 |  |  |
@@ -115,16 +115,16 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 82 | 0x11f6 | walk-in | 226 | reached | 53.1 | 2 | 0 |  |  |
 | 83 | 0x11f8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 84 | 0x11f9 | talk | 229 | reached | 34.8 | 6 | 0 |  |  |
-| 85 | 0x11fa | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
-| 86 | 0x11fb | calendar | - | not reached in simulation | - | 0 | 0 |  | no open way on the travel map from 09-25 asa (map 2) |
+| 85 | 0x11fa | call | 227 | reached | 0.0 | 0 | 0 |  |  |
+| 86 | 0x11fb | calendar | - | reached in simulation | - | 0 | 0 |  | pass time, travel f_0006_002 to f_0001_002 (1 path, 0 days by the schedule) |
 | 87 | 0x11fc | calendar, by interact | 2 | reached in simulation | 54.2 | 1 | 0 |  | walk to map 2's calendar call |
 | 88 | 0x11fd | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
-| 89 | 0x1202 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
+| 89 | 0x1202 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | its dungeon's clear script ends it, and the sweep walks none of that dungeon's stages |
 | 90 | 0x1203 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×30, rest at map 20 collision_003 ×29 |
 | 91 | 0x1204 | call/menu/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 92 | 0x1205 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
-| 93 | 0x1208 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 10-26 yoru (map 58), and its end, 12-35 asa, is in no schedule script the walk loads (it loads schedule_01_*) |
-| 94 | 0x1209 | call/menu/calendar | - | not reached in simulation | - | 0 | 0 |  | no played slot before 01-01 yoake to start from |
+| 93 | 0x1208 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 10-26 yoru (map 58) |
+| 94 | 0x1209 | call/menu/calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time |
 
 ## Dungeon flags
 
@@ -185,7 +185,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c44 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c45 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 380.9 | 40 |  | pressed O 40 times without arriving |
-| 0x3c47 | 49 | interact | 216 | 220 | failed | 215 | 193.7 | 40 |  | pressed O 40 times without arriving |
+| 0x3c47 | 49 | interact | 216 | 220 | failed | 220 | 600.0 | 5 |  | the time budget ran out |
 | 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
 | 0x3c4c | 63 | entry | 203 | 206 | reached | 206 | 219.4 | 6 |  |  |
 | 0x3c4d | 63 | walk-in | 206 | 207 | failed | 207 | 478.5 | 40 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
