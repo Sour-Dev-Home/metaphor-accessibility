@@ -69,29 +69,53 @@ public static class LadderTable
     }
 
     /// <summary>The ladders of field <c>f_&lt;a&gt;_&lt;b&gt;</c>: each of its rows in <paramref name="table"/> whose id
-    /// one scene entry holds (<paramref name="places"/>, <see cref="DoorPlaces.Find"/>), with the <c>in_</c> and
-    /// <c>out_</c> volumes nearest it within <see cref="Reach"/> as its bottom and top. <paramref name="areaAt"/> gives the
-    /// walkable area at a point.</summary>
+    /// one scene entry holds (<paramref name="entries"/>, <see cref="DoorPlaces.Entries"/>), then each entry whose model
+    /// is a ladder (<paramref name="modelEnds"/>) and whose id no row of the table holds. <c>fldGmcLadder::vf7</c> binds
+    /// no row to such a ladder, and <c>vf3</c> offers the prompt of a ladder with no row: it waits for no flag and is
+    /// never shut (docs/findings/dungeon-markers-short-of-triggers-static.md). An end is the <c>in_</c> (bottom) or
+    /// <c>out_</c> (top) volume nearest the ladder within <see cref="Reach"/>, else the model's node of that end placed
+    /// at the ladder. <paramref name="areaAt"/> gives the walkable area at a point.</summary>
     public static IReadOnlyList<Ladder> Ladders(int a, int b, IReadOnlyList<LadderRow> table,
-        IReadOnlyDictionary<int, Vector3> places, IReadOnlyList<Volume> volumes, Func<Vector3, int?> areaAt)
+        IReadOnlyDictionary<int, SceneEntry> entries, IReadOnlyList<Volume> volumes, Func<Vector3, int?> areaAt,
+        Func<SceneEntry, (Vector3 Bottom, Vector3 Top)?>? modelEnds = null)
     {
         ArgumentNullException.ThrowIfNull(table);
-        ArgumentNullException.ThrowIfNull(places);
+        ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(volumes);
         ArgumentNullException.ThrowIfNull(areaAt);
-        var ladders = new List<Ladder>();
-        foreach (var row in table.Where(r => (r.A, r.B) == (a, b)))
+        Ladder Place(int id, SceneEntry entry, int? flag, int? until, bool on)
         {
-            if (!places.TryGetValue(row.Id, out var at))
-            {
-                continue;
-            }
+            var at = entry.At;
             Volume? End(string prefix) => volumes.Where(v => v.Name.StartsWith(prefix, StringComparison.Ordinal) &&
                     int.TryParse(v.Name.AsSpan(prefix.Length), out _) && Across(v.At, at) <= Reach)
                 .Select(v => (Volume?)v).MinBy(v => Across(v!.Value.At, at));
             var (bottom, top) = (End("in_"), End("out_"));
-            ladders.Add(new(row.Id, at, bottom?.At, top?.At, bottom?.Area ?? areaAt(bottom?.At ?? at),
-                top is { } high ? high.Area ?? areaAt(high.At) : null, row.Flag, row.Until, row.On));
+            var nodes = bottom is null || top is null ? modelEnds?.Invoke(entry) : null;
+            var low = bottom?.At ?? (nodes is { } n ? at + Vector3.Transform(n.Bottom, entry.Rotation) : null);
+            var high = top?.At ?? (nodes is { } m ? at + Vector3.Transform(m.Top, entry.Rotation) : null);
+            return new(id, at, low, high, bottom?.Area ?? areaAt(low ?? at),
+                high is { } up ? top?.Area ?? areaAt(up) : null, flag, until, on);
+        }
+        var ladders = new List<Ladder>();
+        foreach (var row in table.Where(r => (r.A, r.B) == (a, b)))
+        {
+            if (entries.TryGetValue(row.Id, out var entry))
+            {
+                ladders.Add(Place(row.Id, entry, row.Flag, row.Until, row.On));
+            }
+        }
+        if (modelEnds is null)
+        {
+            return ladders;
+        }
+        // vf7 matches a row by id alone, so an id any row holds is left out: which row it binds isn't known.
+        var ids = table.Select(r => r.Id).ToHashSet();
+        foreach (var entry in entries.Values.Where(e => !ids.Contains(e.Instance)).OrderBy(e => e.Instance))
+        {
+            if (modelEnds(entry) is not null)
+            {
+                ladders.Add(Place(entry.Instance, entry, null, null, true));
+            }
         }
         return ladders;
     }

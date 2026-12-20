@@ -72,8 +72,10 @@ to 81 units across from it:
 These volumes have no `.hittbl` row and no script; that they mark the ladders' ends is inferred from where they stand.
 `in_4` and `out_2` stand by `e_3`, near no ladder. Map 217's three are laid out alike across the ship's other side
 (`0x2e05`; 48 to 114 across; its ladder 12 is where 215's 11 is). They are the only fields with `in_N`/`out_N` `.hit`
-volumes (action spots elsewhere use the same names, but they are `.act` records, not volumes): `f_0155_005`'s and `f_0030_001`'s ladders have no ends, so they
-join nothing in the model, and `f_0156_002`'s row has no single scene entry with its id.
+volumes (action spots elsewhere use the same names, but they are `.act` records, not volumes): `f_0155_005`'s and `f_0030_001`'s ladders have no end volumes,
+so the model now takes their ends from the model file's nodes ([map 187](dungeon-markers-short-of-triggers-static.md));
+`f_0030_001`'s models' nodes weren't checked for a turn, scale or parent `[NEEDS VERIFICATION]`, and its rows are off,
+so no route takes them, and `f_0156_002`'s row has no single scene entry with its id.
 
 **What the model and report do.** `LadderTable` reads the rows; the world model writes each ladder of a field with its
 place, ends, areas and flags under `ladders` (`data/fields/maps/f_0156_005.json`, `f_0156_007.json`). The guidance

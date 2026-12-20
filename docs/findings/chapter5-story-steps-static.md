@@ -167,8 +167,10 @@ Left, each with why:
 - **Map 185's #38 and map 186's #39 off the ground.** #38 (variant 1) stands 4,500 units past `door_0001`, outside the
   2,500 the report takes as past an exit; widening that for one marker has no evidence behind it.
 - **Map 186's 6 lines** (3 islands, 3 door checks): the floor no script loads; its doors have no position.
-- **Map 187's islands.** The upper level (areas 1, 26) is joined to the lower only by the `obj_117`–`obj_133`
-  gimmicks, which the water's level moves `[NEEDS VERIFICATION]`; area 3 holds a chest.
+- **Map 187's islands.** The upper level (areas 1, 26) and the cistern (area 3) are joined by two ladders: 3 from the
+  lower level down into the cistern after `0x2d5a`, and 4, with no table row, from the cistern up to the upper level
+  ([#2369](dungeon-markers-short-of-triggers-static.md)). The report still lists both, since it names joins and doesn't
+  drop a ladder's island; the `obj_117`–`obj_133` gimmicks are breakable walls, not the way up.
 - **Door checks** on maps 185, 187 and 188 (3 lines): whether a dungeon door can be shut isn't in the files.
 - **Map 187's edge-near.** Switches `s_1` and `s_5` stand 159 and 131 units from an 818-unit drop to the water, and #42
   42 units from one: the switches are where the game put them.

@@ -141,10 +141,9 @@ public static class FieldGeometryBuilder
         var doorCalls = doorRows.Count > 0 && read(DoorScriptPath(a, b)) is { } doorScript
             ? SquirrelMapCalls.ParseThroughWrappers(doorScript)
             : null;
-        var ladderRows = read(LadderTable.Path) is { } ladderBytes && LadderTable.Parse(ladderBytes) is { } table
-            ? table.Where(r => (r.A, r.B) == (a, b)).ToList()
-            : [];
-        var places = doorRows.Count > 0 || ladderRows.Count > 0 ? DoorPlaces.Find(a, b, read) : new Dictionary<int, Vector3>();
+        var ladderTable = read(LadderTable.Path) is { } ladderBytes ? LadderTable.Parse(ladderBytes) ?? [] : [];
+        var entries = DoorPlaces.Entries(a, b, read);
+        var places = entries.ToDictionary(p => p.Key, p => p.Value.At);
         var doors = doorRows.Select(d => new Door(d.Id, d.Name, d.Label,
             places.TryGetValue(d.Id, out var at) ? at : null,
             doorCalls is not null && doorCalls.TryGetValue(d.Name, out var call) ? Lead(call) : null)).ToList();
@@ -168,7 +167,32 @@ public static class FieldGeometryBuilder
             nav.Source?.TriangleCount ?? 0, nav.Source is { } s ? (s.TailA, s.TailB) : null, areas?.Areas ?? [],
             areas?.SmallAreas ?? 0, areas?.SmallCells ?? 0, areas?.Gaps(nav.Source) ?? [], volumes, arrivals, doors,
             PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt), crossings, markerList,
-            ladderRows.Count > 0 ? LadderTable.Ladders(a, b, ladderRows, places, volumes, AreaAt) : null);
+            Ladders(a, b, read, ladderTable, entries, doorRows, volumes, AreaAt));
+    }
+
+    // The field's ladders (LadderTable.Ladders), null when it has neither a ladder row nor a ladder model, so its file is
+    // unchanged. A door's entry is never read as a ladder model, and each model file is read once.
+    private static IReadOnlyList<Ladder>? Ladders(int a, int b, Func<string, byte[]?> read, IReadOnlyList<LadderRow> table,
+        IReadOnlyDictionary<int, SceneEntry> entries, IReadOnlyList<DoorRow> doorRows, IReadOnlyList<Volume> volumes,
+        Func<Vector3, int?> areaAt)
+    {
+        var doorIds = doorRows.Select(d => d.Id).ToHashSet();
+        var models = new Dictionary<string, (Vector3 Bottom, Vector3 Top)?>(StringComparer.Ordinal);
+        (Vector3 Bottom, Vector3 Top)? Ends(SceneEntry entry)
+        {
+            if (doorIds.Contains(entry.Instance))
+            {
+                return null;
+            }
+            var path = LadderModel.Path(entry.Kind, entry.Model);
+            if (!models.TryGetValue(path, out var ends))
+            {
+                models[path] = ends = read(path) is { } model ? LadderModel.Ends(model) : null;
+            }
+            return ends;
+        }
+        var ladders = LadderTable.Ladders(a, b, table, entries, volumes, areaAt, Ends);
+        return ladders.Count > 0 || table.Any(r => (r.A, r.B) == (a, b)) ? ladders : null;
     }
 
     /// <summary>Each named function that moves the player within the map with <c>FldPlayerSetPos(position)</c>, a

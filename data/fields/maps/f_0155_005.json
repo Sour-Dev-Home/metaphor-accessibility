@@ -105,7 +105,8 @@
         {"id": 2, "name": "in_2", "at": [4128.2, 760.0, 22018.5], "size": [360.0, 200.0, 200.0], "turn": -86.0, "land": [4722.5, 760.0, 21962.1], "kind": 3, "flag": null, "area": 1, "landArea": 1}
       ],
       "ladders": [
-        {"id": 3, "at": [6348.0, -1450.0, 5114.9], "bottom": null, "top": null, "area": 3, "topArea": null, "flag": "0x2d5a", "until": null, "on": true}
+        {"id": 3, "at": [6348.0, -1450.0, 5114.9], "bottom": [6348.0, -1450.0, 5114.9], "top": [6390.0, -650.0, 5107.9], "area": 3, "topArea": 0, "flag": "0x2d5a", "until": null, "on": true},
+        {"id": 4, "at": [6350.0, -1440.0, 10823.0], "bottom": [6350.0, -1440.0, 10823.0], "top": [6392.0, 480.0, 10816.0], "area": 3, "topArea": 1, "flag": null, "until": null, "on": true}
       ],
       "markers": [
         {"kind": 5, "index": 37, "variant": 1, "x": 6392.5, "z": 3617.5, "ground": true, "areas": [0], "levels": 1, "floor": -700.0, "floorTop": 0.0, "lowest": false},
