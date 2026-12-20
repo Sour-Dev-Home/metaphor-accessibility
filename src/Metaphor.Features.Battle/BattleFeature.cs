@@ -177,7 +177,8 @@ public enum BattleFeature
 
     /// <summary>A key that says what an enemy looks like (#699), from the mod's own hand-written descriptions.</summary>
     [SettingKey("speech", "battleEnemyLooks", "Enemy looks", Order = 1082, Description = "In a " +
-        "battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An " +
+        "battle, `I` or `F3`, the \"tell me more\" key, says what the enemy the enemy keys are on looks like, from " +
+        "descriptions written for the mod. An " +
         "enemy with none yet says so. Needs `battleHits`.")]
     BattleEnemyLooks,
 

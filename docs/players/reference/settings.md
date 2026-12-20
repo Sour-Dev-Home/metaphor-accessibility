@@ -128,7 +128,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money". Needs `battleRewards`. | `true` |
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. | `true` |
-| `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. | `true` |
+| `battleEnemyLooks` | In a battle, `I` or `F3`, the "tell me more" key, says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. | `true` |
 | `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Left`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". | `true` |
@@ -266,8 +266,9 @@ the game.
 | `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
-| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
-| `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, then says each door and exit, nearest first, with where it leads when known and whether you have been through it. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
+| `areaArrival` | The first time you arrive in an area, once you can move, its hand-written description is said, once. The areas you have arrived in are remembered between sessions; the mod can't tell one save from another. Areas with no description yet say nothing, and are described once one is written. Still being tested. | testing, off |
+| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. F3, or RB with X, the "tell me more" key, says it too, then the doors and exits with `areaOverview` on. | `true` |
+| `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, the "tell me more" key, says the area's description, then each door and exit, nearest first, with where it leads when known and whether you have been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `collectables` | F4, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `enemyWeaknesses` | Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
 | `areaOverviewShops` | With `areaOverview` on, the overview also says how many of the people are shopkeepers: "4 people, 1 of them a shopkeeper": a person standing where the game's people tables name a shop spot. Some areas with shops say none, and someone else standing at a stall may be counted. Still being tested. | testing, off |
@@ -651,6 +652,7 @@ read as one list, without its group names.
   - `field.nearbyCategories`
   - `field.whereAmI`
   - `field.areaDescription`
+  - `field.areaArrival`
   - `field.areaOverview`
   - `field.areaOverviewShops`
   - `field.collectables`

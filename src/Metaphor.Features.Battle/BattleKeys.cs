@@ -34,6 +34,10 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
             "What the enemy looks like", new("battle", "enemyLookKey", Defaults.EnemyLookKey),
             new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)),
+        // #1037: F3, "tell me more" as in the menus, dialogue and field; on the pad the look's own chord.
+        new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
+            "Tell me more: what the enemy looks like", new("battle", "detailsKey", Defaults.DetailsKey),
+            new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
             NextEnemy, Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
