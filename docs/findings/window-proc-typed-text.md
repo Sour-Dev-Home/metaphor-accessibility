@@ -29,6 +29,18 @@ messages `0x200` to `0x20c`, `WM_DEVICECHANGE`, `WM_EXITSIZEMOVE`, `WM_IME_SETCO
 `WM_SYSKEYDOWN` and `WM_SYSKEYUP` for Alt and F10. It handles no character message itself, so a character reaches the game through a
 handler in the list or not at all.
 
+**F10 and Alt never reach `DefWindowProcW`.** For `WM_KEYDOWN` (`0x100`), `WM_SYSKEYDOWN` (`0x104`) and `WM_SYSKEYUP`
+(`0x105`), the procedure compares `wParam` with `VK_MENU` (`0x12`, at `0x10c2929`) and `VK_F10` (`0x79`, at `0x10c292f`)
+and returns 0 at once for either; every other key goes on to `DefWindowProcW` (or the procedure in global `0x2f13de0`
+when one is set). Windows opens the window menu from `DefWindowProc`'s handling of those messages (it sends
+`WM_SYSCOMMAND` with `SC_KEYMENU`; Win32 `WM_SYSKEYDOWN` and `WM_SYSCOMMAND` documentation), so the game's own procedure
+keeps F10 from opening it: no fix is needed for #2171's F10. Two things run first and could still take it: the handler
+list (`0x10c3c80`, contents not read) and the mod's hook, which passes every message but a character one to the game's
+procedure. F10 makes no character. The key still shows as held to the keyboard read, whose `GetKeyboardState` reads the
+thread's key state: its loop over keys 8 to `0xEF` skips only codes in two tables for keys below 32 and from `0xA6`
+([pad and keyboard state](../raw-sources/pad-and-keyboard-state-2026-11-16.md)), so F10 (`0x79`) is listed. That it is
+heard in the game is #2171's by-ear check.
+
 **Not readable.** Which code registers the window class with this procedure: its only reference is a table entry
 in `.xcode` (`0x14cbe7d8`). Which handler in the list takes the name entry's characters, and that the name entry's
 keyboard (`NameEntryKeyboard_System`, whose character code jumps into `.text1`) takes them from `WM_CHAR` at all:
@@ -39,10 +51,10 @@ which fits; a run of this hook settles it.
 
 Ghidra 12.2 headless through `scripts/dev/ghidra.ps1` (the shared project,
 [how-to](../contributors/how-to/query-the-ghidra-project.md)): `callers TranslateMessage`, `callers DefWindowProcW`,
-`callers RegisterClassExW`, `callers 0x10c2880`, then `decompile` of `0x1040a70`, `0x10f8ed0`, `0x7dfe90`,
-`0x10c2880` and `0x10c3c80`. Sections and bytes with `tools/Metaphor.SignatureCheck --bytes` at `0x10c2880`,
-`0x10c3c80`, `0x1040a70` and `0x14cbe7d0`. The signature `GameWindowProc` matches once on disk
-(`--probes` with `tools/Metaphor.SignatureCheck/window-proc-probes.json`).
+`callers RegisterClassExW`, `callers 0x10c2880`, then `decompile` of `0x1040a70`, `0x10f8ed0`, `0x7dfe90`, `0x10c2880`
+and `0x10c3c80`; on 2026-12-20, `disasm 0x10c2880` for the key compares. Sections and bytes with
+`tools/Metaphor.SignatureCheck --bytes` at `0x10c2880`, `0x10c3c80`, `0x1040a70` and `0x14cbe7d0`. The signature
+`GameWindowProc` matches once on disk (`--probes` with `tools/Metaphor.SignatureCheck/window-proc-probes.json`).
 
 In the game, with a Debug build: open F2 on a name entry screen and type; the name should not change, and closed, it
 should.

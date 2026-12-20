@@ -180,7 +180,7 @@ public sealed class TimeWalksTests
             Slot("06-04 yoru", places: 7),
         };
         // The player is on map 5, the capital's inn (f_0011_001), which travels from the capital's point (f_0001_001).
-        TravelPath Path(int needs, string from = "f_0001_001") => new("Grand", 0, 1, from, "f_0150_002", "town", 2, [needs], []);
+        TravelPath Path(int needs, string from = "f_0001_001") => new("Grand", 0, 1, from, "f_0150_002", "town", [needs], []);
 
         var open = Time(slots, reachable: true, [Path(Starts)]).Plan(Row("06-04 yugata"));
         var shut = Time(slots, reachable: true, [Path(0x999)]).Plan(Row("06-04 yugata"));
@@ -188,7 +188,9 @@ public sealed class TimeWalksTests
 
         Assert.True(open.Reached, open.Problem);
         Assert.Equal(TimeAction.Travel, Assert.Single(open.Steps).Action);
-        Assert.Contains("2 days by the travel data, 2 by the schedule", open.Steps[0].Note, StringComparison.Ordinal);
+        // A scripted trip's length is the schedule's; it reads no day count (docs/findings/travel-network-static.md#days).
+        Assert.Contains("(1 path, 2 days by the schedule)", open.Steps[0].Note, StringComparison.Ordinal);
+        Assert.DoesNotContain("travel data", open.Steps[0].Note, StringComparison.Ordinal);
         Assert.False(shut.Reached);
         Assert.Contains("travel map", shut.Problem, StringComparison.Ordinal);
         Assert.False(elsewhere.Reached);
@@ -205,7 +207,7 @@ public sealed class TimeWalksTests
             Slot("06-04 yoru", places: 5),
             Slot("06-05 asa", on: [Ends]),
         };
-        TravelPath path = new("Grand", 0, 1, "f_0001_001", "f_0011_001", "town", 2, [Starts], []);
+        TravelPath path = new("Grand", 0, 1, "f_0001_001", "f_0011_001", "town", [Starts], []);
 
         var plan = Time(slots, reachable: true, [path]).Plan(Row("06-05 asa"));
 

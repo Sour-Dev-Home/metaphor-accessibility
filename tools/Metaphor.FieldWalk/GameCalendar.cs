@@ -126,10 +126,11 @@ public sealed class GameSchedule
 }
 
 /// <summary>A path of the travel map (#2204, <c>data/travel/</c>): between two points of a region, the fields they lead
-/// to, the days it costs (its 1-to-3 value, <c>[NEEDS VERIFICATION]</c>: docs/findings/travel-network-static.md), and the
-/// story flags that show it.</summary>
+/// to, and the story flags that show it. It holds no days: a scripted trip's length is the schedule's, and a free trip's
+/// is 1 plus the camps on its route but its first stop and destination (leaving out the first stop is
+/// <c>[NEEDS VERIFICATION]</c>: docs/findings/travel-network-static.md#days). The walk takes no free trips.</summary>
 public sealed record TravelPath(
-    string Region, int From, int To, string? FromField, string? ToField, string? FromName, int Days,
+    string Region, int From, int To, string? FromField, string? ToField, string? FromName,
     IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff)
 {
     /// <summary>Whether it shows while the flags read as <paramref name="flags"/> says.</summary>
@@ -155,8 +156,7 @@ public sealed record TravelPath(
                 byId.TryGetValue(route.GetProperty("to").GetInt32(), out var to);
                 return new TravelPath(
                     region, route.GetProperty("from").GetInt32(), route.GetProperty("to").GetInt32(), Text(from, "field"),
-                    Text(to, "field"), Text(from, "name"), route.GetProperty("days").GetInt32(), Ints(route, "needs"),
-                    Ints(route, "needsOff"));
+                    Text(to, "field"), Text(from, "name"), Ints(route, "needs"), Ints(route, "needsOff"));
             }));
         }
         return paths;
