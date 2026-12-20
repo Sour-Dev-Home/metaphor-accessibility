@@ -12,7 +12,7 @@ public static class SweepCommand
     /// <summary>The commands' usage.</summary>
     public const string Usage =
         "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>] [--field <settings>]\n" +
-        "       Metaphor.FieldWalk flag <0x3c0c to 0x3c25> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>]\n" +
+        "       Metaphor.FieldWalk flag <a walked dungeon flag, 0x3c0c on> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>]\n" +
         "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>] [--field <settings>]\n" +
         "       Metaphor.FieldWalk similarity <sessions folder>\n" +
         "       --field: the field settings a walk has on, such as routeCrossings,shutDoors; \"\" for the defaults";
