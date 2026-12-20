@@ -157,10 +157,13 @@ descriptor `0x2bbd890`, only `0x4d8f90` writes `+0x34`:
    type) of the route's points from the second to the second-to-last, and adds 1 for each of type 10.
 
 So a trip's days are 1 plus the camps (type 10) on the chosen route, except the first stop after the start and the
-destination. Every type 10 point in the six regions leads to its region's camp field (`f_1040_001` to `f_1044_001`).
+destination. That the first stop is left out is `[NEEDS VERIFICATION]`: it rests on `0x4f4ec0`'s copy starting at the
+candidate's second point and on the search starting at the destination, and no trip has been heard. Every type 10 point
+leads to a camp field (`f_1040_001` to `f_1044_001`): each region map's lead to its own, and the Intercity map's to
+all five.
 `0x4d8f90` also compares the days with a counter-82 deadline, and dates the arrival as today plus the days minus 1.
-That the screen shows this number is still `[NEEDS VERIFICATION]` by ear. Leaving out the first stop is the
-decompiler's reading of steps 2 and 3. A by-ear trip over two camps would settle it.
+That the screen shows this number is still `[NEEDS VERIFICATION]` by ear. A by-ear trip over two camps would settle
+both.
 
 **The 1-to-3 value is not the days.** `0x5e73f0` (path columns 22 and 49) and `0x5e74a0` (point columns 25 and 33)
 both end with a jump to `0x5e6f60`. That address holds one instruction, a jump to `0x6c7e5a0` in `.text1`, so the
@@ -196,7 +199,8 @@ field is in `data/fields/released-fields.txt`, name label, script function, map 
 1-to-3 value), `camp` (type 10), and its `needs` and `needsOff` flags (`disabled` for 6898 and 6899). A route has its
 id, ends, type, road map, `roadValue`, `days` and the same flags. A route's `days` is 1, the days of a trip along that
 one path. A longer trip's days aren't the sum: count the route's camps as above. Format 2 (2026-12-20, #2201) renamed
-format 1's `days` to `roadValue` and added `camp`. No game text: labels and script names are ids. The files hold about 70 kB for all six regions, so every
+format 1's `days` to `roadValue` and added `camp`. `camp` means type 10, the type `0xf2e670` counts; what the other
+type numbers mean stays unverified, so `type` stays in `unverified`. No game text: labels and script names are ids. The files hold about 70 kB for all six regions, so every
 region is kept; nothing is embedded in the mod.
 
 ## Steps
