@@ -84,7 +84,8 @@ public sealed class GamePromptsTests
         Assert.All(GamePrompts.ChapterOne, screen => Assert.NotEmpty(screen.Prompts));
         Assert.Equal(
             ["Field", "Battle", "Dialogue", "Menu", "MainMenu", "Settings", "Points", "ArchetypeTree", "ArchetypeDetails", "TravelMap", "NameEntryTyping",
-                "NameEntryConfirm"],
+                "NameEntryConfirm", "Party", "Status", "EquipmentMembers", "EquipmentSlots", "EquipmentArchetypes",
+                "ItemArchetypes", "Calendar", "QuestDetail", "ShopSell", "ShopBuy", "ShopQuantity", "Followers"],
             GamePrompts.ChapterOne.Select(screen => screen.Id));
     }
 
@@ -162,20 +163,69 @@ public sealed class GamePromptsTests
         Assert.Contains("Details: X. Skill Inheritance: Y.", line);
     }
 
-    // The page's Rotate is the right stick, a stick the keyboard has no key for, so only the pad says it.
+    // The page's Rotate is the right stick, a stick the keyboard has no key for, so only the pad says it. Skill
+    // Description, left out at first, is set 142's action 16 (#1029).
     [Fact]
-    public void TheDetailsPageSaysRotateOnThePadOnly()
+    public void TheDetailsPageSaysSkillDescriptionAndRotateOnThePadOnly()
     {
         Assert.Equal(
-            "Game keys on the archetype details page. Archetype Explanation: Y. Rotate: the right stick. Back: B.",
+            "Game keys on the archetype details page. Archetype Explanation: Y. Skill Description: X. " +
+            "Rotate: the right stick. Back: B.",
             GamePrompts.ArchetypeDetails.Line(PadsFor(), InputDevice.Controller));
         Assert.Equal(
-            "Game keys on the archetype details page. Archetype Explanation: F. Back: C.",
+            "Game keys on the archetype details page. Archetype Explanation: F. Skill Description: H. Back: C.",
             GamePrompts.ArchetypeDetails.Line(PadsFor(), InputDevice.Keyboard));
         Assert.Equal(
-            "Game keys on the archetype details page. Archetype Explanation: F. Back: C.",
+            "Game keys on the archetype details page. Archetype Explanation: F. Skill Description: H. Back: C.",
             GamePrompts.ArchetypeDetails.Line(PadsFor()));
     }
+
+    // #1029: the main menu said only Choose and Back; its set 2 also has the Archetype Tree on action 10.
+    [Fact]
+    public void TheMainMenuSaysTheArchetypeTreesKey()
+    {
+        Assert.Equal(
+            "Game keys on the main menu. Choose: Space. Close the menu: C. Archetype Tree: F.",
+            GamePrompts.MainMenu.Line(BoundKeys.Defaults));
+        Assert.EndsWith(
+            "Archetype Tree: LB.",
+            GamePrompts.MainMenu.Line(Pads((GameActions.ArchetypeTree, 0x0400)), InputDevice.Controller));
+    }
+
+    // #1029: each camp and shop screen said only the menus' Choose and Back; its guide set has more.
+    [Theory]
+    [InlineData("Party", "Game keys on the Party screen. Details: F. Back: C. Change Party: Space. Formation: 1 and 3. Tactics: H.")]
+    [InlineData("Status", "Game keys on the Status page. Archetype Details: F. Back: C. Switch Character: 1 and 3. Allocate Stats: Space. Royal Virtues: 9.")]
+    [InlineData("EquipmentMembers", "Game keys on the Equipment screen. Choose: Space. Back: C. Archetype Details: F. Change Party: H. Formation: 1 and 3.")]
+    [InlineData("EquipmentSlots", "Game keys on the equipment slots. Choose: Space. Back: C. Strongest: H. Archetype Details: F.")]
+    [InlineData("EquipmentArchetypes", "Game keys on the equipment archetypes. Choose: Space. Back: C. Details: F.")]
+    [InlineData("ItemArchetypes", "Game keys on the item's archetype list. Choose: Space. Back: C. Archetype Details: F.")]
+    [InlineData("Calendar", "Game keys on the Calendar. Back: C. Travellers' Voices: N.")]
+    [InlineData("QuestDetail", "Game keys on an opened quest. Back: C. Jump to Map: H. Travellers' Voices: N.")]
+    [InlineData("ShopSell", "Game keys on the shop's Sell list. Choose: Space. Back: C. Switch Tabs: 1 and 3. Select: H. Available Archetypes or Party Display: F.")]
+    [InlineData("ShopBuy", "Game keys on the shop's list. Choose: Space. Back: C. Switch Tabs: 1 and 3. Available Archetypes or Party Display: F.")]
+    [InlineData("ShopQuantity", "Game keys on the shop's quantity box. Choose: Space. Back: C. Max: E. Min: Q.")]
+    [InlineData("Followers", "Game keys on the Followers screen. Back: C. Ability Details: F. Switch Character: 1 and 3.")]
+    public void EachCampScreenSaysItsSetsKeysWithTheDefaults(string id, string expected)
+    {
+        Assert.Equal(expected, CampPrompts.All.Single(screen => screen.Id == id).Line(BoundKeys.Defaults));
+    }
+
+    [Fact]
+    public void ACampScreensKeysAreInThePadsNamesAndFollowARebinding()
+    {
+        var pads = Pads(
+            (GameActions.Confirm, 0x4000), (GameActions.Cancel, 0x2000), (GameActions.Details, 0x1000),
+            (GameActions.ShoulderLeft, 0x0400), (GameActions.ShoulderRight, 0x0800), (GameActions.PartyTactics, 0x0010));
+
+        Assert.Equal(
+            "Game keys on the Party screen. Details: Y. Back: B. Change Party: A. Formation: LB and RB. Tactics: D-pad up.",
+            CampPrompts.Party.Line(pads, InputDevice.Controller));
+    }
+
+    private static BoundKeys Pads(params (GameAction Action, int Pad)[] pads) => new(
+        () => pads.ToDictionary(pair => pair.Action.Id, pair => new ActionBinding(pair.Pad, 0, pair.Action.DefaultKey)),
+        _ => null);
 
     [Fact]
     public void RotateIsLeftOutOnThePadOnceItIsNoLongerAStick()

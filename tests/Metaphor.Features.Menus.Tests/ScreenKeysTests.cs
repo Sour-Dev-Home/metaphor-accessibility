@@ -90,7 +90,7 @@ public sealed class ScreenKeysTests
         onMainMenu = true;
 
         Assert.Equal(
-            "Game keys on the main menu. Choose: Space. Close the menu: C. Keys in menus. Details: F3.",
+            "Game keys on the main menu. Choose: Space. Close the menu: C. Archetype Tree: F. Keys in menus. Details: F3.",
             Build().Line());
     }
 
@@ -136,10 +136,12 @@ public sealed class ScreenKeysTests
 
         Assert.Equal(
             ["NameEntryTyping", "NameEntryConfirm", "TravelMap", "ArchetypeDetails", "ArchetypeTree", "Settings", "MainMenu",
-                "Points", "Dialogue", "Battle", "Menu", "Field"],
+                "Points", "ShopSell", "ShopBuy", "Party", "Status", "EquipmentMembers", "EquipmentSlots",
+                "EquipmentArchetypes", "ItemArchetypes", "Calendar", "QuestDetail", "ShopQuantity", "Followers",
+                "Dialogue", "Battle", "Menu", "Field"],
             entries.Select(entry => entry.Prompts.Id));
-        Assert.All(entries.Take(8), entry => Assert.NotNull(entry.Here));
-        Assert.All(entries.Skip(8), entry => Assert.Null(entry.Here));
+        Assert.All(entries.Take(20), entry => Assert.NotNull(entry.Here));
+        Assert.All(entries.Skip(20), entry => Assert.Null(entry.Here));
     }
 
     [Theory]
@@ -155,6 +157,43 @@ public sealed class ScreenKeysTests
             LevelUpFocus.Screen.ScreenClass, StatusPointsFocus.Screen.ScreenClass];
         var screenKeys = new ScreenKeys(
             Help(), ScreenKeys.ChapterOne(() => null, () => null, () => classes[which]), bound, said, () => F11);
+
+        Assert.StartsWith(expected, screenKeys.Line());
+    }
+
+    // #1029: each camp and shop screen, told by its class, says its own set's keys, not the menus' Choose and Back.
+    [Theory]
+    [InlineData("StatusCharaSelChoice@ope@ui@app", "Game keys on the Party screen. Details: F.")]
+    [InlineData("StatusMenuChoice@ope@ui@app", "Game keys on the Status page.")]
+    [InlineData("EquipCharaSelChoice@ope@ui@app", "Game keys on the Equipment screen.")]
+    [InlineData("EquipPartsChoice@ope@ui@app", "Game keys on the equipment slots.")]
+    [InlineData("EquipMenuClassChange@ope@ui@app", "Game keys on the equipment archetypes.")]
+    [InlineData("ItemMenuClassSelectChoice@ope@ui@app", "Game keys on the item's archetype list.")]
+    [InlineData("CalendarChoice@ope@ui@app", "Game keys on the Calendar.")]
+    [InlineData("CampQuestDetailChoice@ope@ui@app", "Game keys on an opened quest.")]
+    [InlineData("PurchaseNumSelectChoice@ope@ui@app", "Game keys on the shop's quantity box.")]
+    [InlineData("CooperationMenuChoice@ope@ui@app", "Game keys on the Followers screen.")]
+    [InlineData("ItemShopMenuChoice@ope@ui@app", "Game keys in menus.")]
+    public void ChapterOneTellsEachCampScreenByItsClass(string screenClass, string expected)
+    {
+        places = KeyPlaces.Menu;
+        var screenKeys = new ScreenKeys(
+            Help(), ScreenKeys.ChapterOne(() => null, () => null, () => screenClass), bound, said, () => F11);
+
+        Assert.StartsWith(expected, screenKeys.Line());
+    }
+
+    // The shop's list says Select only while it sells (set 102 to sell, 103 to buy).
+    [Theory]
+    [InlineData(true, "Game keys on the shop's Sell list. Choose: Space. Back: C. Switch Tabs: 1 and 3. Select: H.")]
+    [InlineData(false, "Game keys on the shop's list. Choose: Space. Back: C. Switch Tabs: 1 and 3. Available")]
+    public void TheShopsListSaysSelectOnlyWhileItSells(bool selling, string expected)
+    {
+        places = KeyPlaces.Menu;
+        var screenKeys = new ScreenKeys(
+            Help(),
+            ScreenKeys.ChapterOne(() => null, () => null, () => "ItemShopChoice@ope@ui@app", selling: () => selling),
+            bound, said, () => F11);
 
         Assert.StartsWith(expected, screenKeys.Line());
     }

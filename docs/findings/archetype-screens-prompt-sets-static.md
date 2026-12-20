@@ -30,7 +30,10 @@ evening session's message log fetched (local, not committed).
 - **Left out, no button proven.** "Skill Description" is `System_Academy_27`, not a guide label, so no guide row gives
   it an action; "Study" on the details page is in no set (only set 82 has "Study Archetype"). Rotate has no key: Key
   Configuration's "Rotate Archetype Up/Down/Right/Left" rows are not matched to actions, so the keyboard says nothing.
-- **`[NEEDS VERIFICATION]`** by ear: that the tree draws set 82 and the details page set 143 or 146 (no set is named,
+- **Superseded:** set 142 also holds both labels and "Skill Description" (a `System_Academy_` label, on action 16), so
+  it is the page's set by its prompts, not 143 or 146
+  ([`camp-screens-prompt-sets-static.md`](camp-screens-prompt-sets-static.md)).
+- **`[NEEDS VERIFICATION]`** by ear: that the tree draws set 82 and the details page set 142 (no set is named,
   as in the note above), and that Skill Inheritance and Details show on the tree in chapter 1.
 
 - **Screen keys' choice of screen** `[NEEDS VERIFICATION]` by ear: the tree has no cursor, so after Back from the
