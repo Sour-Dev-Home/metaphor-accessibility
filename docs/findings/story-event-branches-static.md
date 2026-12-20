@@ -43,10 +43,11 @@ of its effects (`sets`, `clears`, `scenes`, `calendar`) that run on only some of
    so it kept its field. It now reads the same and merges into the shared `*:` event, which has no field.
 6. **The walk.** `RealWalks.StartedByCall` and the sweep's "an event that calls no calendar" take a calendar call only
    with the flags set on the branches it runs with, in place of an allowlist of `f_0001_003:Col_e05_002_001m`.
-   `CalendarCalls` still takes any call the event may make while the row is current. The sweep changes on two rows:
-   row 49 is reached in simulation (`dungeon clear`): the arrival at map 219 no longer sets `0x3c49` (item 3), so the
-   warship's last stage, `0x3c48`, is walked (47.5 s). Row 87 ends by a walk to map 2's calendar call, the inn door's
-   `#2` (item 2), instead of by passing time.
+   `CalendarCalls` still takes any call the event may make while the row is current. The walk refuses a
+   `story-events.json` from before this change (a calendar event with no `calendarAlways`). The sweep changes on two
+   rows: row 49 is reached in simulation (`dungeon clear`): the arrival at map 219 no longer sets `0x3c49` (item 3),
+   so the warship's last stage, `0x3c48`, is walked (47.5 s). Row 87 ends by a walk to map 2's calendar call, the
+   inn door's `#2` (item 2), instead of by passing time.
 
 ## Steps
 

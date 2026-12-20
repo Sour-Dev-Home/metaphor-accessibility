@@ -112,7 +112,7 @@ public sealed class CalendarRowWalksTests
         var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
         File.WriteAllText(file, """
             {"events": [
-              {"trigger": "interact", "field": "f_0011_007", "object": "volume", "key": "Col_e02_003_001", "needs": ["0x116a"], "needsOff": ["0x116b"], "sets": ["0x116b"], "calendar": true},
+              {"trigger": "interact", "field": "f_0011_007", "object": "volume", "key": "Col_e02_003_001", "needs": ["0x116a"], "needsOff": ["0x116b"], "sets": ["0x116b"], "calendar": true, "calendarAlways": true},
               {"trigger": "walk-in", "field": "f_0001_003", "object": "volume", "key": "Col_e02_002_002m", "needs": ["0x1168"], "needsOff": ["0x116a"], "sets": ["0x116a"], "calendar": false},
               {"trigger": "walk-in", "field": "f_0153_004", "object": "volume", "key": "e_2", "needs": [], "needsOff": [], "sets": ["0x3c17"]}
             ]}
@@ -120,6 +120,27 @@ public sealed class CalendarRowWalksTests
         try
         {
             Assert.Equal([true, false, false], StoryData.Events(file).Select(record => record.Calendar));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void AStoryEventsFileFromBeforeTheBranchesIsRefused()
+    {
+        // Without calendarAlways the walk can't tell a call on one branch from one on every run (#2326).
+        var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, """
+            {"events": [
+              {"trigger": "interact", "field": "f_0001_002", "object": "door", "key": "KING02_INN01", "needs": [], "needsOff": [], "sets": ["0x1176"], "calendar": true}
+            ]}
+            """);
+        try
+        {
+            var error = Assert.Throws<InvalidDataException>(() => StoryData.Events(file));
+            Assert.Contains("generate story-events.json again", error.Message, StringComparison.Ordinal);
         }
         finally
         {

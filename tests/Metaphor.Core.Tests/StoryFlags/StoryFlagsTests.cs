@@ -227,6 +227,21 @@ public sealed class StoryFlagsTests
     }
 
     [Fact]
+    public void TheElseOfAFlagTestAndANonFlagNeedsNothing()
+    {
+        // if (BitGet(A) == 1 && x) { BitOn(B); } else { BitOn(C); }: the AND reads A's register, x is moved over it.
+        var code = new Code().Get(0xa, "== 1").Op(ScriptSteps.And, 1, 7, 7).Op(RegisterValues.Move, 9, 7)
+            .Op(ScriptSteps.Jz, 4, 7).On(0xb).Jump(3).On(0xc);
+
+        var nodes = Nodes(code);
+
+        Assert.Equal([0xa], nodes.Single(n => n.Sets.Contains(0xb)).Needs);
+        var other = nodes.Single(n => n.Sets.Contains(0xc));
+        Assert.Empty(other.Needs);
+        Assert.Empty(other.NeedsOff);
+    }
+
+    [Fact]
     public void AConditionMovedTwiceEndsInTheLastRegister()
     {
         // if (BitGet(A) == 1 && (y && BitGet(B) == 1)) { BitOn(C); }: the inner && moves B's result twice.

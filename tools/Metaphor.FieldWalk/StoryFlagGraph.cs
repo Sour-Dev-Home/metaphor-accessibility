@@ -115,14 +115,27 @@ public static class StoryData
     }
 
     // The flags an event sets on the branches its calendar call runs with (story-events.json's `branches`, #2326), or null
-    // when the call runs every time the block does (`calendarAlways`, or a file from before #2326).
-    private static int[]? CalledWith(JsonElement story) =>
-        story.TryGetProperty("calendarAlways", out var always) && always.ValueKind == JsonValueKind.False &&
-        story.TryGetProperty("branches", out var branches) && branches.ValueKind == JsonValueKind.Array
+    // when the call runs every time the block does (`calendarAlways`). A calendar event without `calendarAlways` is from
+    // a file older than #2326, whose calls the walk can't place on a branch: it is refused, to be generated again.
+    private static int[]? CalledWith(JsonElement story)
+    {
+        if (!story.TryGetProperty("calendar", out var calendar) || calendar.ValueKind != JsonValueKind.True)
+        {
+            return null;
+        }
+        if (!story.TryGetProperty("calendarAlways", out var always) || always.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            throw new InvalidDataException(
+                $"story event {Text(story, "id") ?? Text(story, "key")} has no calendarAlways: generate story-events.json again " +
+                "(tools/Metaphor.StoryFlags --events, #2326)");
+        }
+        return always.ValueKind == JsonValueKind.False && story.TryGetProperty("branches", out var branches) &&
+            branches.ValueKind == JsonValueKind.Array
             ? [.. branches.EnumerateArray()
                 .Where(branch => branch.TryGetProperty("calendar", out var called) && called.ValueKind == JsonValueKind.True)
                 .SelectMany(branch => Flags(branch, "sets")).Distinct()]
             : null;
+    }
 
     // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…"), when
     // it is one that runs on arrival, or null.

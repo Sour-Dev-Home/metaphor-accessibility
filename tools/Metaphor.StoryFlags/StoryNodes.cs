@@ -36,7 +36,8 @@ public sealed record StoryNode(
 }
 
 /// <summary>Effects of a <see cref="StoryNode"/> that run together on only some of the block's runs (#2326).
-/// <see cref="Calendar"/>: a <c>SeqCallCalendar()</c> runs every time this branch does, on it or on a branch holding it.
+/// <see cref="Calendar"/>: a <c>SeqCallCalendar()</c> runs every time this branch does, on it or on a branch holding it,
+/// as far as the jumps this reader follows go (a return nested deeper than the branch may still skip the call).
 /// </summary>
 public sealed record StoryBranch(IReadOnlyList<int> Sets, IReadOnlyList<int> Clears, IReadOnlyList<string> Scenes, bool Calendar)
 {
