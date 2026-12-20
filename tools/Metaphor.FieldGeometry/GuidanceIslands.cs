@@ -7,8 +7,8 @@ namespace Metaphor.FieldGeometry;
 /// a marker (on its own floor, where known), a chest, an examine point or a gimmick, with what may join it: an action spot from or onto it, a gimmick on it
 /// (a lift or contraption), a step or stair (a gap that rises without a wall), or a narrow hole in level floor that a
 /// route walks over with <c>field.routeCrossings</c> (#1580, #2082: map 169's stair head), and from the dungeon mechanisms
-/// (#2192) a lift on it or an action spot landing beside it, and a volume that moves the player within the map into a
-/// part another move leaves (#2229).
+/// (#2192) a lift on it or an action spot landing beside it, a volume that moves the player within the map into a
+/// part another move leaves (#2229), and a ladder with one end on it (#2345).
 /// "none found" when nothing does.
 /// </summary>
 internal static class GuidanceIslands
@@ -92,6 +92,10 @@ internal static class GuidanceIslands
             // One end on it is enough: a spot over a gap often has no walkable area under its start (map 143).
             joins.AddRange(f.Crossings.Where(c => (GroupOf(c.Area) == root) != (GroupOf(c.LandArea) == root))
                 .Select(c => Inv($"action spot {c.Name} (kind {c.Kind}, {(GroupOf(c.Area) == root ? "from" : "onto")} it)")));
+            // A ladder goes both ways; its flags aren't weighed, as an action spot's aren't.
+            joins.AddRange((f.Ladders ?? []).Where(l => GroupOf(l.Area) is not null && GroupOf(l.TopArea) is not null &&
+                    (GroupOf(l.Area) == root) != (GroupOf(l.TopArea) == root))
+                .Select(l => Inv($"ladder {l.Id} ({(GroupOf(l.Area) == root ? "foot" : "top")} on it)")));
             joins.AddRange(f.Objects.Where(o => o.Kind == PlacedObjects.Gimmick && GroupOf(o.Area) == root)
                 .Select(o => $"gimmick {o.Name}"));
             var steps = f.Gaps.Where(g => !g.Crossable && !g.Wall && g.Rise > 0 &&

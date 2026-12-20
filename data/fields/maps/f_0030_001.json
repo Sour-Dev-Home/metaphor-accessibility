@@ -86,6 +86,12 @@
         {"from": 11, "to": 14, "start": [-111.1, 130.8, -6838.9], "end": [-211.1, 130.8, -6838.9], "across": 100.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
         {"from": 13, "to": 14, "start": [-391.1, 130.8, -6898.9], "end": [-311.1, 130.8, -6898.9], "across": 80.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
+      "ladders": [
+        {"id": 30, "at": [199.7, 370.0, -466.9], "bottom": null, "top": null, "area": 0, "topArea": null, "flag": null, "until": null},
+        {"id": 31, "at": [300.0, 412.4, 265.7], "bottom": null, "top": null, "area": 0, "topArea": null, "flag": null, "until": null},
+        {"id": 32, "at": [-194.4, 109.8, -1498.6], "bottom": null, "top": null, "area": 17, "topArea": null, "flag": null, "until": null},
+        {"id": 33, "at": [-201.3, 400.0, -5515.1], "bottom": null, "top": null, "area": 1, "topArea": null, "flag": null, "until": null}
+      ],
       "markers": [
         {"kind": 4, "index": 32, "variant": 0, "x": -6.0, "z": -7367.0, "ground": true, "areas": [1, 12, 13], "levels": 1},
         {"kind": 4, "index": 26, "variant": 0, "x": 3.0, "z": -6341.0, "ground": true, "areas": [1, 2, 6, 7, 9, 11, 14], "levels": 2},
