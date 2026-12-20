@@ -6,7 +6,8 @@ namespace Metaphor.FieldWalk;
 /// top one, from where that flag is set to the event that sets the next.</summary>
 /// <param name="Flag">The stage's dungeon flag.</param>
 /// <param name="Row">The objective row current in it.</param>
-/// <param name="Trigger">How its end is set off: <c>walk-in</c>, <c>interact</c> or <c>entry</c>.</param>
+/// <param name="Trigger">How its end is set off: <c>walk-in</c>, <c>interact</c> (a door, a prompt, a gimmick), <c>entry</c>
+/// or <c>battle</c> (#2397: taken as won on arrival at its map).</param>
 /// <param name="Goal">What ends it, or null when there is no walk.</param>
 /// <param name="Start">Where the walk starts, or null when there is none.</param>
 /// <param name="Flags">The flags set at its start.</param>
@@ -71,7 +72,8 @@ public sealed class StageWalks
         var firstFlag = dungeon.FirstFlag;
         var at = EventFor(firstFlag, null) is { } first && walks.World.Map(first.Map) is { } firstMap ? walks.StartOn(firstMap) : null;
         var moved = false;
-        Pass(flags, EventFor(firstFlag, null)?.Record, firstFlag);
+        var previous = EventFor(firstFlag, null);
+        Pass(flags, previous?.Record, firstFlag);
         var left = Enumerable.Range(firstFlag + 1, dungeon.LastFlag - firstFlag).ToList();
         var flag = firstFlag;
         while (true)
@@ -79,19 +81,25 @@ public sealed class StageWalks
             var row = dungeon.Row(flag);
             var start = StartFlags(flags, row);
             // Past the last flag, the event that ends the last stage.
-            var next = left.Count == 0 ? dungeon.LastFlag + 1 : Next(left, at, start);
-            if (EventFor(next, at?.Map, start) is not { } ends)
+            // An event that sets several dungeon flags ends their stages at once, in flag order: map 187's e_1 sets 0x3c32
+            // to 0x3c34, though map 186's lever s_1 sets 0x3c33 too (story-events.json, build 548ddc95).
+            var again = previous is { } last && left.Count > 0 && last.Record.Sets.Contains(left[0]);
+            var next = left.Count == 0 ? dungeon.LastFlag + 1 : again ? left[0] : Next(left, at, start);
+            if ((again ? previous : EventFor(next, at?.Map, start)) is not { } ends)
             {
-                plans.Add(new(flag, row, "-", null, null, start, "no field event of the story events ends it"));
+                plans.Add(new(flag, row, "-", null, null, start, walks.Unplaced.TryGetValue(next, out var unplaced)
+                    ? $"no map's thing or entry runs what sets 0x{next:x}: {string.Join(", ", unplaced)}"
+                    : $"no script sets 0x{next:x} with a constant"));
                 // A scene, a fight or a map's script sets the next flag all the same (the warship's 0x3c41 to 0x3c47,
                 // docs/findings/chapter7-story-steps-static.md): the stages after start with it set.
                 flags.Add(next);
+                previous = null;
             }
             else
             {
                 var (plan, after, loaded) = Plan(flag, next, row, at, moved, ends, start);
                 plans.Add(plan);
-                (at, moved) = (after, loaded);
+                (at, moved, previous) = (after, loaded, ends);
                 Pass(flags, ends.Record, next);
             }
             if (!left.Remove(next))
@@ -130,7 +138,14 @@ public sealed class StageWalks
         var world = walks.World;
         var map = world.Map(ends.Map)!;
         var kind = StoryFlagGraph.Kind(ends.Record)!.Value;
-        var trigger = kind switch { TriggerKind.WalkIn => "walk-in", TriggerKind.Interact => "interact", _ => "entry" };
+        var battle = ends.Record.Kind == "battle";
+        var trigger = kind switch
+        {
+            TriggerKind.WalkIn => "walk-in",
+            TriggerKind.Interact => "interact",
+            _ when battle => "battle",
+            _ => "entry",
+        };
         var between = Between(row, flag, next);
         var loaded = ends.Record.Loads is [var load, ..] && world.Arrivals(load.Map) is var arrivals &&
             load.Position >= 0 && load.Position < arrivals.Count ? arrivals[load.Position] : null;
@@ -138,6 +153,13 @@ public sealed class StageWalks
         var first = walks.StartOn(map);
         // The event's other needs, as a row's walk takes its setter's; not its own flags.
         var flags = start.Union(ends.Record.Needs).Except(ends.Record.NeedsOff).ToHashSet();
+        if (battle && lands is not null && lands == at && ends.Record.Needs.Except(start).ToList() is { Count: > 0 } unmet)
+        {
+            // Fought where the stage before arrives, but only once other events have set its needs: one more stage than
+            // the dungeon flags give, which the walk doesn't take (map 189's e_end needs its three switches, #2397).
+            return (new(flag, row, trigger, null, null, flags,
+                $"the battle that sets it on map {map.Id} needs {Needs(unmet)} first, which no stage of its own sets"), at, moved);
+        }
         if (kind == TriggerKind.Entry)
         {
             return lands is null || lands == at
@@ -145,6 +167,7 @@ public sealed class StageWalks
                     lands is null
                         ? between is { } scene ? $"row {scene}, which no field event ends, comes before map {map.Id}, whose entry ends it"
                             : $"no way on the world model places leads from map {at?.Map} to map {map.Id}"
+                        : battle ? $"the battle that sets it is fought on map {map.Id}, where the stage before arrives"
                         : moved ? $"the script that sets it loads map {map.Id}, whose entry ends it"
                         : $"the way on that sets it leads into map {map.Id}, whose entry ends it",
                     OnArrival: lands is not null), loaded ?? lands ?? first, loaded is not null)
@@ -163,6 +186,11 @@ public sealed class StageWalks
             loaded ?? (thing.Leads is { } leads && world.Map(leads.Map) is not null ? leads : new(map.Id, x, y, z)),
             loaded is not null);
     }
+
+    // Each flag with the functions of the placed events that set it: "0x2d30 (s_3)".
+    private string Needs(IEnumerable<int> needs) => string.Join(", ", needs.Order().Select(need =>
+        events.Where(record => record.Sets.Contains(need) && record.Function is not null).Select(record => record.Function!)
+            .Distinct(StringComparer.Ordinal).ToList() is { Count: > 0 } by ? $"0x{need:x} ({string.Join(", ", by)})" : $"0x{need:x}"));
 
     // The first row that no field event ends (a calendar step) from the stage's row to the next stage's, or null.
     private int? Between(int row, int flag, int next) => flag == dungeon.LastFlag ? null

@@ -49,6 +49,11 @@ public enum ThingKind
     /// <summary>A menu the game opens as the player arrives, whose way out is the only way off the map (#1871): the rest
     /// area's. Confirming anywhere on the map takes it, where nothing else is in reach. Read by no list.</summary>
     Menu,
+
+    /// <summary>A gimmick the player uses by confirming near it, such as a lever (#2397): read from the objects' list, a
+    /// <c>.gmk</c> record by its name, which its field's gimmick script names a function for. Not among the field reads
+    /// the mod is given.</summary>
+    Gimmick,
 }
 
 /// <summary>A trigger's box on the ground: <paramref name="HalfX"/> and <paramref name="HalfZ"/> each way from its

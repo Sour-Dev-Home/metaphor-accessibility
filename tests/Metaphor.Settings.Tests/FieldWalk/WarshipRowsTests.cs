@@ -116,7 +116,8 @@ public sealed class WarshipRowsTests
         var last = plans[^1];
 
         Assert.Equal(Enumerable.Range(0x3c3f, 10), plans.Select(plan => plan.Flag));
-        Assert.Equal("no field event of the story events ends it", plans.Single(plan => plan.Flag == 0x3c41).Problem);
+        // #2397: the reason names what sets the next flag, a shared helper no map's thing runs.
+        Assert.Equal("no map's thing or entry runs what sets 0x3c42: DNG_G_D7_2_EN_END", plans.Single(plan => plan.Flag == 0x3c41).Problem);
         Assert.Equal((0x3c48, 49), (last.Flag, last.Row));
         Assert.Equal((219, true), (last.Goal!.Map, last.Goal.Confirm));
         Assert.All(Enumerable.Range(0x3c41, 8), flag => Assert.Contains(flag, last.Flags));
@@ -186,7 +187,10 @@ public sealed class WarshipRowsTests
     {
         var data = RealMapsTests.DataFolder();
         var world = FieldFilesWorld.Load(Path.Combine(data, "fields", "maps"), (_, _) => null, (_, _) => null);
-        return new(new RealWalks(data, world, archive: null, events ?? Events), Dungeon.Warship);
+        return new(new RealWalks(data, world, archive: null, events ?? Events)
+        {
+            Unplaced = new Dictionary<int, IReadOnlyList<string>> { [0x3c42] = ["DNG_G_D7_2_EN_END"] },
+        }, Dungeon.Warship);
     }
 
     // No ground without the game's archive: every bed is taken as reachable, as in TimeWalksTests.

@@ -67,8 +67,12 @@ public static partial class StoryEvents
         return match.Success ? $"f_{match.Groups[1].Value}_{match.Groups[2].Value}" : null;
     }
 
-    /// <summary>The event for <paramref name="node"/>; see <see cref="StoryEvent"/>.</summary>
-    public static StoryEvent For(StoryNode node, TriggerTables tables)
+    /// <summary>The event for <paramref name="node"/>; see <see cref="StoryEvent"/>. <paramref name="callers"/> gives, by
+    /// function, the functions of the node's own script that call it: a gimmick script's helper that only its gimmick
+    /// records call (<c>gimmick_0155_005</c>'s <c>suimencheck</c>, which <c>s_1</c> to <c>s_6</c> call, game build
+    /// 548ddc95) is placed on those records, as <c>gimmick</c> with the first as key and all as names (#2397).</summary>
+    public static StoryEvent For(
+        StoryNode node, TriggerTables tables, IReadOnlyDictionary<string, IReadOnlyList<string>>? callers = null)
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(tables);
@@ -95,6 +99,10 @@ public static partial class StoryEvents
             case "field/gimmick" when field is not null && tables.Gimmicks.TryGetValue(field, out var gimmicks) &&
                 gimmicks.Contains(function):
                 return new(node, "gimmick", new(field, "gimmick", function, [function]));
+            case "field/gimmick" when field is not null && tables.Gimmicks.TryGetValue(field, out var records) &&
+                callers is not null && callers.TryGetValue(function, out var by) &&
+                by.Where(records.Contains).Order(StringComparer.Ordinal).ToList() is [var first, ..] used:
+                return new(node, "gimmick", new(field, "gimmick", first, used));
             case "field/npc" when tables.Talks.TryGetValue(Path.GetFileNameWithoutExtension(node.Script), out var talks):
                 var named = talks.Where(t => t.Talk.Function == function).ToList();
                 if (named.Count == 0)

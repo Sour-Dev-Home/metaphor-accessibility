@@ -114,8 +114,15 @@ public sealed class RealWalks
         var world = FieldFilesWorld.Load(
             System.IO.Path.Combine(dataFolder, "fields", "maps"), (a, b) => game?.Nav(a, b), (a, b) => game?.Mesh(a, b));
         return new(dataFolder, world, game is null ? null : game.Open,
-            eventsFile is null ? null : StoryData.Events(eventsFile));
+            eventsFile is null ? null : StoryData.Events(eventsFile))
+        {
+            Unplaced = eventsFile is null ? new Dictionary<int, IReadOnlyList<string>>() : StoryData.Unplaced(eventsFile),
+        };
     }
+
+    /// <summary>By flag, the functions of the story events that set it which no map's thing or entry runs
+    /// (<see cref="StoryData.Unplaced"/>); empty when not given.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<string>> Unplaced { get; init; } = new Dictionary<int, IReadOnlyList<string>>();
 
     /// <summary><paramref name="row"/> with each shared entry setter (<c>*:init</c>, no field) as one setter per field whose
     /// entry script holds it, by the story events of the same id (#2349 row 73: <c>fini_0005_001</c> and <c>_002</c>, maps

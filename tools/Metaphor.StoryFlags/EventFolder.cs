@@ -46,8 +46,9 @@ public static class EventFolder
             }
             var hits = ScriptInventory.Kind(script) == "field/collision" && StoryEvents.FieldOf(script) is { } field &&
                 tables.Hits.TryGetValue(field, out var rows) ? rows : null;
+            var callers = ScriptInventory.Kind(script) == "field/gimmick" ? Callers(functions) : null;
             events.AddRange(ScriptFolder.FromScript(script, functions, hits, ref unresolved, unknowns)
-                .Select(n => StoryEvents.For(n, tables)));
+                .Select(n => StoryEvents.For(n, tables, callers)));
         }
         var placed = events.Where(e => e.Place?.Kind is not null).ToList();
         foreach (var group in events.Where(e => e.Place?.Kind is null).GroupBy(e => e.Trigger, StringComparer.Ordinal))
@@ -60,6 +61,19 @@ public static class EventFolder
             .Select(g => g.First() with { Scripts = g.Select(u => u.Script).Distinct().Count() })
             .ToList();
         return new(placed, distinct, scripts.Count, unreadable, new Dictionary<string, int>());
+    }
+
+    // By function, the functions of the same script that call it by name (ScriptCalls), each once.
+    private static Dictionary<string, IReadOnlyList<string>> Callers(IReadOnlyList<SquirrelFunction> functions)
+    {
+        var defined = functions.Select(f => f.Name).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return functions
+            .Where(f => f.Name is not null)
+            .SelectMany(f => ScriptCalls.Read(f).Named.Select(call => (Callee: call.Name, Caller: f.Name!)))
+            .Where(pair => defined.Contains(pair.Callee) && pair.Callee != pair.Caller)
+            .GroupBy(pair => pair.Callee, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)[.. g.Select(pair => pair.Caller).Distinct(StringComparer.Ordinal)],
+                StringComparer.Ordinal);
     }
 
     /// <summary>The files under <paramref name="root"/> matching <paramref name="pattern"/>, in path order, but none

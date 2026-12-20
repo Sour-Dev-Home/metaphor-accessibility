@@ -399,6 +399,16 @@ public sealed class FakeFieldGame
             }
             return;
         }
+        // A gimmick with a story to run, after any door or person (#2397). It takes a person's reach: it may stand on a
+        // wall or over water, off the ground the player walks; how near the game wants the player is [NEEDS VERIFICATION].
+        if (Map.Things.Where(thing => thing.Kind == ThingKind.Gimmick && thing.OnFloor(Y) && Ground(thing.X, thing.Z) <= TalkReach)
+            .OrderBy(thing => Ground(thing.X, thing.Z))
+            .Select(thing => (Thing: thing, Changes: graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)))
+            .FirstOrDefault(used => used.Changes.Count > 0) is { Thing: not null } gimmick)
+        {
+            Apply(gimmick.Changes);
+            return;
+        }
         if (CrossingInReach() is { } spot)
         {
             Cross(spot);
