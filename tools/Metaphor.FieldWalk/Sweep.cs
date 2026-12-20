@@ -61,12 +61,6 @@ public static partial class Sweep
     /// <summary>Chapter 1's field objective rows, the ones #1871 counts (#1870's first <c>row-setters.json</c>).</summary>
     public const int ChapterOneRows = 28;
 
-    /// <summary>Why a row another dungeon's clear script ends isn't reached: the sweep walks <see cref="Dungeon.Walked"/>'s
-    /// stages only.</summary>
-    public static readonly string NoStages = "its dungeon's stages aren't walked: the sweep walks " + string.Join(" and ",
-        Dungeon.Walked.Select(dungeon => string.Create(CultureInfo.InvariantCulture,
-            $"{dungeon.Name}'s (dungeon flags 0x{dungeon.FirstFlag:x} to 0x{dungeon.LastFlag:x})"))) + " only";
-
     /// <summary>How many times the follow-the-mod player may ask on a dungeon stage's walk.</summary>
     public const int StagePresses = 40;
 
@@ -138,9 +132,9 @@ public static partial class Sweep
     }
 
     /// <summary><paramref name="rows"/> with each row time ends simulated by <paramref name="time"/> (#1871): a row walked
-    /// to its calendar call goes on from that walk; a dungeon's clear (row 18's <c>common_D4_clear_yoru</c>, row 49's
-    /// <c>common_D7_clear_yoru</c>) needs <paramref name="stages"/>' walk of that <see cref="Dungeon"/>'s last stage
-    /// reached.</summary>
+    /// to its calendar call goes on from that walk; a dungeon's clear (<see cref="Dungeon.Clears"/>: row 18's
+    /// <c>common_D4_clear_yoru</c>, row 49's <c>common_D7_clear_yoru</c>) needs <paramref name="stages"/>' walk of that
+    /// <see cref="Dungeon"/>'s last stage reached.</summary>
     public static IReadOnlyList<RowWalk> Simulate(
         IReadOnlyList<RowWalk> rows, RealWalks walks, TimeWalks time, IReadOnlyList<StageWalk>? stages)
     {
@@ -178,8 +172,7 @@ public static partial class Sweep
                 ? (walk.Map ?? 0, walk.Walked && walk.Reached)
                 : null;
             // A row whose start the row before's event set and called the calendar for moves on only if that row got there.
-            var dungeon = Dungeon.Walked.FirstOrDefault(dungeon =>
-                calls.Setters.All(setter => setter.Id.Contains(dungeon.Clear, StringComparison.Ordinal)));
+            var dungeon = Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Clears(calls));
             var cleared = dungeon is not null && stages?.Any(stage => stage.Flag == dungeon.LastFlag && stage.Reached) == true;
             var plan = time.Plan(
                 calls, called, cleared, left,
@@ -194,7 +187,6 @@ public static partial class Sweep
                 Simulated = true,
                 Reason = plan.Reached ? plan.Summary
                     : walk.Walked && !walk.Reached ? $"{plan.Problem}: {walk.Reason}"
-                    : plan.Problem == TimeWalks.NotCleared && dungeon is null ? NoStages
                     : plan.Problem ?? "",
             });
         }

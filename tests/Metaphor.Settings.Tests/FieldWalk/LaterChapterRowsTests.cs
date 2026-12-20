@@ -147,18 +147,6 @@ public sealed class LaterChapterRowsTests
     }
 
     [Fact]
-    public void ARowAnotherDungeonsClearEndsSaysItsStagesArentWalked()
-    {
-        var walks = Committed.Value;
-        RowWalk[] rows = [new(41, 0x11a9, "call/gem", null, false, false, 0, 0, 0, "no field event ends it (call)")];
-
-        var row = Assert.Single(Sweep.Simulate(rows, walks, Time(walks), []));
-
-        Assert.False(row.Reached);
-        Assert.Equal(Sweep.NoStages, row.Reason);
-    }
-
-    [Fact]
     public void TheTableCountsEachChapterAndKeepsRowsOneToTwentyEight()
     {
         RowWalk[] rows =
