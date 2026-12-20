@@ -174,6 +174,29 @@ public sealed class CalendarRowWalksTests
         Assert.Equal(2, game.Map.Id);
     }
 
+    // #2347 row 67: f_0004_001's collision_025 (Col_Goto_Vehicle, data/fields/maps/f_0004_001.json) is a prompt that
+    // leads to the runner and, by row-setters.json, sets 0x11d4. Its game marker stands inside its box, so a walk
+    // toward the marker leads on through the box's edge, and the prompt's story has to run as it does on a confirm.
+    [Fact]
+    public void APromptThatLeadsOnWhenWalkedIntoRunsItsStory()
+    {
+        const int Boarded = 0x11d4;
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Beach", 9001, 1, [new Ground(-500, -500, 500, 500, 0)],
+                [new("collision_025", ThingKind.Trigger, 0, 0, 0, Leads: new Arrival(2, 0, 0, 0), Box: new Box(75, 75), Prompt: true)]),
+            new WorldMap(2, "Runner", 9002, 1, [new Ground(-500, -500, 500, 500, 0)], []));
+        var graph = new InMemoryFlagGraph([],
+            new FlagEvent(1, "collision_025", TriggerKind.Interact, [new FlagChange(Boarded, true)]));
+        var game = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, -300));
+
+        for (var frame = 0; frame < 200 && game.Map.Id == 1; frame++)
+        {
+            game.Frame([0x57], 20);
+        }
+
+        Assert.Equal((2, true), (game.Map.Id, game.Has(Boarded)));
+    }
+
     private static RealWalks Walks(IReadOnlyList<StoryTriggerRecord> events)
     {
         var data = RealMapsTests.DataFolder();
