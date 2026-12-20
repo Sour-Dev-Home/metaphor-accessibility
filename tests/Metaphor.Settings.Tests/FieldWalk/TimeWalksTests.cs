@@ -249,6 +249,36 @@ public sealed class TimeWalksTests
     }
 
     [Fact]
+    public void Day24sMorningSets0x118bThroughElectionRankSetFlagAndEndsRow24()
+    {
+        var (walks, time) = Committed.Value;
+        var morning = GameTime.Parse("06-24 asa");
+
+        // schedule.json's "on" leaves 0x118b out: day_24_asa passes it to ElectionRank_Set_flag, an engine call
+        // (docs/findings/chapter3-story-steps-static.md#what-sets-0x118b).
+        Assert.Contains(0x118b, GameSchedule.Load(Path.Combine(RealMapsTests.DataFolder(), "calendar", "schedule.json")).At(morning)!.On);
+        var row = walks.Rows.Single(row => row.Row == 24);
+        Assert.Equal(0x118b, row.Target);
+        Assert.Equal("06-24 asa", Assert.Single(row.Setters).When);
+        var plan = time.Plan(walks.CalendarCalls(row));
+        Assert.True(plan.Reached, plan.Problem);
+        // Row 25 starts at that slot and runs to day_24_hiru, which sets 0x118c.
+        var next = time.Plan(walks.CalendarCalls(walks.Rows.Single(row => row.Row == 25)));
+        Assert.True(next.Reached, next.Problem);
+    }
+
+    [Fact]
+    public void AnEngineFlagSetsSlotThatNoLongerMakesTheCallIsRefused()
+    {
+        var slot = new ScheduleSlot(GameTime.Parse("06-24 asa"), [], [], null, ["common_asa"]);
+
+        Assert.Throws<InvalidDataException>(() => EngineFlagSets.With(slot));
+        Assert.Contains(0x118b, EngineFlagSets.With(slot with { Calls = [EngineFlagSets.Call] }).On);
+        var other = slot with { At = GameTime.Parse("06-25 asa") };
+        Assert.Same(other, EngineFlagSets.With(other));
+    }
+
+    [Fact]
     public void ASlotThatDoesNotSetTheRowsEndLeavesItUnreached()
     {
         var plan = Time([Slot("06-02 asa", on: [Starts], places: 5), Slot("06-02 gozen", on: [0x555])], reachable: true)

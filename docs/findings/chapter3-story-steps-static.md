@@ -2,7 +2,8 @@
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tools (`tools/Metaphor.CpkExtract`,
-  `tools/Metaphor.StoryFlags`, `tools/Metaphor.FieldGeometry`), output kept in git-ignored `extracted/`
+  `tools/Metaphor.StoryFlags`, `tools/Metaphor.FieldGeometry`), output kept in git-ignored `extracted/`; for `0x118b`'s
+  setter, the shared Ghidra project's query tool (`scripts/dev/ghidra.ps1`, Ghidra 12.2), which refuses protected code
 - **Sources:** [`squirrel-3-opcodes-2026-12-05.md`](../raw-sources/squirrel-3-opcodes-2026-12-05.md); builds on
   [`chapters-whole-game-static.md`](chapters-whole-game-static.md),
   [`chapter2-story-steps-static.md`](chapter2-story-steps-static.md),
@@ -12,8 +13,13 @@
   [`minimap-data-converts-map-points-to-world.md`](minimap-data-converts-map-points-to-world.md),
   [`map-icon-point-variant-is-the-minimap-floor-static.md`](map-icon-point-variant-is-the-minimap-floor-static.md),
   [`travel-network-static.md`](travel-network-static.md) and
-  [`cathedral-guidance-report-flags-static.md`](cathedral-guidance-report-flags-static.md)
-- **Functions:** none
+  [`cathedral-guidance-report-flags-static.md`](cathedral-guidance-report-flags-static.md); for `0x118b`,
+  [`squirrel-script-functions-all-2026-11-16.md`](../raw-sources/squirrel-script-functions-all-2026-11-16.md),
+  [`story-flag-write-static.md`](story-flag-write-static.md) and
+  [`event-and-scene-data-static.md`](event-and-scene-data-static.md)
+- **Functions:**
+  - Election_SetRankByFlag | 0x905080 | .ecode | Field | known only | The script function `ElectionRank_Set_flag` calls with a story flag: passes it on to `0x722d10`, then starts the rank-up display. | finding; docs/raw-sources/squirrel-script-functions-all-2026-11-16.md
+  - unnamed, at 0x722d10 | 0x722d10 | .ecode | Field | known only | Behind a check in `.text1`, looks the flag up in a map keyed by flag, updates counters, then makes `BitOn`'s call with the flag and 1. | finding
 
 For #2229 (chapter 3's tracker, part of #2226). A chapter is one of the game's main missions (ADR 0016; "chapter" is
 our word). Chapter 3 is `Mission_Main_Data.bin` row 2, `MissionText_MainMission_01_0`, flag `0x1185`, and so field
@@ -35,7 +41,7 @@ is the calendar's `Func_CallField_MapID(map, position)`.
 | 20 | `0x1186` | proven | `day_22_hiru` places map 2 position 4 | `f_0001_003` `Col_e05_002_001m` (needs `0x1186`, sets `0x1187`) | maps 1 and 3: markers; map 2: draft (marker off) |
 | 21, 22 | `0x1187`, `0x1188` | proven | never shown in a field: `day_23_asa` sets `0x1188`, `day_23_hiru` sets `0x1189` | | |
 | 23 | `0x1189` | proven | `day_23_hiru` places map 26 position 2 | `npc_BARRACK` `talk01` on map 26 (sets `0x118a`) | the clerk ([row 23](objective-row-23-bounty-clerk-static.md)) |
-| 24 | `0x118a` | guess | night, `day_23_yoru` places map 20 position 1 | the inn's bed; `day_24_asa` sets `0x118b` through `ElectionRank_Set_flag` | the bed ([town steps](objective-town-steps-chapter-1-static.md)) |
+| 24 | `0x118a` | guess | night, `day_23_yoru` places map 20 position 1 | the inn's bed; `day_24_asa` sets `0x118b` through `ElectionRank_Set_flag`, an engine call ([below](#what-sets-0x118b)) | the bed ([town steps](objective-town-steps-chapter-1-static.md)) |
 | 25 | `0x118b` | proven | never shown in a field: `day_24_gozen` sets `0x1c21` and `0x1b99` and opens the world map; `day_24_hiru` sets `0x118c` | | |
 | 26 | `0x118c` | proven | `day_24_hiru` places map 114 position 2 (the runner's corridor) | map 114 `collision_035` `Col_e07_004_003m` (needs `0x118b`, sets `0x118e`, `0x118f`, `0x914`), then position 8 | new: the engine room door, then `collision_035` (below) |
 | 27 | `0x118f` | proven | the runner: maps 114 and 118, 06-24 `yoru` to 06-27 `yugata` | the calendar: `day_25_hiru` (`0x1190`, `0x914`), `day_26_hiru` (`0x1191`, a fight), `day_27_hiru` (`0x1192`, `0x914`), `day_27_yugata` sets `0x1193` | "time is free" while `0x914` is on |
@@ -95,6 +101,48 @@ doesn't join to the corridor, which only 13 of the 50 arrivals' routes reach; ar
 player down on the way back, so it is on the corridor's ground (42 of 50). Whether the prompt answers from there is
 `[NEEDS VERIFICATION]` by ear. The mod's frame choice is unchanged; whether the game draws each variant on its own part is
 `[NEEDS VERIFICATION]` by ear.
+
+### What sets 0x118b
+
+`0x118b` (`SNR_PROGRESS_E07_START`, row 25's flag, so the end of row 24) has no script `BitOn`. Its one setter in the
+data is `schedule_01_06`'s `day_24_asa`, which calls the script function `ElectionRank_Set_flag(0x118b,
+"MES_fld_ElectionRankUP_001")`, after the scenes `e06_015_001` and `e06_016_001`. That function's own code is a few
+calls: open `fld_ElectionRank.msg`, call the engine's `Election_SetRankByFlag` with the flag, wait for
+`ElectionRankUp_IsEnd`, show the line, close. In the exe:
+
+- `Election_SetRankByFlag` (`0x905080`, `.ecode`) calls `0x722d10` with its argument unchanged, then jumps to
+  `0x904e60` (not read further).
+- `0x722d10` (`.ecode`) keeps the flag, calls a check at `0x38f490`, and returns at once when it fails. When it passes,
+  it looks the flag up in a map keyed by flag (`0x38f3f0`), sets counters `0x61`, `0x62` and maybe `0xf6` from the
+  entry (through `0x3b39e0`, where `CounterSet`, `0x904a20`, jumps), and ends with `MOV DL,1; MOV ECX,<flag>;
+  CALL 0x3b3cc0`.
+- `BitOn` (`0x903910`) is `MOV DL,1; JMP 0x3b3cc0`, with its argument unchanged in `ECX`. `0x3b3cc0` jumps to
+  `0x3f00f90` in `.text1`, the body `BitOn` and `BitOff` share ([story flag write](story-flag-write-static.md)).
+
+So `Election_SetRankByFlag(f)` makes the same call `BitOn(f)` does, once its check passes. That `ECX` holds the script's
+first argument in both natives is inferred: `0x722d10` uses it as an `int` key (`0x38f3f0` compares it with the map's
+keys), so the bound native gets the value, not the VM, which [story flag write](story-flag-write-static.md) says
+`BitOn` passes; that note's "script VM" is `[NEEDS VERIFICATION]` against this. The check, `0x38f490`,
+jumps into `.text1` (`0x3b755b0`): protected, so it stays unread, and whether it always passes for `0x118b` is
+`[NEEDS VERIFICATION]` by playing to 06-24. One sign that it does: `COMMON/ui/ranking/RankingTable.bin` (header
+`RANKING`, 3,184 bytes) holds `0x118b` among 19 story flags, one per `0x84`-byte record, and the 8 story flags scripts
+pass to these calls as constants are all among them: `0x118b` (06-24 `asa`), `0x1218` (07-21 `hiru`), `0x121d` (08-13
+`yoru`) and `0x121a` (09-12 `hiru`) from the calendar's slot functions, `0x11a9` and `0x121c` from the shared
+`common_D6_clear_yugata` and `D8_asa`, and `0x1219` and `0x121b` from a field's `post_fadein_init` and an `init`;
+the 3 other constants passed (`0x2d81`, `0x30f8`, `0x30fb`) aren't `SNR_PROGRESS` flags. That the map at `0x38f3f0` is
+loaded from that file is `[NEEDS VERIFICATION]`.
+
+Nothing else sets it. Across all 2,191 `.cnut` scripts, `0x118b` is loaded as a constant 31,839 times, in 35 function
+names: 31,838 are `BitGet` tests (most in the shared `KingFace_obj`, `common_WorldMapOpen` and
+`DNG_G_ReturnGAISENSHYA`, copied into many scripts), and one is `day_24_asa`'s call. No function holds it as a long in
+its constant table. In the other files (`.EVT`, `.ECS`, the 12 event `.dat` tables, the 70
+`entry/*.xml`, the field tables), the aligned 32-bit value appears only in `e07_032_001.EVT`, as 8 commands' start
+frame (`+0x10`, frame 4,491), not a flag; `e07_001_001`'s `.EVT` and `.ECS` hold none. The name is only in
+`Flags.dat`. A base-and-index form would need the base as a constant: no script loads `0x1164` (`SNR_PROGRESS_HEAD`),
+and no `LOADINT 0x27` (`0x118b - 0x1164`) follows a `BitOn`, `BitOff` or `ElectionRank_Set_flag` lookup.
+
+The virtual walk now models it (`tools/Metaphor.FieldWalk/EngineFlagSets.cs`): `day_24_asa` sets `0x118b`, so row 24
+ends there, and row 25 starts there and ends at `day_24_hiru`.
 
 ### Calendar and travel
 
@@ -214,6 +262,18 @@ Left, each with why:
    f_0011_010 f_0012_001 f_0012_002 f_0002_001 f_0002_002 f_0002_004 f_0013_007 f_0015_007 f_0030_001 f_0031_001
    f_0003_002 f_0005_001`, before and after.
 7. `... -- base.cpk --all`, `... -- --guidance-report` and `... -- --check-world --released`.
+8. `0x118b` (2026-12-20, same SDK): the event set extracted as in
+   [story events](story-events-from-scripts-static.md#steps), step 1, into `extracted/1870`, plus
+   `COMMON/ui/ranking/RankingTable.bin`. A throwaway C# program over `SquirrelScript.Read`
+   (`src/Metaphor.Features.Field`) listed every `LOADINT 0x118b` (opcode `0x02`) with the `PREPCALLK` before it, every
+   long constant `0x118b`, and the argument after every `PREPCALLK` of `ElectionRank_Set_flag`, `Election_SetRankByFlag`
+   and `Election_SetRank`, over all 2,191 scripts. A Python 3.12 script searched every other extracted file for the
+   aligned `int32` `0x118b` and the text `E07_START` and `4491`, placed `e07_032_001.EVT`'s hits in its command table
+   (count, offset and size at `+0x40`), and read `RankingTable.bin`'s `int32` values from `0x1164` to `0x120b`.
+9. `pwsh scripts/dev/ghidra.ps1 disasm 0x905080`, `disasm 0x904a20`, `disasm 0x722d10`, `decompile 0x722d10`,
+   `callers 0x722d10`, `disasm 0x903910`, `disasm 0x3b3cc0`, `decompile 0x38f3f0` and `decompile 0x38f490`
+   (refused: it jumps into `.text1`). The sections are from the exe's section table, as in
+   [story flag write](story-flag-write-static.md#steps), step 2.
 
 ## By-ear checklist
 
