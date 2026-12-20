@@ -16,8 +16,9 @@ the selection itself: the pin is not a list. `0xcd4670` moves a pointer, finds t
 table at `owner+0x45a090`, and on a change calls `0xcd05f0`, the call that shows the panel, so every destination the
 pin reaches already passes the hook; there are no rows and no "n of total". What the panel hook doesn't carry is the
 route: the days a trip takes are `+0x34` of the travel map's state object (`SortieMapUI_GetPathNeedDay` clamps it to
-1 to 3) and the route's length `+0x3c`, both behind a registry lookup; who writes them wasn't found. The per-region
-data files hold the paths, so the days may also be readable offline.
+1 to 3) and the number of routes found `+0x3c`, both behind a registry lookup. `0x4d8f90` writes both
+([travel network note](travel-network-static.md#days), 2026-12-20). The days come from the route's camps, so the
+per-region data files give them only together with the current point.
 
 ## Evidence
 
@@ -39,7 +40,9 @@ data files hold the paths, so the days may also be readable offline.
   scene to `fclSortieTownMap` and call `0x4e8ef0` and `0x4e6a80`. No instruction with displacement `0x34` is in the
   eleven callers, `fclSortieTownMap::vf2` (`0x4e91b0`) or the component's update (`vf13`, `0xf36dc0`), so the writer
   is elsewhere (the descriptor's other users, `0x4d8f90`, `0x4f6ca0` and `0xf36f40`, weren't read) or behind
-  `.text1` `[NEEDS VERIFICATION]`. That the screen shows this number as the trip's days is
+  `.text1` `[NEEDS VERIFICATION]`. Update 2026-12-20 (#2201): `0x4d8f90` is the writer. It stores the chosen route's
+  days, 1 plus its camps, at `+0x34` and the route count at `+0x3c`
+  ([travel network note, Days](travel-network-static.md#days)). That the screen shows this number as the trip's days is
   inferred from the name `[NEEDS VERIFICATION]`.
 - **The data files.** `app::dat::SortieTownMap::vf0` (`0x3d7370`) formats `%spoint.bin`, `%spath.bin`, `%scoll.bin`
   and `%sabsorpcoll.bin`, and reads `COMMON/ui/worldmap/PathUniquePosDef.bin`. The exe also holds the prefixes

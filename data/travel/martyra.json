@@ -1,10 +1,10 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md",
   "region": "Martyra",
   "unverified": [
-    "days",
+    "roadValue",
     "type",
     "roadMap"
   ],
@@ -20,7 +20,8 @@
       "x": 6613,
       "y": 6881,
       "roadMap": 526,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [
         7201
       ],
@@ -37,7 +38,8 @@
       "x": 6526,
       "y": 6261,
       "roadMap": 525,
-      "days": 3,
+      "roadValue": 3,
+      "camp": false,
       "needs": [
         6903,
         6903
@@ -55,7 +57,8 @@
       "x": 7855,
       "y": 6601,
       "roadMap": 526,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [
         6904
       ],
@@ -72,7 +75,8 @@
       "x": 8110,
       "y": 7398,
       "roadMap": 526,
-      "days": 3,
+      "roadValue": 3,
+      "camp": false,
       "needs": [
         6905
       ],
@@ -89,7 +93,8 @@
       "x": 6718,
       "y": 8107,
       "roadMap": 525,
-      "days": 3,
+      "roadValue": 3,
+      "camp": false,
       "needs": [
         6900
       ],
@@ -106,7 +111,8 @@
       "x": 5850,
       "y": 6463,
       "roadMap": 527,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [],
       "needsOff": [],
       "disabled": true
@@ -122,7 +128,8 @@
       "x": 7066,
       "y": 6747,
       "roadMap": 525,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [],
       "needsOff": [],
       "disabled": true
@@ -138,7 +145,8 @@
       "x": 5531,
       "y": 6896,
       "roadMap": 525,
-      "days": 2,
+      "roadValue": 2,
+      "camp": false,
       "needs": [
         6906
       ],
@@ -155,7 +163,8 @@
       "x": 7464,
       "y": 7068,
       "roadMap": 526,
-      "days": 2,
+      "roadValue": 2,
+      "camp": false,
       "needs": [
         6907
       ],
@@ -172,7 +181,8 @@
       "x": 5149,
       "y": 7078,
       "roadMap": 526,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [],
       "needsOff": [],
       "disabled": true
@@ -188,7 +198,8 @@
       "x": 6018,
       "y": 6647,
       "roadMap": 526,
-      "days": 2,
+      "roadValue": 2,
+      "camp": false,
       "needs": [
         7000,
         7000
@@ -206,7 +217,8 @@
       "x": 7885,
       "y": 6774,
       "roadMap": 525,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [],
       "needsOff": [],
       "disabled": true
@@ -222,7 +234,8 @@
       "x": 6238,
       "y": 7536,
       "roadMap": 526,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [
         7002,
         7002
@@ -240,7 +253,8 @@
       "x": 5288,
       "y": 8026,
       "roadMap": 525,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [
         4517
       ],
@@ -259,7 +273,8 @@
       "x": 5968,
       "y": 6365,
       "roadMap": 525,
-      "days": 2,
+      "roadValue": 2,
+      "camp": true,
       "needs": [
         6903
       ],
@@ -276,7 +291,8 @@
       "x": 6268,
       "y": 7847,
       "roadMap": 526,
-      "days": 2,
+      "roadValue": 2,
+      "camp": true,
       "needs": [
         6901
       ],
@@ -293,7 +309,8 @@
       "x": -1,
       "y": -1,
       "roadMap": 526,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [],
       "needsOff": [],
       "disabled": true
@@ -309,7 +326,8 @@
       "x": 6526,
       "y": 6254,
       "roadMap": 525,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [
         6908
       ],
@@ -324,7 +342,8 @@
       "x": 5593,
       "y": 6919,
       "roadMap": -1,
-      "days": 1,
+      "roadValue": 1,
+      "camp": false,
       "needs": [
         6903
       ],
@@ -340,7 +359,8 @@
       "to": 14,
       "type": 0,
       "roadMap": 525,
-      "days": 2,
+      "roadValue": 2,
+      "days": 1,
       "needs": [
         6903
       ],
@@ -352,6 +372,7 @@
       "to": 7,
       "type": 0,
       "roadMap": 525,
+      "roadValue": 1,
       "days": 1,
       "needs": [],
       "needsOff": [],
@@ -363,6 +384,7 @@
       "to": 14,
       "type": 0,
       "roadMap": 525,
+      "roadValue": 1,
       "days": 1,
       "needs": [],
       "needsOff": [],
@@ -374,7 +396,8 @@
       "to": 1,
       "type": 0,
       "roadMap": 525,
-      "days": 3,
+      "roadValue": 3,
+      "days": 1,
       "needs": [
         6903
       ],
@@ -386,6 +409,7 @@
       "to": 2,
       "type": 0,
       "roadMap": 526,
+      "roadValue": 1,
       "days": 1,
       "needs": [
         6904
@@ -398,7 +422,8 @@
       "to": 8,
       "type": 0,
       "roadMap": 526,
-      "days": 2,
+      "roadValue": 2,
+      "days": 1,
       "needs": [
         6907
       ],
@@ -410,7 +435,8 @@
       "to": 3,
       "type": 0,
       "roadMap": 526,
-      "days": 3,
+      "roadValue": 3,
+      "days": 1,
       "needs": [
         6905
       ],
@@ -422,6 +448,7 @@
       "to": 15,
       "type": 0,
       "roadMap": 526,
+      "roadValue": 1,
       "days": 1,
       "needs": [
         6901
@@ -434,6 +461,7 @@
       "to": 0,
       "type": 0,
       "roadMap": 525,
+      "roadValue": 1,
       "days": 1,
       "needs": [],
       "needsOff": [],
@@ -445,7 +473,8 @@
       "to": 4,
       "type": 0,
       "roadMap": 526,
-      "days": 3,
+      "roadValue": 3,
+      "days": 1,
       "needs": [
         6911
       ],
@@ -457,6 +486,7 @@
       "to": 5,
       "type": 1,
       "roadMap": 534,
+      "roadValue": 1,
       "days": 1,
       "needs": [],
       "needsOff": [],
@@ -468,6 +498,7 @@
       "to": 6,
       "type": 1,
       "roadMap": 534,
+      "roadValue": 1,
       "days": 1,
       "needs": [],
       "needsOff": [],
@@ -479,6 +510,7 @@
       "to": 11,
       "type": 1,
       "roadMap": 534,
+      "roadValue": 1,
       "days": 1,
       "needs": [],
       "needsOff": [],

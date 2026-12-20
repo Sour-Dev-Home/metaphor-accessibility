@@ -5,25 +5,21 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>The trip line the travel map's panel adds after a destination (#2201), while tested: the days the trip takes
-/// and whether the place is open now, from our own <c>data/travel/</c> network (#2195,
-/// docs/findings/travel-network-static.md). A part that isn't known is left out; with neither, there is no line.</summary>
+/// <summary>The trip line the travel map's panel adds after a destination (#2201), while tested: whether the place is
+/// open now, from our own <c>data/travel/</c> network (#2195, docs/findings/travel-network-static.md); no line when
+/// that isn't known. No days: a trip's days depend on the route from where the player is (<c>0xf2e670</c>, the
+/// finding's Days), so a destination has none of its own.</summary>
 /// <remarks>On build 548ddc95 (Steam build 18330018). Only the panel's <c>kind</c> 0 is tied to a data file, Grand's:
 /// the 2026-12-04c by-ear log's panels were <c>kind=0</c> on Grand's map (docs/findings/travel-map-pin-jump-static.md),
 /// and <c>data/objectives/places.json</c> links field <c>f_0150_002</c> to region 0, place 1, Grand's point 1 in
-/// <c>data/travel/grand.json</c>. Which files kinds 1 to 4 are is [NEEDS VERIFICATION], so they say nothing. That a
-/// point's 1-to-3 value is its days, that the point's value rather than the chosen route's is the trip's, and the flag
-/// tests' polarity are [NEEDS VERIFICATION] by ear (the data lists <c>days</c> under <c>unverified</c>). The pin
-/// rests only on points the game shows, so "closed" on one means the flag reading is wrong.</remarks>
+/// <c>data/travel/grand.json</c>. Which files kinds 1 to 4 are is [NEEDS VERIFICATION], so they say nothing. The flag
+/// tests' polarity is [NEEDS VERIFICATION] by ear. The pin rests only on points the game shows, so "closed" on one means
+/// the flag reading is wrong.</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.TravelMapTrips)]
 public sealed class TravelTrips
 {
     /// <summary>The data file each proven panel <c>kind</c> reads, in <c>data/travel/</c>.</summary>
     public static IReadOnlyDictionary<int, string> RegionFiles { get; } = new Dictionary<int, string> { [0] = "grand.json" };
-
-    /// <summary>The days a trip may take: <c>SortieMapUI_GetPathNeedDay</c> clamps to 1 to 3
-    /// (docs/findings/travel-map-route-select-and-days-static.md); a value outside isn't said.</summary>
-    public const int MostDays = 3;
 
     // The panel's kinds are 0 to 4, and a region's places a list of 50 (TravelPlaceLinks).
     private const int LastRegion = 4;
@@ -99,9 +95,8 @@ public sealed class TravelTrips
         return new(points);
     }
 
-    /// <summary>The line for <paramref name="place"/>, such as "2 days, open": its days when the data gives 1 to
-    /// <see cref="MostDays"/>, and "open" or "closed" when every flag it needs reads through
-    /// <paramref name="storyFlag"/>; null when neither is known.</summary>
+    /// <summary>The line for <paramref name="place"/>: "open" or "closed" when every flag it needs reads through
+    /// <paramref name="storyFlag"/>; null when that isn't known.</summary>
     public string? Line(TravelPlace place, Func<int, bool?> storyFlag)
     {
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -109,17 +104,12 @@ public sealed class TravelTrips
         {
             return null;
         }
-        var days = point.Days is { } n and >= 1 and <= MostDays
-            ? n == 1 ? "1 day" : string.Create(CultureInfo.InvariantCulture, $"{n} days")
-            : null;
-        var open = Open(point, storyFlag) switch
+        return Open(point, storyFlag) switch
         {
             true => "open",
             false => "closed",
             null => null,
         };
-        var parts = new[] { days, open }.OfType<string>().ToArray();
-        return parts.Length == 0 ? null : string.Join(", ", parts);
     }
 
     // TravelPointShown (0xf357e0): never for a disabled point, else every needed flag set and every needsOff flag clear.
@@ -151,9 +141,8 @@ public sealed class TravelTrips
         var rows = new List<(int Id, Point Point)>();
         foreach (var row in document.RootElement.GetProperty("destinations").EnumerateArray())
         {
-            var days = row.TryGetProperty("days", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetInt32() : (int?)null;
             rows.Add((row.GetProperty("id").GetInt32(), new Point(
-                days, Flags(row, "needs"), Flags(row, "needsOff"),
+                Flags(row, "needs"), Flags(row, "needsOff"),
                 row.TryGetProperty("disabled", out var off) && off.GetBoolean())));
         }
         return rows;
@@ -162,5 +151,5 @@ public sealed class TravelTrips
     private static int[] Flags(JsonElement row, string key) =>
         row.TryGetProperty(key, out var list) ? [.. list.EnumerateArray().Select(flag => flag.GetInt32())] : [];
 
-    private sealed record Point(int? Days, int[] Needs, int[] NeedsOff, bool Disabled);
+    private sealed record Point(int[] Needs, int[] NeedsOff, bool Disabled);
 }

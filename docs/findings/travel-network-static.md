@@ -4,8 +4,11 @@
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool
   (`tools/Metaphor.CpkExtract`), output kept in git-ignored `extracted/`; opening the shipped executable in a
   disassembler as-is, accepting that protected parts may be unreadable
-- **Sources:** [`squirrel-script-functions-all-2026-11-16.md`](../raw-sources/squirrel-script-functions-all-2026-11-16.md);
-  builds on [`travel-map-route-select-and-days-static.md`](travel-map-route-select-and-days-static.md),
+- **Sources:** [`squirrel-script-functions-all-2026-11-16.md`](../raw-sources/squirrel-script-functions-all-2026-11-16.md),
+  [`squirrel-3-opcodes-2026-12-05.md`](../raw-sources/squirrel-3-opcodes-2026-12-05.md),
+  [`squirrel-3-loadbool-dmove-cmp-2026-12-18.md`](../raw-sources/squirrel-3-loadbool-dmove-cmp-2026-12-18.md);
+  builds on [`calendar-date-time-and-quests-static.md`](calendar-date-time-and-quests-static.md),
+  [`travel-map-route-select-and-days-static.md`](travel-map-route-select-and-days-static.md),
   [`travel-map-pin-jump-static.md`](travel-map-pin-jump-static.md),
   [`world-model-static.md`](world-model-static.md) and
   [`script-inventory-for-the-flag-graph-static.md`](script-inventory-for-the-flag-graph-static.md)
@@ -13,8 +16,13 @@
   - DataTableCell | 0xa26670 | .ecode | Menus | known only | Returns a cell of a loaded data table by row and column; the travel tables are read with it. | finding
   - TravelPointShown | 0xf357e0 | .ecode | Menus | known only | Whether a region's point shows: its two flag tests, and never for first flag 6898 or 6899. | finding
   - TravelPathShown | 0xf354b0 | .ecode | Menus | known only | Whether a region's path shows: its two flag tests, then both ends shown. | finding
-  - TravelPathRoadValue | 0x5e73f0 | .ecode | Menus | known only | Reads a path's road map id and its 1-to-3 value and switches on the map id through a jump table. | finding
-  - TravelPointRoadValue | 0x5e74a0 | .ecode | Menus | known only | Reads a point's road map id and its 1-to-3 value and passes both on. | finding
+  - TravelPathRoadValue | 0x5e73f0 | .ecode | Menus | known only | Reads a path's road map id and its 1-to-3 value and jumps on to 0x5e6f60 with both. | finding
+  - TravelPointRoadValue | 0x5e74a0 | .ecode | Menus | known only | Reads a point's road map id and its 1-to-3 value and jumps on to 0x5e6f60 with both. | finding
+  - TravelRoadValueStub | 0x5e6f60 | .ecode | Menus | known only | One jump into protected code at 0x6c7e5a0 (.text1); not read. | finding
+  - TravelRouteDays | 0xf2e670 | .ecode | Menus | known only | A route's days: 1, plus 1 for each camp (point type 10) among the route's points but its first stop and its destination. | finding
+  - TravelRouteSelect | 0x4d8f90 | .ecode | Menus | known only | Builds the route to the pointed destination and stores its days at +0x34 of the travel map state. | finding
+  - TravelRoutePoints | 0x4f4ec0 | .ecode | Menus | known only | Fills a route's point list from a candidate route, leaving out its start. | finding
+  - TravelRouteSearch | 0x4f4200 | .ecode | Menus | known only | Depth-first search over shown paths from the destination to the current point; each route found is reversed. | finding
   - StoryFlagTest | 0x3b0ab0 | .ecode | Field | read | Tests story flag n; the travel tests call it. | docs/findings/story-flags-and-quests-for-the-trail-static.md
 
 For #2195 (oracle plan #1869). The travel map reads six regions, each a point table and a path table under
@@ -22,9 +30,10 @@ For #2195 (oracle plan #1869). The travel map reads six regions, each a point ta
 the towns. A point is a destination with the map id it leads to; a path joins two points. Each point and path shows
 when two story flags are as its row says, and a first flag of 6898 or 6899 hides it for good. Grand's region map is
 the one chapter 1 uses: its town, fort and mine lead to released fields. The Intercity map's towns open with
-`FLD_WORLDMAP_OPEN_01` to `_05`. The days a trip costs aren't proven: a 1-to-3 value sits beside each row's road map
-id, the range `SortieMapUI_GetPathNeedDay` clamps to, but the code that reads it is behind a jump table
-`[NEEDS VERIFICATION]`. `tools/Metaphor.TravelNetwork` writes the network to `data/travel/`.
+`FLD_WORLDMAP_OPEN_01` to `_05`. A trip's days aren't in the tables: the game counts them from the route, 1 plus one
+for each camp it passes (with one exception, under [Days](#days)), and chapter 1's scripted trips take the days the
+schedule gives instead. The 1-to-3 value beside each row's road map id isn't the days; what it is stays unknown,
+because the code that reads it is protected. `tools/Metaphor.TravelNetwork` writes the network to `data/travel/`.
 
 | Region | Points | Never shown | Shown points leading to a released field | Paths | Never shown |
 |---|---|---|---|---|---|
@@ -60,7 +69,7 @@ Named by the script functions that return them (their addresses are in the
 |---|---|---|---|
 | point | 0 | name label (`Map_<region>_SPOT_NAME_nn`) | `0x4de360`, the point filler |
 | point | 1 to 3 | detail labels; 2 and 3 replace 1 when flag 9 or 10 is set | `0x4de360` |
-| point | 4 | point type (2 bytes) | `SortieMapUI_GetPointType` (`0x911680`) |
+| point | 4 | point type (2 bytes); 10 is a camp, which adds a day to a trip | `SortieMapUI_GetPointType` (`0x911680`), `0xf2e670` |
 | point | 5, 7 | first flag and its switch | `0xf357e0` |
 | point | 6, 8 | second flag and its switch | `0xf357e0` |
 | point | 11 | the map id the point leads to | `SortieMapUI_GetMapIDByPoint` (`0x9113e0`); `0xf30af0` finds a point by it |
@@ -68,14 +77,14 @@ Named by the script functions that return them (their addresses are in the
 | point | 13 | the script function that takes the player there (`Grand_GoTo_town`, `Intercity_Travel_GoTo`) | not traced |
 | point | 15, 16 | place on the map (floats) | matches the pin positions of #1579 |
 | point | 22 | point flag id | `SortieMapUI_GetPointFlagID` |
-| point | 25, 33 | a road map id (524 to 534) and a value 1 to 3 | `0x5e74a0` |
+| point | 25, 33 | a road map id (524 to 534) and a value 1 to 3, not the days | `0x5e74a0` |
 | point | 26 | region id | `SortieMapUI_GetRegionIDByPoint` |
 | path | 0, 1 | the two points it joins (2 bytes each) | `0xf354b0`, `0x4dc320` |
 | path | 3, 5 | first flag and its switch | `0xf354b0` |
 | path | 4, 6 | second flag and its switch | `0xf354b0` |
 | path | 8 | path type, 0 to 2 | `SortieMapUI_GetPathType` (`0x9114c0`) |
 | path | 22 | road map id (524 to 534) | `SortieMapUI_GetPathMapID` (`0x911430`) |
-| path | 49 | a value 1 to 3 | `0x5e73f0`, with column 22 |
+| path | 49 | a value 1 to 3, not the days | `0x5e73f0`, with column 22 |
 | path | 50 on | the line's points on the map, pairs ended by -1 | not traced |
 
 Map ids resolve through the world model's index (`data/fields/maps/index.json`): 1 is `f_0001_001` (the royal
@@ -131,22 +140,63 @@ Which objective rows set these flags isn't traced here; #1870's story graph give
 
 ### Days
 
-`SortieMapUI_GetPathNeedDay` returns the travel map state's `+0x34` clamped to 1 to 3
-([route-select note](travel-map-route-select-and-days-static.md)); who writes it is still unknown. The tables hold one
-1-to-3 value per path (column 49) and per point (column 33), each read together with a road map id: `0x5e73f0(region,
-path)` reads path columns 22 and 49 and jumps through a table indexed by the map id minus 524; `0x5e74a0(region,
-point)` reads point columns 25 and 33 and passes both to `0x5e6f60`, which Ghidra folds into the same switch. The jump
-targets weren't recovered. In the region maps a path's value equals its end point's on 10 of Martyra's 13 paths. That
-the value is the trip's days, rather than a variant of the road map, is `[NEEDS VERIFICATION]`; the data keeps it as
-`days` and lists it under `unverified`.
+**What writes `+0x34`.** `SortieMapUI_GetPathNeedDay` returns `+0x34` of the travel map state, clamped to 1 to 3
+([route-select note](travel-map-route-select-and-days-static.md)). The state's constructor (`0xf36780`, the one
+function that writes its vtable `0x2250628`) zeroes it. Of the functions that look the state up through its type
+descriptor `0x2bbd890`, only `0x4d8f90` writes `+0x34`:
+
+1. It calls `0x4f4ec0` with the pointed destination and the current point. The current point is counter 31 and its
+   region counter 30 (`0x3b07e0` with `0x1f` and `0x1e`, `CounterGet`'s array, as the
+   [calendar note](calendar-date-time-and-quests-static.md) reads it). The scripts' `setTravelCurrentPoint` sets both
+   counters with `CounterSet` (30, then 31).
+2. `0x4f4ec0` calls `0x4f4200`, a depth-first search over the shown paths (`0xf354b0`). It starts at the destination
+   and records each chain that reaches the current point, reversed by `0x14aea30` (a byte reverse), so each route runs
+   from the current point to the destination. Up to four are kept. `0x4f4ec0` then copies the chosen route
+   into the result, from its second point on, so the start is left out.
+3. `0x4d8f90` stores `0xf2e670(route, region)` at `+0x34`. `0xf2e670` starts at 1, then reads point column 4 (the
+   type) of the route's points from the second to the second-to-last, and adds 1 for each of type 10.
+
+So a trip's days are 1 plus the camps (type 10) on the chosen route, except the first stop after the start and the
+destination. Every type 10 point in the six regions leads to its region's camp field (`f_1040_001` to `f_1044_001`).
+`0x4d8f90` also compares the days with a counter-82 deadline, and dates the arrival as today plus the days minus 1.
+That the screen shows this number is still `[NEEDS VERIFICATION]` by ear. Leaving out the first stop is the
+decompiler's reading of steps 2 and 3. A by-ear trip over two camps would settle it.
+
+**The 1-to-3 value is not the days.** `0x5e73f0` (path columns 22 and 49) and `0x5e74a0` (point columns 25 and 33)
+both end with a jump to `0x5e6f60`. That address holds one instruction, a jump to `0x6c7e5a0` in `.text1`, so the
+switch on the map id minus 524 is in protected code. It wasn't read, and its jump table wasn't recovered. The earlier
+claim that "Ghidra folds `0x5e6f60` into the same switch" came from a decompile that followed that jump into `.text1`,
+and nothing from it is kept. Nothing traced reads the value for the days. On Grand's chapter 1 routes it also gives
+other numbers than `0xf2e670`'s count. Town to fort, over camps 14 and 15: the values sum to 4, the count gives 2.
+
+**Chapter 1's scripted trips use neither.** `startSpecialTravel` sets flag 6404, clears 6428, and calls
+`setOnTravelPath` and `FldTravelSetMoveType`. `endSpecialTravel` clears both flags and calls `setOffTravelPath`,
+`FldTravelSetMoveType` and `setTravelCurrentPoint`. Neither
+reads a day count. Each day's path comes from `func_travel_get_special_pathID`, by the calendar day against
+`FldSpecialDayGet` days 1, 4, 5, 112 and 113. Days 1, 1+1 and 1+2 give paths 0, 14 and 15 (town, camp 14, camp 15,
+fort). Day 4 gives path 2 (camp 22 to mine). Days 5 to 5+3 give path 1 (mine to town), and days 112 and 113 path 17. So
+the schedule sets the trips' length (`data/calendar/schedule.json`). The only script calls of
+`SortieMapUI_GetPathNeedDay` are in `COMMON/game/sortie/script/sortie_town_map_event.cnut` (`MapOpen_talk`,
+`Point_GoTo`, `sortieTownMap_IsCanReachInLimit`), the player's own trip choice.
+
+| #1871 row | Trip | Paths' 1-to-3 values summed | `0xf2e670` on the shown route | Schedule (nights) |
+|---|---|---|---|---|
+| 4 | town to fort | 4 (paths 0, 14, 15) | 2 | 2 (day 3 to day 5) |
+| 7 | fort to mine | 2 (paths 18, 2) | 1 | 0 (day 6, the scripted trip uses path 2 alone) |
+| 8 | mine to town | 1 (path 1) | 1 | 3 (day 7 to day 10) |
+
+The walk's (#1871) "days by the travel data" disagreed with the schedule because it summed the 1-to-3 values. For
+the scripted trips, the schedule is the answer.
 
 ## The data
 
 `tools/Metaphor.TravelNetwork base.cpk` writes `data/travel/<region>.json` and `index.json`, each with `format`,
 `build` and `source` as the world model's files do. A destination has its id (row), type, map id, field, whether the
-field is in `data/fields/released-fields.txt`, name label, script function, map place, road map, `days`, and its
-`needs` and `needsOff` flags (`disabled` for 6898 and 6899). A route has its id, ends, type, road map, `days` and the
-same flags. No game text: labels and script names are ids. The files hold about 70 kB for all six regions, so every
+field is in `data/fields/released-fields.txt`, name label, script function, map place, road map, `roadValue` (the
+1-to-3 value), `camp` (type 10), and its `needs` and `needsOff` flags (`disabled` for 6898 and 6899). A route has its
+id, ends, type, road map, `roadValue`, `days` and the same flags. A route's `days` is 1, the days of a trip along that
+one path. A longer trip's days aren't the sum: count the route's camps as above. Format 2 (2026-12-20, #2201) renamed
+format 1's `days` to `roadValue` and added `camp`. No game text: labels and script names are ids. The files hold about 70 kB for all six regions, so every
 region is kept; nothing is embedded in the mod.
 
 ## Steps
@@ -166,10 +216,32 @@ Build above, 2026-12-18. Every address named here lies in the exe's `.ecode` sec
 4. `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --events <extracted folder>` for the flag names.
 5. `dotnet run --project tools/Metaphor.TravelNetwork -c Release -v q -- base.cpk` from the repository root.
 
-Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
+Days, 2026-12-20 (#2201), same build, .NET SDK 9.0.319, Python 3.12, Ghidra 12.2 shared project. Before each
+query, the section of the address was read from the exe's section table (`.ecode` is `0x1000`–`0x17c0000` and `.text1`
+`0x36c5000`–`0x14bdc9c0`), and the first instruction was disassembled:
+
+6. `disasm 0x5e73f0`, `0x5e74a0`, `0x5e6f60`. Then the five bytes at `0x5e6f60`, read from the exe file (`e9`, a jump
+   to `0x6c7e5a0`). The search stopped there.
+7. `global 0x2250628`, `global 0x2bbd890`; `offset 0x34` in `0x4d8f90`, `0x4f6ca0` and `0xf36f40`; `vtable 0x2250628`.
+8. `decompile 0x4d8f90`, `0xf36780`, `0xf2e670`, `0x4f4ec0`, `0x4f4200`; `callers 0x4d8f90`; `disasm 0xf2e670`,
+   `0xf2f210`, `0xf2f1f0`, `0x14aea30`, `0x911480`; `decompile 0x4e86d0`.
+9. `dotnet run --project tools/Metaphor.CpkExtract -c Release -v q -- extract base.cpk` with
+   `COMMON/scheduler/script/schedule_01_06.cnut`, `COMMON/game/sortie/script/sortie_town_map_event.cnut` and
+   `COMMON/field/source/script/function/scriptFunction.cnut`, `--out extracted/days`. Then an instruction listing
+   (`SquirrelScript.Read`, each instruction with its constant) in a scratch program outside the repository, read with
+   the opcodes of [`squirrel-3-opcodes-2026-12-05.md`](../raw-sources/squirrel-3-opcodes-2026-12-05.md),
+   [`squirrel-3-loadbool-dmove-cmp-2026-12-18.md`](../raw-sources/squirrel-3-loadbool-dmove-cmp-2026-12-18.md) and
+   [`squirrel-3-register-writes-2026-12-09.md`](../raw-sources/squirrel-3-register-writes-2026-12-09.md).
+10. Step 5 again, with the tool writing format 2.
+
+A `decompile 0x5e73f0` in step 6's session followed the jump into `.text1`. Its output isn't used or quoted here.
+Step 2's `decompile 0x5e6f60` did the same (see [Days](#days)). Apart from those two, nothing in `.text1`, `.xcode` or
+`.xtext` was decompiled.
 
 ## Live-session checklist
 
 1. Debug build, `travelMap` on, NVDA on. Open the travel map in chapter 1 and note which points the pin can reach.
    Each should be a Grand destination whose `needs` are met; any point listed with `needsOff` met should be absent.
-2. On a route the screen shows a day count for, compare it with the route's `days` in `data/travel/grand.json`.
+2. On a trip the player picks (the Gauntlet Runner's, not a scripted one), compare the screen's day count with 1
+   plus the camps on the route, leaving out the first stop and the destination ([Days](#days)). A route over two
+   camps tells whether the first stop really is left out.
