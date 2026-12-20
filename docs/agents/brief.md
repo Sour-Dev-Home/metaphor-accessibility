@@ -37,6 +37,8 @@ shuffled code).
    ([Start, steps 2 to 5](workflow.md#start)). After adding a setting run `bash scripts/dev/settings-sync.sh`; it
    touches only its own project's snapshot file and the regenerated settings page, also after merging `main`
    ([how](../contributors/README.md#what-youll-deal-with)).
+   The Ghidra query tooling refuses protected code (`.text1`, `.xcode`, `.xtext`) and stops at a stub's jump into it
+   ([how](../contributors/how-to/query-the-ghidra-project.md#ask-it)): don't work around a `# refused:` answer.
 4. **Review before the full run**: spawn a read-only reviewer on `git diff origin/main` (it includes uncommitted
    work), told to disprove that the change meets the issue and AGENTS.md rules 1 and 9, with findings at file:line
    tagged CONFIRMED or PLAUSIBLE. Wait for it in the turn, fix every CONFIRMED bug, and list what you left in the

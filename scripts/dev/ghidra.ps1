@@ -16,6 +16,10 @@ batch   `batch <file>` answers many queries in one headless run: the project ope
         is printed and kept as a single query's is, under a `=== <query> ===` line. A line that fails reports its error
         and the rest still run; the exit code is 1 if any did.
 
+Protected code is never analysed (#2329, ADR 0010, ProtectedCode.psm1): a function query whose target, or the function
+holding it, is in .text1, .xcode, .xtext or a code section after .text1 (by the exe's section table) prints
+"# refused:" and none of its answer, and a jump into one is printed as "protected, not followed", not decompiled.
+
 Only the exe on disk is read: nothing is launched, attached to, decrypted or unpacked (AGENTS.md rule 5,
 docs/raw-sources/drm-status-2026-11-13.md). The project holds the exe's bytes and the answers hold decompiled code, so
 both stay in out/ghidra/, which .gitignore and the checks keep out of the repository (rule 4).
@@ -69,6 +73,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ReloadedDev.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'GhidraPool.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'ProtectedCode.psm1') -Force
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 # One project for every worktree, and the only folder these tools write to: the main checkout's out/ghidra/ folder (its
@@ -256,6 +261,37 @@ if ($Command -eq 'build') {
     exit 0
 }
 
+# Protected code (#2329, ADR 0010): the protection's sections, from this exe's own section table (ProtectedCode.psm1),
+# the exe whose hash names the project. A query whose function target is in one is refused before Ghidra starts; the
+# script gets the same map (METAPHOR_PROTECTED_MAP) and refuses what only it can resolve (a symbol, the function holding
+# an address, a jump out of an allowed function); and every answer is checked again here before it's printed.
+try { $image = Get-PeSections $GameExe }
+catch { Stop-Start "can't read the game exe's section table, so protected code can't be told apart: $($_.Exception.Message)" }
+$protected = Get-ProtectedSections $image
+if (-not ($protected | Where-Object Name -eq '.text1')) { Stop-Start "the game exe has no .text1 section, so protected code can't be told apart" }
+$functionQueries = 'decompile', 'disasm', 'callers', 'callees'
+# Why a query is refused, or $null: its function target (offset's is the third word) is an address in protected code.
+function Get-Refusal([string] $Query, [string] $QueryTarget, [string] $QueryIn) {
+    $named = if ($Query -in $functionQueries) { $QueryTarget } elseif ($Query -eq 'offset') { $QueryIn }
+    $address = if ($named) { ConvertTo-TargetAddress $named }
+    $section = if ($null -ne $address) { Find-ProtectedSection $image $protected $address }
+    if ($section) { "$named is in $($section.Name), protected code the queries don't analyse (ADR 0010)" }
+}
+# Prints an answer unless it reaches protected code: then only the refusal, and the answer is deleted, not kept.
+# Returns false when it refused.
+function Show-Answer([string] $File) {
+    $lines = @(Get-Content -LiteralPath $File)
+    $hit = Find-ProtectedInAnswer $image $protected $lines
+    if ($hit) {
+        Remove-Item -LiteralPath $File -ErrorAction SilentlyContinue
+        Write-Out ("# refused: the answer reaches 0x{0:x} in {1}: protected, not followed; none of it is printed (ADR 0010)" -f $hit.Address, $hit.Section.Name)
+        return $false
+    }
+    $lines | ForEach-Object { Write-Out $_ }
+    Publish-Answer $File
+    $true
+}
+
 if (-not $Target) { Stop-Start $(if ($Command -eq 'batch') { 'batch needs a file of queries, one per line' } else { "$Command needs a target" }) }
 # A relative batch file is the caller's current folder's, not the script's or the .NET process's (#799).
 if ($Command -eq 'batch') { $Target = [IO.Path]::GetFullPath($Target, (Get-Location).ProviderPath) }
@@ -287,7 +323,11 @@ function Enter-Copy([string] $Label) {
     if (Update-ProjectCopy $project $copy.Folder -OnCopy { Write-Out "copying the project to out/ghidra/$name (about 1.7 GB, once per build)" }) {
         Write-Out "  copied in $([math]::Round(((Get-Date) - $copyStart).TotalMinutes, 1)) min"
     }
-    $copy | Add-Member -NotePropertyName Answers -NotePropertyValue (New-Item -ItemType Directory -Force (Join-Path $root "out/copy-$($copy.Slot)")).FullName -PassThru
+    $answers = (New-Item -ItemType Directory -Force (Join-Path $root "out/copy-$($copy.Slot)")).FullName
+    $map = Join-Path $answers 'protected-map.txt'
+    Set-Content -LiteralPath $map -Encoding utf8NoBOM -Value (Format-ProtectedMap $image $protected)
+    $env:METAPHOR_PROTECTED_MAP = $map
+    $copy | Add-Member -NotePropertyName Answers -NotePropertyValue $answers -PassThru
 }
 # Keeps a run's answer in out/ghidra/out/ too, replacing the file in one step so two runs of one query don't collide.
 function Publish-Answer([string] $File) {
@@ -315,10 +355,11 @@ if ($Command -eq 'batch') {
         $problem = if ($words[0] -notin $queryCommands) { "unknown command $($words[0])" }
         elseif ($words.Count -lt 2) { "$($words[0]) needs a target" }
         elseif ($words.Count -gt 3) { 'too many words (a query is <query> <target> [<in>])' }
-        $planned += [pscustomobject]@{ Label = $words -join ' '; Words = $words; Problem = $problem; Out = $null }
+        $refusal = if (-not $problem) { Get-Refusal $words[0] $words[1] $(if ($words.Count -gt 2) { $words[2] }) }
+        $planned += [pscustomobject]@{ Label = $words -join ' '; Words = $words; Problem = $problem; Refusal = $refusal; Out = $null }
     }
     if (-not $planned) { Stop-Start 'the batch file has no queries' }
-    $runnable = @($planned | Where-Object { -not $_.Problem })
+    $runnable = @($planned | Where-Object { -not $_.Problem -and -not $_.Refusal })
     $failed = $runnable.Count -lt $planned.Count
     if ($runnable) {
         $copy = Enter-Copy "batch $(Split-Path $Target -Leaf)"
@@ -337,10 +378,10 @@ if ($Command -eq 'batch') {
     foreach ($item in $planned) {
         Write-Out "=== $($item.Label) ==="
         if ($item.Problem) { Write-Out "# error: $($item.Problem)"; continue }
+        if ($item.Refusal) { Write-Out "# refused: $($item.Refusal)"; continue }
         if (Test-Path -LiteralPath $item.Out) {
-            Get-Content -LiteralPath $item.Out | ForEach-Object { Write-Out $_ }
-            Publish-Answer $item.Out
-            if (Select-String -LiteralPath $item.Out -Pattern '^# error: ' -Quiet) { $failed = $true }
+            if (-not (Show-Answer $item.Out)) { $failed = $true }
+            elseif (Select-String -LiteralPath $item.Out -Pattern '^# (error|refused): ' -Quiet) { $failed = $true }
         }
         else { Write-Out '# error: no answer was written'; $failed = $true }
     }
@@ -348,12 +389,14 @@ if ($Command -eq 'batch') {
     exit 0
 }
 
+$refusal = Get-Refusal $Command $Target $In
+if ($refusal) { Write-Out "# refused: $refusal"; exit 1 }
 $copy = Enter-Copy "$Command $Target $In".TrimEnd()
 $out = Join-Path $copy.Answers (Get-AnswerName $Command, $Target, $In)
 Remove-Item -LiteralPath $out -ErrorAction SilentlyContinue
 $arguments = @('-process', $programName, '-readOnly', '-noanalysis', '-postScript', 'MetaphorQuery.java', $out, $Command, $Target)
 if ($In) { $arguments += $In }
 $ok = Invoke-Headless "query-$($copy.Slot)" $arguments $copy.Folder
-if (Test-Path -LiteralPath $out) { Get-Content -LiteralPath $out | ForEach-Object { Write-Out $_ }; Publish-Answer $out }
-# A bad target (no such symbol, not code) is one "# error:" line from MetaphorQuery.java.
-if (-not $ok -or (Select-String -LiteralPath $out -Pattern '^# error: ' -Quiet -ErrorAction SilentlyContinue)) { exit 1 }
+if ((Test-Path -LiteralPath $out) -and -not (Show-Answer $out)) { exit 1 }
+# A bad target (no such symbol, not code) is one "# error:" line from MetaphorQuery.java; protected code, "# refused:".
+if (-not $ok -or (Select-String -LiteralPath $out -Pattern '^# (error|refused): ' -Quiet -ErrorAction SilentlyContinue)) { exit 1 }

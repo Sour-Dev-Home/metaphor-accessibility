@@ -1,7 +1,7 @@
-# reads: scripts/dev/ghidra.ps1 scripts/dev/ReloadedDev.psm1 scripts/dev/GhidraPool.psm1 scripts/player/
+# reads: scripts/dev/ghidra.ps1 scripts/dev/ReloadedDev.psm1 scripts/dev/GhidraPool.psm1 scripts/dev/ProtectedCode.psm1 scripts/player/
 # Tests for scripts/dev/ghidra.ps1 in a stand-in clone: the one-time move of the project from ghidra/ to out/ghidra/
-# (#411), the JDK choice (#456), batch mode (#796) and the pool of project copies (#1944), with a stand-in Ghidra where
-# one is needed. Run: Invoke-Pester tests/pester (Pester 5+).
+# (#411), the JDK choice (#456), batch mode (#796), the pool of project copies (#1944) and the refusal of protected code
+# (#2329), with a stand-in Ghidra where one is needed. Run: Invoke-Pester tests/pester (Pester 5+).
 
 BeforeAll {
     $repo = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -13,7 +13,7 @@ BeforeAll {
         $script:clone = (New-Item -ItemType Directory (Join-Path $root 'clone')).FullName
         $script:empty = (New-Item -ItemType Directory (Join-Path $root 'empty')).FullName
         git -C $clone init -q
-        foreach ($file in 'dev/ghidra.ps1', 'dev/ReloadedDev.psm1', 'dev/GhidraPool.psm1', 'player/MetaphorInstall.psm1') {
+        foreach ($file in 'dev/ghidra.ps1', 'dev/ReloadedDev.psm1', 'dev/GhidraPool.psm1', 'dev/ProtectedCode.psm1', 'player/MetaphorInstall.psm1') {
             $target = Join-Path $clone "scripts/$file"
             New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
             Copy-Item (Join-Path $repo "scripts/$file") $target
@@ -66,7 +66,9 @@ BeforeAll {
     # A stand-in analyzeHeadless. It locks the project it's given as Ghidra does (metaphor.lock, held exclusively), so
     # a second run on the same project fails; adds the project to FAKE_LOG.started, then holds it until the file FAKE_RELEASE names exists (when set; 120 s at most);
     # appends one line per run to FAKE_LOG ("<start ticks> <end ticks> <arguments>"); and for MetaphorQuery.java writes each answer file as the real script does
-    # ("# error: ..." for a target named bad). A target named logerror writes a script error into that run's log.
+    # ("# error: ..." for a target named bad). A target named logerror writes a script error into that run's log. Two
+    # targets answer as a script that analysed protected code would: followed (an .ecode stub whose decompile reached
+    # .text1) and protsym (a symbol in .text1). Each run copies the section map it was given to FAKE_LOG.map.
     $script:fakeScript = @'
 $all = $args
 $started = [DateTime]::UtcNow.Ticks
@@ -77,8 +79,11 @@ function Write-Line([string] $Path, [string] $Text) {
 }
 Set-Content -LiteralPath $all[[array]::IndexOf($all, '-scriptlog') + 1] -Value 'MetaphorBuild.java> stand-in'
 $i = [array]::IndexOf($all, 'MetaphorQuery.java')
+if ($env:METAPHOR_PROTECTED_MAP) { Copy-Item -LiteralPath $env:METAPHOR_PROTECTED_MAP -Destination "$env:FAKE_LOG.map" -Force }
 function Answer($file, $command, $target) {
     if ($target -eq 'bad') { Set-Content -LiteralPath $file -Value "# error: no symbol named bad" }
+    elseif ($target -eq 'followed') { Set-Content -LiteralPath $file -Value "# $command thunk_FUN_140001500 @ 0x1500 (addresses are RVAs)", 'PROTECTED_BODY();', '# covers 0x1500-0x1504 0x200100-0x200180' }
+    elseif ($target -eq 'protsym') { Set-Content -LiteralPath $file -Value "# $command protsym @ 0x200040 (addresses are RVAs)", '  0x200040  PROTECTED_BODY' }
     else { Set-Content -LiteralPath $file -Value "# $command $target answered" }
     if ($target -eq 'logerror') { Set-Content -LiteralPath $all[[array]::IndexOf($all, '-log') + 1] -Value 'SCRIPT ERROR fake' }
 }
@@ -100,6 +105,35 @@ Write-Line $env:FAKE_LOG "$started $([DateTime]::UtcNow.Ticks) $($all -join ' ')
 exit 0
 '@
 
+    # A stand-in game exe: a PE32+ header whose section table puts .ecode first, then .xtext, .text1, a code section and
+    # a data section after .text1, then .xcode (name, start, size, characteristics), as the game's own does at other
+    # addresses. Image base 0x140000000.
+    function New-StandInPe([string] $Path) {
+        $sections = @(
+            @('.ecode', 0x1000, 0xff000, 0x60000020u), @('.xtext', 0x100000, 0x10000, 0x40000040u),
+            @('.text1', 0x200000, 0x100000, 0xe0000020u), @('.link', 0x300000, 0x1000, 0x60000020u),
+            @('.srdata', 0x310000, 0x1000, 0x40000040u), @('.xcode', 0x400000, 0x10000, 0x40000040u))
+        $bytes = [byte[]]::new(0x400)
+        $bytes[0] = 0x4d; $bytes[1] = 0x5a
+        function Write-At([int] $At, $Value) { [BitConverter]::GetBytes($Value).CopyTo($bytes, $At) }
+        Write-At 0x3c ([int]0x80)
+        Write-At 0x80 ([uint32]0x4550)
+        Write-At 0x84 ([uint16]0x8664)
+        Write-At 0x86 ([uint16]$sections.Count)
+        Write-At 0x94 ([uint16]0xf0)
+        Write-At 0x98 ([uint16]0x20b)
+        Write-At (0x98 + 24) ([uint64]0x140000000)
+        $at = 0x98 + 0xf0
+        foreach ($section in $sections) {
+            [Text.Encoding]::ASCII.GetBytes($section[0]).CopyTo($bytes, $at)
+            Write-At ($at + 8) ([uint32]$section[2])
+            Write-At ($at + 12) ([uint32]$section[1])
+            Write-At ($at + 36) ([uint32]$section[3])
+            $at += 40
+        }
+        [IO.File]::WriteAllBytes($Path, $bytes)
+    }
+
     # A clone with the stand-in Ghidra, a JDK, a game exe and a complete project for its build ($project).
     function New-StandIn {
         New-Clone
@@ -114,7 +148,7 @@ exit 0
         New-Item -ItemType File -Force (Join-Path $jdk 'bin/java.exe') | Out-Null
         Set-Content -LiteralPath (Join-Path $jdk 'release') -Value 'JAVA_VERSION="21"'
         $script:exe = Join-Path $root 'game.exe'
-        Set-Content -LiteralPath $exe -Value 'stand-in exe'
+        New-StandInPe $exe
         $script:known = Join-Path $root 'known.json'
         Set-Content -LiteralPath $known -Value '[]'
         $sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLower()
@@ -610,5 +644,72 @@ Describe 'the pool of project copies' {
         Set-Content -LiteralPath $signatures -Value '[{}]'
         (Invoke-Query 'build', '-Signatures', $signatures).ExitCode | Should -Be 0
         Get-Content -LiteralPath (Join-Path $project 'ready.txt') -Raw | Should -Not -Be $named
+    }
+}
+
+# #2329: protected code (.text1, .xcode, .xtext and code sections from .text1's start on, by the exe's section table) is
+# never analysed: a target in it is refused before Ghidra starts, and an answer that reaches it is never printed.
+Describe 'protected code' {
+    BeforeEach { New-StandIn }
+
+    It 'refuses <target> (<section>) before Ghidra starts, naming the section' -ForEach @(
+        @{ Query = 'decompile'; Target = '0x200040'; Section = '.text1' }
+        @{ Query = 'disasm'; Target = '0x140200040'; Section = '.text1' }
+        @{ Query = 'callees'; Target = '2097216'; Section = '.text1' }
+        @{ Query = 'callers'; Target = '0x300004'; Section = '.link' }
+        @{ Query = 'decompile'; Target = '0x400010'; Section = '.xcode' }
+        @{ Query = 'disasm'; Target = '0x100010'; Section = '.xtext' }
+    ) {
+        $result = Invoke-Query $Query, $Target
+        $result.ExitCode | Should -Be 1 -Because $result.Output
+        $result.Output | Should -Match "# refused: $Target is in \$Section, protected code"
+        $fakeLog | Should -Not -Exist
+    }
+
+    It 'refuses offset in a protected function, and a protected line of a batch while answering the rest' {
+        $single = Invoke-Query 'offset', '0x48', '0x200040'
+        $single.ExitCode | Should -Be 1
+        $single.Output | Should -Match '# refused: 0x200040 is in \.text1'
+        $fakeLog | Should -Not -Exist
+
+        $result = Invoke-Query 'batch', (New-BatchFile 'decompile 0x200040', 'disasm 0x1000', 'offset 0x48 0x400010')
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match '=== decompile 0x200040 ===\s+# refused: 0x200040 is in \.text1'
+        $result.Output | Should -Match '=== offset 0x48 0x400010 ===\s+# refused: 0x400010 is in \.xcode'
+        $result.Output | Should -Match '# disasm 0x1000 answered'
+        @(Get-Content -LiteralPath (Join-Path $clone 'out/ghidra/out/copy-1/batch-work.txt.seen')).Count | Should -Be 1
+    }
+
+    It 'prints none of an answer that reached protected code through a stub, and keeps none of it' {
+        $result = Invoke-Query 'decompile', 'followed'
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match '# refused: the answer reaches 0x200100 in \.text1: protected, not followed'
+        $result.Output | Should -Not -Match 'PROTECTED_BODY'
+        Get-ChildItem -LiteralPath (Join-Path $clone 'out/ghidra/out') -Recurse -File | Where-Object Name -like '*followed*' |
+            Should -BeNullOrEmpty
+
+        $batch = Invoke-Query 'batch', (New-BatchFile 'decompile followed', 'disasm protsym', 'disasm 0x1000')
+        $batch.ExitCode | Should -Be 1
+        $batch.Output | Should -Match '=== disasm protsym ===\s+# refused: the answer reaches 0x200040 in \.text1'
+        $batch.Output | Should -Not -Match 'PROTECTED_BODY'
+        $batch.Output | Should -Match '# disasm 0x1000 answered'
+    }
+
+    It 'answers an .ecode function and a data section past .text1, giving the script the map from the exe' {
+        $result = Invoke-Query 'decompile', '0x1500'
+        $result.ExitCode | Should -Be 0 -Because $result.Output
+        $result.Output | Should -Match '# decompile 0x1500 answered'
+        (Invoke-Query 'disasm', '0x310010').ExitCode | Should -Be 0
+        $map = @(Get-Content -LiteralPath "$fakeLog.map")
+        $map | Should -Be @("imagebase`t0x140000000", ".xtext`t0x100000`t0x110000", ".text1`t0x200000`t0x300000",
+            ".link`t0x300000`t0x301000", ".xcode`t0x400000`t0x410000")
+    }
+
+    It 'stops with exit 2, without starting Ghidra, when the exe has no section table to read' {
+        Set-Content -LiteralPath $exe -Value 'not a PE image'
+        $result = Invoke-Query 'disasm', '0x1000'
+        $result.ExitCode | Should -Be 2
+        $result.Output | Should -Match "ghidra can't start: can't read the game exe's section table"
+        $fakeLog | Should -Not -Exist
     }
 }
