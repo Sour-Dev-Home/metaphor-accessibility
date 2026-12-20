@@ -236,6 +236,9 @@ public static class RecordedReads
 
         // #192: newer than older recordings, so nullable: a replay of one fills it unread (#2309).
         public int? DaysLeft() => b.Read("Calendar.DaysLeft", null, inner.DaysLeft);
+
+        // #192: newer still, nullable for the same reason.
+        public int? Weather() => b.Read("Calendar.Weather", null, inner.Weather);
     }
 
     private sealed class Archetypes(IUnitArchetypes inner, IReadBoundary b) : IUnitArchetypes

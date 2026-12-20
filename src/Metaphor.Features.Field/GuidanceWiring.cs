@@ -55,7 +55,8 @@ internal static class GuidanceWiring
         // The HUD's date panel (#192), testing: said on the first free roam after a load and on each new day or time
         // of day, and at the end of "where am I"; only when the hook layer reads the game's date. The story deadline's
         // countdown follows it (#192), testing: the game's own counter 3, else the calendar's day limits, built in,
-        // read on first use; the dev log says which.
+        // read on first use; the dev log says which. The weather goes after the time of day (#192), testing: the weather
+        // getter's cache while it is current; the dev log writes each raw value.
         var deadlines = new Lazy<Deadlines>(() => Deadlines.Shipped(problem => log?.FieldRead("deadlines: " + problem)));
         var hudDate = context.Find<IGameCalendar>() is { } calendar
             ? new HudDate(
@@ -63,7 +64,8 @@ internal static class GuidanceWiring
                 clock, w.FieldLog,
                 Deadlines.Countdown(
                     () => settings.Current.IsOn(FieldFeature.DeadlineCountdown), () => deadlines.Value,
-                    context.StoryFlag, calendar.DaysLeft, w.FieldLog))
+                    context.StoryFlag, calendar.DaysLeft, w.FieldLog),
+                SpokenWeather.Line(() => settings.Current.IsOn(FieldFeature.Weather), calendar.Weather, w.FieldLog))
             : null;
         w.HudDate = hudDate;
         var fieldResult = context.Find<IBattlePurse>() is { } purse

@@ -17,8 +17,10 @@ names, are named by `COMMON/init/data/QuestNpcLayout.bin`, the table the
 [kind-1 note](field-quest-npc-layout-names-kind-1-static.md) decodes for names. The script name is stored whole in it,
 not built at run time, which settles item 12 of the story events note. A record gives the map id the person stands on,
 their name, their script and their talk functions; its group's key is the quest number. `MapData.bin` turns the map id
-into the field. With it, `story-flags --events` links all 92 talk functions to a field (none stay unknown). How the
-game uses the map id at run time is `[NEEDS VERIFICATION]`; it is read from the data (57 of 57 rows agree, below).
+into the field. With it, `story-flags --events` links all 92 talk functions to a field (none stay unknown). At run time
+the quest test fails a row whose map id is `0xffff` and, when its caller asks, one whose map isn't the one it checks
+against ([quest givers](people-placements-static.md#quest-givers), #2249); the map ids here are read from the data (57
+of 57 rows agree, below).
 
 ## Evidence
 

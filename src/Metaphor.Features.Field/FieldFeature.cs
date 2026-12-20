@@ -241,6 +241,13 @@ public enum FieldFeature
         "take control after loading, on each new day or time of day, and in \"Where am I\". Not yet checked by ear.")]
     DeadlineCountdown,
 
+    /// <summary>The weather after the date (#192, <see cref="SpokenWeather"/>), testing until a by-ear session hears it
+    /// match the date panel's icon.</summary>
+    [SettingKey("field", "weather", "Weather", Testing = true, Order = 2487, Description = "The date (`hudDate`) " +
+        "ends with the weather, such as \"rain\", when you take control after loading, on each new day or time of " +
+        "day, and in \"Where am I\". Not yet checked by ear.")]
+    Weather,
+
     /// <summary>The area description key (#698, <see cref="AreaDescriptionControl"/>).</summary>
     [SettingKey("field", "areaDescription", "Area description", Order = 2025, Description = "P " +
         "says a short, hand-written description of the place you are in, or its name when it has no description " +

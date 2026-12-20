@@ -215,9 +215,12 @@ public static class PeopleRun
             Add(proven, "hidden", p.Hidden.Count > 0);
             Add(proven, "days", p.Days is not null);
             Add(proven, "hiddenDays", p.HiddenDays.Count > 0);
+            // 0x5a3450 tests the holiday mode against 0x72ac80, whose value IsCalendarHoliday (0x90b050) returns
+            // (docs/findings/people-placements-static.md, #2249). The from and until pair goes through a jump into
+            // .text1, so it stays guessed, as do the chapters taken from it.
+            Add(proven, "holiday", p.Holiday != 0);
             Add(guessed, "from", p.From is not null);
             Add(guessed, "until", p.Until is not null);
-            Add(guessed, "holiday", p.Holiday != 0);
             Add(guessed, "chapters", chapters is not null);
             return new PlacedPerson(p, spot?.At, spot?.Area, chapters, proven, guessed, shops is not null && ShopScripts.Opens(p, shops));
         }).ToList();

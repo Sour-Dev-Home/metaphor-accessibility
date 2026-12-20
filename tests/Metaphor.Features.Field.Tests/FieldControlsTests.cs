@@ -423,6 +423,8 @@ public sealed class FieldControlsTests
         public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);
 
         public int? DaysLeft() => null;
+
+        public int? Weather() => null;
     }
 
     // The HUD date (#192) ends "where am I" only while its testing setting is on.
