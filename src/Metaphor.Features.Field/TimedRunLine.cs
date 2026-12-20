@@ -7,9 +7,10 @@ namespace Metaphor.Features.Field;
 
 /// <summary>Says what the timed run on map 146 is as each try starts (#2042). The game runs the character along the
 /// route at a dash, movement only turns them up to 20 degrees off it, and breaking an obstacle slows them
-/// (docs/findings/timed-run-map-146-static.md, game build 548ddc95…, Steam build 18330018). The obstacles get no cue, and
-/// the line doesn't say that touching one is enough to break it: that, what a hit costs, and which way a push goes on
-/// screen are <c>[NEEDS VERIFICATION]</c>, and a wrong cue is worse than none.
+/// (docs/findings/timed-run-map-146-static.md, game build 548ddc95…, Steam build 18330018). The obstacles get no cue
+/// (#2042's criterion 3): with no input the run broke six and still finished on Easy, about 0.2 s ahead of the floor.
+/// Which way a push goes on screen is <c>[NEEDS VERIFICATION]</c>, and a wrong cue is worse than none. The line is
+/// urgent, so it cuts the game's report lines, which speak through the run.
 /// <para>The line waits for free roam, for at most <see cref="WaitMilliseconds"/>: the run's flags are the game's own
 /// word that it is on, and whether the idle scene reads as free roam through it is <c>[NEEDS VERIFICATION]</c>.</para>
 /// </summary>
@@ -98,6 +99,8 @@ public sealed class TimedRunLine : IInputControls
                 return;
             }
         }
-        announcer.Announce(new Announcement(text, Interrupt: false) { Kind = SpeechKind.Notice });
+        // Urgent, not a notice: the game's own report lines speak through the whole run, so a queued line went stale
+        // unsaid in the one run logged (2026-12-17).
+        announcer.Announce(new Announcement(text, Interrupt: false) { Kind = SpeechKind.Urgent });
     }
 }
