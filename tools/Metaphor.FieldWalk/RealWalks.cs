@@ -194,11 +194,13 @@ public sealed class RealWalks
                 }
                 var (x, y, z) = thing is null ? (first.X, first.Y, first.Z) : Approach(map, thing);
                 var start = StartFor(map, x, y, z);
-                if (start is null && thing is { Kind: ThingKind.Person } &&
+                if (start is null && thing is { Kind: ThingKind.Person or ThingKind.Door } &&
                     GroundsEnd(map, first, thing.X, thing.Y, thing.Z) is { } end &&
-                    Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.TalkReach)
+                    Flat(end.X - thing.X, end.Z - thing.Z) <= (thing.Kind == ThingKind.Person ? FakeFieldGame.TalkReach : FakeFieldGame.DoorReach) &&
+                    thing.OnFloor(end.Y))
                 {
-                    // Behind a counter (#1871 row 23): the end of the first arrival's ground, within talk reach.
+                    // Behind a counter (#1871 row 23): the end of the first arrival's ground, within talk reach. A door on
+                    // its own step past the floor's edge (#2349, as ReachesThing): within the reach the fake game opens it.
                     ((x, y, z), start) = (end, first);
                 }
                 if (start is null)

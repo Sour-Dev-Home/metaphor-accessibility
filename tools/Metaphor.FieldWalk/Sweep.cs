@@ -26,7 +26,7 @@ public sealed record StageWalk(
 }
 
 /// <summary>One map's route coverage in a sweep (#1871): whether it loads with ground, and how many of its ways on
-/// (doors, exits) a route over the ground reaches from its first arrival.</summary>
+/// (doors, exits) a route over the ground reaches from its first arrival or from where a reached way on leads.</summary>
 public sealed record MapCoverage(int Map, string? Field, string Status, bool Ground, int Ways, int Reached, string Reason)
 {
     /// <summary>Why each way on not reached isn't (<see cref="WayCauses"/>, #2349), by way, in the map's order.</summary>
@@ -248,15 +248,24 @@ public static partial class Sweep
     }
 
     /// <summary>Each map of the index: whether it loads with ground, and which of its ways on a route reaches from its
-    /// first arrival.</summary>
+    /// first arrival or from where a way on so reached leads (<see cref="WaysReached"/>).</summary>
     public static IReadOnlyList<MapCoverage> Maps(RealWalks walks, Action<string>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(walks);
         var results = new List<MapCoverage>();
-        // Where each map's ways on lead, by the map they lead to, for WayCauses.
+        // Where each map's ways on lead, by the map they lead to, for WayCauses: those no reached way on leads to.
         var entries = walks.World.Index.Select(entry => walks.World.Map(entry.Map)).OfType<WorldMap>()
             .SelectMany(from => from.Things.Where(thing => thing.Leads is { } leads && leads.Map != from.Id))
             .ToLookup(thing => thing.Leads!.Map, thing => thing.Leads!);
+        var reachedWays = WaysReached.Of(
+            [.. walks.World.Index.Select(entry => walks.World.Map(entry.Map)).OfType<WorldMap>()
+                .Where(map => map.Surface is not NavSurface nav || nav.Graph is not null)
+                .Select(map => (Map: map, Start: walks.StartOn(map)))
+                .Where(start => start.Start is not null)
+                .Select(start => (start.Map, start.Start!))],
+            lead => PutsOnArrival(walks, lead),
+            map => Joins(walks.World, map),
+            RealWalks.ReachesThing);
         foreach (var entry in walks.World.Index)
         {
             var reason = entry.Reasons.Count > 0 ? string.Join("; ", entry.Reasons) : "";
@@ -278,14 +287,14 @@ public static partial class Sweep
                     walks.World.Arrivals(entry.Map).Count == 0 ? "no arrival points in its file" : "no arrival on the ground"));
                 continue;
             }
-            var unreached = ways.Where(way => !RealWalks.ReachesThing(map, start, way)).ToList();
+            var unreached = ways.Where(way => !reachedWays[map.Id].Contains(way)).ToList();
             var reached = ways.Count - unreached.Count;
             var causes = unreached.Count > 0
                 ? WayCauses.Of(map, start, unreached, [.. walks.World.Arrivals(entry.Map).Where(arrival =>
                     map.GroundAt(arrival.X, arrival.Z, arrival.Y, 200) is not null)], [.. entries[entry.Map]], RealWalks.Reaches)
                 : [];
             results.Add(new(entry.Map, entry.Field, entry.Status, true, ways.Count, reached,
-                ways.Count == 0 ? "no ways on" : reached < ways.Count ? "some ways on not reached from the first arrival" : "")
+                ways.Count == 0 ? "no ways on" : reached < ways.Count ? "some ways on not reached" : "")
             {
                 Causes = [.. causes.Select(found => (found.Way.Id, found.Cause))],
             });
@@ -293,6 +302,47 @@ public static partial class Sweep
                 string.Concat(causes.Select(found => $"; {found.Way.Id}: {found.Cause}")));
         }
         return results;
+    }
+
+    /// <summary>The things of <paramref name="map"/> that move a player within it, for <see cref="WaysReached"/>, each with
+    /// where: its volumes' moves (<see cref="FieldFilesWorld.Moves"/>), its action spots' landings (#2054, as the walks
+    /// take them) and each end of its crossable gaps to the other (<see cref="FieldFilesWorld.Links"/>).</summary>
+    public static IEnumerable<(PlacedThing Thing, Arrival To)> Joins(FieldFilesWorld world, WorldMap map)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(map);
+        return world.Moves(map.Id)
+            .Concat(map.Things.Where(thing => thing is { Kind: ThingKind.Crossing, Lands: not null })
+                .Select(thing => (thing, thing.Lands! with { Map = map.Id })))
+            .Concat(world.Links(map.Id).SelectMany(link => new[] { (link.Start, link.End), (link.End, link.Start) })
+                .Select(ends => (new PlacedThing("gap", ThingKind.Trigger, ends.Item1.X, ends.Item1.Y, ends.Item1.Z), ends.Item2)));
+    }
+
+    /// <summary>Where arriving at <paramref name="lead"/> sets the player down: there, and where its map's entry script
+    /// loads them in some story state (#2377: map 568's <c>post_fadein_init</c> loads map 566's position 0) or puts them
+    /// (<see cref="EntryPlacement"/>).</summary>
+    public static IEnumerable<Arrival> PutsOnArrival(RealWalks walks, Arrival lead)
+    {
+        ArgumentNullException.ThrowIfNull(walks);
+        ArgumentNullException.ThrowIfNull(lead);
+        yield return lead;
+        if (walks.World.FieldOf(lead.Map) is not { } field)
+        {
+            yield break;
+        }
+        foreach (var load in walks.Events
+            .Where(record => record.Field == field && StoryFlagGraph.Kind(record) == TriggerKind.Entry)
+            .SelectMany(record => record.Loads ?? []))
+        {
+            if (walks.World.Arrivals(load.Map) is var arrivals && load.Position >= 0 && load.Position < arrivals.Count)
+            {
+                yield return arrivals[load.Position];
+            }
+        }
+        foreach (var placed in EntryPlacement.Known.Where(known => known.Field == field))
+        {
+            yield return new Arrival(lead.Map, placed.X, placed.Y, placed.Z);
+        }
     }
 
     /// <summary>What a walk that got there owes to the player and not to the mod: how often it walked on from where the
