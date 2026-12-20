@@ -92,10 +92,11 @@ internal static class GuidanceIslands
             // One end on it is enough: a spot over a gap often has no walkable area under its start (map 143).
             joins.AddRange(f.Crossings.Where(c => (GroupOf(c.Area) == root) != (GroupOf(c.LandArea) == root))
                 .Select(c => Inv($"action spot {c.Name} (kind {c.Kind}, {(GroupOf(c.Area) == root ? "from" : "onto")} it)")));
-            // A ladder goes both ways; its flags aren't weighed, as an action spot's aren't.
-            joins.AddRange((f.Ladders ?? []).Where(l => GroupOf(l.Area) is not null && GroupOf(l.TopArea) is not null &&
+            // A ladder goes both ways; a row that is off joins nothing, and the flag that shuts it is named, not weighed.
+            joins.AddRange((f.Ladders ?? []).Where(l => l.On && GroupOf(l.Area) is not null && GroupOf(l.TopArea) is not null &&
                     (GroupOf(l.Area) == root) != (GroupOf(l.TopArea) == root))
-                .Select(l => Inv($"ladder {l.Id} ({(GroupOf(l.Area) == root ? "foot" : "top")} on it)")));
+                .Select(l => Inv($"ladder {l.Id} ({(GroupOf(l.Area) == root ? "foot" : "top")} on it") +
+                    (l.Until is { } until ? $", shut by {until})" : ")")));
             joins.AddRange(f.Objects.Where(o => o.Kind == PlacedObjects.Gimmick && GroupOf(o.Area) == root)
                 .Select(o => $"gimmick {o.Name}"));
             var steps = f.Gaps.Where(g => !g.Crossable && !g.Wall && g.Rise > 0 &&

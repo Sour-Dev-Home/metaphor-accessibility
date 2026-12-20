@@ -4,21 +4,21 @@ using System.Numerics;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>A row of <see cref="LadderTable"/>: the ladder <paramref name="Id"/> of field <c>f_&lt;a&gt;_&lt;b&gt;</c>, the
-/// story flag it waits for and the one that shuts it (null for none).</summary>
-public readonly record struct LadderRow(int A, int B, int Id, int? Flag, int? Until);
+/// story flag it waits for and the one that shuts it (null for none), and whether the row is on at all.</summary>
+public readonly record struct LadderRow(int A, int B, int Id, int? Flag, int? Until, bool On = true);
 
 /// <summary>A ladder of a field: the scene entry whose instance number is its row's id, where it stands, its ends (the
 /// field's <c>in_</c> and <c>out_</c> volumes beside it; null when it has none), the walkable areas there, and its row's
-/// flags. It goes both ways.</summary>
+/// flags and on byte. It goes both ways.</summary>
 public readonly record struct Ladder(int Id, Vector3 At, Vector3? Bottom, Vector3? Top, int? Area, int? TopArea,
-    int? Flag, int? Until);
+    int? Flag, int? Until, bool On = true);
 
 /// <summary>The game's one ladder table, <c>layout/ladder/f_0000_000.ladtbl</c>: <c>LADTBL</c>, the row count at
 /// <c>+0x8</c>, then <see cref="RowSize"/>-byte rows from <c>+0x10</c>, each with its field's two numbers and the ladder's
 /// id (<c>u32</c>s at <c>+0x0</c>, <c>+0x4</c> and <c>+0x8</c>) and two story flags (<c>u16</c>s at <c>+0xc</c> and
-/// <c>+0xe</c>, <c>0xffff</c> for none). A ladder (<c>fldGmcLadder</c>) takes the row whose id is its scene entry's
-/// instance number, as a door does its <c>.doortbl</c> row, and offers its prompt only with its first flag set and its
-/// second off. That the file's two flags are those two is read from the warship, not the loader
+/// <c>+0xe</c>, <c>0xffff</c> for none), and a byte at <c>+0x12</c>, 0 for a row that is off. A ladder (<c>fldGmcLadder</c>) takes the row whose id is its scene entry's
+/// instance number, as a door does its <c>.doortbl</c> row, and offers its prompt only with the row on, its first flag
+/// set and its second off. That the file's byte and two flags are those is read from the warship, not the loader
 /// (docs/findings/ladders-join-the-warship-decks-static.md). On game build 548ddc95… (Steam build 18330018).</summary>
 public static class LadderTable
 {
@@ -36,6 +36,7 @@ public static class LadderTable
     private const int CountAt = 0x8;
     private const int FlagAt = 0xc;
     private const int UntilAt = 0xe;
+    private const int OnAt = 0x12;
     private const ushort NoFlag = 0xffff;
 
     private static ReadOnlySpan<byte> Magic => "LADTBL"u8;
@@ -60,7 +61,8 @@ public static class LadderTable
             var (a, b) = (BinaryPrimitives.ReadInt32LittleEndian(row), BinaryPrimitives.ReadInt32LittleEndian(row[4..]));
             if (a != 0 || b != 0)
             {
-                rows.Add(new(a, b, BinaryPrimitives.ReadInt32LittleEndian(row[8..]), Flag(row[FlagAt..]), Flag(row[UntilAt..])));
+                rows.Add(new(a, b, BinaryPrimitives.ReadInt32LittleEndian(row[8..]), Flag(row[FlagAt..]), Flag(row[UntilAt..]),
+                    row[OnAt] != 0));
             }
         }
         return rows;
@@ -88,8 +90,8 @@ public static class LadderTable
                     int.TryParse(v.Name.AsSpan(prefix.Length), out _) && Across(v.At, at) <= Reach)
                 .Select(v => (Volume?)v).MinBy(v => Across(v!.Value.At, at));
             var (bottom, top) = (End("in_"), End("out_"));
-            ladders.Add(new(row.Id, at, bottom?.At, top?.At, bottom is { } low ? low.Area : areaAt(at), top?.Area,
-                row.Flag, row.Until));
+            ladders.Add(new(row.Id, at, bottom?.At, top?.At, bottom?.Area ?? areaAt(bottom?.At ?? at),
+                top is { } high ? high.Area ?? areaAt(high.At) : null, row.Flag, row.Until, row.On));
         }
         return ladders;
     }

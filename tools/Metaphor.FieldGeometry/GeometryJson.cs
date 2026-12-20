@@ -71,7 +71,7 @@ public static class GeometryJson
         {
             List(text, "ladders", ladders, l => $"{{\"id\": {Int(l.Id)}, \"at\": {Vec(l.At)}, " +
                 $"\"bottom\": {(l.Bottom is { } bottom ? Vec(bottom) : "null")}, \"top\": {(l.Top is { } top ? Vec(top) : "null")}, " +
-                $"\"area\": {Opt(l.Area)}, \"topArea\": {Opt(l.TopArea)}, \"flag\": {Flag(l.Flag)}, \"until\": {Flag(l.Until)}}}");
+                $"\"area\": {Opt(l.Area)}, \"topArea\": {Opt(l.TopArea)}, \"flag\": {Flag(l.Flag)}, \"until\": {Flag(l.Until)}, \"on\": {Bool(l.On)}}}");
         }
         // Only on a field with icon points (#1869, the guidance report).
         if (f.Markers is { Count: > 0 } markers)

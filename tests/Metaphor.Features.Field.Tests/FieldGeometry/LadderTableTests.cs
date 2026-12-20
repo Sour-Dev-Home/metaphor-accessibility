@@ -25,6 +25,7 @@ public sealed class LadderTableTests
             BitConverter.GetBytes(rows[i].Id).CopyTo(bytes, at + 8);
             BitConverter.GetBytes((ushort)(rows[i].Flag ?? 0xffff)).CopyTo(bytes, at + 0xc);
             BitConverter.GetBytes((ushort)(rows[i].Until ?? 0xffff)).CopyTo(bytes, at + 0xe);
+            bytes[at + 0x12] = rows[i].On ? (byte)1 : (byte)0;
         }
         return bytes;
     }
@@ -34,8 +35,9 @@ public sealed class LadderTableTests
     {
         var warship = new LadderRow(156, 5, 10, null, 0x2e04);
         var waits = new LadderRow(155, 5, 3, 0x2d5a, null);
+        var off = new LadderRow(30, 1, 30, null, null, On: false);
 
-        Assert.Equal([warship, waits], LadderTable.Parse(Table(warship, default, waits)));
+        Assert.Equal([warship, waits, off], LadderTable.Parse(Table(warship, default, waits, off)));
     }
 
     [Fact]
@@ -85,6 +87,18 @@ public sealed class LadderTableTests
             [End("in_1", 5 + LadderTable.Reach + 1), End("out_1", 5 - LadderTable.Reach - 1), End("out_door", 5)], _ => 3));
 
         Assert.Equal((null, null, 3, null), (ladder.Bottom, ladder.Top, ladder.Area, ladder.TopArea));
+    }
+
+    // An end volume the walk map put in no area takes the area at its own place.
+    [Fact]
+    public void AnEndWithNoAreaTakesTheAreaAtItsPlace()
+    {
+        var ladder = Assert.Single(LadderTable.Ladders(156, 5, [new LadderRow(156, 5, 10, null, null)],
+            new Dictionary<int, Vector3> { [10] = new(0, 0, 0) },
+            [new("in_1", null, null, null, null, new(10, 0, 0), new(200), 0, null, null),
+             new("out_1", null, null, null, null, new(-10, 400, 0), new(200), 0, null, null)], p => p.Y > 0 ? 2 : 1));
+
+        Assert.Equal((1, 2), (ladder.Area, ladder.TopArea));
     }
 
     [Fact]

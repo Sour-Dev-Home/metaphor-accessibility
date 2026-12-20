@@ -81,9 +81,9 @@
         {"from": 8, "to": 9, "start": [5372.9, 2.3, 71.8], "end": [5372.9, -297.7, -228.2], "across": 300.0, "rise": -300.0, "surface": false, "wall": true, "crossable": false}
       ],
       "ladders": [
-        {"id": 10, "at": [10951.9, -574.0, -285.4], "bottom": [10911.8, -574.0, -284.3], "top": [11033.0, -191.3, -284.8], "area": 0, "topArea": 3, "flag": null, "until": "0x2e04"},
-        {"id": 11, "at": [5374.0, -299.8, -79.4], "bottom": [5373.3, -300.0, -146.4], "top": [5374.7, 0.0, -20.8], "area": 9, "topArea": 8, "flag": null, "until": "0x2e04"},
-        {"id": 12, "at": [2916.9, -574.0, -1123.2], "bottom": [2870.5, -574.0, -1122.4], "top": [2977.1, -154.1, -1122.4], "area": 4, "topArea": 2, "flag": null, "until": "0x2e04"}
+        {"id": 10, "at": [10951.9, -574.0, -285.4], "bottom": [10911.8, -574.0, -284.3], "top": [11033.0, -191.3, -284.8], "area": 0, "topArea": 3, "flag": null, "until": "0x2e04", "on": true},
+        {"id": 11, "at": [5374.0, -299.8, -79.4], "bottom": [5373.3, -300.0, -146.4], "top": [5374.7, 0.0, -20.8], "area": 9, "topArea": 8, "flag": null, "until": "0x2e04", "on": true},
+        {"id": 12, "at": [2916.9, -574.0, -1123.2], "bottom": [2870.5, -574.0, -1122.4], "top": [2977.1, -154.1, -1122.4], "area": 4, "topArea": 2, "flag": null, "until": "0x2e04", "on": true}
       ],
       "markers": [
         {"kind": 5, "index": 57, "variant": 0, "x": 12372.0, "z": -3020.0, "ground": false, "areas": [], "levels": 0, "floor": -1000.0, "floorTop": -350.0, "lowest": true},

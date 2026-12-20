@@ -9,9 +9,9 @@
   (the volume test and the one press) and [`chapter7-story-steps-static.md`](chapter7-story-steps-static.md#the-deck-doors-and-map-219)
 - **Functions:**
   - fldGmcLadder::vf3 | 0x69d270 | .ecode | Field | known only | A ladder's update: which end the player stands in, the facing test and its row's two flags, then the prompt. | docs/findings/field-objects-take-no-action-prompt-static.md; finding
-  - fldGmcLadder::vf5 | 0x69ce90 | [NEEDS VERIFICATION] | Field | known only | Sets the ladder up as a gimmick and names its model's `ladder_bottom` node. | finding; [NEEDS VERIFICATION] section
-  - fldGmcLadder::vf7 | 0x69d650 | [NEEDS VERIFICATION] | Field | known only | Builds the ladder's two volumes from its model's `ladder_bottom` and `ladder_top` nodes and binds the table row whose id is the ladder's. | finding; [NEEDS VERIFICATION] section
-  - unnamed, at 0x69cfb0 | 0x69cfb0 | [NEEDS VERIFICATION] | Field | known only | Gives the prompt for the end the player stands in, from the row's two message labels. | finding; [NEEDS VERIFICATION] section
+  - fldGmcLadder::vf5 | 0x69ce90 | .ecode | Field | known only | Sets the ladder up as a gimmick and names its model's `ladder_bottom` node. | finding; [NEEDS VERIFICATION] section
+  - fldGmcLadder::vf7 | 0x69d650 | .ecode | Field | known only | Builds the ladder's two volumes from its model's `ladder_bottom` and `ladder_top` nodes and binds the table row whose id is the ladder's. | finding; [NEEDS VERIFICATION] section
+  - unnamed, at 0x69cfb0 | 0x69cfb0 | .ecode | Field | known only | Gives the prompt for the end the player stands in, from the row's two message labels. | finding; [NEEDS VERIFICATION] section
 
 For #2345. Maps 215 and 217 (`f_0156_005`, `f_0156_007`) each have three ladders between their lower and upper decks.
 The one ladder table gives each its story flags, the field's scene places it by instance number, as it places doors, and
@@ -22,8 +22,9 @@ report joins a deck by them. The mod's routes don't use them yet. Nothing here h
 
 **The table.** `layout/ladder/f_0000_000.ladtbl` is `LADTBL`, a row count at `+0x8` (19), then `0x34`-byte rows from
 `+0x10`; 7 are blank. A row holds the field's two numbers and the ladder's id (`u32`s at `+0x0`, `+0x4`, `+0x8`), three
-`u16`s at `+0xc`, `+0xe`, `+0x10` (`0xffff` for none), a byte at `+0x12`, and two 16-byte message label hashes at
-`+0x14` and `+0x24` (all the empty string's here). The rows:
+`u16`s at `+0xc`, `+0xe`, `+0x10` (`0xffff` for none; the third is `0xffff` in every row), a byte at `+0x12`, and two
+16-byte message label hashes at `+0x14` and `+0x24` (all the empty string's here). `vf3` keeps a row with the byte 0
+shut; that the file's byte is that one is inferred like the flags below. The rows:
 
 | Field | Ids | `+0xc` | `+0xe` | `+0x12` |
 |---|---|---|---|---|
@@ -42,8 +43,8 @@ at (10951.9, -574.0, -285.4), (5374.0, -299.8, -79.4) and (2916.9, -574.0, -1123
 instance number 0; no row names them.
 
 **The code.** `fldGmcLadder::vf5` sets the gimmick up and names `ladder_bottom`. `vf7` reads the model's `ladder_bottom`
-and `ladder_top` nodes, builds a volume at each, 150 units each way, and keeps the table row whose id equals a number
-of the ladder's own (`0x970290`). That this number is the scene entry's instance number, as a door's is, is inferred:
+and `ladder_top` nodes, builds a volume at each, 150 units each way, and keeps the table row whose id equals the
+ladder's own id (read by `0x970290`). That this id is the scene entry's instance number, as a door's is, is inferred:
 the ids match, and the loader wasn't read. `vf3` finds the end the player stands in (1 the bottom, 2 the top, through
 the same box test as an action spot's, `0x13eb690`) and gives the prompt only when the row is on (a byte), its first
 flag is set or none and its second is off or none. `0x69cfb0` then picks the prompt for that end. The press is the one
@@ -69,15 +70,17 @@ to 81 units across from it:
 | 12 | `in_1` (2870.5, -574.0, -1122.4) | `out_1` (2977.1, -154.1, -1122.4) | 4 to 2 |
 
 These volumes have no `.hittbl` row and no script; that they mark the ladders' ends is inferred from where they stand.
-`in_4` and `out_2` stand by `e_3`, near no ladder. Map 217's three are the same, mirrored (`0x2e05`; 48 to 114 across).
-They are the only fields with `in_N`/`out_N` volumes: `f_0155_005`'s and `f_0030_001`'s ladders have no ends, so they
+`in_4` and `out_2` stand by `e_3`, near no ladder. Map 217's three are laid out alike across the ship's other side
+(`0x2e05`; 48 to 114 across; its ladder 12 is where 215's 11 is). They are the only fields with `in_N`/`out_N` `.hit`
+volumes (action spots elsewhere use the same names, but they are `.act` records, not volumes): `f_0155_005`'s and `f_0030_001`'s ladders have no ends, so they
 join nothing in the model, and `f_0156_002`'s row has no single scene entry with its id.
 
 **What the model and report do.** `LadderTable` reads the rows; the world model writes each ladder of a field with its
 place, ends, areas and flags under `ladders` (`data/fields/maps/f_0156_005.json`, `f_0156_007.json`). The guidance
-report's island check counts a ladder with one end on an island and the other off it as a join, as it does an action
-spot; it doesn't weigh the flags. Map 215's upper deck (areas 2, 3, 8) is now "joined by ladder 10, ladder 11, ladder
-12".
+report's island check counts a ladder whose row is on, with one end on an island and the other off it, as a join; it
+names the flag that shuts it and doesn't weigh it, as it doesn't an action spot's. Map 215's upper deck (areas 2, 3, 8)
+is now "joined by ladder 10 (top on it, shut by 0x2e04)", and the same for 11 and 12. After `0x2e04` that join is
+shut: the line is right only for the descent before it.
 
 **Not done.** The mod's routes (`FieldLinks`, `field.routeCrossings`) read action spots only, so the guide on the upper
 deck still has no way down to `door3`; routing over a ladder needs its shutting flag and its own words, and a by-ear
