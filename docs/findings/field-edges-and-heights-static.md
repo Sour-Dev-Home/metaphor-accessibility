@@ -48,8 +48,10 @@ every released field to `data/fields/edges/<field>.json`.
   `carpet`, `mud` and `waterSurface`, each with `_C1_E0_W0__` but the last, `_C1_E0_W1__`. Read as indexes from 0, `none`
   is the null area 0 and the other twelve name ids 1 to 12 (13, in one file, has no name). Then the four small fields
   `f_0011_003` to `f_0011_006` have a few carpet cells (10), `f_0154_010`, `_011` and `_013` are mostly mud (11), and
-  only `f_0004_001` has water surface (12, 55,376 cells). That the area id is that index is our guess from the count
-  and order alone, `[NEEDS VERIFICATION]` (by ear: footsteps on each). The other 13 `.MCL` files hold other names (`colmat_wall_normal`,
+  only `f_0004_001` has water surface (12, 55,376 cells). The game's navmesh builder copies a collision shape's tag
+  into the area, and the engine's `colmat_` names and the footstep cues share this order, so 11 is `blood` (cue
+  `slime`) and 13 `water_mud`; the table and what stays unverified are in
+  [`field-area-ids-footstep-materials-static.md`](field-area-ids-footstep-materials-static.md) (#2219). The other 13 `.MCL` files hold other names (`colmat_wall_normal`,
   `colmat_ground_dirt`, `colmat_water_mud`) or none.
 - **Water.** So water is area 12 by that reading. No released field has a cell of it; `water` is empty in every
   released file. Water the player can't walk on has no cells; it shows only as an open ledge or a drop.
@@ -127,4 +129,4 @@ every released field to `data/fields/edges/<field>.json`.
 - A railing lower than half the agent's height (75) doesn't count as a wall, so a railed balcony is a ledge; and
   corners where the edge turns between two cells (concave) don't join, so such a run is two.
 - Stairs versus ramps in towns, where area 62 is nearly absent.
-- What the area ids mean beyond 62 and the material reading (13, and the `C`, `E`, `W` flags).
+- The `.MCL` names' `C`, `E`, `W` flags; 13 and 62 are read in [`field-area-ids-footstep-materials-static.md`](field-area-ids-footstep-materials-static.md).
