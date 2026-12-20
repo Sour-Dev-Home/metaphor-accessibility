@@ -123,6 +123,21 @@ public sealed class TimeWalksTests
     }
 
     [Fact]
+    public void TheMountainTownsNightPassesOnTheRunner()
+    {
+        // #2349: after row 73 the player stands on map 14 (f_0005_001), whose place has no bed of its own the walk may use.
+        var time = new TimeWalks(
+            new GameSchedule([Slot("09-11 yoru", on: [Starts], places: 14), Slot("09-12 asa", on: [Ends])]), [],
+            [new RestSpot(114, "f_0030_001", new PlacedThing("collision_025", ThingKind.Trigger, 0, 0, 0, Prompt: true), "Col_Rest")],
+            [Row("06-02 asa")], _ => true, map => map switch { 14 => "f_0005_001", 114 => "f_0030_001", _ => null });
+
+        var plan = time.Plan(Row("09-12 asa"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal("map 114 collision_025", Assert.Single(plan.Steps).Note);
+    }
+
+    [Fact]
     public void WithNoBedInReachAndAnEndNoLoadedScriptHoldsTheNightSaysSo()
     {
         var plan = Time([Slot("06-02 yoru", on: [Starts], places: 5)], reachable: false).Plan(Row("06-05 asa"));

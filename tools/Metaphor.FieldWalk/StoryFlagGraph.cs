@@ -41,10 +41,10 @@ public sealed record StoryRow(int Row, int Starts, int EndedBy, int? Later, IRea
 /// it sets flags. <paramref name="Step"/> is the story step flag it fires before, or null. <paramref name="Calendar"/>:
 /// its block calls <c>SeqCallCalendar()</c> (<c>story-events.json</c>'s <c>calendar</c>). <paramref name="CalledWith"/>:
 /// when that call is on one branch of the block, the flags set on that same branch (<c>branches</c>, #2326); null when
-/// it runs every time the block does.</summary>
+/// it runs every time the block does. <paramref name="Id"/>: the event's id in <c>story-events.json</c>, or null.</summary>
 public sealed record StoryTriggerRecord(
     string Field, string Kind, string? Function, IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff,
-    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false, IReadOnlyList<int>? CalledWith = null)
+    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false, IReadOnlyList<int>? CalledWith = null, string? Id = null)
 {
     /// <summary>Whether the run of the event that sets <paramref name="flag"/> calls the calendar too.</summary>
     public bool CallsCalendarWith(int flag) => Calendar && (CalledWith ?? Sets).Contains(flag);
@@ -92,7 +92,8 @@ public static class StoryData
     /// (<c>tools/Metaphor.StoryFlags --events</c>, generated from the game's scripts, so never committed): as
     /// <c>collision</c>, <c>door</c> and <c>entry</c> records under the volume's function, the door's name or the entry
     /// script's function, with no step. An entry script's fade-in functions (<c>fini_*.cnut:post_fadein_init</c>) are
-    /// listed there as calls.</summary>
+    /// listed there as calls. A block several fields' entry scripts share (<c>*:init</c>, no field) is one record per
+    /// field of its <c>entryFields</c> (#2349).</summary>
     public static IReadOnlyList<StoryTriggerRecord> Events(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
@@ -105,13 +106,13 @@ public static class StoryData
                 ("entry" or "call", _) when EntryFunction(story) is not null => "entry",
                 _ => null,
             }))
-            .Where(pair => pair.Kind is not null && Text(pair.Story, "field") is not null &&
-                (pair.Kind == "entry" || Text(pair.Story, "key") is not null))
-            .Select(pair => new StoryTriggerRecord(
-                Text(pair.Story, "field")!, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
-                Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
-                Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
-                CalledWith: CalledWith(pair.Story)))];
+            .Where(pair => pair.Kind is not null && (pair.Kind == "entry" || Text(pair.Story, "key") is not null))
+            .SelectMany(pair => (Text(pair.Story, "field") is { } field ? [field] : Strings(pair.Story, "entryFields"))
+                .Select(field => new StoryTriggerRecord(
+                    field, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
+                    Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
+                    Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
+                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"))))];
     }
 
     // The flags an event sets on the branches its calendar call runs with (story-events.json's `branches`, #2326), or null
@@ -137,15 +138,16 @@ public static class StoryData
             : null;
     }
 
-    // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…"), when
-    // it is one that runs on arrival, or null.
+    // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…", or a
+    // shared "*:init~2" with entryFields), when it is one that runs on arrival, or null.
     private static string? EntryFunction(JsonElement story)
     {
-        if (Text(story, "id") is not { } id || !id.Contains("/init/fini_", StringComparison.Ordinal) || id.Split(':') is not [_, var function, ..])
+        if (Text(story, "id") is not { } id || id.Split(':') is not [var script, var function, ..] ||
+            !(id.Contains("/init/fini_", StringComparison.Ordinal) || (script == "*" && Strings(story, "entryFields").Length > 0)))
         {
             return null;
         }
-        function = function.Split('#')[0];
+        function = function.Split('#')[0].Split('~')[0];
         return function.EndsWith("init", StringComparison.Ordinal) ? function : null;
     }
 

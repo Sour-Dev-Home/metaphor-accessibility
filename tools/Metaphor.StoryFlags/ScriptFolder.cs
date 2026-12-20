@@ -46,7 +46,8 @@ public static class ScriptFolder
     }
 
     /// <summary>Merges blocks that are the same function with the same flags, scenes and slot in more than one script
-    /// into one node whose script is <c>*</c>; the rest stay as they are, in their order.</summary>
+    /// into one node whose script is <c>*</c>, which keeps the scripts in <see cref="StoryNode.SharedBy"/>; the rest stay
+    /// as they are, in their order.</summary>
     public static IReadOnlyList<StoryNode> Shared(IReadOnlyList<StoryNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -54,13 +55,14 @@ public static class ScriptFolder
             string.Join(',', n.Needs), string.Join(',', n.NeedsOff), string.Join(',', n.Sets), string.Join(',', n.Clears),
             string.Join(',', n.Scenes), n.When, n.Calendar, n.CalendarAlways, n.AfterChoice, string.Join(';', n.Branches.Select(b =>
                 $"{string.Join(',', b.Sets)}/{string.Join(',', b.Clears)}/{string.Join(',', b.Scenes)}/{b.Calendar}")));
-        var counts = nodes.GroupBy(Key).ToDictionary(g => g.Key, g => g.Select(n => n.Script).Distinct().Count());
+        var scripts = nodes.GroupBy(Key).ToDictionary(g => g.Key,
+            g => (IReadOnlyList<string>)[.. g.Select(n => n.Script).Distinct().Order(StringComparer.Ordinal)]);
         var merged = new List<StoryNode>();
         var emitted = new HashSet<string>();
         foreach (var node in nodes)
         {
             var key = Key(node);
-            if (counts[key] == 1)
+            if (scripts[key].Count == 1)
             {
                 merged.Add(node);
             }
@@ -69,7 +71,7 @@ public static class ScriptFolder
                 // Two variants of one library function, each shared, get ids "*:f" and "*:f~2".
                 var id = "*:" + node.Id[(node.Script.Length + 1)..];
                 var variant = merged.Count(m => m.Id == id || m.Id.StartsWith(id + "~", StringComparison.Ordinal));
-                merged.Add(node with { Script = "*", Id = variant == 0 ? id : $"{id}~{variant + 1}" });
+                merged.Add(node with { Script = "*", Id = variant == 0 ? id : $"{id}~{variant + 1}", SharedBy = scripts[key] });
             }
         }
         return merged;

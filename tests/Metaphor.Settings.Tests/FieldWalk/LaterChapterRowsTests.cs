@@ -180,6 +180,55 @@ public sealed class LaterChapterRowsTests
         Assert.DoesNotContain("- Chapter 2,", table, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void RowSeventyThreesSharedInitIsEnteringAFieldWhoseEntryScriptHoldsIt()
+    {
+        // #2349: row-setters.json names row 73's setter *:init with no field; the story events say which fields' entry
+        // scripts hold it (two of the seven, docs/findings/chapter8-story-steps-static.md).
+        var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, """
+            {"events": [
+              {"id": "*:init", "trigger": "entry", "field": null, "object": null, "key": null, "needs": ["0x11dc"], "needsOff": ["0x11dd"], "sets": ["0x11dd"], "calendar": false, "calendarAlways": false, "branches": [], "entryFields": ["f_0005_001", "f_0015_003"]},
+              {"id": "*:Car_AccessSpot_Col_Ctrl", "trigger": "entry", "field": null, "object": null, "key": null, "needs": [], "needsOff": [], "sets": ["0x1ad6"], "calendar": false, "calendarAlways": false, "branches": [], "entryFields": []}
+            ]}
+            """);
+        try
+        {
+            var events = StoryData.Events(file);
+            var walks = new RealWalks(RealMapsTests.DataFolder(), Committed.Value.World, archive: null, events);
+            var row = walks.Rows.Single(row => row.Row == 73);
+            var graph = new StoryFlagGraph(walks.Rows, [], row, row.Setters[0], walks.World.FieldOf, walks.World.FunctionOf);
+            var map14 = walks.World.MapsOf("f_0005_001").Single();
+
+            Assert.Equal(["f_0005_001", "f_0015_003"], events.Select(record => record.Field));
+            Assert.All(events, record => Assert.Equal(("entry", "init"), (record.Kind, record.Function)));
+            Assert.Equal(["f_0005_001", "f_0015_003"], row.Setters.Select(setter => setter.Field));
+            Assert.All(row.Setters, setter => Assert.Equal(TriggerKind.Entry, setter.Walk));
+            Assert.Contains(new FlagChange(0x11dd, true),
+                graph.Effects(map14, FakeFieldGame.EntryThing, TriggerKind.Entry, flag => flag == 0x11dc));
+            Assert.DoesNotContain(new FlagChange(0x11dd, true),
+                graph.Effects(map14, FakeFieldGame.EntryThing, TriggerKind.Entry, flag => flag is 0x11dc or 0x11dd));
+            // Without the events the setter has no field, so no walk.
+            Assert.Null(Assert.Single(Committed.Value.Rows.Single(row => row.Row == 73).Setters).Walk);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void RowSeventyFiveSaysItsFieldHasNoArrivalPointsNotThatTheyAreOffTheGround()
+    {
+        // #2349: map 238's field has no .pos in the archive (build 548ddc95), so the world model holds no arrival there.
+        var walks = Committed.Value;
+
+        var plan = walks.Plan(walks.Rows.Single(row => row.Row == 75));
+
+        Assert.Null(plan.Goal);
+        Assert.Equal("f_0159_001 has no arrival points in its file", plan.Problem);
+    }
+
     // No ground without the game's archive: every bed is taken as reachable, as in TimeWalksTests.
     private static TimeWalks Time(RealWalks walks)
     {
