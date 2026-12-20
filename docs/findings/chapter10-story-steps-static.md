@@ -187,6 +187,31 @@ Left, each with why:
 - **No-marker** (3): maps 568 and 572, the two battle rooms whose first visit moves the player on (568's now has a
   draft back; 572's door has no position), and `f_0178_041`, the side mission.
 
+### The dungeon's stages in the walk (#2375)
+
+`CapitalDungeon` in `tools/Metaphor.FieldWalk/Dungeon.cs` walks dungeon flags `0x3c54` (map 565's `init`) to `0x3c5f`
+(map 574's `door_0003`), all row 89. The last stage ends at map 574's `door_0002`, which sets `0x3104` and calls the
+calendar; with `0x3104` on, `D11_clear_yoru` sets row 89's `0x1202` that night (steps 3 to 13). The walk takes the flags
+in order, so the west wing (`0x3c5c`, map 572's entry) comes before the east wing (`0x3c5d`, map 570's `door_0004`).
+`story-events.json` was regenerated for it (2026-12-20, [the events note](story-events-from-scripts-static.md#steps),
+step 2).
+
+Of the 12 stages, 9 are reached. The other 3 are gaps in the walk, not in the guidance:
+
+- **`0x3c59`, map 568's move.** The walk goes from map 567's `door_0002` to map 568, but it doesn't model step 6:
+  map 568's `post_fadein_init` moves the player to map 566. Map 568's draft leads back through its door to map 567, so
+  the walk goes round between the two maps until it gives up after 40 presses.
+- **`0x3c5b`, the wings' order.** On map 569 the game's #79 leads to the east wing, map 570, as step 9 reads it. The
+  walk wants the west wing first, by flag order. In its transcript (step 7) it follows the guidance into map 570, reaches
+  the marker there, comes back through `door_0004` to map 569, and is led to the east door again; it never takes the
+  west door to map 571, and the mod's "at the objective" doesn't set the stage's flag, so it runs out of time. The
+  guidance follows the game's markers; the walk's order is the gap.
+- **`0x3c5d`, no walk.** Map 570's `door_0004` sets it and leads to map 569, whose entry sets `0x3c5e` at once, so
+  the stage has nothing to walk.
+
+`0x3c5f`, the last stage, is reached, so row 89 is now reached in simulation ("dungeon clear"). The sweep gives 59 of the
+60 rows that time ends (58 before) and 48 of 71 dungeon flags (39 of 59). The two walk gaps are filed as #2377.
+
 ## Steps
 
 .NET SDK 9.0.319, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install, its SHA-256 matching the header; Python
@@ -208,6 +233,10 @@ Left, each with why:
 6. `... -- --edges base.cpk`, `--mechanisms base.cpk`, `--field-enemies base.cpk`, `--ambient base.cpk`,
    `--check-world --released`, `--guidance-report`, and `dotnet run --project tools/Metaphor.TravelNetwork -c Release
    -- base.cpk`.
+7. 2026-12-20, #2375: `story-events.json` regenerated as in
+   [the events note](story-events-from-scripts-static.md#steps), step 2; `dotnet run --project tools/Metaphor.FieldWalk
+   -c Release -- flag 0x3c54 --events out/sf/story-events.json --transcript`, and the same for each flag to `0x3c5f`;
+   then `... -- sweep --events out/sf/story-events.json --out docs/contributors/reference/field-walk-coverage.md`.
 
 ## By-ear checklist
 

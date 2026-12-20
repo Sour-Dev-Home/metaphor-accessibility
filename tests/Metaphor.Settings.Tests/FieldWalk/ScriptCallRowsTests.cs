@@ -29,9 +29,9 @@ public sealed class ScriptCallRowsTests
 
         Assert.True(TimeWalks.Applies(row));
         Assert.Equal(TimeWalks.NotCleared, Time().Plan(row).Problem);
-        // No Dungeon walks D11's stages, so the sweep says that, not that a walk stopped short.
+        // Dungeon.CapitalDungeon walks D11's stages (#2375): with none of them walked the row waits on its last stage.
         RowWalk[] walked = [new(89, 0x1202, "call", null, false, false, 0, 0, 0, "no field event ends it (call)")];
-        Assert.Equal(Sweep.NoStageWalk, Assert.Single(Sweep.Simulate(walked, Committed.Value, Time(), [])).Reason);
+        Assert.Equal(TimeWalks.NotCleared, Assert.Single(Sweep.Simulate(walked, Committed.Value, Time(), [])).Reason);
     }
 
     [Fact]
