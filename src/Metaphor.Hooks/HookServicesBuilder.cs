@@ -34,6 +34,7 @@ internal static class HookServicesBuilder
         recorder ??= NoRecorder.Instance;
         // The game reads the features use; the loader locates what each reads (#300).
         var gameData = new GameDataRead();
+        var weather = new WeatherRead();
         var party = new BattlePartyMemory(gameData);
         var characterTable = DataTableRead.Characters();
         var followerTable = DataTableRead.Followers();
@@ -84,7 +85,7 @@ internal static class HookServicesBuilder
             AreaMap = new AreaMapMemory(sceneClass),
             MessageLogRows = new MessageLogRowsMemory(screenClasses.Owners),
             PartyExp = new PartyExpMemory(gameData),
-            Calendar = gameData,
+            Calendar = new CalendarRead(gameData, weather),
             UnitArchetypes = CaptureProbes.Archetypes(new UnitArchetypesMemory(gameData), devMode, log),
             BattleScene = battleScene,
             // Kept as built: the composition's may be the recorded one (#1872), and the hooks need this one.
@@ -185,6 +186,7 @@ internal static class HookServicesBuilder
             NameEntryEnter = context.Find<NameEntryEnter>(),
             NameEntryCharacters = context.Find<NameEntryCharacters>(),
             GameData = gameData,
+            Weather = weather,
             CharacterTable = characterTable,
             FollowerTable = followerTable,
             Voice = voiceLanguage,

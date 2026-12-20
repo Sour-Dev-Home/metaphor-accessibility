@@ -10,7 +10,7 @@ namespace Metaphor.Hooks;
 /// (docs/raw-sources/game-names-static-2026-11-20.md) and session 1 (docs/findings/player-name-in-game-data.md). Game
 /// build 548ddc95… (Steam build 18330018). Only read, through <see cref="ModuleMemoryReader"/>; nothing is hooked,
 /// called or written.</summary>
-internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
+internal sealed class GameDataRead : IReadsGlobal
 {
     private const int Flags = 0x22c5c;
     private const int PlayerName = 0x24770;
@@ -178,6 +178,23 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
         return Data() is { } data && ModuleMemoryReader.ReadBytes(data + CalendarAt, bytes)
             ? GameDate.From(BitConverter.ToInt32(bytes, 0), BitConverter.ToInt32(bytes, 4), BitConverter.ToInt32(bytes, 8))
             : null;
+    }
+
+    // The weather getter 0x72a8d0's cache keys (#192): counters 30 and 31, beside counter 3 above, and the day count and
+    // time of day at CalendarAt and +8, as the getter reads them (Ghidra 12.2, decompile 0x72a8d0, 2026-12-20;
+    // docs/findings/deadline-countdown-and-weather-static.md). Read-only. Build 548ddc95… (Steam 18330018).
+    private const int WeatherCountersAt = 0x233f4 + 30 * 4;
+
+    /// <summary>The values the weather getter keys its cache on, as they are now, or null when unknown.</summary>
+    public (int Counter30, int Counter31, int DayCount, int Time)? WeatherKeys()
+    {
+        var counters = new byte[8];
+        var date = new byte[CalendarLength];
+        return Data() is { } data && ModuleMemoryReader.ReadBytes(data + WeatherCountersAt, counters) &&
+            ModuleMemoryReader.ReadBytes(data + CalendarAt, date)
+                ? (BitConverter.ToInt32(counters, 0), BitConverter.ToInt32(counters, 4), BitConverter.ToInt32(date, 0),
+                    BitConverter.ToInt32(date, 8))
+                : null;
     }
 
     /// <summary>The elements the game records as known for <c>Enemy.TBL</c> row <paramref name="id"/> (#255), bit n for
