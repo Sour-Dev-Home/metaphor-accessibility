@@ -58,14 +58,34 @@ public sealed class PeopleTalks
                 Flags(spot, "from"), Flags(spot, "until"), At(spot, 0), At(spot, 2)))];
     }
 
-    /// <summary><paramref name="row"/> with a talk setter for each of its calls a placed person's script holds; the row
-    /// as it is when there is none.</summary>
+    /// <summary><paramref name="row"/> with a talk setter for each of its calls a placed person's script holds, and each
+    /// talk that names several people narrowed to those placed with its function while the row is current; the row as
+    /// it is when there is neither.</summary>
     public StoryRow With(StoryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
         var talks = row.Setters.Where(setter => setter.Trigger == "call" && setter.Field is null)
             .SelectMany(setter => Talks(setter, row.Starts)).ToList();
-        return talks.Count == 0 ? row : row with { Setters = [.. row.Setters, .. talks] };
+        var setters = row.Setters.Select(setter => Narrowed(setter, row.Starts)).ToList();
+        return talks.Count == 0 && setters.SequenceEqual(row.Setters) ? row : row with { Setters = [.. setters, .. talks] };
+    }
+
+    // A talk row-setters.json lists by every person its script stands at (#2347 row 84: npc_0006_006_FOREST_001_01 is
+    // both FOREST_06_01's talk01 and FOREST_01's talk02): only those whose spot runs its function while the row is
+    // current, or the talk as it is when none or all do.
+    private RowSetter Narrowed(RowSetter setter, int starts)
+    {
+        var colon = setter.Id.IndexOf(':', StringComparison.Ordinal);
+        if (setter is not { Trigger: "talk", Field: { } field, Names.Count: > 1 } || colon < 0)
+        {
+            return setter;
+        }
+        var script = Path.GetFileNameWithoutExtension(setter.Id[..colon]);
+        var function = setter.Id[(colon + 1)..].Split('#')[0];
+        var names = spots.Where(spot => spot.Field == field && Path.GetFileNameWithoutExtension(spot.Script) == script &&
+                spot.Function == function && setter.Names.Contains(spot.Name) && Placed(spot, starts))
+            .Select(spot => spot.Name).Distinct().ToList();
+        return names.Count == 0 || names.Count == setter.Names.Count ? setter : setter with { Names = names };
     }
 
     private IEnumerable<RowSetter> Talks(RowSetter setter, int starts)

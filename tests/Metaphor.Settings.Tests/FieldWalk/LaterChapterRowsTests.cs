@@ -40,6 +40,20 @@ public sealed class LaterChapterRowsTests
         Assert.Equal(["npc_0002_001_CLIFF_25_01"], talk.Names);
     }
 
+    // #2347: row 84's talk is npc_0006_006_FOREST_001_01's talk01, and row-setters.json names both people that script
+    // stands at. Only npc_0006_006_FOREST_06_01 runs talk01, from 0x11f8 until 0x11f9; npc_0006_006_FOREST_01 runs
+    // talk02, from 0x11f9 (data/people/placements.json).
+    [Fact]
+    public void ATalkNamingSeveralPeopleIsToTheOneWhoRunsItsFunctionWhileTheRowIsCurrent()
+    {
+        var walks = Committed.Value;
+
+        var row = Talks(walks).With(walks.Rows.Single(row => row.Row == 84));
+
+        var talk = Assert.Single(row.Setters, setter => setter.Trigger == "talk");
+        Assert.Equal(["npc_0006_006_FOREST_06_01"], talk.Names);
+    }
+
     [Fact]
     public void ARowWithNoCallAPersonsScriptHoldsIsLeftAsItIs()
     {

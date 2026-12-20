@@ -52,7 +52,7 @@ are `data/fields/maps/`'s; "places" is the calendar's `Func_CallField_MapID(map,
 | 4 | 81 | `0x11f2` | proven | maps 2, then 3 | map 3's `Col_e11_005_001` sets `0x11f3` (above); its choice's answer a guess | the game's #81 on maps 1, 2 and 3 |
 | 5 | 82 | `0x11f3`, `0x11f4`, `0x11f5` | proven | maps 18, 19, 226 | map 19's `Col_e12_002_001` (needs `0x11f3`, `0x11f4` off) sets `0x11f4`, plays `e12_002_001`; map 226's `init` (`0x11f4` on, `0x11f5` off) sets `0x11f5`, plays `e12_003_001`, places 226 position 3; 226's `Col_e12_004_001` (`collision_002`, needs `0x11f5`) sets `0x11f6`, plays `e12_004_001`, places 226 position 2 | the game's #82 on maps 18, 19, 226 |
 | 6 | 83 | `0x11f6`, `0x11f7` | proven; the in-scene win a guess | maps 226, 227, 228 | map 228's `Col_e12_005_001` (needs `0x11f6`, `0x11f8` off) plays `e12_005_001`, `e12_006_001`; with `0x11f7` (set by `event_main`'s `e12_006_001_ALL_CLEAR`) it plays `e12_008_001` to `e12_012_001`, sets `0x910` and calls `SeqCallCalendar()`; without it, `e12_007_001` and `GAMEOVER_EVENT()`. 09-24 `yugata` sets `0x11f8`, plays `e13_001_001`, places map 228 position 6 | the game's #83 on 226; new: drafts at 227's door down, at 228's scene (arrival 6, inside its volume) and at 229's door back, with #83 turned off on 227, 228 and 229 |
-| 7 | 84 | `0x11f8` | proven | maps 228, 229 | map 229's person `npc_0006_006_FOREST_06_01` (`talk01`, from `0x11f8` to `0x11f9`) sets `0x11f9`, plays `e13_002_001`, `e13_004_001`, places 229 position 1 | new: draft at 228's door on, #84 off there; the game's #84 by the person on 229 |
+| 7 | 84 | `0x11f8` | proven | maps 228, 229 | map 229's person `npc_0006_006_FOREST_06_01` (`talk01`, from `0x11f8` to `0x11f9`) sets `0x11f9`, plays `e13_002_001`, `e13_004_001`, places 229 position 1 | new: draft at 228's door on, #84 off there; on 229 a draft at the person, #84 off (#2347) |
 | 8 | 85 | `0x11f9` | proven | maps 229, 228, then 227 | map 228's walk-in `Col_e13_005_001m` plays `e13_005_001m`; its door `FOREST05_Goto_cave` (testing `0x11f9`, `0x11fa`) offers a choice, then loads map 227 position 1, whose `pre_fadein_init` (`0x11f9` on, `0x11fa` off) sets `0x11fa`, plays `e13_005_002`, runs battle `0x27b`, plays `e13_006_001` and calls `SeqCallCalendar()` | new: drafts at 229's door back and 228's cave door, #85 off on both |
 | 9 | 86 | `0x11fa` | proven | the calendar | 09-24 `yoru` sets `0x114`, plays `e13_007_001`, `e13_009_001`; 09-25 `asa` a special travel; `hiru` plays `e13_010_001` to `e14_004_002m`, sets `0x11fb`, places map 2 position 15 | none (the calendar) |
 | 10 | 87 | `0x11fb` | proven | map 2 | map 2's inn door `KING02_INN01` with `0x11fb` on and `0x11fc` off calls `SeqCallCalendar()` and loads map 20; 09-25 `yoru` sets `0x11fc`, plays `e14_005_001`, places map 20 position 0 | new: draft at the inn door, #87 (off the ground) turned off |
@@ -169,6 +169,22 @@ Left, each with why:
   270; map 228's side rooms (area 3, arrivals 3 and 4), which its same-map doors reach.
 - **Rows 79 and 86** wait on the calendar, with nothing to walk to; **rows 80 and 88**: that the bed moves the day on
   is a guess; **step 6's win** (`0x11f7`) is set by an event script, so how the player earns it is a guess.
+
+### Row 84's talk on map 229 (#2347)
+
+`data/objectives/row-setters.json` lists row 84's setter as `npc_0006_006_FOREST_001_01.cnut:talk01`, with both people
+that script stands at as its names. `data/fields/maps/f_0006_006.json` (the field's `.npc` layout) gives `talk01` only
+to `npc_0006_006_FOREST_06_01` at (498.2, -33.9, 1842.9); `npc_0006_006_FOREST_01` at (0, 16.1, 8559.2) runs `talk02`,
+placed from `0x11f9` (`data/people/placements.json`, its from flags guessed). The game's #84 converts to (629, 1753)
+(`--objective-routes 83-85 f_0006_006`), about 160 units from the person, and nearer `npc_0006_006_FOREST_06_02` and
+`_06_03`, whose layout rows name no script.
+
+- **Waypoints:** a draft at that person for row 84 on map 229, and #84 off there, so `O` leads to the person.
+- **The walk** took `FOREST_01`'s spot as the talk, because it matched the setter by name only; it now keeps the
+  people placed with the setter's function while the row is current (`tools/Metaphor.FieldWalk/PeopleTalks.cs`).
+- **Still a guess:** the mod says "Reached the objective" about 137 units short of the person, where the walk's first
+  confirm talks to the nearer `_06_03` and does nothing; the walk reaches the row on a later confirm. Whether the game
+  offers a talk to a person whose layout names no script is [NEEDS VERIFICATION].
 
 ## Steps
 
