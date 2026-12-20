@@ -1,7 +1,7 @@
 namespace Metaphor.Settings.Tests.FieldWalk;
 
-/// <summary>The waterway's and the temple's stages (#2350) and the rows their clear scripts end, 41, 63 and 64, over the
-/// committed data (game build 548ddc95).</summary>
+/// <summary>The waterway's, the temple's (#2350) and chapter 10's dungeon's (#2375) stages and the rows their clear scripts
+/// end, 41, 63, 64 and 89, over the committed data (game build 548ddc95).</summary>
 [Trait("Category", "Unit")]
 public sealed class DungeonClearRowsTests
 {
@@ -17,6 +17,9 @@ public sealed class DungeonClearRowsTests
             [0x2d61, 0x2d62, 0x2d63, 0x2d64, 0x2d04, 0x11a8, 0x2905], Calendar: true),
         new("f_0157_001", "entry", "init", [], [], [0x3c4c]),
         new("f_0157_007", "collision", "e_1", [], [0x2f0a], [0x913, 0x2f0a, 0x11cb], Calendar: true),
+        new("f_0161_001", "entry", "init", [], [], [0x3c54]),
+        new("f_0161_010", "door", "door_0003", [], [0x3145], [0x3c5f]),
+        new("f_0161_010", "door", "door_0002", [], [], [0x3104], Calendar: true),
     ];
 
     [Fact]
@@ -92,6 +95,34 @@ public sealed class DungeonClearRowsTests
         Assert.Equal(Enumerable.Range(0x3c4c, 6), plans.Select(plan => plan.Flag));
         Assert.All(plans, plan => Assert.Equal(63, plan.Row));
         Assert.Equal((0x3c51, "walk-in", "map 209 has no arrival on its ground"), (last.Flag, last.Trigger, last.Problem));
+    }
+
+    [Fact]
+    public void RowEightyNineIsClearedOnlyOnceTheCapitalDungeonsLastStageIsWalked()
+    {
+        // D11_clear_yoru sets row 89's 0x1202 the night after map 574's door_0002 (chapter 10, step 13); before #2375 no
+        // walked dungeon named it, so the row said it had no stage walk.
+        var walks = Committed.Value;
+        RowWalk[] rows = [new(89, 0x1202, "call", null, false, false, 0, 0, 0, "no field event ends it (call)")];
+
+        var cleared = Assert.Single(Sweep.Simulate(rows, walks, Time(walks), [Last(Dungeon.CapitalDungeon, 574, true)]));
+        var stuck = Assert.Single(Sweep.Simulate(rows, walks, Time(walks), [Last(Dungeon.CapitalDungeon, 574, false)]));
+
+        Assert.True(Dungeon.CapitalDungeon.Clears(walks.Rows.Single(row => row.Row == 89)));
+        Assert.True(cleared.Reached, cleared.Reason);
+        Assert.Equal(TimeWalks.NotCleared, stuck.Reason);
+    }
+
+    [Fact]
+    public void TheCapitalDungeonsStagesEndAtMap574sDoor0002()
+    {
+        // 0x3c5f: map 574's door_0003; door_0002 sets 0x3104 and calls the calendar, which D11_clear_yoru reads.
+        var plans = Stages(Dungeon.CapitalDungeon).Plans;
+        var last = plans[^1];
+
+        Assert.Equal(Enumerable.Range(0x3c54, 12), plans.Select(plan => plan.Flag));
+        Assert.All(plans, plan => Assert.Equal(89, plan.Row));
+        Assert.Equal((0x3c5f, "interact", 574, (string?)null), (last.Flag, last.Trigger, last.Goal?.Map, last.Problem));
     }
 
     private static StageWalk Last(Dungeon dungeon, int map, bool reached) =>

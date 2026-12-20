@@ -10,12 +10,16 @@ namespace Metaphor.Features.Field.Tests;
 /// <item>Map 207 (<c>f_0157_005</c>, row 63): <c>e_2</c> at (-10139.2, 15.2, -11504.9) sets <c>0x3c4e</c>, while the
 /// reachable copy of #65 stands in the east of the hall; <c>door_0014</c> at (5100, 0, -17425) sets <c>0x3c4f</c>,
 /// while #66 stands on a part no route joins.</item>
+/// <item>Map 220 (<c>f_0156_010</c>, row 49): the game's #59 stands on the bridge, whose <c>door2</c> and <c>door3</c>
+/// lead nowhere and only set <c>0x2e25</c>; the vent <c>e_1</c> at (1966.2, 208.7, 1424.7), which needs <c>0x2e25</c>,
+/// sets <c>0x3c48</c> (#2375).</item>
 /// </list></summary>
 [Trait("Category", "Unit")]
 public sealed class DungeonTriggerDraftsTests
 {
     private const int Waterway = 187;
     private const int Temple = 207;
+    private const int Warship = 220;
 
     private readonly HashSet<int> set = [];
 
@@ -30,7 +34,7 @@ public sealed class DungeonTriggerDraftsTests
             [.. Enumerable.Range(0, row + 1).Select(each => new MainMissionRow(MainMissionFlags.First + each, $"A{each}"))];
         return new(
             flag => set.Contains(flag), () => rows,
-            map => map switch { Waterway => (155, 5), Temple => (157, 5), _ => null },
+            map => map switch { Waterway => (155, 5), Temple => (157, 5), Warship => (156, 10), _ => null },
             new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline),
             new FittedMapToWorld(new Dictionary<string, MapConversion>()),
             ObjectiveData.ParseWaypoints(json), markerGates: ObjectiveData.ParseMarkerGates(json));
@@ -100,5 +104,22 @@ public sealed class DungeonTriggerDraftsTests
         set.UnionWith([0x3c4c, 0x3c4d, 0x3c4e, 0x3c4f]);
 
         Assert.Null(Target(Shipped(63), Temple, new(5100, 0, -17000, 0)));
+    }
+
+    [Fact]
+    public void OnMap220OLeadsToTheBridgeDoorsWindowThenTheVent()
+    {
+        set.UnionWith([0x3c47]);
+
+        // From map 219's way in (arrival 0), then from door3.
+        Assert.Equal((2208.7f, 973.9f), Target(Shipped(49), Warship, new(-99.5f, 0, 14.4f, 0)));
+        Assert.Equal((1966.2f, 1424.7f), Target(Shipped(49), Warship, new(2208.7f, -229.6f, 973.9f, 0)));
+    }
+
+    [Fact]
+    public void Map220sMarkersForRow49AreShutUntilTheVentSetsItsFlag()
+    {
+        Assert.False(MarkersOpen("f_0156_010", 49, new HashSet<int> { 0x3c47 }));
+        Assert.True(MarkersOpen("f_0156_010", 49, new HashSet<int> { 0x3c47, 0x3c48 }));
     }
 }

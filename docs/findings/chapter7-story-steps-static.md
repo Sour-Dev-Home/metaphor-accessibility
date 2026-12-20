@@ -256,6 +256,28 @@ For #2345: the virtual walk of the warship's stages stopped on maps 215 and 219 
   34 dungeon markers off the ground on the report's fields, 28 stand past an exit that loads a map, 1 past a read lock
   (#60), and 5 past neither (maps 151, 185, 186, 199 and 574), which stay lines.
 
+### Map 220 in the walk (#2375)
+
+Once the deck placement let `0x3c47`'s walk past map 215 (#2374), it ran out of time on map 220 (`f_0156_010`), bumping
+by the bridge. The cause is the game's own marker: map 220's only one, #59, stands at (2790, 12) on the bridge, and
+no event of map 220's in `story-events.json` stands there.
+
+- **The doors only show the bridge.** `door2` and `door3`, at (2208.7, -229.6, -973.9) and (2208.7, -229.6, 973.9), lead to no map. With `0x2e25`
+  off, each walks the player to the door, shows `MES_D07_10_e02_001` and `_002` ("the bridge is crawling with soldiers
+  ... look for another way") and sets `0x2e25`. With it on, each says only `MES_D07_10_e03_001` ("I probably shouldn't
+  open this door"). Map 220's entry script, `fini_0156_010`, holds `MES_D07_10_e01_004`: "There's a window on that
+  door!"
+- **The vent moves it on.** `e_1` at (1966.2, 208.7, 1424.7), a prompt volume that needs `0x2e25`, opens with
+  `MES_D07_10_e04_001` ("This vent looks promising") and sets `0x2e06` and `0x3c48` (`story-events.json`).
+- **The fix.** Two drafts for row 49, open from `0x3c47` to `0x3c48`, lead to `door3` and then to `e_1`. A marker gate
+  keeps #59 out until `0x3c48`, as #2373 did for maps 187 and 207. `door3` is the door on the vent's side. Either door
+  sets `0x2e25`.
+- **The walk.** It now follows the drafts to `door3`, then to the nearest walkable point to `e_1`, (2111, -230, 1036),
+  and gives up after 40 presses. No navmesh cell lies in `e_1`'s box (x 1866 to 2066, z 1325 to 1525, from
+  `data/fields/maps/f_0156_010.json`). The nearest floor, area 0, ends at z 1099, about 435 units below the volume. Where
+  the player stands to use the vent is `[NEEDS VERIFICATION]`. It is filed as #2376. The guidance report says the same: its new
+  line is map 220's `waypoint-off-ground` for the vent's draft (chapter 7 from 0 to 1, the whole report from 7 to 8).
+
 ### Chapter 6's finding, checked
 
 Chapter 6's two hand-backs disagreed on rows 44 to 48 and the warship. Against the scripts: every row 44 to 48 has a
@@ -304,6 +326,12 @@ warship stands as chapter 6 put it: chapter 7's dungeon, entered in chapter 6 on
    step 8, with a local Python script counting the off-ground kind-5 markers of `data/fields/maps` against their doors,
    exit volumes, `mechanisms.json`'s locks and the report's lines: `0x3c46` now stops after 40 presses on map 215 (the decks), `0x3c47` on map 215 and `0x3c48` on map 219
    as before, so row 49 stays not reached.
+10. 2026-12-20, #2375: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk
+    COMMON/field/source/script/door/door_0156_010.cnut door2 door3` and `... collision/f_0156_010.cnut e_1`, with
+    `EN/message/field/dng_D07_10.msg` for the labels; `story-events.json` regenerated as in
+    [the events note](story-events-from-scripts-static.md#steps), step 2; then `dotnet run --project
+    tools/Metaphor.FieldWalk -c Release -- flag 0x3c47 --events out/sf/story-events.json --transcript` before and after
+    the drafts, and the sweep as in step 8.
 
 ## By-ear checklist
 
