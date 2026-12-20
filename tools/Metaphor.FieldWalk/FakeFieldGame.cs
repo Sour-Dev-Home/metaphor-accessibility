@@ -240,6 +240,8 @@ public sealed class FakeFieldGame
     private void Arrive(Arrival at)
     {
         Map = World.Map(at.Map) ?? throw new InvalidOperationException($"no map {at.Map}");
+        // The entry script may set the party down elsewhere (map 215's upper deck once 0x2e04 is on: EntryPlacement).
+        at = graph.PlacedOnEntry(Map.Id, flags.Contains) is { } placed ? placed with { Heading = at.Heading } : at;
         // A spot from the game's data stands near its floor, not on it: the player lands on the ground below or above.
         (X, Y, Z, Heading) = (at.X, Map.GroundAt(at.X, at.Z, at.Y, ArrivalSnap) ?? at.Y, at.Z, at.Heading);
         inside.Clear();

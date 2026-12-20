@@ -31,6 +31,10 @@ public interface IFlagGraph
     /// <summary>Whether confirming on door <paramref name="door"/> of map <paramref name="map"/> has already had its
     /// effects, as the <paramref name="flags"/> say, so the door stands open; false unless the graph knows.</summary>
     bool Used(int map, string door, Func<int, bool> flags) => false;
+
+    /// <summary>Where map <paramref name="map"/>'s entry script sets the player down on arrival while the flags read as
+    /// <paramref name="flags"/> says (<see cref="EntryPlacement"/>), or null to stay at the arrival.</summary>
+    Arrival? PlacedOnEntry(int map, Func<int, bool> flags) => null;
 }
 
 /// <summary>One event's record: on <paramref name="Map"/>'s <paramref name="Thing"/>, by <paramref name="Trigger"/>,

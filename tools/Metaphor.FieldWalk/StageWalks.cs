@@ -158,15 +158,18 @@ public sealed class StageWalks
     private bool Is(int map, PlacedThing thing, StoryTriggerRecord record) =>
         thing.Id == record.Function || walks.World.FunctionOf(map, thing.Id) == record.Function;
 
-    // Adds what the event that set dungeon flag `flag` leaves set, every record of its function together, without a later
-    // dungeon flag.
+    // Adds what the event that set dungeon flag `flag` leaves set, every record of its function together whose flags allow
+    // it then, without a later dungeon flag. Map 215's post_fadein_init sets 0x3c44 on the first arrival; its block that
+    // sets 0x2e1a needs 0x2e04, which map 216's entry sets later (story-events.json, build 548ddc95), so it waits.
     private void Pass(HashSet<int> flags, StoryTriggerRecord? record, int flag)
     {
         if (record is null)
         {
             return;
         }
-        flags.UnionWith(events.Where(other => (other.Field, other.Function, other.Kind) == (record.Field, record.Function, record.Kind))
+        var then = flags.Union(record.Sets).ToHashSet();
+        flags.UnionWith(events.Where(other => (other.Field, other.Function, other.Kind) == (record.Field, record.Function, record.Kind) &&
+                (other == record || (other.Needs.All(then.Contains) && !other.NeedsOff.Any(then.Contains))))
             .SelectMany(other => other.Sets).Where(set => set <= flag || set >= DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows));
         flags.Add(flag);
     }

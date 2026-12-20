@@ -5,7 +5,9 @@ namespace Metaphor.FieldWalk;
 
 /// <summary>A point in the game's calendar (#1871): a month, a day and one of the seven slots the scheduler runs a
 /// function for, <c>yoake</c> (0) to <c>shinya</c> (6), in the order of its name table at <c>0x27a7dc8</c>
-/// (docs/findings/calendar-schedule-and-time-gates-static.md, game build 548ddc95).</summary>
+/// (docs/findings/calendar-schedule-and-time-gates-static.md, game build 548ddc95). The month counts on across years, as
+/// the scheduler scripts are named <c>schedule_YY_MM</c>: year 2's month 12 (<c>schedule_02_12</c>) is month 24, year
+/// 3's month 1 is 25 (#2351).</summary>
 public readonly record struct GameTime(int Month, int Day, int Slot) : IComparable<GameTime>
 {
     /// <summary>The slots' script names, by time index.</summary>
@@ -16,6 +18,21 @@ public readonly record struct GameTime(int Month, int Day, int Slot) : IComparab
 
     /// <summary>The days a month's scheduler script holds (30 days × 7 slots each).</summary>
     public const int DaysInScript = 30;
+
+    /// <summary>The months of a year.</summary>
+    public const int MonthsInYear = 12;
+
+    /// <summary>A row setter's time: its <c>when</c> in the year its scheduler script's name gives
+    /// (<c>schedule_02_12.cnut:day_35_asa</c>, <c>12-35 asa</c>: month 24).</summary>
+    public static GameTime Of(RowSetter setter)
+    {
+        ArgumentNullException.ThrowIfNull(setter);
+        var at = Parse(setter.When ?? throw new ArgumentException("the setter has no when", nameof(setter)));
+        var name = setter.Id.IndexOf("schedule_", StringComparison.Ordinal);
+        return name >= 0 && int.TryParse(setter.Id.AsSpan(name + "schedule_".Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+            ? at with { Month = ((year - 1) * MonthsInYear) + at.Month }
+            : at;
+    }
 
     /// <summary>Reads a row setter's <c>when</c>, such as <c>06-03 asa</c>.</summary>
     public static GameTime Parse(string when)
@@ -48,7 +65,10 @@ public readonly record struct GameTime(int Month, int Day, int Slot) : IComparab
 
     public static bool operator >=(GameTime a, GameTime b) => a.CompareTo(b) >= 0;
 
-    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Month:00}-{Day:00} {SlotNames[Slot]}");
+    public override string ToString() => Month > MonthsInYear
+        ? string.Create(CultureInfo.InvariantCulture,
+            $"year {((Month - 1) / MonthsInYear) + 1} {((Month - 1) % MonthsInYear) + 1:00}-{Day:00} {SlotNames[Slot]}")
+        : string.Create(CultureInfo.InvariantCulture, $"{Month:00}-{Day:00} {SlotNames[Slot]}");
 }
 
 /// <summary>One played slot of the scheduler (<c>data/calendar/schedule.json</c>, format 2): the flags it sets and clears,
@@ -81,8 +101,9 @@ public sealed class GameSchedule
         slots = played.ToDictionary(slot => slot.At);
     }
 
-    /// <summary>Reads <paramref name="path"/>. A script <c>schedule_01_MM</c> is month MM. A slot's flags include those it
-    /// sets through an engine call (<see cref="EngineFlagSets"/>).</summary>
+    /// <summary>Reads <paramref name="path"/>. A script <c>schedule_YY_MM</c> is month MM of year YY
+    /// (<see cref="GameTime"/>). A slot's flags include those it sets through an engine call
+    /// (<see cref="EngineFlagSets"/>).</summary>
     public static GameSchedule Load(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
@@ -91,9 +112,8 @@ public sealed class GameSchedule
             throw new InvalidDataException($"{Path.GetFileName(path)}: format isn't 2");
         }
         return new(file.RootElement.GetProperty("slots").EnumerateArray()
-            .Where(slot => slot.GetProperty("script").GetString()!.StartsWith("schedule_01_", StringComparison.Ordinal))
             .Select(slot => EngineFlagSets.With(new ScheduleSlot(
-                new(int.Parse(slot.GetProperty("script").GetString()!.AsSpan("schedule_01_".Length), CultureInfo.InvariantCulture),
+                new(Month(slot.GetProperty("script").GetString()!),
                     slot.GetProperty("day").GetInt32(), GameTime.SlotNames.ToList().IndexOf(slot.GetProperty("slot").GetString()!)),
                 Flags(slot, "on"), Flags(slot, "off"), Places(slot),
                 [.. slot.GetProperty("calls").EnumerateArray().Select(call => call.GetString() ?? "")],
@@ -113,6 +133,20 @@ public sealed class GameSchedule
     /// <summary>Every played slot from <paramref name="at"/> on, earliest first.</summary>
     public IEnumerable<ScheduleSlot> From(GameTime at) =>
         slots.Values.Where(slot => slot.At >= at).OrderBy(slot => slot.At);
+
+    /// <summary>The slot after <paramref name="now"/>: a month runs to its script's last day, 30 or more
+    /// (<c>schedule_02_12</c> holds 35, data/calendar/schedule.json).</summary>
+    public GameTime Next(GameTime now) =>
+        now.Slot == GameTime.SlotNames.Count - 1 && now.Day >= GameTime.DaysInScript &&
+            slots.Keys.Any(at => at.Month == now.Month && at.Day > now.Day)
+            ? new(now.Month, now.Day + 1, 0)
+            : now.Next();
+
+    // "schedule_02_12": month 24.
+    private static int Month(string script) =>
+        script.Split('_') is [_, var year, var month]
+            ? ((int.Parse(year, CultureInfo.InvariantCulture) - 1) * GameTime.MonthsInYear) + int.Parse(month, CultureInfo.InvariantCulture)
+            : throw new InvalidDataException($"not a scheduler script name: {script}");
 
     // "map 138 position 0"
     private static int? Places(JsonElement slot) =>
