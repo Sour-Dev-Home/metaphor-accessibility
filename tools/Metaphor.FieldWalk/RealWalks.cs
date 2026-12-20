@@ -337,9 +337,13 @@ public sealed class RealWalks
         {
             return false;
         }
-        // The target may stand in a wall or on a ledge: any of the cells near it will do.
+        // The target may stand in a wall or on a ledge: any of the cells near it will do. A cell of another area has no
+        // path (AreaLabels, as the mod's routes skip it), so only one of the same area is searched: a failed search
+        // walks its whole area, which made the sweep's map reach too slow (#2349).
+        var areas = AreaLabels.For(graph);
+        var area = areas.Of(from);
         return graph.CellsNear(new System.Numerics.Vector3(toX, toY, toZ), 200, 10).Take(8)
-            .Any(to => graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
+            .Any(to => areas.Of(to) == area && graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
     }
 
     /// <summary>Whether a player on the ground joined to <paramref name="from"/> can set off <paramref name="thing"/>:
