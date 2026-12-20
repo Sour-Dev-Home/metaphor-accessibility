@@ -94,7 +94,9 @@ public sealed class TimeWalks
     // Col_Bed, whose door INN01_OCEAN03 leads to map 10, f_0003_003: data/fields/maps/f_0013_001.json). That bed sleeps
     // from 0x11ae until 0x11bd while days are left (counter 3 not 0); on the last day only with 0x1a39 on, or at calendar
     // time 5 with 0x2e01 on and 0x11b4 off (field-geometry --script-dump base.cpk collision/f_0013_001 Col_Bed, build
-    // 548ddc95, docs/findings/chapter7-story-steps-static.md).
+    // 548ddc95, docs/findings/chapter7-story-steps-static.md). Unlike the capital inn's last-day question, it reads the
+    // counter itself. A rest spot models none of a bed's flags or its counter: that the last night before a deadline
+    // (08-12 for row 50) passes there is [NEEDS VERIFICATION].
     // A field whose travel-map point is another's: the capital's inn (f_0011) is left from the capital's point
     // (f_0001_001, data/travel/grand.json point 0).
     private static readonly Dictionary<string, string> TravelsFrom = new(StringComparer.Ordinal)

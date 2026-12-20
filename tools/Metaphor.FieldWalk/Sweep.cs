@@ -162,7 +162,8 @@ public static partial class Sweep
                     ? (found is null ? null : time.SetBy(found.Starts)) ?? (walk.With is not null ? leftAt : null)
                     : null;
                 // No slot set this row's start either: a field event did, in the slot the next row starts in (map 219's
-                // post_fadein_init sets row 52's start on 08-13 yoru, and its door sends the player to map 114 then).
+                // post_fadein_init sets row 52's start on 08-13 yoru, and map 1's door KING01_CHURCH01, row 52's walk,
+                // sends the player to map 114 then).
                 inSlot = stays && leftAt is null;
                 before = walk.Reached;
                 simulated.Add(walk);

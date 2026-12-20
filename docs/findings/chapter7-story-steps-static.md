@@ -250,6 +250,14 @@ warship stands as chapter 6 put it: chapter 7's dungeon, entered in chapter 6 on
 7. `... -- --edges base.cpk`, `--mechanisms base.cpk`, `--field-enemies base.cpk`, `--ambient base.cpk`,
    `--check-world --released`, `--guidance-report`, and `dotnet run --project tools/Metaphor.TravelNetwork -c Release
    -- base.cpk`.
+8. 2026-12-20, the virtual walk (#1871): `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-dump
+   base.cpk collision/f_0013_001 Col_Bed`. The Spider's Den bed sleeps while `0x11ae` is on and `0x11bd` off and
+   counter 3 isn't 0. On the last day it sleeps only with `0x1a39` on, or at calendar time 5 with `0x2e01` on and
+   `0x11b4` off. Map 34's `INN01_OCEAN03` leads to map 10 (`data/fields/maps/f_0013_001.json`). Then `dotnet run
+   --project tools/Metaphor.FieldWalk -c Release -- sweep --events out/sf/story-events.json`: rows 50 and 53 are
+   reached in simulation (row 50 rests at that bed every night to 08-12; the walk models neither the bed's flags nor its
+   counter, so that the last night passes there is `[NEEDS VERIFICATION]`), row 49 waits on the warship's last stage,
+   and the stage table lists each warship flag's walk (`docs/contributors/reference/field-walk-coverage.md`, #2345).
 
 ## By-ear checklist
 

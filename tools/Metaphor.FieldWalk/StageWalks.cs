@@ -139,7 +139,7 @@ public sealed class StageWalks
     }
 
     // The event that sets `flag`, with its map: of several, one whose needs `set` meets first (map 211's entry sets 0x3c40
-    // only on a return, with 0x2e01 on; the first time map 225's e_1 does), then the one fewest crossings from map `from`.
+    // only on a return, with 0x2e01 on; the first time map 225's e_1 does: story-events.json, build 548ddc95), then the one fewest crossings from map `from`.
     private (StoryTriggerRecord Record, int Map)? EventFor(int flag, int? from, IReadOnlyCollection<int>? set = null)
     {
         var found = events
