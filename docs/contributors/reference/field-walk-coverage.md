@@ -38,8 +38,8 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 21 | 0x1188 | calendar | - | reached in simulation | - | 0 | 0 |  | the calendar call of the event that started it |
 | 22 | 0x1189 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on |
 | 23 | 0x118a | talk | 5 | reached | 37.0 | 1 | 0 |  |  |
-| 24 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time |
-| 25 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time |
+| 24 | 0x118b | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 25 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time |
 | 26 | 0x118f | walk-in | 114 | reached | 2.4 | 1 | 0 |  |  |
 | 27 | 0x1193 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
 | 28 | 0x1194 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, rest at map 452 collision_bed |
