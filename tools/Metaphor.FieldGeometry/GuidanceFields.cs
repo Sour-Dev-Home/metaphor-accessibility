@@ -16,7 +16,8 @@ internal sealed record GuidanceField(
     IReadOnlyList<(int Index, Vector3 At, int? Area)> Arrivals,
     IReadOnlyList<(string Name, Vector3? At, string? To)> Doors,
     IReadOnlyList<(string Kind, string Name, Vector3 At, int? Area)> Objects,
-    IReadOnlyList<FieldMarker> Markers)
+    IReadOnlyList<FieldMarker> Markers,
+    IReadOnlyList<(int Id, int? Area, int? TopArea, string? Until, bool On)>? Ladders = null)
 {
     /// <summary>The volumes and doors that lead to another field, by name, where and the field they lead to.</summary>
     public IEnumerable<(string Name, Vector3? At, string To)> Exits =>
@@ -62,6 +63,9 @@ internal sealed record GuidanceField(
                 m.GetProperty("levels").GetInt32(),
                 m.TryGetProperty("floor", out var floor) && floor.ValueKind == JsonValueKind.Number ? floor.GetSingle() : null,
                 m.TryGetProperty("floorTop", out var top) && top.ValueKind == JsonValueKind.Number ? top.GetSingle() : null,
-                B(m, "lowest")))]);
+                B(m, "lowest")))],
+            [.. All("ladders").Select(l => (l.GetProperty("id").GetInt32(), I(l, "area"), I(l, "topArea"),
+                l.TryGetProperty("until", out var until) && until.ValueKind == JsonValueKind.String ? until.GetString() : null,
+                !l.TryGetProperty("on", out var on) || on.ValueKind != JsonValueKind.False))]);
     }
 }
