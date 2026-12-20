@@ -1,4 +1,4 @@
-# A field's `.NAV` area ids 1 to 13 are its collision materials, in the order of the footstep cues; 62 is a flag, not a material
+# A field's `.NAV` area ids are its collision shapes' tags, which read as materials in the footstep cues' order; 62 is a flag
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
@@ -18,8 +18,8 @@
 
 For #2219. The game's own navmesh builder copies each collision shape's tag byte into the cells as their area id, and
 overrides it with 62 for shapes with one flag. Three lists in the game give the same order to ids 1 to 13: the
-engine's `colmat_` names, a field `.MCL`'s names and the footstep cue sheet. So area id `n` is the collision material
-whose footsteps are cue `n - 1` of a group. What chooses the footstep at run time is in protected code and not read.
+engine's `colmat_` names, a field `.MCL`'s names and the footstep cue sheet. So area id `n` reads as the collision material
+whose footsteps are cue `n - 1` of a group; that reading is ours `[NEEDS VERIFICATION]` (by ear, below). What chooses the footstep at run time is in protected code and not read.
 
 ## The table
 
@@ -43,8 +43,8 @@ whose footsteps are cue `n - 1` of a group. What chooses the footstep at run tim
 | 62 | (flag, not a name) | | | 97 files; steep, so stairs (edges finding) |
 
 The three columns of names come from three files and agree in order; where the words differ (`dirt` and `soil`,
-`iron` and `metal`, `blood`, `mud` and `slime`) they name the same surface. Area 11's fields are the Foregut and
-Hindgut inside the sandworm (`data/fields/area-descriptions.json`), which fits blood or slime better than mud; area
+`iron` and `metal`, `blood`, `mud` and `slime`) they name the same surface. Two of area 11's three fields, `f_0154_010` and `_011`, are the
+Foregut and Hindgut inside the sandworm (`data/fields/area-descriptions.json`; `_013` isn't described), which fits blood or slime better than mud; area
 12's one field, the Village of Pagans, lies on a shore.
 
 ## Evidence
@@ -54,7 +54,7 @@ Hindgut inside the sandworm (`data/fields/area-descriptions.json`), which fits b
   (`.debug`), in the table's order above (Steps 1). Ghidra's `global 0x2bb2da0` finds one reader, the function at
   `0x5fedb0`, which indexes the table by its material argument. The same function allocates with the source path
   `...\field\new\unit\base\component\footprint\fldUnitCpntFootprint.cpp`, and does its work only for material 2 or 11:
-  footprints in sand and blood. Its one caller is in `.xcode` (protected, not followed), so where the material comes
+  footprints in sand and blood. Its one reference (`callers` reports a data reference) is in `.xcode` (protected, not followed), so where the material comes
   from isn't read here.
 - **The footstep cues.** `COMMON/sound/system.acb` has the category `SE_Footstep` and the AISAC
   `Aisac_Distance_Footsteps`, and its cue names (the strings after the `CueName` column of its `@UTF` table) include
@@ -77,8 +77,8 @@ Hindgut inside the sandworm (`data/fields/area-descriptions.json`), which fits b
   - So a cell's area id is its collision shape's tag byte, and 62 is a flag on a shape or a placed box, not a material.
     That the tag byte is the `colmat_` index is ours, from the three lists' order and the ids found (1 to 13, the
     named materials with a footstep cue) `[NEEDS VERIFICATION]`: the code that sets the tags wasn't found.
-- **62 is stairs**, by the grade evidence in the edges finding (steep where there is much of it); the flag's name
-  isn't in the code read. A shape without a tag takes the area left from the previous shape, starting at 3, by the
+- **62 reads as stairs** by the grade evidence in the edges finding (steep where there is much of it); the flag's
+  name isn't in the code read, so that it is stairs is `[NEEDS VERIFICATION]` (by ear, below). A shape without a tag takes the area left from the previous shape, starting at 3, by the
   decompiler's reading `[NEEDS VERIFICATION]`.
 - **The shipped `.NAV` files** hold 0, 1 to 13, 62 and 63. This builder writes no 63 (Recast's default walkable
   area), so the files that have it were built another way, or by a path not read here; that the shipped files come
@@ -86,10 +86,10 @@ Hindgut inside the sandworm (`data/fields/area-descriptions.json`), which fits b
 
 ## Steps
 
-1. A throwaway Python script in git-ignored `out/`, given the executable's path, read its section table and searched it
+1. A throwaway Python 3.12.10 script in git-ignored `out/`, given the executable's path, read its section table and searched it
    for `colmat`, `footstep`, `Footprint` and the navmesh messages, then for 8-byte pointers to `colmat_default`; it
    found the table at RVA `0x2bb2da0` and dumped its 17 entries.
-2. `pwsh scripts/dev/ghidra.ps1` with `global 0x2bb2da0`, `decompile 0x5fedb0`, `callers 0x5fedb0`; `global` on the
+2. `pwsh scripts/dev/ghidra.ps1` (Ghidra 12.2, the shared project for this build) with `global 0x2bb2da0`, `decompile 0x5fedb0`, `callers 0x5fedb0`; `global` on the
    message strings `0x2361e80`, `0x2361c78` and `0x2361b50`; `decompile` of `0x13ef150`, `0x13f5400`, `0x155cc70`,
    `0x155ce30`; `offset 0xc410`.
 3. `dotnet run --project tools/Metaphor.CpkExtract -c Release -v q -- list base.cpk .ACB`, then `extract` of
@@ -97,3 +97,11 @@ Hindgut inside the sandworm (`data/fields/area-descriptions.json`), which fits b
    `motionse/character/c_0001.acb` to `extracted/fs2219/`; the names read with `grep -a -o` and a short Python
    reader over the strings after `CueName`. Only `system.acb` has the footstep cues.
 4. The `.MCL` names and per-area file counts are the edges finding's (its Steps 1 and 2).
+
+## Left for a by-ear session (#2219)
+
+- Footsteps on carpet (area 10) in `f_0011_003` to `_006` sound as carpet, and differ from the stone (3) next to them.
+- Footsteps in the sandworm's Foregut (`f_0154_010`, area 11) sound wet or slimy (cue `slime`), not muddy.
+- Footsteps in the water at the Village of Pagans' shore (`f_0004_001`, area 12) sound as deep water.
+- The area 62 runs in `data/fields/edges` (kind `stairs`) are stairs in the game, as in #2219's item 2.
+- Item 1 of #2219 (walking off a high or open ledge) isn't touched by this finding.

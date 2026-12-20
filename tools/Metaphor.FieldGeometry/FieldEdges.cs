@@ -25,7 +25,7 @@ public sealed record Ledge(int Area, Vector3 From, Vector3 To, int Cells, DropBa
 /// world-model area, its low and high ends, its cell count, its rise, and the way up (a unit ground vector).</summary>
 public sealed record Slope(string Kind, int Area, Vector3 Bottom, Vector3 Top, int Cells, float Rise, Vector2 Up);
 
-/// <summary>A run of walkable cells of area 12, the <c>colmat_watersurface</c> material: its bounds and cell count
+/// <summary>A run of walkable cells of area 12, read as the <c>colmat_watersurface</c> material: its bounds and cell count
 /// (docs/findings/field-area-ids-footstep-materials-static.md).</summary>
 public sealed record WaterArea(int Area, Vector3 Min, Vector3 Max, int Cells);
 
@@ -37,8 +37,8 @@ public sealed record FieldEdgesData(IReadOnlyList<Ledge> Ledges, IReadOnlyList<S
 /// <summary>Finds a field's ledges, stairs, ramps and water from its walk graph and triangle mesh.</summary>
 public static class FieldEdges
 {
-    /// <summary>The <c>.NAV</c> area id the stairs carry: a flag the navmesh builder sets over the material, stairs by its
-    /// steepness (the finding's table; docs/findings/field-area-ids-footstep-materials-static.md).</summary>
+    /// <summary>The <c>.NAV</c> area id the stairs carry: a flag the navmesh builder sets over the material, read as stairs
+    /// by its steepness (the finding's table; docs/findings/field-area-ids-footstep-materials-static.md).</summary>
     public const byte StairsArea = 62;
 
     /// <summary>The <c>.NAV</c> area id of water, <c>colmat_watersurface</c>, by the material lists' order

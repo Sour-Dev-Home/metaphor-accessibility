@@ -49,8 +49,8 @@ every released field to `data/fields/edges/<field>.json`.
   is the null area 0 and the other twelve name ids 1 to 12 (13, in one file, has no name). Then the four small fields
   `f_0011_003` to `f_0011_006` have a few carpet cells (10), `f_0154_010`, `_011` and `_013` are mostly mud (11), and
   only `f_0004_001` has water surface (12, 55,376 cells). The game's navmesh builder copies a collision shape's tag
-  into the area, and the engine's `colmat_` names and the footstep cues share this order, so 11 is `blood` (cue
-  `slime`) and 13 `water_mud`; the table and what stays unverified are in
+  into the area, and the engine's `colmat_` names and the footstep cues share this order, so 11 reads as `blood`
+  (cue `slime`) and 13 as `water_mud`, by order `[NEEDS VERIFICATION]` (by ear: footsteps on each); the table and what stays unverified are in
   [`field-area-ids-footstep-materials-static.md`](field-area-ids-footstep-materials-static.md) (#2219). The other 13 `.MCL` files hold other names (`colmat_wall_normal`,
   `colmat_ground_dirt`, `colmat_water_mud`) or none.
 - **Water.** So water is area 12 by that reading. No released field has a cell of it; `water` is empty in every
