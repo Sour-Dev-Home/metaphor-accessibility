@@ -15,7 +15,8 @@ public static class ShopScripts
     /// <summary>The script functions that open a shop, from the game's registered names
     /// (docs/raw-sources/squirrel-script-functions-all-2026-11-16.md): <c>FclShopStart</c> opens the shop screen
     /// (<c>ItemShopMenuChoice</c>, docs/findings/screen-routes-audit-static.md), <c>MsgRequestSelect_Shop</c> the
-    /// market stalls' buy choice, whose caller checks the money and hands over the item.</summary>
+    /// market stalls' buy choice, read from its callers, which check the money and hand over an item; that it shows a
+    /// buy choice is [NEEDS VERIFICATION] by ear.</summary>
     public static readonly IReadOnlyList<string> Openers = ["FclShopStart", "MsgRequestSelect_Shop"];
 
     /// <summary>The names of a script's functions that open a shop: those calling an <see cref="Openers"/> name, and
