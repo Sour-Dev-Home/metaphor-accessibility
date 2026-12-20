@@ -21,6 +21,8 @@ public sealed class QuestNpcTableTests
         public int Mode { get; init; } = 0xffff;
 
         public int WeekdaySkip { get; init; } = 0xffff;
+
+        public int WeekdaySkipOff { get; init; } = 0xffff;
     }
 
     [Fact]
@@ -62,11 +64,13 @@ public sealed class QuestNpcTableTests
     {
         // From +0x20, ten pairs that hide the row while the first flag is on and the second off (0x55d5e0, 0x55ce20).
         var rows = QuestNpcLayout.Parse(Table(
-            (3, [new Row(1, "npc_001", "npc_QUEST_003_001", "talk01") { NpcId = 28, Flags = [0x1d0b, 0x1d9d, 0x1174, 0xffff, 0xffff, 0x117e, 0x1186, 0x1199] },
+            (3, [new Row(1, "npc_001", "npc_QUEST_003_001", "talk01") { NpcId = 28, Flags = [0x1d0b, 0x1d9d, 0x1174, 0xffff, 0xffff, 0x117e, 0x1186, 0x1199,
+                    .. Enumerable.Repeat(0xffff, 12), 0x11a0, 0x11a1] },
                 new Row(1, "npc_002", "") ])))!;
 
         Assert.Equal((28, 0x1d0b, 0x1d9d), (rows[0].NpcId, rows[0].Appears, rows[0].Leaves));
-        Assert.Equal([(0x1174, null), (null, 0x117e), (0x1186, 0x1199)], rows[0].Hidden!);
+        // The tenth pair, at +0x44, is the last one read.
+        Assert.Equal([(0x1174, null), (null, 0x117e), (0x1186, 0x1199), (0x11a0, 0x11a1)], rows[0].Hidden!);
         Assert.Equal((null, null, null), (rows[1].NpcId, rows[1].Appears, rows[1].Leaves));
         Assert.Empty(rows[1].Hidden!);
     }
@@ -84,9 +88,11 @@ public sealed class QuestNpcTableTests
                 new Row(1, "d", "s") { Mode = 2, Gates = open & ~0b11111_000u },
                 new Row(1, "e", "s") { Mode = 2, Gates = open & ~0b11111_000u, WeekdaySkip = 0x1174 },
                 new Row(1, "f", "s") { Mode = 2, Gates = 0b1111_11111_110 },
-                new Row(1, "g", "s", [.. Enumerable.Repeat("-", 15)]) { Mode = 2, Gates = open }])))!;
+                new Row(1, "g", "s", [.. Enumerable.Repeat("-", 15)]) { Mode = 2, Gates = open },
+                new Row(0xffff, "h", "s") { Mode = 2, Gates = open },
+                new Row(1, "i", "s") { Mode = 2, Gates = open & ~0b11111_000u, WeekdaySkip = 0xffff, WeekdaySkipOff = 0x1186 }])))!;
 
-        Assert.Equal([true, false, false, false, true, false, false], rows.Select(r => r.Spawns));
+        Assert.Equal([true, false, false, false, true, false, false, false, true], rows.Select(r => r.Spawns));
     }
 
     [Fact]
@@ -170,6 +176,7 @@ public sealed class QuestNpcTableTests
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0), (ushort)row.Mode);
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(2), (ushort)row.NpcId);
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0x14), (ushort)row.WeekdaySkip);
+                BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0x16), (ushort)row.WeekdaySkipOff);
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(4), (ushort)row.Map);
                 for (var f = 0; f < row.Flags.Length; f++)
                 {

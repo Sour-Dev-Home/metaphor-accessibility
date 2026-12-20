@@ -14,7 +14,7 @@ namespace Metaphor.Features.Field;
 /// of those is guessed [NEEDS VERIFICATION], as is that the group key is the follower ID (it holds for group 11 by the
 /// data join in docs/findings/people-placements-static.md), so the line ends ", unconfirmed".</item>
 /// <item>A quest giver's spots are <see cref="QuestGivers"/>' records, whose calendar gates are proven; a record with an
-/// empty list is never placed by the game's quest test (<c>0x55ce20</c>, #2249), so a script or a people-table row may
+/// empty weekday list and no skip pair is never placed by the game's quest test (<c>0x55ce20</c>, #2249), so a script or a people-table row may
 /// place the giver instead, and the line says nothing. A quest whose record has an appear or leave flag, which the mod
 /// doesn't test, ends ", unconfirmed" too. A quest a follower gives says that Follower's
 /// line.</item>
@@ -72,7 +72,8 @@ public sealed class WhereNow : IPeopleWhereNow
         {
             return FollowerLine(follower, "Giver");
         }
-        // An empty list never passes the quest test either (#2249); whatever places such a giver isn't read.
+        // An empty weekday list never passes the quest test (#2249), and an empty time or weather list may only by a
+        // skip; whatever places such a giver isn't read.
         if (giver.Spots.Any(spot => spot.Gates.Slots == 0 || spot.Gates.Weekdays == 0 || spot.Gates.Weather == 0))
         {
             return null;

@@ -153,15 +153,15 @@ The rest of the row (2026-12-20, #2249). `0x55d5e0` copies, into the `0x660`-byt
 | ten day pairs from `+0x4c` | `+0x1b0` | hidden while the day count is in `[from, until)` |
 | `+0xc` bit 12 | `+0x138` | with `0x3b07e0(3)` (not read), lets the next two tests run; with neither, the row fails |
 | `+0xc` bits 14 to 30 | 17-entry list `+0xf0` | the entry at a value from a `.text1` call must be set |
-| the 15 talk slots from `+0x14c` | 15-entry list `+0x118` | an entry is false only for a slot that is `-`; indexed by the quest's state |
+| the 15 talk slots from `+0x14c` | 15-entry list `+0x118` | an entry is false only for a slot that is `-`; indexed by a value from a stub into `.text1` (not read) |
 
-The time and weather lists are also skipped for a quest in state 3 when a value read through `+0x610` is 0 or `0x23`;
-the weekday list never is. `0x6955f0` and `0x692ad0` call `0x55ce20` for every row of quests 0 to `0x86`, asking for the
+The time and weather lists are also skipped when that same unread value is 3 and a value read through `+0x610` is 0 or
+`0x23`; the weekday list never is. `0x6955f0` and `0x692ad0` call `0x55ce20` for every row of quests 0 to `0x86`, asking for the
 map check with the map left to `0x71b610` (not read), and allocate a unit (`UnitList.h`) for each row that passes, so
 the test is what places a quest person.
 
 So the appear and leave flags are proven, and the flags the data file called phases are hiding pairs. A row never passes
-when its `+0x0` isn't 2, its weekday list is empty with no skip pair, bits 14 to 30 are all clear, or every talk slot is
+when its `+0x0` isn't 2, its map is `0xffff`, its weekday list is empty with no skip pair, bits 14 to 30 are all clear, or every talk slot is
 `-`. In the data, all 19 rows with no gate bit set fail (their weekday list is empty), and the 15 whose `+0x0` isn't 2
 are among them. In `quests.json` they are the givers of quests 4 (`+0x0` 1), 35 and 131 (`0xffff`), and the target
 people of quests 27 (`+0x0` 2, but no bit and every slot `-`) and 32. None of the 62 rows sets a skip pair or a day

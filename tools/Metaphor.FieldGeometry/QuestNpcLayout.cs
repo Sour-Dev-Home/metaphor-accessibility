@@ -126,10 +126,10 @@ public static class QuestNpcLayout
         var gates = BinaryPrimitives.ReadUInt32LittleEndian(row[GatesAt..]);
         var slots = SlotNames.Where((_, i) => (gates >> (i is >= 1 and <= 4 ? 1 : 2) & 1) != 0).ToList();
         var weekdays = Bits(gates, 3, 5);
-        // 0x55ce20 fails a row whose +0x0 isn't 2 before any other test; one whose weekday list is empty unless the pair
+        // 0x55ce20 fails a row whose +0x0 isn't 2 or whose map is 0xffff before any other test; one whose weekday list is empty unless the pair
         // at +0x14 skips that list; one with none of the 17 gate bits from bit 14 (the list at +0xf0); and one whose 15
         // talk slots are all "-" (the list at +0x118, false only for "-"). The time and weather lists can be skipped.
-        var spawns = BinaryPrimitives.ReadUInt16LittleEndian(row[ModeAt..]) == Spawning &&
+        var spawns = BinaryPrimitives.ReadUInt16LittleEndian(row[ModeAt..]) == Spawning && U16(row, MapAt) is not null &&
             (weekdays.Contains('1', StringComparison.Ordinal) || U16(row, WeekdaySkipAt) is not null ||
                 U16(row, WeekdaySkipAt + 2) is not null) &&
             (gates >> StateBitsFrom & StateBits) != 0 && open;

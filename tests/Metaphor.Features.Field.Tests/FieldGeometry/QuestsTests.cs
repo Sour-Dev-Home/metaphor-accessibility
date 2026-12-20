@@ -259,6 +259,10 @@ public sealed class QuestsTests
         Assert.Equal("guessed", quests[2].Proof);
         // A person beside the giver, on the giver's field, is no place apart.
         Assert.Equal("guessed", quests[3].Proof);
+        // A first pair with no "on" flag gives the chapter by its "off" flag.
+        QuestNpc[] offOnly = [people[0] with { Appears = null, Hidden = [(null, 0x1186)] }];
+        Assert.Equal((7, "hidden"), Quests.Build(records, [], offOnly, [], Joins(flag => flag == 0x1186 ? 7 : null)) is var built
+            ? (built[0].Chapter, built[0].ChapterFrom) : default);
         var appears = Quests.Build(records, [], people, [], Joins(flag => flag == 0x1d0b ? 5 : null));
         Assert.Equal((5, "appears"), (appears[0].Chapter, appears[0].ChapterFrom));
     }
