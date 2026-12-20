@@ -83,7 +83,7 @@ public sealed class DungeonMechanismsTests
             Fn("b2", ("barrier", [])),
             Fn("barrier", ("BitGet", [0x2b3bL]), ("FldGmcGetUidByLayoutName", ["b3"]))),
         ["COMMON/field/source/script/gather/gather_0153_013.cnut"] = Script(
-            Fn("gather_pos_003", ("FldGmcGetUidByLayoutName", ["ford_zo"]), ("BitOn", [0x2b55L]))),
+            Fn("gather_pos_003", ("FldGmcGetUidByLayoutName", ["ford_zo"]), ("BitOn", [0x2b55L]), ("BitOff", [0x2b54L]))),
         ["COMMON/field/source/script/collision/f_0153_013.cnut"] = Script(
             Fn("c023", ("FldGmcGetUidByLayoutName", ["ele"]), ("FldGmcSetVisible", [null, 1L]), ("BitOn", [0x2b3cL]))),
     };
@@ -148,6 +148,14 @@ public sealed class DungeonMechanismsTests
 
         Assert.Equal((DungeonMechanisms.Switch, "gather", 7), (byName["gather_pos_003"].Kind, byName["gather_pos_003"].Source,
             byName["gather_pos_003"].Area));
+        // The colossus scene turns 0x2b54 off: the drops that wait for it stop (map 168, #2186).
+        Assert.Equal([0x2b54], byName["gather_pos_003"].Clears);
+
+        // A lock or a lift says what opens it; a lock by side is unread.
+        Assert.Equal([[]], byName["gimmick_035"].Opens);
+        Assert.Empty(byName["door_0002"].Opens!);
+        Assert.Null(side.Opens);
+        Assert.Null(byName["b2"].Opens);
         Assert.Equal((DungeonMechanisms.Trigger, "collision/f_0153_013", "c023"),
             (byName["collision_023"].Kind, byName["collision_023"].Script, byName["collision_023"].Function));
 
@@ -226,6 +234,12 @@ public sealed class DungeonMechanismsTests
         var key = lines.Single(m => m.GetProperty("name").GetString() == "door_0002");
         Assert.Equal("0x2b3a", key.GetProperty("needs").GetProperty("flags")[0].GetString());
         Assert.Equal(0x500e, key.GetProperty("needs").GetProperty("items")[0].GetInt32());
+        Assert.Empty(key.GetProperty("opensWith").EnumerateArray());
+        var lift = lines.Single(m => m.GetProperty("name").GetString() == "gimmick_035");
+        Assert.Empty(lift.GetProperty("opensWith")[0].EnumerateArray());
+        var gather = lines.Single(m => m.GetProperty("name").GetString() == "gather_pos_003");
+        Assert.Equal("0x2b54", gather.GetProperty("clears")[0].GetString());
+        Assert.Equal(JsonValueKind.Null, gather.GetProperty("opensWith").ValueKind);
         var drop = lines.Single(m => m.GetProperty("name").GetString() == "down_003");
         Assert.Equal("0x2b55", drop.GetProperty("flag").GetString());
         Assert.Equal(["gather/gather_0153_013 gather_pos_003"],

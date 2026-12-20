@@ -44,7 +44,11 @@ public static partial class FieldGeometryCommand
         "  target and rewards (#2194), from the repo root\n" +
         "       field-geometry --failed-maps <cpk> [--check]\n" +
         "  --failed-maps writes (or checks) data/fields/failed-maps.json: every map with no field file, what loads it and\n" +
-        "  what that makes it (#2202), from the repo root";
+        "  what that makes it (#2202), from the repo root\n" +
+        "       field-geometry --script-dump <cpk> <script> <function>...\n" +
+        "       field-geometry --script-calls <cpk> <name>[,<name>...] [<value>[,<value>...]]\n" +
+        "  print a field script's functions by instruction, or every call by name (* for any) with one of those\n" +
+        "  constant arguments, to the console only (#2186)";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -114,6 +118,20 @@ public static partial class FieldGeometryCommand
                 .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
             return DungeonMechanismsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(mechanismStream, p, MaxFileSize),
                 scripts, Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] is "--script-dump" or "--script-calls")
+        {
+            // A script's functions, or every call by name, printed for a finding to quote (#2186).
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } dumpArchive)
+            {
+                error.WriteLine(ScriptDumpRun.Usage);
+                return 2;
+            }
+            using var dumpStream = new FileStream(dumpArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var dumpScripts = args[0] == "--script-calls" ? (CpkArchive.List(dumpStream) ?? []).Select(e => e.Path)
+                .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList() : [];
+            return ScriptDumpRun.Run(args[0], [.. args.Skip(2)], p => CpkArchive.ReadFile(dumpStream, p, MaxFileSize),
+                dumpScripts, output, error);
         }
         if (args.Count > 0 && args[0] == "--quests")
         {
