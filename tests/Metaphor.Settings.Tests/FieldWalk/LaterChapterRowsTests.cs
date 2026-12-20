@@ -189,6 +189,7 @@ public sealed class LaterChapterRowsTests
         File.WriteAllText(file, """
             {"events": [
               {"id": "*:init", "trigger": "entry", "field": null, "object": null, "key": null, "needs": ["0x11dc"], "needsOff": ["0x11dd"], "sets": ["0x11dd"], "calendar": false, "calendarAlways": false, "branches": [], "entryFields": ["f_0005_001", "f_0015_003"]},
+              {"id": "*:post_fadein_init#1:+0x1901", "trigger": "call", "field": null, "object": null, "key": null, "needs": [], "needsOff": ["0x1901"], "sets": ["0x1901"], "calendar": false, "calendarAlways": false, "branches": [], "entryFields": ["f_0001_002"]},
               {"id": "*:Car_AccessSpot_Col_Ctrl", "trigger": "entry", "field": null, "object": null, "key": null, "needs": [], "needsOff": [], "sets": ["0x1ad6"], "calendar": false, "calendarAlways": false, "branches": [], "entryFields": []}
             ]}
             """);
@@ -200,8 +201,10 @@ public sealed class LaterChapterRowsTests
             var graph = new StoryFlagGraph(walks.Rows, [], row, row.Setters[0], walks.World.FieldOf, walks.World.FunctionOf);
             var map14 = walks.World.MapsOf("f_0005_001").Single();
 
-            Assert.Equal(["f_0005_001", "f_0015_003"], events.Select(record => record.Field));
-            Assert.All(events, record => Assert.Equal(("entry", "init"), (record.Kind, record.Function)));
+            // A shared fade-in call runs on arrival as one field's does: an entry record per field.
+            Assert.Equal(["f_0005_001", "f_0015_003", "f_0001_002"], events.Select(record => record.Field));
+            Assert.Equal(["init", "init", "post_fadein_init"], events.Select(record => record.Function));
+            Assert.All(events, record => Assert.Equal("entry", record.Kind));
             Assert.Equal(["f_0005_001", "f_0015_003"], row.Setters.Select(setter => setter.Field));
             Assert.All(row.Setters, setter => Assert.Equal(TriggerKind.Entry, setter.Walk));
             Assert.Contains(new FlagChange(0x11dd, true),

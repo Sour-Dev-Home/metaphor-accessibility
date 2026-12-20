@@ -343,8 +343,8 @@ public sealed class RealWalks
     /// <summary>Whether a player on the ground joined to <paramref name="from"/> can set off <paramref name="thing"/>:
     /// <see cref="Reaches"/> its place, or that ground ends within its reach, on its floor, as the fake game opens a door
     /// (<see cref="FakeFieldGame.DoorReach"/>) or sets off a volume (its box, a player's body further) (#2349: a door
-    /// placed on its own step past the floor's edge, map 21's <c>INN02_KING01</c> 79 units past it, whose nearest cells
-    /// are the step's).</summary>
+    /// placed on its own step past the floor's edge: map 21's <c>INN02_KING01</c> stands at z -774 and the floor's area 0
+    /// ends at z -695, a 69-cell area 24 between, by data/fields/maps/f_0011_002.json, build 548ddc95).</summary>
     public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing)
     {
         ArgumentNullException.ThrowIfNull(map);

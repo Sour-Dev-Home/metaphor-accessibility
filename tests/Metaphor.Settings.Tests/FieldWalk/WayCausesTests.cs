@@ -31,6 +31,8 @@ public sealed class WayCausesTests
             Way("own_arrival", 4500),
             Way("entered", 5500),
             Way("nothing", 6500),
+            Spot("level_1", 400, 0, 7100, 20),
+            Way("over_the_gap", 7500),
         ]);
         var start = new Arrival(1, 0, 0, 0);
 
@@ -47,6 +49,7 @@ public sealed class WayCausesTests
                 ("own_arrival", WayCauses.UnusedArrival),
                 ("entered", WayCauses.EnteredElsewhere),
                 ("nothing", WayCauses.NoneFound),
+                ("over_the_gap", WayCauses.Jump),
             ],
             causes.Select(found => (found.Way.Id, found.Cause)));
     }
