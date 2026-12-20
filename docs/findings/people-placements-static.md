@@ -211,8 +211,9 @@ Same build. Replaces the `_SHOP_` name rule of 2026-12-19, which counted 13 rows
 - **A row's script and messages.** `fldNpcLayout::vf5` (`0x5a37f0`) formats the row's `+0xcc` string with `%s.cnut`
   and its `+0xec` string with `%s.msg` (the format strings at `0x17fc500` and `0x17fc508`, in `.udata`), so `+0xcc` names the
   person's script and `+0xec` their message file. `placements.json`'s `script` is the `+0xec` one, the message file;
-  the name is kept so as not to break readers. In the data, 1,320 of the 1,325 rows with a `+0xcc` name have a `.cnut`
-  of that name under `COMMON/field/source/script/npc/`, and 1,307 of the 1,320 with a `+0xec` name have an `.msg`.
+  the name is kept so as not to break readers, and `talkScript` (from #2339) is the `+0xcc` one. In the data, 1,320
+  of the 1,325 rows with a `+0xcc` name have a `.cnut` of that name under `COMMON/field/source/script/npc/`, and 1,307
+  of the 1,320 with a `+0xec` name have an `.msg`.
 - **A row's talk functions.** The same loader walks 17 eight-byte strings from `+0x10c`, skipping `-`, `#` and `$`
   (`placements.json`'s `function` is the first). Which slot runs when isn't read, so a row counts every function it
   names.

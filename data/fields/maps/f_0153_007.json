@@ -21,8 +21,8 @@
       ],
       "doors": [],
       "objects": [
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [0.0, 47.5, -250.7], "area": 0, "raw": null, "script": "collision/f_0153_007", "function": "w_1"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [-2233.9, -85.6, 588.2], "area": 0, "raw": null, "script": "collision/f_0153_007", "function": "w_2"}
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [0.0, 47.5, -250.7], "area": 0, "raw": null, "script": "collision/f_0153_007", "messages": null, "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [-2233.9, -85.6, 588.2], "area": 0, "raw": null, "script": "collision/f_0153_007", "messages": null, "function": "w_2"}
       ]
     }
   ]

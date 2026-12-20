@@ -96,13 +96,13 @@
         {"id": 3, "name": "door_0003", "label": null, "at": [-16748.3, 0.0, 0.0], "to": null}
       ],
       "objects": [
-        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-19685.4, 1232.2, 22316.3], "area": 0, "raw": null, "script": "Save_Cat", "function": "Talk01"},
-        {"kind": "examine", "source": ".gmk", "id": 0, "name": "horn", "at": [-20005.9, 618.6, 16536.1], "area": 0, "raw": "0x022626ad", "script": "gimmick/gimmick_0161_010", "function": "horn"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-6450.9, 0.0, -10.8], "area": 0, "raw": null, "script": "collision/f_0161_010", "function": "e_1"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_1", "at": [-20013.4, 0.0, 2252.9], "area": 0, "raw": null, "script": "collision/f_0161_010", "function": "r_1"},
-        {"kind": "unknown", "source": ".hit", "id": null, "name": "r_2", "at": [-20013.4, 615.4, 6911.3], "area": 0, "raw": null, "script": null, "function": null},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_3", "at": [-20013.4, 615.4, 11115.1], "area": 0, "raw": null, "script": "collision/f_0161_010", "function": "r_3"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-19998.9, 616.4, 16083.8], "area": 0, "raw": null, "script": "collision/f_0161_010", "function": "e_2"}
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-19685.4, 1232.2, 22316.3], "area": 0, "raw": null, "script": "npc_SaveCat", "messages": "Save_Cat", "function": "Talk01"},
+        {"kind": "examine", "source": ".gmk", "id": 0, "name": "horn", "at": [-20005.9, 618.6, 16536.1], "area": 0, "raw": "0x022626ad", "script": "gimmick/gimmick_0161_010", "messages": null, "function": "horn"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-6450.9, 0.0, -10.8], "area": 0, "raw": null, "script": "collision/f_0161_010", "messages": null, "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_1", "at": [-20013.4, 0.0, 2252.9], "area": 0, "raw": null, "script": "collision/f_0161_010", "messages": null, "function": "r_1"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "r_2", "at": [-20013.4, 615.4, 6911.3], "area": 0, "raw": null, "script": null, "messages": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_3", "at": [-20013.4, 615.4, 11115.1], "area": 0, "raw": null, "script": "collision/f_0161_010", "messages": null, "function": "r_3"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-19998.9, 616.4, 16083.8], "area": 0, "raw": null, "script": "collision/f_0161_010", "messages": null, "function": "e_2"}
       ]
     }
   ]
