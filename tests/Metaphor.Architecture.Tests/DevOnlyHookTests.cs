@@ -160,15 +160,16 @@ public sealed class DevOnlyHookTests
         [type, .. type.NestedTypes.SelectMany(WithNested)];
 
     /// <summary>The hooks behind player features ship in Release, as they run in Debug (#1788): the item window's open
-    /// (scripted hand-outs, #542), the save lists' rows (#622), the shop's quantity (#197) and the archetype learn
-    /// (#625), and the Settings language and audio-device lists' owners (#561). Each is a whole <c>.ecode</c> function.
-    /// </summary>
+    /// (scripted hand-outs, #542), the save lists' rows (#622), the shop's quantity (#197), the archetype learn and the
+    /// story's archetype preset (#625), and the Settings language and audio-device lists' owners (#561). Each is a whole
+    /// <c>.ecode</c> function.</summary>
     [Theory]
     [InlineData("Metaphor.Hooks.EventItemGetOpenListener", "EventItemGetOpen")]
     [InlineData("Metaphor.Hooks.SaveSlotRowHook", "SaveSlotRowBuild")]
     [InlineData("Metaphor.Hooks.ShopQuantityListener", "PurchaseCountStep")]
     [InlineData("Metaphor.Hooks.CookingQuantityListener", "CookingCountStep")]
     [InlineData("Metaphor.Hooks.LearnClassListener", "LearnClass")]
+    [InlineData("Metaphor.Hooks.PresetArchetypeListener", "FldPresetCharaArchitype")]
     [InlineData("Metaphor.Hooks.FieldRewardGrantListener", "FieldRewardGrant")]
     [InlineData("Metaphor.Hooks.CampLanguageSelectOwnerHook", "CampLanguageSelectUpdate")]
     [InlineData("Metaphor.Hooks.CampAudioSelectOwnerHook", "CampAudioSelectUpdate")]
@@ -199,6 +200,21 @@ public sealed class DevOnlyHookTests
         // The grants reach the hooks as a port (#1872), recorded in dev mode, made from the feature context's grants.
         Assert.Contains("Metaphor.Composition.ModPorts::get_FieldRewardGrants", built);
         Assert.Contains("Metaphor.Hooks.HookServices::set_FieldRewardGrants", built);
+    }
+
+    /// <summary>Both archetype hooks (#625) hand what a member gained to the observer the features hear: the learn
+    /// function's and the story's preset script function's, which fills slots without the learn function.</summary>
+    [Theory]
+    [InlineData("Metaphor.Hooks.LearnClassListener")]
+    [InlineData("Metaphor.Hooks.PresetArchetypeListener")]
+    public void TheArchetypeHooksFeedTheLearnObserver(string hook)
+    {
+        var calls = CallsIn(Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)).ToList();
+
+        Assert.Contains(calls, called => called.DeclaringType.FullName == "Metaphor.Hooks.HookServices"
+            && called.Name == "get_ArchetypeLearns");
+        Assert.Contains(calls, called => called.DeclaringType.FullName == "Metaphor.Core.Menus.IArchetypeLearnObserver"
+            && called.Name == "Learned");
     }
 
     /// <summary>The services builder hands the composition the game's voice and text language reads (#538, #1178): it
