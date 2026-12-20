@@ -66,6 +66,13 @@ public static class GeometryJson
                 $"\"size\": {Vec(c.Size)}, \"turn\": {Num(c.Turn)}, \"land\": {Vec(c.Land)}, \"kind\": {Int(c.Kind)}, " +
                 $"\"flag\": {Flag(c.Flag)}, \"area\": {Opt(c.Area)}, \"landArea\": {Opt(c.LandArea)}}}");
         }
+        // Only on a field with ladder rows (#2345), as crossings.
+        if (f.Ladders is { Count: > 0 } ladders)
+        {
+            List(text, "ladders", ladders, l => $"{{\"id\": {Int(l.Id)}, \"at\": {Vec(l.At)}, " +
+                $"\"bottom\": {(l.Bottom is { } bottom ? Vec(bottom) : "null")}, \"top\": {(l.Top is { } top ? Vec(top) : "null")}, " +
+                $"\"area\": {Opt(l.Area)}, \"topArea\": {Opt(l.TopArea)}, \"flag\": {Flag(l.Flag)}, \"until\": {Flag(l.Until)}, \"on\": {Bool(l.On)}}}");
+        }
         // Only on a field with icon points (#1869, the guidance report).
         if (f.Markers is { Count: > 0 } markers)
         {

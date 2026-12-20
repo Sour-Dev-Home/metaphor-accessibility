@@ -237,11 +237,11 @@ For #2345: the virtual walk of the warship's stages stopped on maps 215 and 219 
   216 onto the lower deck, and #59, on the upper deck's floor past `door2`, has no route; the guide leads to the nearest
   ground by map 216's door, and the player goes back in. Each deck has `.hit` volumes paired at one `x, z`, `in_N` on the
   lower deck and `out_N` on the upper (`in_1` and `out_1`, `in_2` and `out_3`, `in_3` and `out_4`), with no script
-  function, no action-table row and no mechanism. That they are ladders is a guess `[NEEDS VERIFICATION]`. Two
+  function, no action-table row and no mechanism. Each pair stands by one of the decks' ladders, so they
+  mark its ends, an inference from where they stand ([ladders](ladders-join-the-warship-decks-static.md), #2345). Two
   scripts stand on them: `e_4` at the upper ends (needs `0x2e04`, which map 216's entry sets) says there is nothing
   left down there (`MES_D07_05_e06_001`), and `e_3` before `door3` (needs `0x2e3e`) turns the player back
-  (`MES_D07_05_e08_001`). Modelling the pairs is left: nothing in the files says the engine moves the player between
-  them.
+  (`MES_D07_05_e08_001`). The world model and the report now join the decks by the ladders; the mod's routes don't yet.
 - **Map 219's missing marker is the walk's.** `story-events.json` lists `fini_0156_009`'s `post_fadein_init#1` as
   setting `0x3c49` with no needs. Its script sets it only with `0x11b6` on and `0x2e20` off (step 9). So the walk set
   `0x3c49` (row 61, no marker here) on arrival. With `0x3c49` held off for one run (a local edit, not committed, making the walk's fake game read it as off), the walk
