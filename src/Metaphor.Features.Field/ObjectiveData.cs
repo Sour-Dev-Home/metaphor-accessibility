@@ -170,13 +170,16 @@ public sealed partial class ObjectiveData
     public IReadOnlyList<MarkerGate> MarkerGates { get; }
 
     /// <summary>Both files in <paramref name="folder"/>; a missing one is empty, and one that can't be read or breaks the
-    /// schema is empty with its problem handed to <paramref name="problem"/>.</summary>
+    /// schema is empty with its problem handed to <paramref name="problem"/>, except a draft waypoint that breaks it,
+    /// which alone is left out (#2354).</summary>
     public static ObjectiveData Load(string folder, Action<string> problem)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(problem);
         var conversions = Read(Path.Combine(folder, ConversionsFile), problem, ParseConversions) ?? FittedMapToWorld.Empty;
-        var targets = Read(Path.Combine(folder, WaypointsFile), problem, WaypointFileParser.Parse) ?? WaypointFile.None;
+        // A bad draft waypoint is left out on its own (#2354); anything else wrong leaves out the file.
+        var targets = Read(Path.Combine(folder, WaypointsFile), problem, json => WaypointFileParser.Parse(json, problem)) ??
+            WaypointFile.None;
         return new(conversions, targets);
     }
 
