@@ -64,6 +64,8 @@ public sealed class HudDateTests
         public GameDate? Today() => Throws ? throw new InvalidOperationException("unreadable") : Date;
 
         public int? DaysLeft() => null;
+
+        public int? Weather() => null;
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
@@ -185,6 +187,29 @@ public sealed class HudDateTests
 
         calendar.Date = GameDate.From(2, 2, 3);
         Assert.Equal("month 6, day 3, Afternoon", counted.Line());
+    }
+
+    [Fact]
+    public void TheWeatherFollowsTheTimeOfDayBeforeTheCountdown()
+    {
+        var both = new HudDate(
+            calendar, library, new TextCleaner(TextCleanerRules.None), announcer, new FreeRoamGate(field), () => now,
+            countdown: _ => "8 days left", weather: () => "rain");
+
+        Assert.Equal("Watersday, month 6, day 2, Afternoon, rain. 8 days left", both.Line());
+    }
+
+    [Fact]
+    public void AFailedWeatherLeavesTheDateSaid()
+    {
+        var weathered = new HudDate(
+            calendar, library, new TextCleaner(TextCleanerRules.None), announcer, new FreeRoamGate(field), () => now,
+            weather: () => throw new InvalidOperationException("unreadable"));
+
+        now += HudDate.PollMilliseconds;
+        weathered.Keys([]);
+
+        Assert.Equal(["Watersday, month 6, day 2, Afternoon"], Said());
     }
 
     [Fact]

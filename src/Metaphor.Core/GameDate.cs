@@ -73,4 +73,8 @@ public interface IGameCalendar
     /// <c>set_day_limit(n)</c> sets to n and <c>init_everyday</c> takes one off each morning while it is above 0; 0 while
     /// no deadline runs. Null when it can't be read.</summary>
     int? DaysLeft();
+
+    /// <summary>The weather now, 0 to 9 (<see cref="GameWeather"/>), or null when it can't be read or the game hasn't
+    /// worked it out for the current day and time yet.</summary>
+    int? Weather();
 }
