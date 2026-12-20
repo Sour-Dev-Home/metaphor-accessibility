@@ -147,6 +147,33 @@ public static class GameActions
     /// <summary>The details page's Rotate: action 98, which no key holds by default and whose default pad value is the
     /// right stick (the same finding).</summary>
     public static GameAction Rotate { get; } = new(98, ActionBindings.Unbound);
+
+    /// <summary>Action 9, 1, pad LB: with <see cref="ShoulderRight"/> the menus' paired "Switch" and "Formation" rows
+    /// (docs/findings/camp-screens-prompt-sets-static.md). Which way each steps is [NEEDS VERIFICATION].</summary>
+    public static GameAction ShoulderLeft { get; } = new(9, 0x31);
+
+    /// <summary>Action 8, 3, pad RB: the other half of <see cref="ShoulderLeft"/>'s pair.</summary>
+    public static GameAction ShoulderRight { get; } = new(8, 0x33);
+
+    /// <summary>Action 10, F, pad Y: the main menu's Archetype Tree (the same finding).</summary>
+    public static GameAction ArchetypeTree { get; } = new(10, 0x46);
+
+    /// <summary>Action 16, H, pad X, as <see cref="SkillInheritance"/>: by the screen, Change Party, Strongest, Select,
+    /// Jump to Map and the details page's Skill Description (the same finding).</summary>
+    public static GameAction ScreenAction { get; } = new(16, 0x48);
+
+    /// <summary>Action 17, H, pad X: Party's Tactics (docs/findings/guide-set-by-screen-class-static.md).</summary>
+    public static GameAction PartyTactics { get; } = new(17, 0x48);
+
+    /// <summary>Action 40, F, pad Y: the shop list's "Available Archetypes" and "Party Display" (the camp finding).
+    /// </summary>
+    public static GameAction ShopDisplay { get; } = new(40, 0x46);
+
+    /// <summary>Action 65, E, pad RT: the quantity box's Max (the camp finding).</summary>
+    public static GameAction Max { get; } = new(65, 0x45);
+
+    /// <summary>Action 66, Q, pad LT: the quantity box's Min.</summary>
+    public static GameAction Min { get; } = new(66, 0x51);
 }
 
 /// <summary>The key a game action is bound to now, as words (#1504, #1506): read from the game's live binding map
