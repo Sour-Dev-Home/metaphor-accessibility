@@ -97,6 +97,15 @@ public sealed class TimeWalks
     // 548ddc95, docs/findings/chapter7-story-steps-static.md). Unlike the capital inn's last-day question, it reads the
     // counter itself. A rest spot models none of a bed's flags or its counter: that the last night before a deadline
     // (08-12 for row 50) passes there is [NEEDS VERIFICATION].
+    // The village (f_0004) sleeps at its inn (f_0014_001's Col_Bed; map 12's door PAGAN01_INN01 leads to map 43:
+    // data/fields/maps/f_0004_001.json). That bed sleeps from 0x11c2 until 0x11d3 while days are left (counter 3 not 0),
+    // on the last day only with 0x1a39 on (field-geometry --script-dump base.cpk collision/f_0014_001 Col_Bed, build
+    // 548ddc95). The theatre (f_0158) sleeps at the inn of f_0015_001 (map 49): its last stage's walk-in, f_0158_003's
+    // e_3 (row 71), sets 0x11db and ends with Func_CallField_MapID(49, 0) (--script-dump base.cpk collision/f_0158_003
+    // e_3; e_3's "to" in data/fields/maps/f_0158_003.json). That bed sleeps from 0x11d8 until 0x11ef while days are left;
+    // on the last day only with 0x1a39 on and not between 0x11dd and 0x11de (--script-dump base.cpk
+    // collision/f_0015_001 Col_Bed, build 548ddc95). A night on the theatre's other maps before e_3 has no rest spot;
+    // the walk takes e_3 as played, which row 71's walk reaches.
     // A field whose travel-map point is another's: the capital's inn (f_0011) is left from the capital's point
     // (f_0001_001, data/travel/grand.json point 0).
     private static readonly Dictionary<string, string> TravelsFrom = new(StringComparer.Ordinal)
@@ -108,6 +117,8 @@ public sealed class TimeWalks
     {
         ["f_0001"] = "f_0011",
         ["f_0003"] = "f_0013",
+        ["f_0004"] = "f_0014",
+        ["f_0158"] = "f_0015",
         ["f_0031"] = "f_0030",
     };
 
@@ -260,7 +271,16 @@ public sealed class TimeWalks
             {
                 if (map is not { } on || RestFor(on) is not { } spot)
                 {
-                    return new(row, steps, false, $"no bed or camp the world model places reaches the player at {now} (map {map})");
+                    var problem = $"no bed or camp the world model places reaches the player at {now} (map {map})";
+                    // Row 93: day_26_yoru fights the last battle (DNG_G_callbattle 633) and ends with
+                    // Func_CallField_MapID(58, 2), the study (--script-dump base.cpk
+                    // COMMON/scheduler/script/schedule_01_10.cnut day_26_yoru, build 548ddc95). Its end, 0x1208, is set
+                    // by schedule_02_12's day_35_asa, a script GameSchedule.Load leaves out; schedule_01_11's day_05
+                    // skips 15 days (dayskip_15) and calls SetYear (data/calendar/schedule.json). That this is the
+                    // ending's time skip is [NEEDS VERIFICATION].
+                    return new(row, steps, false, schedule.At(target) is null
+                        ? $"{problem}, and its end, {target}, is in no schedule script the walk loads (it loads schedule_01_*)"
+                        : problem);
                 }
                 map = spot.Map;
                 now = Call(now, target, flags, ref map);

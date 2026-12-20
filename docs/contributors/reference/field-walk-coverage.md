@@ -10,7 +10,7 @@ A story call in a person's script, which row-setters.json lists with no field, i
 
 ## Rows
 
-28 of 94 rows reached by a walk (30%); 28 of the 28 with a field walk (100%). 51 of the 59 that time ends are reached in simulation (86%).
+28 of 94 rows reached by a walk (30%); 28 of the 28 with a field walk (100%). 53 of the 59 that time ends are reached in simulation (90%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
 Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with earlier sweeps. By chapter (a main mission, data/objectives/chapters.json; "chapter" is our word):
@@ -22,7 +22,7 @@ Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with
 - Chapter 5, rows 41 to 41: 0 reached by a walk, 0 in simulation, 1 not reached.
 - Chapter 6, rows 42 to 48: 2 reached by a walk, 5 in simulation, 0 not reached.
 - Chapter 7, rows 49 to 61: 4 reached by a walk, 7 in simulation, 2 not reached.
-- Chapter 8, rows 62 to 77: 4 reached by a walk, 6 in simulation, 6 not reached.
+- Chapter 8, rows 62 to 77: 4 reached by a walk, 8 in simulation, 4 not reached.
 - Chapter 9, rows 78 to 88: 3 reached by a walk, 6 in simulation, 2 not reached.
 - Chapter 10, rows 89 to 89: 0 reached by a walk, 0 in simulation, 1 not reached.
 - Chapter 11, rows 90 to 95: 0 reached by a walk, 3 in simulation, 2 not reached.
@@ -95,14 +95,14 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 62 | 0x11c8 | talk | 12 | reached | 54.1 | 1 | 0 |  |  |
 | 63 | 0x11cc | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | its dungeon's stages aren't walked: the sweep walks chapter 1's (dungeon flags 0x3c0c to 0x3c25) and the warship's (dungeon flags 0x3c3f to 0x3c48) only |
 | 64 | 0x11cd | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | its dungeon's stages aren't walked: the sweep walks chapter 1's (dungeon flags 0x3c0c to 0x3c25) and the warship's (dungeon flags 0x3c3f to 0x3c48) only |
-| 65 | 0x11d2 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 08-19 yoru (map 12) |
+| 65 | 0x11d2 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×17, rest at map 43 collision_001 ×16 |
 | 66 | 0x11d3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 43 collision_001, pass time |
 | 67 | 0x11d4 | interact | 12 | reached | 88.2 | 2 | 0 |  |  |
 | 68 | 0x11d8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 69 | 0x11d9 | interact | 16 | reached | 58.0 | 1 | 0 |  |  |
 | 70 | 0x11da | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
 | 71 | 0x11db | walk-in | 200 | reached | 10.9 | 2 | 0 |  |  |
-| 72 | 0x11dc | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 09-10 yoru (map 198) |
+| 72 | 0x11dc | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
 | 73 | 0x11dd | entry | - | no walk | - | 0 | 0 |  | no field event ends it (entry) |
 | 74 | 0x11de | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
 | 75 | 0x11df | entry | - | no walk | - | 0 | 0 |  | f_0159_001 has no arrival on its ground |
@@ -123,7 +123,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 90 | 0x1203 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×30, rest at map 20 collision_003 ×29 |
 | 91 | 0x1204 | call/menu/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 92 | 0x1205 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
-| 93 | 0x1208 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 10-26 yoru (map 58) |
+| 93 | 0x1208 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 10-26 yoru (map 58), and its end, 12-35 asa, is in no schedule script the walk loads (it loads schedule_01_*) |
 | 94 | 0x1209 | call/menu/calendar | - | not reached in simulation | - | 0 | 0 |  | no played slot before 01-01 yoake to start from |
 
 ## Dungeon flags
