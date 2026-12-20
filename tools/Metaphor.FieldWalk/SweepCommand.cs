@@ -118,10 +118,10 @@ public static class SweepCommand
         if (args[0] == "flag")
         {
             return row is { } flag && events is not null
-                ? Flag(new StageWalks(walks), flag, stagePlayer(), settings, transcript, output, error)
+                ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer(), settings, transcript, output, error)
                 : Fail(error);
         }
-        var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine, settings);
+        var stages = Dungeon.Walked.SelectMany(dungeon => Sweep.Stages(new StageWalks(walks, dungeon), stagePlayer, error.WriteLine, settings)).ToList();
         var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings), walks, TimeWalks.Load(data, walks), stages);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
         var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings,
@@ -161,7 +161,7 @@ public static class SweepCommand
     {
         if (stages.Plans.FirstOrDefault(plan => plan.Flag == wanted) is not { } plan)
         {
-            error.WriteLine($"no chapter 1 dungeon flag 0x{wanted:x}");
+            error.WriteLine($"no walked dungeon flag 0x{wanted:x}");
             return 2;
         }
         if (plan is not { Goal: { } goal, Start: { } start })
