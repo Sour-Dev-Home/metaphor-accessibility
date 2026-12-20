@@ -268,8 +268,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   left", once; "Clear" once every enemy has moved away. While auto-walk walks it says "Auto-walk paused, enemy close"
   and its side instead, and auto-walk stands still until the enemy has gone, then says "Clear, auto-walk on" and walks
   on. An enemy that stays near keeps it waiting: the walk key or chord stops it as usual, and you walk on yourself. It
-  works on every field with enemies, since the mod can't yet tell a sneaking section from others (#2144).
-  `[NEEDS VERIFICATION]` By ear.
+  speaks only in the mine's sneak-past for now (map 145), where being seen sends you back to its start, from the scene
+  that starts it to the one that ends it; if the mod can't read the story's progress, anywhere on that map (#2144). `[NEEDS VERIFICATION]` By ear.
 - With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in

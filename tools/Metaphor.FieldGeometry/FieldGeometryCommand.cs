@@ -39,6 +39,9 @@ public static partial class FieldGeometryCommand
         "       field-geometry --mechanisms <cpk> [--check]\n" +
         "  --mechanisms writes (or checks) data/fields/mechanisms.json: the released fields' lifts, locks, switches,\n" +
         "  triggers, jumps and drops, and where their flags are set (#2192), from the repo root\n" +
+        "       field-geometry --stealth <cpk> [--check]\n" +
+        "  --stealth writes (or checks) data/fields/stealth-sections.json: the released fields' stealth sections and the\n" +
+        "  story flags that bound them (#2144), from the repo root\n" +
         "       field-geometry --quests <cpk> [--check]\n" +
         "  --quests writes (or checks) data/quests/quests.json: every quest and bounty's giver, opening flags, deadline,\n" +
         "  target and rewards (#2194), from the repo root\n" +
@@ -118,6 +121,18 @@ public static partial class FieldGeometryCommand
                 .Where(p => p.EndsWith(".cnut", StringComparison.Ordinal)).ToList();
             return DungeonMechanismsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(mechanismStream, p, MaxFileSize),
                 scripts, Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--stealth")
+        {
+            // The stealth sections (#2144), over the world model's files and the fields' collision scripts.
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } stealthArchive)
+            {
+                error.WriteLine(StealthSectionsRun.Usage);
+                return 2;
+            }
+            using var stealthStream = new FileStream(stealthArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return StealthSectionsRun.Run([.. args.Skip(2)], p => CpkArchive.ReadFile(stealthStream, p, MaxFileSize),
+                Directory.GetCurrentDirectory(), output, error);
         }
         if (args.Count > 0 && args[0] is "--script-dump" or "--script-calls")
         {

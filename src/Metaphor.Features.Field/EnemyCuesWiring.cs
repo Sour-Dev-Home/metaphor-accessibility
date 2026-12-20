@@ -44,10 +44,14 @@ internal static class EnemyCuesWiring
             map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
             () => SightZoneWarning.Height.From(settings.Current));
         context.AddControls(enemyPulse);
-        // The enemy-close warning (#2144), testing: a line with the side, which pauses auto-walk while it lasts.
+        // The enemy-close warning (#2144), testing: a line with the side, which pauses auto-walk while it lasts; only
+        // inside a stealth section of the shipped data, bounded by story flags.
+        var stealth = new Lazy<StealthSections>(
+            () => StealthSections.Shipped(problem => log?.FieldRead("stealth sections: " + problem)));
         var close = new EnemyCloseWarning(
             field, context.Output(FieldFeature.EnemyClose).Now, context.Clock,
             () => settings.Current.IsOn(FieldFeature.EnemyClose), walking,
+            map => stealth.Value.Live(map, context.StoryFlag),
             () => EnemyCloseWarning.RangeSlider.From(settings.Current),
             map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null, note);
         context.AddControls(close);

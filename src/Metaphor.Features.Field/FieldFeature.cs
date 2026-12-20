@@ -162,8 +162,8 @@ public enum FieldFeature
         "\"Enemy close, left\" when a field enemy that isn't stunned comes within the range in `limits`, or is about " +
         "to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then \"Clear\" " +
         "when every one has moved away. Auto-walk pauses while it lasts (\"Auto-walk paused, enemy close\") and " +
-        "walks on by itself after (\"Clear, auto-walk on\"); the walk key or chord still stops it. Works on every " +
-        "field with enemies.")]
+        "walks on by itself after (\"Clear, auto-walk on\"); the walk key or chord still stops it. For now only " +
+        "in the mine's sneak-past (map 145), where being seen sends you back.")]
     EnemyClose,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
