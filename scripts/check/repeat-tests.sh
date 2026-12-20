@@ -26,6 +26,8 @@
 # how many ran. Needs the Release build (--no-build). Exits 1 when any run failed or a run couldn't start, 2 on a usage
 # error, 0 otherwise, including when nothing changed.
 set -uo pipefail
+# shellcheck source=dotnet-cap.sh
+source "$(dirname "${BASH_SOURCE[0]}")/dotnet-cap.sh" || exit 2
 
 die() {
   echo "repeat: $*" >&2
@@ -155,7 +157,7 @@ select_tests() {
 
 # run_one LOG PROJECT FILTER: one run, its output in LOG and its exit code in LOG.code.
 run_one() {
-  dotnet test "$2" -c Release --no-build -v q --nologo --filter "$3" > "$1" 2>&1
+  dotnet_capped test "$2" -c Release --no-build -v q --nologo --filter "$3" > "$1" 2>&1
   echo $? > "$1.code"
 }
 

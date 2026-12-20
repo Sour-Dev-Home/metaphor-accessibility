@@ -18,6 +18,8 @@
 #   quarantine.sh issues  each cited issue's state through gh; a closed one is a warning. The nightly job gives the
 #                         token to this step alone, before any test code runs.
 set -uo pipefail
+# shellcheck source=dotnet-cap.sh
+source "$(dirname "${BASH_SOURCE[0]}")/dotnet-cap.sh" || exit 2
 
 # The test projects that guard the security-review scope (scripts/ci/security-stamp.sh): the architecture rules and the
 # tests of the update check and the installer exe. Quarantining one of their tests would drop a guard from every
@@ -125,7 +127,7 @@ run() {
   out="$(mktemp)" || return 2
   trap 'rm -f "$out"' RETURN
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
-  dotnet test Metaphor.slnx -c Release -v q --filter "Category=Flaky" 2>&1 | tee "$out"
+  dotnet_capped test Metaphor.slnx -c Release -v q --filter "Category=Flaky" 2>&1 | tee "$out"
   code="${PIPESTATUS[0]}"
   if grep -q ' \[FAIL\]' "$out"; then
     awk '/ \[FAIL\]/ { s = $0; sub(/^.*\[xUnit\.net [^]]*\][[:space:]]+/, "", s); sub(/ \[FAIL\].*$/, "", s); print s }' "$out" |

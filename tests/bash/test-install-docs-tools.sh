@@ -66,5 +66,21 @@ check "curl gets a total timeout" args_have --max-time
 check "curl fetches the pinned release" grep -q "^https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/" \
   "$WORK/args"
 
+# #2316: without npm the install stops before any download and says to install Node.js. The copy in a stand-in clone
+# looks for a command that is on no PATH in npm's place, since the suite's own PATH may hold npm.
+mkdir -p "$WORK/clone/scripts/setup" "$WORK/clone/tools/docs" "$WORK/stubs-nonpm"
+git -C "$WORK/clone" init -q
+cp "$ROOT/tools/docs/package.json" "$ROOT/tools/docs/package-lock.json" "$WORK/clone/tools/docs/"
+sed 's/command -v npm /command -v npm-not-on-any-path /' "$INSTALL" > "$WORK/clone/scripts/setup/install-docs-tools.sh"
+printf '#!/bin/sh\ntouch "%s/curl-ran"\nexit 7\n' "$WORK" > "$WORK/stubs-nonpm/curl"
+chmod +x "$WORK/stubs-nonpm/curl"
+code=0
+out="$(cd "$WORK/clone" && PATH="$WORK/stubs-nonpm:$PATH" bash scripts/setup/install-docs-tools.sh 2>&1)" || code=$?
+check "the npm check is still in the installer" grep -q 'command -v npm-not-on-any-path ' \
+  "$WORK/clone/scripts/setup/install-docs-tools.sh"
+check "no npm: exits 1" test "$code" -eq 1
+check "no npm: says to install Node.js" has "markdownlint needs Node.js, and npm isn't on PATH"
+check "no npm: downloads nothing first" test ! -e "$WORK/curl-ran"
+
 echo "install-docs-tools tests: $passed passed, $failed failed"
 [ "$failed" -eq 0 ]

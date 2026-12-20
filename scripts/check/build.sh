@@ -235,7 +235,7 @@ slow_stage() {
   # property take a fresh seed (tests/Metaphor.Core.Tests/PropertyRun.cs). A failure is a finding to turn into a
   # regression test (#443), so it's reported, not fatal; a run that can't restore, build or start breaks the stage.
   properties="properties passed (10,000 cases each, fresh seeds)"
-  if ! METAPHOR_PROPERTY_CASES=10000 dotnet test "$root/tests/Metaphor.Core.Tests" --filter "Category=Property|Category=Timing" \
+  if ! METAPHOR_PROPERTY_CASES=10000 dotnet_capped test "$root/tests/Metaphor.Core.Tests" --filter "Category=Property|Category=Timing" \
     --logger "console;verbosity=normal" > "$out/properties.log" 2>&1; then
     if grep -q '\[FAIL\]' "$out/properties.log"; then
       properties="properties FAILED; replay each with the seed it names (properties.log):"
@@ -280,7 +280,7 @@ signatures_stage() {
   command -v dotnet > /dev/null || die "signatures stage needs the .NET SDK (dotnet) on PATH"
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
   # Built first, so a build failure can't be mistaken for the tool's exit 1.
-  dotnet build "$root/tools/Metaphor.SignatureCheck" -c Release -v q --nologo > /dev/null ||
+  dotnet_capped build "$root/tools/Metaphor.SignatureCheck" -c Release -v q --nologo > /dev/null ||
     die "could not build tools/Metaphor.SignatureCheck (run: dotnet build tools/Metaphor.SignatureCheck)"
   dotnet run --project "$root/tools/Metaphor.SignatureCheck" -c Release --no-build -- "$exe"
   case $? in
@@ -302,13 +302,14 @@ whole_solution() { [ "$1" -eq 1 ] || [ "${GITHUB_ACTIONS:-}" = true ] || [ -n "$
 build_selected() {
   local solution="$1" root="$2" unknown="$3" selection="$4" kind proj reason ok=0 any=0
   if whole_solution "$unknown" || grep -q '^solution ' <<< "$selection" || ! grep -qE '^(dotnet|build) ' <<< "$selection"; then
-    timed_step build dotnet build "$solution" -c Release -v q --nologo
+    timed_step build bash "$check_dir/check/dotnet-cap.sh" build "$solution" -c Release -v q --nologo
     return
   fi
   while read -r kind proj reason; do
     [ "$kind" = dotnet ] || [ "$kind" = build ] || continue
     any=1
-    timed_step "build:$(basename "$proj" .csproj)" dotnet build "$root/$proj" -c Release -v q --nologo || ok=1
+    timed_step "build:$(basename "$proj" .csproj)" bash "$check_dir/check/dotnet-cap.sh" build "$root/$proj" -c Release -v q \
+      --nologo || ok=1
   done <<< "$selection"
   [ "$any" -eq 1 ] || ok=1
   return "$ok"
@@ -445,9 +446,10 @@ full_dotnet_checks() {
   # override it.
   local restore_flags=()
   [ -z "${GITHUB_ACTIONS:-}" ] || restore_flags=(--locked-mode)
-  timed_step restore dotnet restore "$solution" "${restore_flags[@]}" -v q ||
+  timed_step restore bash "$check_dir/check/dotnet-cap.sh" restore "$solution" "${restore_flags[@]}" -v q ||
     report "build: restore failed, see the errors above"
-  timed_step build dotnet build "$solution" -c Release --no-restore -v q || report "build: failed, see the errors above"
+  timed_step build bash "$check_dir/check/dotnet-cap.sh" build "$solution" -c Release --no-restore -v q ||
+    report "build: failed, see the errors above"
   # dotnet-test.sh also fails a run whose summary shows a failed test, or that ran none, whatever dotnet's exit code (#858).
   timed_step tests bash "$check_dir/check/dotnet-test.sh" --expect-tests "$solution" -c Release --no-build -v q \
     --filter "$(category_filter)" || report "tests: Unit or RoundTrip tests failed"

@@ -44,6 +44,7 @@ ls "$SEEN" | grep -c '^running\.' >> "$SEEN/concurrent"
 sleep 0.3
 rm -f "$SEEN/running.$name"
 if [ "$name" = "${EMPTY_SUITE:-}" ]; then exit 0; fi
+if [ "$name" = "${SKIP_SUITE:-}" ]; then echo "SKIP $name: jq is not installed here"; exit 0; fi
 echo "$name: a progress line"
 if [ "$name" = "${EDIT_SUITE:-}" ]; then echo edited >> "$EDIT_FILE"; fi
 if [ "$name" = "${KILL_SUITE:-}" ]; then kill -9 $$; fi
@@ -156,6 +157,16 @@ check "reuse: a declared suite's pass is reused" skipped test-a.sh
 check "reuse: says which" has "reused the passes of 1 suites whose declared paths are unchanged: tests/bash/test-a.sh"
 check "reuse: the total counts it" has "check-script suites: 2 passed, 0 failed, 1 reused"
 check "reuse: an undeclared suite runs every time" ran test-check.sh
+# #2316: a suite that skips itself (a tool missing) is named and counted apart, and its skip is never reused as a pass.
+(cd "$FAKE" && echo skip >> scripts/x.sh && git add -A && git commit -q -m "fix: x") || exit 2
+SKIP_SUITE=test-a.sh run_fake --reuse
+check "skip: the changed suite ran" ran test-a.sh
+SKIP_SUITE=test-a.sh run_fake --reuse
+check "skip: passes" [ "$code" -eq 0 ]
+check "skip: a skipped suite's pass isn't reused" ran test-a.sh
+check "skip: named with its reason" has "SKIP tests/bash/test-a.sh: test-a.sh: jq is not installed here"
+check "skip: the total counts it" has "check-script suites: 2 passed, 0 failed, 1 skipped (see SKIP above)"
+run_fake --reuse
 check "reuse: a declared path that matches nothing runs every time" ran test-b.sh
 run_fake
 check "without --reuse: the declared suite runs" ran test-a.sh
