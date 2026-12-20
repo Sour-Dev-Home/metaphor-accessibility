@@ -162,9 +162,9 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
         }
-        List<NavCell> goals = spot is { } only
-            ? [only]
-            : [.. RouteSearch.GoalCells(graph, target, vertical, floorKnown).Take(MaxGoalTries)];
+        var goals = (spot is { } only
+            ? Enumerable.Repeat(only, 1)
+            : RouteSearch.GoalCells(graph, target, vertical, floorKnown).Take(MaxGoalTries)).ToList();
         // A target past the mesh's edge (#1580: f_0150_004's marker, 1280 units out) takes a cell on the way to it.
         var edged = false;
         if (goals.Count == 0 && EdgeGoal(graph, target, start, first) is { } edge)
