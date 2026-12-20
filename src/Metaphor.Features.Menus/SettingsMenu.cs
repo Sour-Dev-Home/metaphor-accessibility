@@ -115,7 +115,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     {
         ArgumentNullException.ThrowIfNull(keys);
         return keys.Select(entry => entry.Key)
-            .Where(key => key.Fixed is null && !key.Hidden)
+            .Where(key => key.Fixed is null && !key.Hidden && !key.SaidElsewhere)
             .DistinctBy(key => (key.Does, key.Key, key.Button, key.Hold))
             .Select(key => new KeySetting(PlayerSettings.Keys, key.Does, now => key.Keys(now) ?? "none"));
     }

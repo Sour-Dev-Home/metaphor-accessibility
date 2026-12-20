@@ -382,7 +382,7 @@ public sealed class FeatureModulesTests
 
         // A key unbound by default, such as the enemy before's pad chord since #252, has nothing to say.
         var expected = context.Keys
-            .Where(entry => (entry.Places & where) != 0 && !entry.Key.Hidden)
+            .Where(entry => (entry.Places & where) != 0 && !entry.Key.Hidden && !entry.Key.SaidElsewhere)
             .Select(entry => entry.Key.Said(testing))
             .OfType<string>()
             .ToList();
