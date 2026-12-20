@@ -76,21 +76,22 @@ encounters stand is open: the enemy placement table puts 8 bounty bosses' encoun
   `f_0002_001` and `f_0011_007` ([row 23's clerk](objective-row-23-bounty-clerk-static.md)); the bounty rows' `+0x0`
   is NpcID 344 for 9 of them and 2349 for quest 12.
 - **Quests.** The quest's `QuestNpcLayout.bin` group (key = quest number) holds its people. The giver is the row whose
-  NpcID is the quest's `+0x0`; the world model places that row's name on that row's map in 28 quests. Two `u16` read as
-  flags at `+0x1c` and `+0x1e`, and up to 12 from `+0x20`, look like when the person appears, when they leave and the
-  story phases they change at: `+0x1c` is an objective row's starting flag in 10 quests (`0x1199` quest 17, `0x11a9` 67,
-  `0x11b5` 66, `0x11c7` 41 and 92, `0x11e3` 114, `0x11fd` 35, 98, 111 and 120), `+0x1e` is `0x1205` in 24
-  rows, and quest 3's leave flag `0x1d9d` is set by its own talk (`npc_QUEST_003_001:talk01`). No code read covers
-  these fields yet `[NEEDS VERIFICATION]`. The data file takes a quest's chapter from the counter flag, else the appear flag,
-  else the first phase flag, when that flag starts an objective row: 28 of 57 quests get one, 29 have none.
-  Each row's calendar gates, the `u32` at `+0xc`
-  ([bit layout](people-placements-static.md#quest-givers), proven code), are in each person's `slots`, `weekdays` and
-  `weather`. Of the 35 `giver.people` rows, 30 allow every slot, weekday and weather group; two (the `npc_QUEST_Arena`
-  rows of quests 66 and 132) leave out the fourth weather group (weather 3 to 7 or 9); three (quests 4, 35 and 131)
-  have no bit set. The people table never places a row with an empty list, but whether `0x55ce20` tests quest rows
-  with no bit set the same way, or a script places them, is `[NEEDS VERIFICATION]`. That bit 3 is the first weekday (Flames), as for `+0x80`, is
-  read from the list's order only `[NEEDS VERIFICATION]`. Of the 7 `target.people` rows, 3 have
-  no bit set (quests 27 and 32), 2 allow day slots only (quest 27) and 2 allow everything.
+  NpcID is the quest's `+0x0`; the world model places that row's name on that row's map in 28 quests. The `u16` flags at
+  `+0x1c` and `+0x1e` are when the person appears and when they leave, and ten pairs from `+0x20` hide them while the
+  first flag is on and the second off, as `0x55ce20` tests them ([quest
+  givers](people-placements-static.md#quest-givers), 2026-12-20, #2249): `+0x1c` is an objective row's starting flag in
+  10 quests (`0x1199` quest 17, `0x11a9` 67, `0x11b5` 66, `0x11c7` 41 and 92, `0x11e3` 114, `0x11fd` 35, 98, 111 and
+  120), `+0x1e` is `0x1205` in 24 rows, and quest 3's leave flag `0x1d9d` is set by its own talk
+  (`npc_QUEST_003_001:talk01`). The data file takes a quest's chapter from the counter flag, else the appear flag, else
+  the first hiding pair's first flag, when that flag starts an objective row: 28 of 57 quests get one, 29 have none.
+  Each row's calendar gates, the `u32` at `+0xc` ([bit layout](people-placements-static.md#quest-givers), proven code),
+  are in each person's `slots`, `weekdays` and `weather`. Of the 35 `giver.people` rows, 30 allow every slot, weekday
+  and weather group; two (the `npc_QUEST_Arena` rows of quests 66 and 132) leave out the fourth weather group (weather 3
+  to 7 or 9); three (quests 4, 35 and 131) have no bit set. `0x55ce20` never places them: the giver rows' `+0x0` isn't
+  2, so the test fails first; the people table has rows of the same name for the givers of quests 4 and 131 ([quest
+  givers](people-placements-static.md#quest-givers), #2249); each person's `spawns` says so. That bit 3 is the first
+  weekday (Flames), as for `+0x80`, is read from the list's order only `[NEEDS VERIFICATION]`. Of the 7 `target.people`
+  rows, 3 have no bit set (quests 27 and 32), 2 allow day slots only (quest 27) and 2 allow everything.
 - **Completion** is the quest's own state record (state 4, [calendar note](calendar-date-time-and-quests-static.md#3-quests)),
   not a story flag. The givers' scripts set it through helpers with a variable id (`ACCEPT_QUEST`, `Quest_Clear`), so
   only constant-id sites are listed.

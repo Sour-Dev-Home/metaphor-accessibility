@@ -11,16 +11,17 @@ public sealed record GiverSpot(int Map, PlacementGates Gates);
 /// <summary>A quest's giver (#2246): the spots they stand at, or the follower who gives it.</summary>
 /// <param name="Spots">The giver's <c>QuestNpcLayout.bin</c> records.</param>
 /// <param name="Follower">The follower ID of a quest a follower gives (<c>QuestID.bin</c> <c>+0x2</c>), else null.</param>
-/// <param name="Flagged">Whether the quest's record has an appear or leave flag (<c>+0x1c</c>, <c>+0x1e</c>), whose
-/// meaning no code read covers [NEEDS VERIFICATION], so its giver may come and go by them.</param>
+/// <param name="Flagged">Whether the quest's record has an appear or leave flag (<c>+0x1c</c>, <c>+0x1e</c>): the game
+/// places the giver only while the first is on and the second off (<c>0x55ce20</c>, #2249), which the mod doesn't
+/// test, so its giver may come and go by them.</param>
 public sealed record QuestGiver(IReadOnlyList<GiverSpot> Spots, int? Follower, bool Flagged = false);
 
 /// <summary>Where each quest's giver stands (#2246): <c>data/quests/quests.json</c>, which <c>tools/Metaphor.FieldGeometry
 /// --quests</c> writes on game build 548ddc95… (Steam build 18330018; docs/findings/quests-and-bounties-static.md). Built
 /// into the assembly; ids, flags and positions only. Read once, on first use. Only each giver's calendar gates are
 /// taken: they are proven from the code that fills and tests them (<c>0x55d5e0</c>, <c>0x55ce20</c>;
-/// docs/findings/people-placements-static.md, "Quest givers"). The appear and leave flags are not, so they aren't tested,
-/// only noted (<see cref="QuestGiver.Flagged"/>);
+/// docs/findings/people-placements-static.md, "Quest givers"). The appear and leave flags are proven too but not
+/// tested here, only noted (<see cref="QuestGiver.Flagged"/>);
 /// that a follower giver's number (<c>+0x2</c>) is a follower ID is [NEEDS VERIFICATION].</summary>
 public sealed class QuestGivers
 {
