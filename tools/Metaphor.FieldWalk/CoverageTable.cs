@@ -88,6 +88,7 @@ public static class CoverageTable
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"| {Cell(group.Key)} | {group.Count()} |");
         }
+        Causes(text, maps);
         text.AppendLine().AppendLine("| Map | Field | Status | Ground | Ways on | Reached | Reason |")
             .AppendLine("| --- | --- | --- | --- | --- | --- | --- |");
         foreach (var map in maps)
@@ -96,6 +97,26 @@ public static class CoverageTable
                 $"| {map.Map} | {map.Field ?? "-"} | {map.Status} | {(map.Ground ? "yes" : "no")} | {map.Ways} | {map.Reached} | {Cell(map.Reason)} |");
         }
         return text.ToString();
+    }
+
+    // The ways on no route reaches from the first arrival, by what joins them (#2349, WayCauses), most maps first.
+    private static void Causes(StringBuilder text, IReadOnlyList<MapCoverage> maps)
+    {
+        var found = maps.SelectMany(map => map.Causes.Select(cause => (map.Map, cause.Way, cause.Cause))).ToList();
+        if (found.Count == 0)
+        {
+            return;
+        }
+        text.AppendLine().AppendLine(CultureInfo.InvariantCulture,
+                $"What a walk would take to reach the {found.Count} ways on no route from the first arrival reaches (#2349), by the world model: an action spot that lands at least {WayCauses.Floor:0} higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only another map's way on leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.").AppendLine()
+            .AppendLine("| Cause | Maps | Ways on | Maps' ids |").AppendLine("| --- | --- | --- | --- |");
+        foreach (var group in found.GroupBy(way => way.Cause)
+            .OrderByDescending(group => group.Select(way => way.Map).Distinct().Count()).ThenBy(group => group.Key, StringComparer.Ordinal))
+        {
+            var ids = group.Select(way => way.Map).Distinct().ToList();
+            text.AppendLine(CultureInfo.InvariantCulture,
+                $"| {Cell(group.Key)} | {ids.Count} | {group.Count()} | {string.Join(", ", ids)} |");
+        }
     }
 
     private static void Stages(StringBuilder text, IReadOnlyList<StageWalk> stages)

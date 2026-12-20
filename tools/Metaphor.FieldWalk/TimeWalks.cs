@@ -106,6 +106,10 @@ public sealed class TimeWalks
     // on the last day only with 0x1a39 on and not between 0x11dd and 0x11de (--script-dump base.cpk
     // collision/f_0015_001 Col_Bed, build 548ddc95). A night on the theatre's other maps before e_3 has no rest spot;
     // the walk takes e_3 as played, which row 71's walk reaches.
+    // The mountain town (f_0005) sleeps on the runner (f_0030_001's rest): row 73 ends on entering map 14 or 15 with
+    // 0x11dc on (#2349), and its night, before row 74's 09-12 hiru, falls between 0x11dd and 0x11de, when the town inn's
+    // bed above doesn't sleep (docs/findings/chapter8-story-steps-static.md step 13 names maps 14 to 17 and the runner).
+    // That the player sleeps on the runner that night is [NEEDS VERIFICATION].
     // A field whose travel-map point is another's: the capital's inn (f_0011) is left from the capital's point
     // (f_0001_001, data/travel/grand.json point 0).
     private static readonly Dictionary<string, string> TravelsFrom = new(StringComparer.Ordinal)
@@ -118,6 +122,7 @@ public sealed class TimeWalks
         ["f_0001"] = "f_0011",
         ["f_0003"] = "f_0013",
         ["f_0004"] = "f_0014",
+        ["f_0005"] = "f_0030",
         ["f_0158"] = "f_0015",
         ["f_0031"] = "f_0030",
     };

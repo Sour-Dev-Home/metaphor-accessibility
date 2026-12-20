@@ -10,7 +10,7 @@ A story call in a person's script, which row-setters.json lists with no field, i
 
 ## Rows
 
-28 of 94 rows reached by a walk (30%); 28 of the 28 with a field walk (100%). 53 of the 59 that time ends are reached in simulation (90%).
+29 of 94 rows reached by a walk (31%); 29 of the 29 with a field walk (100%). 53 of the 59 that time ends are reached in simulation (90%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
 Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with earlier sweeps. By chapter (a main mission, data/objectives/chapters.json; "chapter" is our word):
@@ -22,7 +22,7 @@ Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with
 - Chapter 5, rows 41 to 41: 0 reached by a walk, 0 in simulation, 1 not reached.
 - Chapter 6, rows 42 to 48: 2 reached by a walk, 5 in simulation, 0 not reached.
 - Chapter 7, rows 49 to 61: 4 reached by a walk, 7 in simulation, 2 not reached.
-- Chapter 8, rows 62 to 77: 4 reached by a walk, 8 in simulation, 4 not reached.
+- Chapter 8, rows 62 to 77: 5 reached by a walk, 8 in simulation, 3 not reached.
 - Chapter 9, rows 78 to 88: 3 reached by a walk, 6 in simulation, 2 not reached.
 - Chapter 10, rows 89 to 89: 0 reached by a walk, 0 in simulation, 1 not reached.
 - Chapter 11, rows 90 to 95: 0 reached by a walk, 3 in simulation, 2 not reached.
@@ -103,9 +103,9 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 70 | 0x11da | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
 | 71 | 0x11db | walk-in | 200 | reached | 10.9 | 2 | 0 |  |  |
 | 72 | 0x11dc | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
-| 73 | 0x11dd | entry | - | no walk | - | 0 | 0 |  | no field event ends it (entry) |
+| 73 | 0x11dd | entry | 14 | reached | 0.0 | 0 | 0 |  |  |
 | 74 | 0x11de | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
-| 75 | 0x11df | entry | - | no walk | - | 0 | 0 |  | f_0159_001 has no arrival on its ground |
+| 75 | 0x11df | entry | - | no walk | - | 0 | 0 |  | f_0159_001 has no arrival points in its file |
 | 76 | 0x11e2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
 | 77 | 0x11e3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
 | 78 | 0x11f0 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×11, rest at map 49 collision_Bed ×10 |
@@ -173,7 +173,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 
 ## Maps
 
-354 of 606 maps load with ground; routes from each one's first arrival reach 238 of its 314 ways on (76%).
+354 of 606 maps load with ground; routes from each one's first arrival reach 252 of its 314 ways on (80%).
 
 | Reason | Maps |
 | --- | --- |
@@ -181,10 +181,21 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | no arrival points in its file | 116 |
 | no .NAV or layout files, only a scene .layout | 113 |
 | no ways on | 59 |
-| some ways on not reached from the first arrival | 45 |
+| some ways on not reached from the first arrival | 33 |
 | no arrival on the ground | 25 |
 | no .NAV | 21 |
 | MapData.bin names no field | 1 |
+
+What a walk would take to reach the 58 ways on no route from the first arrival reaches (#2349), by the world model: an action spot that lands at least 150 higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only another map's way on leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.
+
+| Cause | Maps | Ways on | Maps' ids |
+| --- | --- | --- | --- |
+| entered from another map | 14 | 26 | 12, 14, 29, 141, 143, 144, 169, 187, 189, 206, 208, 211, 215, 217 |
+| none found | 9 | 10 | 12, 50, 118, 139, 199, 204, 205, 208, 223 |
+| an arrival no way on uses | 7 | 12 | 10, 114, 138, 158, 159, 181, 210 |
+| off the ground | 4 | 6 | 214, 219, 220, 363 |
+| drop+climb | 1 | 2 | 167 |
+| jump | 1 | 2 | 144 |
 
 | Map | Field | Status | Ground | Ways on | Reached | Reason |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -197,7 +208,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 6 | f_0002_002 | parsed | yes | 3 | 3 |  |
 | 7 | f_0002_003 | parsed | yes | 3 | 3 |  |
 | 8 | f_0003_001 | parsed | yes | 2 | 2 |  |
-| 9 | f_0003_002 | parsed | yes | 3 | 2 | some ways on not reached from the first arrival |
+| 9 | f_0003_002 | parsed | yes | 3 | 3 |  |
 | 10 | f_0003_003 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
 | 11 | f_0003_004 | parsed | yes | 1 | 1 |  |
 | 12 | f_0004_001 | parsed | yes | 5 | 1 | some ways on not reached from the first arrival |
@@ -209,10 +220,10 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 18 | f_0006_001 | parsed | yes | 1 | 1 |  |
 | 19 | f_0006_002 | parsed | yes | 2 | 2 |  |
 | 20 | f_0011_001 | parsed | yes | 1 | 1 |  |
-| 21 | f_0011_002 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 21 | f_0011_002 | parsed | yes | 1 | 1 |  |
 | 22 | f_0011_003 | parsed | yes | 1 | 1 |  |
 | 23 | f_0011_004 | parsed | yes | 1 | 1 |  |
-| 24 | f_0011_005 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 24 | f_0011_005 | parsed | yes | 1 | 1 |  |
 | 25 | f_0011_006 | parsed | yes | 1 | 1 |  |
 | 26 | f_0011_007 | parsed | yes | 1 | 1 |  |
 | 27 | f_0011_008 | parsed | yes | 1 | 1 |  |
@@ -220,10 +231,10 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 29 | f_0012_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 30 | f_0012_003 | parsed | yes | 1 | 1 |  |
 | 31 | f_0012_004 | parsed | yes | 1 | 1 |  |
-| 32 | f_0012_005 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 32 | f_0012_005 | parsed | yes | 1 | 1 |  |
 | 33 | f_0012_008 | failed | no | 0 | 0 | no files |
 | 34 | f_0013_001 | parsed | yes | 1 | 1 |  |
-| 35 | f_0013_002 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 35 | f_0013_002 | parsed | yes | 1 | 1 |  |
 | 36 | f_0013_003 | parsed | yes | 1 | 1 |  |
 | 37 | f_0013_004 | parsed | yes | 1 | 0 | no arrival on the ground |
 | 38 | f_0013_005 | parsed | yes | 1 | 1 |  |
@@ -231,13 +242,13 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 40 | f_0013_007 | parsed | yes | 1 | 1 |  |
 | 41 | f_0013_011 | parsed | yes | 0 | 0 | no ways on |
 | 42 | f_0013_010 | parsed | yes | 1 | 1 |  |
-| 43 | f_0014_001 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
-| 44 | f_0014_002 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 43 | f_0014_001 | parsed | yes | 1 | 1 |  |
+| 44 | f_0014_002 | parsed | yes | 1 | 1 |  |
 | 45 | f_0014_003 | parsed | yes | 1 | 1 |  |
 | 46 | f_0014_004 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 47 | f_0014_005 | parsed | yes | 1 | 1 |  |
 | 48 | f_0014_008 | failed | no | 0 | 0 | no files |
-| 49 | f_0015_001 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 49 | f_0015_001 | parsed | yes | 1 | 1 |  |
 | 50 | f_0015_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 51 | f_0015_003 | parsed | yes | 1 | 1 |  |
 | 52 | f_0015_004 | parsed | yes | 1 | 1 |  |
@@ -339,7 +350,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 148 | f_0151_010 | parsed | yes | 0 | 0 | no ways on |
 | 149 | f_0151_011 | parsed | yes | 0 | 0 | no ways on |
 | 150 | f_0150_005 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 151 | f_0150_004 | parsed | yes | 8 | 6 | some ways on not reached from the first arrival |
+| 151 | f_0150_004 | parsed | yes | 8 | 8 |  |
 | 152 | f_0002_004 | parsed | yes | 1 | 1 |  |
 | 153 | f_0151_015 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 154 | f_0151_016 | parsed | yes | 0 | 0 | no ways on |
@@ -395,7 +406,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 204 | f_0157_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 205 | f_0157_003 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 206 | f_0157_004 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
-| 207 | f_0157_005 | parsed | yes | 8 | 6 | some ways on not reached from the first arrival |
+| 207 | f_0157_005 | parsed | yes | 8 | 8 |  |
 | 208 | f_0157_006 | parsed | yes | 7 | 1 | some ways on not reached from the first arrival |
 | 209 | f_0157_007 | parsed | yes | 0 | 0 | no ways on |
 | 210 | f_0157_008 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
@@ -672,7 +683,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 481 | f_1063_005 | partial | no | 0 | 0 | no .NAV |
 | 482 | f_1063_006 | partial | no | 0 | 0 | no .NAV |
 | 483 | f_1063_007 | partial | no | 0 | 0 | no .NAV |
-| 484 | f_2000_002 | parsed | yes | 7 | 6 | some ways on not reached from the first arrival |
+| 484 | f_2000_002 | parsed | yes | 7 | 7 |  |
 | 485 | f_2001_001 | parsed | yes | 0 | 0 | no ways on |
 | 486 | f_1063_008 | partial | yes | 0 | 0 | no arrival points in its file |
 | 487 | f_1063_009 | partial | no | 0 | 0 | no .NAV |
@@ -765,7 +776,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 574 | f_0161_010 | parsed | yes | 1 | 1 |  |
 | 575 | f_0161_011 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 576 | f_0161_012 | failed | no | 0 | 0 | no files |
-| 577 | f_0162_001 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 577 | f_0162_001 | parsed | yes | 1 | 1 |  |
 | 578 | f_0162_002 | parsed | yes | 1 | 1 |  |
 | 579 | f_0162_003 | parsed | yes | 1 | 1 |  |
 | 580 | f_0162_004 | parsed | yes | 1 | 1 |  |
