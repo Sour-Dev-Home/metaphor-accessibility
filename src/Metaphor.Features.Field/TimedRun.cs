@@ -4,8 +4,8 @@ namespace Metaphor.Features.Field;
 /// <see cref="TriesFlag"/> and <see cref="UnfinishedFlag"/> together just before the player starts to run, clears the
 /// first once a fall's game over ends and the second half a second after they reach the end, so both are set from just
 /// before the run to just after it. Game build
-/// 548ddc95… (Steam build 18330018), read statically: docs/findings/timed-run-map-146-static.md. That the flags change
-/// when they are read live is <c>[NEEDS VERIFICATION]</c>.</summary>
+/// 548ddc95… (Steam build 18330018): docs/findings/timed-run-map-146-static.md, whose run logged on 2026-12-17 saw them
+/// start a try and end it at the finish. That they end after a fall is <c>[NEEDS VERIFICATION]</c>.</summary>
 public sealed class TimedRun
 {
     /// <summary>The run's map, field <c>f_0151_008</c>.</summary>
