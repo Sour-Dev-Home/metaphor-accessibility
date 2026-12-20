@@ -233,6 +233,9 @@ public static class RecordedReads
     private sealed class Calendar(IGameCalendar inner, IReadBoundary b) : IGameCalendar
     {
         public GameDate? Today() => b.Read("Calendar.Today", null, inner.Today);
+
+        // #192: newer than older recordings, so nullable: a replay of one fills it unread (#2309).
+        public int? DaysLeft() => b.Read("Calendar.DaysLeft", null, inner.DaysLeft);
     }
 
     private sealed class Archetypes(IUnitArchetypes inner, IReadBoundary b) : IUnitArchetypes

@@ -68,4 +68,9 @@ public interface IGameCalendar
 {
     /// <summary>The date now, or null when it can't be read or doesn't fit together.</summary>
     GameDate? Today();
+
+    /// <summary>The days left to the story deadline (#192): the game's counter 3, which the script function
+    /// <c>set_day_limit(n)</c> sets to n and <c>init_everyday</c> takes one off each morning while it is above 0; 0 while
+    /// no deadline runs. Null when it can't be read.</summary>
+    int? DaysLeft();
 }

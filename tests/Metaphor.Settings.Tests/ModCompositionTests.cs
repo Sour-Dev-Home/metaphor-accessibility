@@ -366,6 +366,8 @@ public sealed class ModCompositionTests
     private sealed class SecondOfJune : Metaphor.Core.IGameCalendar
     {
         public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);
+
+        public int? DaysLeft() => null;
     }
 
     private sealed class RoamingField : IFieldReads
