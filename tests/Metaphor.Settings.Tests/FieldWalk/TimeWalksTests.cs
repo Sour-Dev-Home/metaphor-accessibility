@@ -355,12 +355,12 @@ public sealed class TimeWalksTests
     public void ARowIsStartedByACallWhenTheEventThatSetsItsStartFlagCallsTheCalendar()
     {
         var (walks, _) = Committed.Value;
-        // Both marked calendar in story-events.json; only map 3's volume calls it on the branch that sets the flag.
+        // Both marked calendar in story-events.json; the door's call is on a branch that sets nothing (#2326).
         var marked = new RealWalks(
             RealMapsTests.DataFolder(), walks.World, archive: null,
             [
                 new("f_0001_003", "collision", "Col_e05_002_001m", [0x1186], [0x1187], [0x1187], Calendar: true),
-                new("door_0001_002", "door", "KING02_INN01", [], [], [0x1176, 0x17a], Calendar: true),
+                new("door_0001_002", "door", "KING02_INN01", [], [], [0x1176, 0x17a], Calendar: true, CalledWith: []),
             ]);
         StoryRow Starting(int row, int starts, int ends) =>
             new(row, starts, ends, null, [new("schedule:day", "calendar", null, null, null, [], [], [], When: "06-23 asa")]);
