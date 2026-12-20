@@ -27,9 +27,10 @@ public enum WalkFeature
     /// <summary>With <see cref="RouteCrossings"/>, routes climb the game's ladders between their two ends (#2224).
     /// </summary>
     [SettingKey("field", "routeLadders", "Routes up and down ladders", Testing = true, Order = 2148,
-        Description = "With routeCrossings on, when a ladder is the way to the guidance beep's target, such as between " +
-        "the warship's decks, the route leads to its end. There the mod says \"" + Beacon.LadderText + "\", the beep " +
-        "plays from the other end, and guidance carries on once you're there. A ladder the story has shut isn't used.")]
+        Description = "When a ladder is the way to the guidance beep's target, such as between the warship's decks, " +
+        "the route leads to its end, as it does across a break in the floor. There the mod says \"" + Beacon.LadderText +
+        "\", the beep plays from the other end, and guidance carries on once you're there. A ladder the story has shut " +
+        "isn't used.")]
     RouteLadders,
 
     /// <summary>Routes round the boxes and props the walking map leaves walkable (#2189).</summary>

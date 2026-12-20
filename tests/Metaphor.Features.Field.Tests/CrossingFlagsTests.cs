@@ -66,10 +66,10 @@ public sealed class CrossingFlagsTests
     [InlineData(false, 2, false)]
     public void ALadderIsUsedWithItsSettingOnAndItsShuttingFlagReadOff(bool ladders, int? shut, bool used)
     {
-        var flags = Flags();
+        var flags = new CrossingFlags(() => on, flag => game[flag], () => [1, 2, 3], () => now, () => ladders);
         flags.Poll();
 
-        Assert.Equal(used, flags.Ladders(() => ladders)(shut));
+        Assert.Equal(used, flags.Ladders(shut));
     }
 
     private CrossingFlags Flags() => new(() => on, flag =>

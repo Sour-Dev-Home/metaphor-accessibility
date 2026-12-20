@@ -663,6 +663,23 @@ public sealed class FeatureModulesTests
         Assert.Equal(on, flags.Usable(0x2b54));
     }
 
+    // #2224: ladders are used only with routeLadders on, and only once the flag that shuts them reads off.
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void LaddersFollowTheirSettingAndShuttingFlag(bool ladders, bool shut, bool used)
+    {
+        var registered = Registered(withReport: false, fieldRoaming: true, storyFlag: _ => shut);
+        registered.Context.Settings.Load(
+            $$"""{ "field": { "routeCrossings": true, "routeLadders": {{(ladders ? "true" : "false")}} } }""");
+
+        var flags = registered.Added[typeof(FieldModule)].OfType<CrossingFlags>().Single();
+        flags.Keys([]);
+
+        Assert.Equal(used, flags.Ladders(0x2e04));
+    }
+
     // #1598: the playthrough probes poll only in dev mode, and only when the hook layer provided their reads (its
     // opt-in file); a player's run, with no trail, never polls them. With their reads, the session probes (#1619) and
     // the follower probes (#196) and the story flag log (#1870) poll too.

@@ -8,7 +8,7 @@ namespace Metaphor.Features.Field;
 /// plans, which run off it and read no game memory (#2040). It polls on each keys read and takes no key.</summary>
 [Metaphor.Core.Settings.FeatureSetting<WalkFeature>(WalkFeature.RouteCrossings)]
 public sealed class CrossingFlags(
-    Func<bool> on, Func<int, bool?> flag, Func<IReadOnlyList<int>> flags, Func<long> milliseconds)
+    Func<bool> on, Func<int, bool?> flag, Func<IReadOnlyList<int>> flags, Func<long> milliseconds, Func<bool>? ladders = null)
     : IInputControls
 {
     /// <summary>How often the flags are read: one turns on in a scene or a fight, which takes longer.</summary>
@@ -54,10 +54,10 @@ public sealed class CrossingFlags(
     /// off when last read: one unread, or not read while off, counts as on, so the ladder isn't used.</summary>
     public bool Off(int id) => read.Unset.Contains(id);
 
-    /// <summary>Whether a ladder shut by the flag it is given (null for none) can be used, for
-    /// <see cref="NavRoutePlanner"/>: only while <paramref name="on"/> says so (<c>field.routeLadders</c>, #2224) and that
-    /// flag reads <see cref="Off"/>.</summary>
-    public Func<int?, bool> Ladders(Func<bool> on) => shut => on() && (shut is not { } id || Off(id));
+    /// <summary>Whether a ladder shut by <paramref name="shut"/> (null for none) can be used, for
+    /// <see cref="NavRoutePlanner"/>: only while the constructor's <c>ladders</c> says so (<c>field.routeLadders</c>,
+    /// #2224; never when omitted) and that flag reads <see cref="Off"/>.</summary>
+    public bool Ladders(int? shut) => ladders?.Invoke() is true && (shut is not { } id || Off(id));
 
     private sealed record Read(HashSet<int> Set, HashSet<int> Unset);
 }
