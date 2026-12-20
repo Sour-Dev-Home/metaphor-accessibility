@@ -40,10 +40,11 @@ public sealed class ScreenKeys : IInputControls
     /// name entry's confirm step reads as on screen only for a second after typing ends (NameEntrySpeech), so later
     /// presses there fall back to the place. Nothing leaves the level-up points, so they count only while
     /// <paramref name="shown"/> says their cursor is still called. The Archetype Tree has no cursor to tell it, so it counts
-    /// while <paramref name="onTree"/> says it takes input; its details page is told by its class while the tree does not.</summary>
+    /// while <paramref name="onTree"/> says it takes input; its details page is told by its class while the tree does not.
+    /// The camp and shop screens are told by their class, the shop's list by <paramref name="selling"/> as well.</summary>
     public static IReadOnlyList<ScreenKeysEntry> ChapterOne(
         Func<NameEntrySpeech?> nameEntry, Func<TravelMapList?> travelMap, Func<string?> currentClass,
-        Func<string, bool>? shown = null, Func<bool>? onTree = null)
+        Func<string, bool>? shown = null, Func<bool>? onTree = null, Func<bool>? selling = null)
     {
         ArgumentNullException.ThrowIfNull(nameEntry);
         ArgumentNullException.ThrowIfNull(travelMap);
@@ -69,12 +70,30 @@ public sealed class ScreenKeys : IInputControls
             new(KeyPlaces.Menu, GamePrompts.Points,
                 () => currentClass() is (LevelUpPoints.ScreenClass or LevelUpPoints.StatusScreenClass) and { } now
                     && shown?.Invoke(now) != false),
+            new(KeyPlaces.Menu, CampPrompts.ShopSell,
+                () => currentClass() == ShopRows.ScreenClass && selling?.Invoke() == true),
+            new(KeyPlaces.Menu, CampPrompts.ShopBuy,
+                () => currentClass() == ShopRows.ScreenClass && selling?.Invoke() != true),
+            .. CampScreens.Select(pair => new ScreenKeysEntry(
+                KeyPlaces.Menu, pair.Prompts, () => currentClass() == pair.ScreenClass)),
             new(KeyPlaces.Dialogue, GamePrompts.Dialogue),
             new(KeyPlaces.Battle, GamePrompts.Battle),
             new(KeyPlaces.Menu, GamePrompts.Menu),
             new(KeyPlaces.Field, GamePrompts.Field),
         ];
     }
+
+    // Each camp screen by its choice class (docs/findings/guide-set-by-screen-class-static.md).
+    private static readonly (string ScreenClass, ScreenPrompts Prompts)[] CampScreens =
+    [
+        (PartyFocus.Party.ScreenClass, CampPrompts.Party), (PartyFocus.Status.ScreenClass, CampPrompts.Status),
+        (EquipmentFocus.Characters.ScreenClass, CampPrompts.EquipmentMembers),
+        (EquipmentFocus.Slots.ScreenClass, CampPrompts.EquipmentSlots),
+        (EquipArchetypeRows.ScreenClass, CampPrompts.EquipmentArchetypes),
+        (ChoiceIdRows.ItemArchetypes.ScreenClass, CampPrompts.ItemArchetypes),
+        (CalendarMonth.ScreenClass, CampPrompts.Calendar), (QuestFocus.Detail.ScreenClass, CampPrompts.QuestDetail),
+        (ShopRows.QuantityClass, CampPrompts.ShopQuantity), (FollowerFocus.List.ScreenClass, CampPrompts.Followers),
+    ];
 
     private static bool IsTreeOverlay(string? screenClass) =>
         screenClass is not null

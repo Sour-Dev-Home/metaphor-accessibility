@@ -132,9 +132,10 @@ public static class GamePrompts
     /// VERIFICATION] per menu.</summary>
     public static ScreenPrompts Menu { get; } = new("Menu", "in menus", [Choose, Back]);
 
-    /// <summary>The main menu. That Back closes it is [NEEDS VERIFICATION].</summary>
-    public static ScreenPrompts MainMenu { get; } =
-        new("MainMenu", "on the main menu", [Choose, new("Close the menu", GameActions.Cancel)]);
+    /// <summary>The main menu: guide set 2, which its class returns, holds Confirm, Back and "Archetype Tree" on action
+    /// 10 (docs/findings/camp-screens-prompt-sets-static.md). That Back closes it is [NEEDS VERIFICATION].</summary>
+    public static ScreenPrompts MainMenu { get; } = new("MainMenu", "on the main menu",
+        [Choose, new("Close the menu", GameActions.Cancel), new("Archetype Tree", GameActions.ArchetypeTree)]);
 
     /// <summary>The game's settings pages: the Menu action, Tab, opened Restore Defaults by ear on 2026-12-04 (#1565,
     /// BoundKeys.cs), and guide set 21 labels action 6 Default beside Confirm and Back; the rest [NEEDS VERIFICATION].
@@ -165,14 +166,18 @@ public static class GamePrompts
         new("Details", GameActions.Details), new("Skill Inheritance", GameActions.SkillInheritance),
     ]);
 
-    /// <summary>The Archetype Tree's details page (#1029): "Archetype Explanation" on action 11 and "Rotate" on action 98
-    /// are in the guide sets that hold both labels (143 and 146); Rotate's default is the right stick, which the key
-    /// help says on the pad only (docs/findings/archetype-screens-prompt-sets-static.md). Which set the page shows is
-    /// [NEEDS VERIFICATION]. "Skill Description" and "Study", also drawn there in the recordings, are in no guide set
-    /// with a button, so they are left out.</summary>
+    /// <summary>The Archetype Tree's details page (#1029): guide set 142 is the only set with all three of the labels the
+    /// page draws beside Back: "Archetype Explanation" on action 11, "Skill Description" (a <c>System_Academy_</c>
+    /// label) on action 16 and "Rotate" on action 98, whose default is the right stick, said on the pad only
+    /// (docs/findings/camp-screens-prompt-sets-static.md, docs/findings/archetype-screens-prompt-sets-static.md). That
+    /// the page shows set 142 is [NEEDS VERIFICATION] by ear, as is which label action 16 has in each of the page's
+    /// states: set 142 also has "Swap Skills" on it. Its Switch Character, Swap Skills, Cancel and Confirm rows were not
+    /// drawn in the recordings, so they are left out. "Study", also drawn there, is in no guide set, so it is left out.
+    /// </summary>
     public static ScreenPrompts ArchetypeDetails { get; } = new("ArchetypeDetails", "on the archetype details page",
     [
-        new("Archetype Explanation", GameActions.Details), new("Rotate", GameActions.Rotate) { Stick = true }, Back,
+        new("Archetype Explanation", GameActions.Details), new("Skill Description", GameActions.ScreenAction),
+        new("Rotate", GameActions.Rotate) { Stick = true }, Back,
     ]);
 
     /// <summary>The travel map. [NEEDS VERIFICATION]: its route and day prompts aren't matched to actions yet.</summary>
@@ -188,9 +193,13 @@ public static class GamePrompts
     public static ScreenPrompts NameEntryConfirm { get; } = new("NameEntryConfirm", "on the name entry screen",
         [new("Change the name", GameActions.Details), new("Confirm the name", GameActions.Menu)]);
 
-    /// <summary>Every screen above, places before the menus within them.</summary>
+    /// <summary>Every screen above, places before the menus within them, then the camp and shop screens
+    /// (<see cref="CampPrompts"/>).</summary>
     public static IReadOnlyList<ScreenPrompts> ChapterOne { get; } =
-        [Field, Battle, Dialogue, Menu, MainMenu, Settings, Points, ArchetypeTree, ArchetypeDetails, TravelMap, NameEntryTyping, NameEntryConfirm];
+    [
+        Field, Battle, Dialogue, Menu, MainMenu, Settings, Points, ArchetypeTree, ArchetypeDetails, TravelMap,
+        NameEntryTyping, NameEntryConfirm, .. CampPrompts.All,
+    ];
 
     /// <summary>"W", "W and A", "W, A and S".</summary>
     internal static string Joined(IReadOnlyList<string> names) => names.Count switch

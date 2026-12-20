@@ -82,8 +82,10 @@ scene starts, the map or the screen changes, you leave the game's window or the 
 run it doesn't open, and the help key says its one line. "Hear the key list" in the settings menu still reads every key.
 
 The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
-travel map, the name entry and any other menu. The game's keys for the field, a battle and dialogue come from the
-game's own prompt lists, the rest from Key Configuration. They aren't read from the bar on screen, so the field's list
+travel map, the name entry, the Archetype Tree and its details page, Party, Status, Equipment, the Calendar, an opened
+quest, the Followers screen, the shop's lists and quantity box, and any other menu. The game's keys for the field, a
+battle, dialogue and the camp and shop screens come from the game's own prompt lists, the rest from Key
+Configuration. They aren't read from the bar on screen, so the field's list
 names every prompt it can show, some of them for later chapters, and a screen may show a key they leave out. They name the mod's keys for that screen only; `F1` also says
 those that work anywhere. With `screenKeysOnOpen` on, a menu screen says the game's keys the first time it opens, in the button names of the device you last used (the mod's are
 a first-time tip too); "Replay tips" says them again.

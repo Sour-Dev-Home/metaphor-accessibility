@@ -3,7 +3,8 @@ using Metaphor.Core.Features;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Wires the screen keys key and its on-open line (#1029) beside the help key, whose places and mod keys they
-/// use. The name entry and the travel map register after this, so each is found when the key is pressed.</summary>
+/// use. The name entry, the travel map and the shop register after this, so each is found when the key is pressed.
+/// </summary>
 internal static class ScreenKeysWiring
 {
     internal static void Register(FeatureContext context, KeyHelp help, SettingsMenu settingsMenu)
@@ -12,7 +13,8 @@ internal static class ScreenKeysWiring
         var screens = context.Screens;
         var entries = ScreenKeys.ChapterOne(
             context.Find<NameEntrySpeech>, context.Find<TravelMapList>, () => screens.CurrentClass,
-            context.Cursors.CalledRecently, () => context.Find<ArchetypeTreeList>()?.TakesInput == true);
+            context.Cursors.CalledRecently, () => context.Find<ArchetypeTreeList>()?.TakesInput == true,
+            () => context.Find<ShopFocus>()?.Selling == true);
         var screenKeys = new ScreenKeys(
             help, entries, context.BoundKeys, context.Output(MenusFeature.ScreenKeys).Now,
             () => MenuKeys.ScreenKeysKey.From(settings.Current), () => MenuKeys.ChordButtons.From(settings.Current),
