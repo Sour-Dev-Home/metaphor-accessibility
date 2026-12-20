@@ -73,6 +73,7 @@ public static class KeyListOrder
         "battle.hpMpKey", "battle.statusKey", "battle.enemyHpKey", "battle.enemyHpButton", "battle.enemyPreviousKey",
         "battle.enemyPreviousButton", "battle.partySlot1Key", "battle.partySlot2Key", "battle.partySlot3Key",
         "battle.partySlot4Key", "battle.partyDetailNextKey", "battle.partyDetailPreviousKey", "battle.enemyLookKey",
+        "battle.detailsKey",
     ];
 
     // Hear it again, who says it, what is on screen; then the speech itself. The reader's switch comes after

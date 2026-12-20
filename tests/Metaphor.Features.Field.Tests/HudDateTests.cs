@@ -170,6 +170,35 @@ public sealed class HudDateTests
     }
 
     [Fact]
+    public void TheCountdownFollowsTheDateAsItsOwnSentence()
+    {
+        var counted = new HudDate(
+            calendar, library, new TextCleaner(TextCleanerRules.None), announcer, new FreeRoamGate(field), () => now,
+            countdown: today => today.DayCount == 1 ? "8 days left" : null);
+
+        Assert.Equal("Watersday, month 6, day 2, Afternoon. 8 days left", counted.Line());
+        now += HudDate.PollMilliseconds;
+        counted.Keys([]);
+        Assert.Equal(["Watersday, month 6, day 2, Afternoon. 8 days left"], Said());
+
+        calendar.Date = GameDate.From(2, 2, 3);
+        Assert.Equal("month 6, day 3, Afternoon", counted.Line());
+    }
+
+    [Fact]
+    public void AFailedCountdownLeavesTheDateSaid()
+    {
+        var counted = new HudDate(
+            calendar, library, new TextCleaner(TextCleanerRules.None), announcer, new FreeRoamGate(field), () => now,
+            countdown: _ => throw new InvalidOperationException("unreadable"));
+
+        now += HudDate.PollMilliseconds;
+        counted.Keys([]);
+
+        Assert.Equal(["Watersday, month 6, day 2, Afternoon"], Said());
+    }
+
+    [Fact]
     public void TheLineIsTheDateReadNow()
     {
         Assert.Equal("Watersday, month 6, day 2, Afternoon", date.Line());

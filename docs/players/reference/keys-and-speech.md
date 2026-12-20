@@ -37,8 +37,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
-| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people (testing: `areaOverview`) | `6` | `RB` held, then `Y` | Walking in the field |
-| Say the area's doors and exits, nearest first, with where each leads and whether you have been through it (testing: `areaOverview`) | `F3` | `RB` held, then `X` | Walking in the field |
+| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people and how many are shopkeepers (testing: `areaOverview`, `areaOverviewShops`) | `6` | `RB` held, then `Y` | Walking in the field |
+| Tell me more: describe the area, then its doors and exits, nearest first, with where each leads and whether you have been through it; the doors only with `areaOverview` on, a setting still being tested; nothing with `areaDescription` off | `F3` | `RB` held, then `X` | Walking in the field |
 | Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` | `RB` held, then `B` | Walking in the field |
 | Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` | `RB` held, then `L3` | Walking in the field |
 | Say the nearest enemy's fight: each enemy's level and what it is weak to (testing: `enemyWeaknesses`) | `Home` | `LB` held, then `A` | Walking in the field |
@@ -62,7 +62,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Up` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
-| Say what the enemy looks like | `I` | `LB` held, then `Y` | In a battle |
+| Say what the enemy looks like; `F3` is the "tell me more" key here, as in menus and dialogue | `I` or `F3` | `LB` held, then `Y` | In a battle |
 | Say party member 1, 2, 3 or 4, by party slot | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
 | Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
@@ -92,6 +92,13 @@ In the field, `J`, `K` and `L` are the mod's keys, so they no longer turn the ga
 on purpose: the right stick and Reset Camera (`0`) still turn and reset it. The command wheel moved from `C` (the game's
 Back in a battle) to `F6`, and the guidance beep from `G` (the game's Fae Sight) to `Y`; a key you saved keeps its
 value.
+
+`F3` is the "tell me more" key everywhere: in dialogue it describes the scene, in a menu it reads the focused entry's
+details, in the field it describes the area and then its doors and exits, and in a battle it says what the enemy looks
+like. On the controller it is `R3` in dialogue and menus only: in the field `R3` resets the game's camera, and in a
+battle a tap of `R3` is the game's Auto Battle and a hold the command wheel, so the field keeps `RB` with `X` and a
+battle `LB` with `Y`. `P` (`LB` with `View`) and `I` (`LB` with `Y`) still say the area and the enemy's look alone. With
+`areaArrival` on (testing), an area's description is also said once, the first time you arrive there.
 
 The rows above are in the code on `main`; the `v0.1.0` section of [`CHANGELOG.md`](../../../CHANGELOG.md) says what shipped in
 that release. Where a menu entry has no spoken details yet, the details key says "No more details".
@@ -192,12 +199,17 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
   contributors, or the place's name when it has none yet. Chapter 1's areas from the Mountain Forest Camp to the
   mine's rest area have drafts written from map data, not yet heard; the shops and the roads before the Nord
-  Forest Trail have none yet.
+  Forest Trail have none yet. `F3`, or `RB` and `X`, the "tell me more" key, says the same, then the area's doors and
+  exits with `areaOverview` on (below); with `areaDescription` off it does nothing.
+- With `areaArrival` on (testing), the first time you arrive in an area its description is said by itself, once,
+  after you can move, behind what is being said. An area with no description yet says nothing until one is written. The mod
+  remembers the areas described between sessions in `visited-areas.json` in its config folder; it can't tell one save from another.
 - `6`, or `RB` and `Y`, with `areaOverview` on (testing), says what the whole area holds, however far: "This area: 2
   doors, 1 not visited; 3 chests, 1 opened; 4 people." It counts doors and exits, chests, items, people, enemies and
   things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
-  leave out passers-by while `hidePassersBy` is on. Shops aren't counted: the mod can't yet tell a shopkeeper before
-  you open their shop. `F3`, or `RB` and `X`, then says each door and exit, nearest first, as the nearby list does, with "visited"
+  leave out passers-by while `hidePassersBy` is on. With `areaOverviewShops` on too (testing), people say how many
+  of them are shopkeepers, "4 people, 1 of them a shopkeeper": a person standing where the game's people tables name a
+  shop spot. Some areas with shops say none, and someone else standing at a stall may be counted. `F3`, or `RB` and `X`, says the area's description and then (with `areaDescription` on) each door and exit, nearest first, as the nearby list does, with "visited"
   or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door counts as visited once you go through it
   either way. The mod remembers this between sessions, per area, in `visited-exits.json` in its config folder; it
   can't tell one save from another, so a new game starts with the doors of the last one.
@@ -335,7 +347,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - With `battleEnemyTarget` on (the default) as well: after the target cursor moves, `J` says the enemy the cursor is on,
   then steps on, and `L` starts from it. With no target yet in this battle, they start from the first or last enemy.
 - With `battleHpMp` on (the default): `M` says each party member's HP and MP.
-- With `battleEnemyLooks` on (the default): `I` says what the enemy the keys are on looks like, from descriptions written
+- With `battleEnemyLooks` on (the default): `I`, or `F3` (the "tell me more" key, unless a menu entry has the focus or a dialogue line is up), says what the enemy the keys are on looks like, from descriptions written
   for the mod. None is written yet, so for now it says the enemy's name and "no description yet".
 - In a battle the game keeps `F` (Wield Arms) and a quick right stick press (auto-battle).
 - The command wheel's controller line says the default buttons, Item on Menu and Pass on RB, even if you've remapped

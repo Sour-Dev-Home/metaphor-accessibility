@@ -17,7 +17,7 @@ public interface IWalkPlayer
 /// <summary>The player who can't see the map (#1871): it knows nothing of the ground or the target and acts only on what
 /// the mod says and plays, as a blind player would. It presses the objective key, walks toward each guidance beep (left
 /// or right by its pan, ahead or behind by its pitch), so it turns where the beep turns at a route point; on a bump it
-/// sidesteps across the beep's way, one side then the other; on "Reached" it steps on and confirms, and with nothing
+/// sidesteps across the beep's way, one side then the other; on "Reached" it steps on, confirming as it goes, and with nothing
 /// there it tries the nearest door, then walks on a little (<see cref="MaxWalkOns"/>); as near as the ground goes, it
 /// tries a door at each bump, then has the mod guide to the nearest one (<see cref="MaxEdgeBumps"/>); at "Crossing here" it turns to the
 /// beep and confirms (#2054). When the beep has
@@ -38,6 +38,12 @@ public sealed class FollowTheModPlayer : IWalkPlayer
 
     /// <summary>How long it walks on after "Reached", to step onto the spot.</summary>
     public const int StepOnMilliseconds = 600;
+
+    /// <summary>How many pieces that walk on comes in, with a confirm after each, as a player feeling for a prompt would:
+    /// the mod says "Reached" up to <see cref="Beacon.ArrivalDistance"/> short of a waypoint, and row 3's prompt volume
+    /// (<c>f_0011_007</c>'s <c>collision_004</c>, 150 units across) lay between a confirm before the step and one after
+    /// it (#1871).</summary>
+    public const int StepOnConfirms = 4;
 
     /// <summary>How long it waits after "still loading" before asking again.</summary>
     public const int RetryMilliseconds = 1000;
@@ -354,7 +360,8 @@ public sealed class FollowTheModPlayer : IWalkPlayer
             Ask("presses O again");
         }
 
-        // "Reached": confirms, steps on toward where the beep was, confirms again, then asks for the next step.
+        // "Reached": confirms, steps on toward where the beep was, confirming after each piece of the step, then asks
+        // for the next step.
         private void StepOn(string line)
         {
             seat.Act($"heard \"{line}\": confirms and steps on");
@@ -362,8 +369,11 @@ public sealed class FollowTheModPlayer : IWalkPlayer
             onward = ahead;
             bearing = null;
             seat.Press(WalkKeys.Confirm);
-            seat.Hold(StepOnMilliseconds, WalkKeys.For(ahead));
-            seat.Press(WalkKeys.Confirm);
+            for (var piece = 0; piece < StepOnConfirms && !seat.Finished; piece++)
+            {
+                seat.Hold(StepOnMilliseconds / StepOnConfirms, WalkKeys.For(ahead));
+                seat.Press(WalkKeys.Confirm);
+            }
             if (!seat.Finished)
             {
                 Ask("presses O for the next step");

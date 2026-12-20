@@ -79,6 +79,12 @@ public enum Cue
     [SettingKey("sounds", "hitMissed", "Missed hit sound", Description = "An action missed. Needs " +
         "`speech.battleHitResult` set to sounds or both.")]
     HitMissed,
+
+    /// <summary>A member gained an archetype (#625): a major chord climbed from C5, a breath, then the octave on top.
+    /// </summary>
+    [SettingKey("sounds", "newArchetype", "New archetype sound", Description = "A member gained an archetype, as its " +
+        "line is queued. Needs `speech.newArchetype`.")]
+    NewArchetype,
 }
 
 /// <summary>One note of a cue: a sine at <paramref name="Hertz"/> for <paramref name="Milliseconds"/>.</summary>
@@ -149,6 +155,12 @@ public static class CueCatalogue
         new ToneStep(1568, 15), new ToneStep(1319, 15), new ToneStep(1047, 15), new ToneStep(880, 15),
         new ToneStep(698, 15), new ToneStep(587, 15), new ToneStep(466, 15), new ToneStep(392, 15)]);
 
+    // C5, E5, G5, a breath, C6: 150 ms, the only cue climbing a major chord, in the middle register below the strike's
+    // three-step octave (D6 up), and the only rise with a gap before its top: a small fanfare, "gained" (#625).
+    private static readonly CueTone NewArchetype = new([
+        new ToneStep(523, 30), new ToneStep(659, 30), new ToneStep(784, 30), new ToneStep(0, 15),
+        new ToneStep(1047, 45)]);
+
     /// <summary>The notes <paramref name="cue"/> plays.</summary>
     public static CueTone For(Cue cue) => cue switch
     {
@@ -166,6 +178,7 @@ public static class CueCatalogue
         Cue.HitNulled => HitNulled,
         Cue.HitResist => HitResist,
         Cue.HitMissed => HitMissed,
+        Cue.NewArchetype => NewArchetype,
         _ => throw new ArgumentOutOfRangeException(nameof(cue)),
     };
 }

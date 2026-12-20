@@ -9,9 +9,10 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>The HUD's date panel (#192): the weekday, the month and day without the panel's leading zeros, and the time
-/// of day, as "Watersday, month 6, day 2, afternoon". Said, queued, the first time free roam is seen after the mod
-/// starts or the load screen's list opens, and again whenever the day count or the time of day changes, looked for at most once a second on each input read; a
-/// change outside free roam waits for it. "Where am I" ends with <see cref="Line"/>. Safe to call from several threads.
+/// of day, as "Watersday, month 6, day 2, afternoon", then the story deadline's countdown when one is given. Said,
+/// queued, the first time free roam is seen after the mod starts or the load screen's list opens, and again whenever
+/// the day count or the time of day changes, looked for at most once a second on each input read; a change outside free
+/// roam waits for it. "Where am I" ends with <see cref="Line"/>. Safe to call from several threads.
 /// </summary>
 /// <remarks>Game build 548ddc95… (Steam build 18330018). The values are the game-data block's day count, weekday and
 /// time of day, which the script getters <c>GetCalendarDay</c>, <c>GetCalendarDow</c> and <c>GetCalendarTime</c> read
@@ -33,6 +34,7 @@ public sealed class HudDate : IInputControls, IScreenObserver
     private readonly FreeRoamGate roaming;
     private readonly Func<long> milliseconds;
     private readonly Action<string>? log;
+    private readonly Func<GameDate, string?>? countdown;
     private readonly Lock gate = new();
     private long? lastPoll;
     private (int Day, int Time)? said;
@@ -44,9 +46,12 @@ public sealed class HudDate : IInputControls, IScreenObserver
     /// <param name="roaming">The free-roam gate.</param>
     /// <param name="milliseconds">The clock.</param>
     /// <param name="log">The dev-mode log, or null.</param>
+    /// <param name="countdown">The story deadline's countdown for a date, such as "8 days left", said after it as its
+    /// own sentence (<see cref="Deadlines"/>), or null for none.</param>
     public HudDate(
         IGameCalendar calendar, IMessageLookup messages, TextCleaner cleaner, IAnnouncer announcer,
-        FreeRoamGate roaming, Func<long> milliseconds, Action<string>? log = null)
+        FreeRoamGate roaming, Func<long> milliseconds, Action<string>? log = null,
+        Func<GameDate, string?>? countdown = null)
     {
         this.calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
         this.messages = messages ?? throw new ArgumentNullException(nameof(messages));
@@ -55,6 +60,7 @@ public sealed class HudDate : IInputControls, IScreenObserver
         this.roaming = roaming ?? throw new ArgumentNullException(nameof(roaming));
         this.milliseconds = milliseconds ?? throw new ArgumentNullException(nameof(milliseconds));
         this.log = log;
+        this.countdown = countdown;
     }
 
     /// <summary>Today's date as said, read now, or null when it can't be read.</summary>
@@ -142,11 +148,27 @@ public sealed class HudDate : IInputControls, IScreenObserver
         log?.Invoke($"hud date day={date.DayCount} weekday={date.Weekday} time={date.TimeOfDay} said=\"{line}\" (#192)");
     }
 
-    // The weekday and the time of day are the game's words; one it has no text for is left out.
+    // The weekday and the time of day are the game's words; one it has no text for is left out. The countdown is a
+    // sentence of its own, so the reader pauses before it.
     private string Spoken(GameDate date)
     {
         string?[] parts = [Text(date.WeekdayLabel), date.DateWords, Text(date.TimeOfDayLabel)];
-        return string.Join(", ", parts.Where(part => part is not null));
+        var line = string.Join(", ", parts.Where(part => part is not null));
+        return Countdown(date) is { Length: > 0 } left ? $"{line}. {left}" : line;
+    }
+
+    // A failed countdown leaves the date said without it.
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
+    private string? Countdown(GameDate date)
+    {
+        try
+        {
+            return countdown?.Invoke(date);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private string? Text(string label) =>

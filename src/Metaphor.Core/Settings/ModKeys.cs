@@ -76,6 +76,14 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     /// as held ("hold 1").</summary>
     public bool HoldOrTap { get; init; }
 
+    /// <summary>A second keyboard key for the same action, said before <see cref="Key"/>: "F3 or I" (#2319). It has an
+    /// entry of its own, marked <see cref="SaidElsewhere"/>, which F2 rebinds.</summary>
+    public BoundKey? KeySaidFirst { get; init; }
+
+    /// <summary>Another entry says this one's key (<see cref="KeySaidFirst"/>), so the help key and the key lists leave
+    /// it out (#2319); it is still bound, rebound and checked for clashes as listed.</summary>
+    public bool SaidElsewhere { get; init; }
+
     /// <summary>"Repeat the last line: R, or X on the pad"; null when nothing is bound to it.</summary>
     public string? Said(ModSettings settings)
     {
@@ -121,7 +129,11 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     private string? KeyboardName(ModSettings settings)
     {
         var key = Key is null ? 0 : Key.From(settings);
-        return key == 0 ? null : (HoldOrTap ? "hold " : "") + (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
+        var own = key == 0 ? null : (HoldOrTap ? "hold " : "") + (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
+        var first = KeySaidFirst is null ? 0 : KeySaidFirst.From(settings);
+        return first == 0 || first == key ? own
+            : own is null ? BindingNames.SpokenKey(first)
+            : $"{BindingNames.SpokenKey(first)} or {own}";
     }
 
     private string? PadName(ModSettings settings)
@@ -132,7 +144,7 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     }
 
     /// <summary>Every binding it reads.</summary>
-    public IEnumerable<BoundKey> Bindings => new[] { Key, Button, Hold }.OfType<BoundKey>();
+    public IEnumerable<BoundKey> Bindings => new[] { Key, KeySaidFirst, Button, Hold }.OfType<BoundKey>();
 }
 
 /// <summary>A mod key and where it works, behind its feature's setting (#868): the help key says it only while

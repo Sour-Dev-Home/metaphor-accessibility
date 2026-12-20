@@ -211,6 +211,13 @@ The rule of thumb: low and falling is bad news for you, high and rising is good 
 The mark key (`F8`, or LT and RT held, then Menu, for a second) writes a marker to the report log and plays two short, high
 clicks on one note. Setting: `sounds.mark`.
 
+## New archetype
+
+When a party member gains an archetype, with `speech.newArchetype` on, the mod plays C5, E5 and G5 climbed quickly, a
+short breath, then C6 (`sounds.newArchetype`), then says "New archetype" and its name. It is the only sound that climbs
+a major chord, and it sits in the middle, below the strike-in-reach climb. Several archetypes or members gained at once
+play it once.
+
 ## Not described
 
 Landmark chimes (`field.landmarks`, a soft round bell) and turn pings (`limits.field.turnPingDegrees`: a sound that

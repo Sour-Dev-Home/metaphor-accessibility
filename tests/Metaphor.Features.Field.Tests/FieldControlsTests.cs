@@ -408,10 +408,11 @@ public sealed class FieldControlsTests
     {
         Tilted("""{ "field": { "cameraTilt": true } }""").Keys([KeyL]);
 
-        // #856: the tilt is its own queued line, so the reader pauses between it and the place and mission line.
+        // #856: the tilt is its own queued line, so the reader pauses between it and the place and mission line, which
+        // ends with a full stop (#192).
         Assert.Equal(
             [
-                new Announcement("Place not known yet", Interrupt: true),
+                new Announcement("Place not known yet.", Interrupt: true),
                 new Announcement("Camera looking down, 45 degrees", Interrupt: false),
             ],
             announcer.Said);
@@ -441,14 +442,56 @@ public sealed class FieldControlsTests
     {
         Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
 
-        // #192 (2026-12-04): the mission and the weekday ran together, a full stop between them notwithstanding, so
-        // the date is its own queued line, as the tilt is (#856).
+        // #192 (2026-12-04): the mission and the weekday ran together, so the date is its own queued line, as the tilt
+        // is (#856), and the line before it ends with a full stop, as the maintainer asked.
         Assert.Equal(
             [
-                new Announcement("Place not known yet", Interrupt: true),
+                new Announcement("Place not known yet.", Interrupt: true),
                 new Announcement("Watersday, month 6, day 2, Afternoon", Interrupt: false),
             ],
             announcer.Said);
+    }
+
+    // #2308: a name that already ends a sentence gets no full stop of its own before the date.
+    [Theory]
+    [InlineData("Testshire?")]
+    [InlineData("Testshire!")]
+    [InlineData("Testshire.")]
+    public void WhereAmIAddsNoFullStopToALineThatAlreadyEndsASentence(string name)
+    {
+        place.Observe(new MessageFileCompiled("EN/message/MapName.msg", 4, $"@Map_00\n{{\n{name}\n}}\n"));
+        place.LookedUp(FieldPlace.MapNameEntry, 0, mapId: 3);
+
+        Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
+
+        Assert.Equal([name, "Watersday, month 6, day 2, Afternoon"], Said());
+    }
+
+    // #2308: an empty place name is no name, so the line before the date is never empty.
+    [Fact]
+    public void WhereAmIWithAnEmptyPlaceNameSaysThePlaceIsNotKnownBeforeTheDate()
+    {
+        place.Observe(new MessageFileCompiled("EN/message/MapName.msg", 4, "@Map_00\n{\n\n}\n"));
+        place.LookedUp(FieldPlace.MapNameEntry, 0, mapId: 3);
+
+        Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
+
+        Assert.Equal(["Place not known yet.", "Watersday, month 6, day 2, Afternoon"], Said());
+    }
+
+    [Fact]
+    public void WhereAmIEndsWithTheDatesCountdown()
+    {
+        var settings = Parse("""{ "field": { "hudDate": true } }""");
+        var library = new MessageLibrary();
+        var date = new HudDate(
+            new FixedCalendar(), library, new TextCleaner(TextCleanerRules.None), new RecordingAnnouncer(),
+            new FreeRoamGate(field), () => now, countdown: _ => "8 days left");
+        new FieldControls(
+            () => FieldBindings.Default, feature => settings.IsOn(feature), field, place, announcer, cues, () => now,
+            date: date).Keys([KeyL]);
+
+        Assert.Equal(["Place not known yet.", "month 6, day 2. 8 days left"], Said());
     }
 
     [Fact]

@@ -63,6 +63,12 @@ public sealed class ReplayBoundary : IReadBoundary
     /// (#2100); null to take each ask as it is.</summary>
     public RecordedAsks? Asks { get; init; }
 
+    /// <summary>The names of the reads another build's recording holds, valued or not; null, as for this build's own, to
+    /// hold it to every read. A read named in none was added after it was made (#2309): one of a nullable value type is
+    /// given null, as a member added since is (#2100), and told in <see cref="TakeFilled"/> as
+    /// <c>the read Name, never made in the recording</c>. A read it holds but has no value for here still throws.</summary>
+    public IReadOnlySet<string>? Recorded { get; init; }
+
     /// <summary>Takes the reads the next entry's handling made, in stretches split at each line the live run said: a
     /// value read after a line isn't there before it (#1991: the backend read "not speaking", the mod spoke, and it read
     /// "speaking"; a replay given the last value first held the line back and dropped it). The first stretch is taken now,
@@ -182,6 +188,12 @@ public sealed class ReplayBoundary : IReadBoundary
                 {
                     missing.Add(read + " (older recording: worked out, can be wrong)");
                     worked = true;
+                }
+                else if (Recorded is { } recorded && !recorded.Contains(name)
+                    && Nullable.GetUnderlyingType(typeof(T)) is not null)
+                {
+                    filled.Add($"the read {name}, never made in the recording");
+                    return default!;
                 }
                 else
                 {

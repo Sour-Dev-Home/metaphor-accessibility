@@ -170,11 +170,17 @@ pool_init "$logs" "$jobs" suite_done || exit 2
 for suite in "${suites[@]}"; do pool_run "$suite" run_suite "$suite"; done
 pool_wait
 
+# A suite that exits 0 with a last line starting "SKIP " couldn't run here (a tool missing, say): it's counted apart and
+# its pass isn't recorded, so it runs again next time instead of being reused as a pass (#2316).
 passed=0 failed=0
+declare -A skipped=()
 for suite in "${suites[@]}"; do
   if [ -n "${empty[$suite]:-}" ]; then
     failed=$((failed + 1))
     echo "FAIL $suite: printed nothing, not even its summary line"
+  elif [ "${pool_code[$suite]}" = 0 ] && [[ "$(tail -n 1 "${pool_file[$suite]}")" == "SKIP "* ]]; then
+    skipped[$suite]=1
+    echo "SKIP $suite: $(tail -n 1 "${pool_file[$suite]}" | cut -c6-)"
   elif [ "${pool_code[$suite]}" = 0 ]; then
     passed=$((passed + 1))
     echo "ok   $suite: $(tail -n 1 "${pool_file[$suite]}")"
@@ -186,12 +192,14 @@ pool_print_failed
 # Record each declared suite that passed, under the key taken before it ran, while the tree is still the one it ran on.
 passes=()
 for suite in "${suites[@]}"; do
-  [ -z "${empty[$suite]:-}" ] && [ "${pool_code[$suite]}" = 0 ] && [ -n "${suite_keys[$suite]:-}" ] &&
+  [ -z "${empty[$suite]:-}" ] && [ -z "${skipped[$suite]:-}" ] && [ "${pool_code[$suite]}" = 0 ] &&
+    [ -n "${suite_keys[$suite]:-}" ] &&
     passes+=("$suite ${suite_keys[$suite]}")
 done
 [ "${#passes[@]}" -eq 0 ] || ! suite_reuse_valid || suite_record "${passes[@]}"
 reused_note=""
 [ "${#reused_suites[@]}" -eq 0 ] || reused_note=", ${#reused_suites[@]} reused"
+[ "${#skipped[@]}" -eq 0 ] || reused_note+=", ${#skipped[@]} skipped (see SKIP above)"
 echo "check-script suites: $passed passed, $failed failed$reused_note ($((SECONDS - started)) s)"
 live_end "$((failed > 0))"
 [ "$failed" -eq 0 ]

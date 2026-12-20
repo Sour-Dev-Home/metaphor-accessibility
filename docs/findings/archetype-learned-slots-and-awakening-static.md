@@ -10,8 +10,10 @@
   - SetPartyMemberAwakened | 0x140910610 | .ecode | Menus | known only | Script function: sets or clears game flag 0x1121 + member through `0x3c85e0`, inverting its second argument. | finding
 
 For #625. Every path that gives a member an archetype found in analysed code goes through `LearnClass` (`0x389c70`):
-the script function `AcquireClass`, the Akademeia learn path (`0xf5ac20`) and the New Game Plus carry-over
-(`0xf034c0`, under `LearnRoyalClassOnPreviousRound`). It fills a slot in the member's party unit, so "a new archetype"
+the script function `AcquireClass`, a bond's rank-up (`0xf5ac20`) and the royal catch-up (`0xf034c0`, under
+`LearnRoyalClassOnPreviousRound`); the last two learn one class for every member in a loop
+([archetype-gain-paths-static.md](archetype-gain-paths-static.md), which corrects the "Akademeia learn" and "New Game
+Plus" names this note first gave them). It fills a slot in the member's party unit, so "a new archetype"
 is a slot whose learned bit went from 0 to 1. The awakening's words on screen were not found statically.
 
 ## Evidence

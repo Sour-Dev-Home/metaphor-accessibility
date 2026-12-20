@@ -41,7 +41,8 @@ $Body
         git -C $clone init -q
         $scripts = New-Item -ItemType Directory (Join-Path $clone 'scripts')
         $setup, $dev, $player = 'setup', 'dev', 'player' | ForEach-Object { New-Item -ItemType Directory (Join-Path $scripts $_) }
-        foreach ($file in 'setup/onboard.ps1', 'player/MetaphorInstall.psm1', 'dev/ReloadedDev.psm1') {
+        foreach ($file in 'setup/onboard.ps1', 'setup/full-tools.txt', 'player/MetaphorInstall.psm1',
+            'dev/ReloadedDev.psm1') {
             Copy-Item (Join-Path $repo "scripts/$file") (Join-Path $scripts $file)
         }
         Copy-Item (Join-Path $repo 'global.json') $clone
@@ -115,6 +116,12 @@ exit 1
         New-StandIn npm
         New-StandIn claude
         New-StandIn setx
+        # WSL's registry key for -Check, under a key of the tests' own: one distro, metaphor-checks. A test that makes a
+        # second clone drops the first one's key.
+        if ($script:wslKey) { Remove-Item -Recurse -Force -LiteralPath $script:wslKey -ErrorAction SilentlyContinue }
+        $script:wslKey = "HKCU:\Software\metaphor-onboard-tests\$(Split-Path -Leaf $root)"
+        New-Item -Force -Path "$wslKey\{0}" | Out-Null
+        New-ItemProperty -Path "$wslKey\{0}" -Name DistributionName -Value 'metaphor-checks' | Out-Null
         New-StandIn notepad 'if "%STUB_NOTEPAD%"=="edit" >"%~1" echo private-pattern-for-tests'
 
         # Steam with the game in its own library, and Reloaded-II's config naming its launcher.
@@ -180,9 +187,10 @@ static class Program {
 
     # Runs onboard.ps1 in its own process, PATH holding the stand-ins, git and Windows only. With ANSWERS it's a
     # scripted run (-Answers); with -NonInteractive, a run without a console that is given no answers. SHELL runs it:
-    # PowerShell 7 unless a test passes Windows PowerShell's.
+    # PowerShell 7 unless a test passes Windows PowerShell's. -Check passes -Check on.
     function Invoke-Onboard([string[]] $Answers = @(), [string[]] $Path = @($script:bin, $gitDir),
-        [switch] $NonInteractive, [string] $Shell = $pwsh) {
+        [switch] $NonInteractive, [string] $Shell = $pwsh, [switch] $Check) {
+        $checkFlag = @(if ($Check) { '-Check' })
         $saved = @{}
         $vars = $script:stub.Clone()
         $vars.PATH = (@($Path) + "$env:SystemRoot\System32") -join ';'
@@ -195,7 +203,7 @@ static class Program {
             if ($NonInteractive) {
                 $output = & $Shell -NoProfile -NonInteractive -File $script -SteamRoot $steam `
                     -ReloadedConfig $reloadedConfig -ProgramFiles $programFiles -ProgramFilesX86 $programFilesX86 `
-                    -PesterModulePath $modules -SystemDirectory $system32 2>&1
+                    -PesterModulePath $modules -SystemDirectory $system32 -WslRegistryKey $wslKey @checkFlag 2>&1
             }
             else {
                 $list = ($Answers | ForEach-Object { ConvertTo-Literal $_ }) -join ','
@@ -204,7 +212,9 @@ static class Program {
                     "-ProgramFiles $(ConvertTo-Literal $programFiles) " +
                     "-ProgramFilesX86 $(ConvertTo-Literal $programFilesX86) " +
                     "-PesterModulePath $(ConvertTo-Literal $modules) " +
-                    "-SystemDirectory $(ConvertTo-Literal $system32) -Answers @($list); exit `$LASTEXITCODE") 2>&1
+                    "-SystemDirectory $(ConvertTo-Literal $system32) -WslRegistryKey $(ConvertTo-Literal $wslKey) " +
+                    "$checkFlag -Answers @($list); " +
+                    'exit $LASTEXITCODE') 2>&1
             }
             $code = $LASTEXITCODE
         }
@@ -260,6 +270,12 @@ static class Program {
 
 Describe 'onboard.ps1' {
     BeforeEach { New-Clone }
+    # Each test's own WSL key only: another worktree's run may be using its own beside it. The parent goes once empty.
+    AfterEach { Remove-Item -Recurse -Force -LiteralPath $wslKey -ErrorAction SilentlyContinue }
+    AfterAll {
+        $parent = 'HKCU:\Software\metaphor-onboard-tests'
+        if ((Test-Path $parent) -and -not (Get-ChildItem $parent)) { Remove-Item $parent -ErrorAction SilentlyContinue }
+    }
 
     It 'sets up a clean clone, says what it did and lists every item, and a second run changes nothing' {
         Remove-Item -Recurse (Join-Path $clone '.tools')
@@ -556,14 +572,16 @@ Describe 'onboard.ps1' {
         $result.Output | Should -Match 'new PowerShell window'
     }
 
-    It 'carries on without Node.js after a no, and lists it as missing' {
+    # #2316: check.sh full installs the docs tools with npm, so a clone without Node.js can't pass it.
+    It 'stops with what to do when Node.js is missing and the install is declined' {
         Remove-Item (Join-Path $bin 'npm.cmd')
         $result = Invoke-Onboard @('n', '', 'y', 'y', 'n', 'n')
 
-        $result.ExitCode | Should -Be 0 -Because $result.Output
+        $result.ExitCode | Should -Be 1 -Because $result.Output
         Get-Calls | Where-Object { $_ -like 'winget*' } | Should -BeNullOrEmpty
-        $result.Output | Should -Match 'Node\.js: not installed, and the docs tools need it: .*nodejs\.org'
-        Get-Calls | Should -Contain 'check.sh fast'
+        $result.Output | Should -Match '(?m)^  Node\.js \S+: https://nodejs\.org'
+        git -C $clone config --local --get core.hooksPath | Should -BeNullOrEmpty
+        Get-Calls | Should -Not -Contain 'check.sh fast'
     }
 
     Context 'the Visual C++ runtime lychee needs (#385)' {
@@ -593,17 +611,15 @@ Describe 'onboard.ps1' {
             Get-Calls | Should -Not -Contain 'install-docs-tools.sh '
         }
 
-        It 'installs nothing after a no, and the summary names lychee and the runtime it needs' {
-            $script:stub.STUB_DOCS_INSTALL = 'fail'
+        # #2316: check.sh full's docs tools fail without it, so it's required (full-tools.txt).
+        It 'installs nothing after a no, and stops with where to get the runtime' {
             $result = Invoke-Onboard @('n', '', 'y', 'y', 'n', 'n')
 
-            $result.ExitCode | Should -Be 0 -Because $result.Output
+            $result.ExitCode | Should -Be 1 -Because $result.Output
             Get-Calls | Where-Object { $_ -like 'winget*' } | Should -BeNullOrEmpty
-            Get-Calls | Should -Contain 'install-docs-tools.sh '
-            $result.Output | Should -Match "install-docs-tools: lychee doesn't run"
-            $result.Output | Should -Match ('(?m)^  \S docs tools: lychee did not run; it needs the Visual C\+\+ ' +
-                'Redistributable \(x64\)')
-            $result.Output | Should -Match '(?m)^  \S Visual C\+\+ runtime: not installed, and lychee'
+            Get-Calls | Should -Not -Contain 'install-docs-tools.sh '
+            $result.Output | Should -Match ('(?m)^  Visual C\+\+ runtime \S+: ' +
+                'https://learn\.microsoft\.com/cpp/windows/latest-supported-vc-redist')
         }
     }
 
@@ -623,6 +639,113 @@ Describe 'onboard.ps1' {
 
         $result.ExitCode | Should -Be 0 -Because $result.Output
         $result.Output | Should -Match '(?m)^  - skills: optional: install Claude Code'
+    }
+
+    # #2316: -Check, which the gpu-fleet preflight runs, installs and changes nothing, and names no path or user.
+    Context '-Check' {
+        BeforeAll {
+            function Assert-NothingChanged($Result) {
+                Get-Calls | Where-Object { $_ -ne 'dotnet --list-sdks' } |
+                    Should -BeNullOrEmpty
+                git -C $clone config --local --get core.hooksPath | Should -BeNullOrEmpty
+                Test-Path (Join-Path $clone '.claude/pii-patterns.txt') | Should -BeFalse
+                $Result.Output | Should -Not -Match '[A-Za-z]:\\'
+                $Result.Output | Should -Not -Match ([regex]::Escape($env:USERNAME))
+                $Result.Output | Should -Not -Match '== '
+            }
+        }
+
+        It 'exits 0 with every tool present, and lists each one' {
+            $result = Invoke-Onboard -Check -NonInteractive
+
+            $result.ExitCode | Should -Be 0 -Because $result.Output
+            foreach ($tool in '.NET SDK', 'Git', 'PowerShell 7', 'GitHub CLI', 'Node.js', 'Visual C++ runtime', 'Pester',
+                'WSL: the metaphor-checks distro') {
+                $result.Output | Should -Match "(?m)^  \S $([regex]::Escape($tool))$"
+            }
+            $result.Output | Should -Match 'Every tool check\.sh full needs is here'
+            Assert-NothingChanged $result
+        }
+
+        It 'exits 1 and says what to do for each missing tool, installing nothing' {
+            Remove-Item (Join-Path $bin 'npm.cmd'), $vcRuntime
+            Remove-Item -Recurse (Join-Path $modules 'Pester')
+            $script:stub.STUB_SDK = '9.0.100'
+            $result = Invoke-Onboard -Check -NonInteractive
+
+            $result.ExitCode | Should -Be 1 -Because $result.Output
+            $result.Output | Should -Match ("(?m)^  \S \.NET SDK: version $([regex]::Escape($sdk)) .*" +
+                "winget install --id Microsoft\.DotNet\.SDK\.\d+ --exact --version $([regex]::Escape($sdk))")
+            $result.Output | Should -Match '(?m)^  \S Node\.js: npm\.cmd isn''t on PATH.*winget install --id OpenJS\.NodeJS\.LTS'
+            $result.Output | Should -Match '(?m)^  \S Visual C\+\+ runtime: .*latest-supported-vc-redist'
+            $result.Output | Should -Match ("(?m)^  \S Pester: .*in PowerShell 7, \.\\scripts\\setup\\install-pester\.ps1 " +
+                "-Version '$pesterPin' -Signer '$pesterSigner'")
+            $result.Output | Should -Match '(?m)^Missing: \.NET SDK, Node\.js, Visual C\+\+ runtime, Pester\.$'
+            Assert-NothingChanged $result
+        }
+
+        # A program started from an argument list runs npm.cmd, never npm.ps1 or an extensionless npm.
+        It 'counts Node.js missing when PATH has npm but no npm.cmd' {
+            Remove-Item (Join-Path $bin 'npm.cmd')
+            Set-Content -LiteralPath (Join-Path $bin 'npm.ps1') -Value 'exit 0'
+            $result = Invoke-Onboard -Check -NonInteractive
+
+            $result.ExitCode | Should -Be 1 -Because $result.Output
+            $result.Output | Should -Match '(?m)^  \S Node\.js: npm\.cmd isn''t on PATH'
+            Assert-NothingChanged $result
+        }
+
+        It 'says an install won''t help when the dotnet first on PATH is the 32-bit one, naming no path' {
+            $x86 = (New-Item -ItemType Directory (Join-Path $programFilesX86 'dotnet')).FullName
+            Set-Content -LiteralPath (Join-Path $x86 'dotnet.cmd') -Encoding ascii -Value '@echo off'
+            $result = Invoke-Onboard -Check -NonInteractive -Path @($x86, $script:bin, $gitDir)
+
+            $result.ExitCode | Should -Be 1 -Because $result.Output
+            $result.Output | Should -Match 'is the 32-bit one, so an'
+            $result.Output | Should -Not -Match 'winget install --id Microsoft\.DotNet'
+            Assert-NothingChanged $result
+        }
+
+        It 'counts the WSL distro as optional' {
+            Remove-Item -Recurse "$wslKey\{0}"
+            $result = Invoke-Onboard -Check -NonInteractive
+
+            $result.ExitCode | Should -Be 0 -Because $result.Output
+            $result.Output | Should -Match '(?m)^  - WSL \(optional\): no metaphor-checks distro'
+            Assert-NothingChanged $result
+        }
+
+        It 'relaunched from Windows PowerShell, names no path' {
+            Install-PwshStandIn $bin
+            $result = Invoke-Onboard -Check -Shell $windowsPowerShell
+
+            $result.ExitCode | Should -Be 0 -Because $result.Output
+            $result.Output | Should -Not -Match 'PowerShell 7 is installed'
+            Get-RelaunchCommand | Should -Match ' -Check'
+            $result.Output | Should -Not -Match '[A-Za-z]:\\'
+        }
+    }
+
+    # #2316: the drift guard's onboarding side; tests/bash/test-full-tools.sh holds check.sh full's side.
+    It 'stops, naming no path, when full-tools.txt is missing' {
+        Remove-Item -LiteralPath (Join-Path $clone 'scripts/setup/full-tools.txt')
+        $result = Invoke-Onboard -Check -NonInteractive
+
+        $result.ExitCode | Should -Be 2 -Because $result.Output
+        $result.Output | Should -Match 'scripts/setup/full-tools\.txt is missing'
+        $result.Output | Should -Not -Match '[A-Za-z]:\\'
+    }
+
+    It 'stops when full-tools.txt names a tool it has no check for' {
+        Add-Content -LiteralPath (Join-Path $clone 'scripts/setup/full-tools.txt') -Value 'fakefoo Fake Tool'
+        foreach ($check in $false, $true) {
+            Clear-Calls
+            $result = Invoke-Onboard -Check:$check -NonInteractive
+
+            $result.ExitCode | Should -Be 2 -Because $result.Output
+            $result.Output | Should -Match 'full-tools\.txt names Fake Tool, which onboard\.ps1 has no check for'
+            Get-Calls | Where-Object { $_ -like 'winget*' } | Should -BeNullOrEmpty
+        }
     }
 
     Context 'run from Windows PowerShell' {

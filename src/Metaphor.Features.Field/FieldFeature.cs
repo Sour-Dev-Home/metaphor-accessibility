@@ -234,21 +234,46 @@ public enum FieldFeature
         "day or the time of day changes. \"Where am I\" ends with it too.")]
     HudDate,
 
+    /// <summary>The story deadline's countdown after the date (#192, <see cref="Deadlines"/>), testing until a by-ear
+    /// session hears it match the game's.</summary>
+    [SettingKey("field", "deadlineCountdown", "Deadline countdown", Testing = true, Order = 2486, Description = "While " +
+        "a story deadline runs, the date (`hudDate`) ends with the days left to it, such as \"8 days left\", when you " +
+        "take control after loading, on each new day or time of day, and in \"Where am I\". Not yet checked by ear.")]
+    DeadlineCountdown,
+
     /// <summary>The area description key (#698, <see cref="AreaDescriptionControl"/>).</summary>
     [SettingKey("field", "areaDescription", "Area description", Order = 2025, Description = "P " +
         "says a short, hand-written description of the place you are in, or its name when it has no description " +
-        "yet.")]
+        "yet. F3, or RB with X, the \"tell me more\" key, says it too, then the doors and exits with " +
+        "`areaOverview` on.")]
     AreaDescription,
+
+    /// <summary>The area description on arrival (#1037, <see cref="AreaArrival"/>), testing until a by-ear session
+    /// hears it on arriving in a new area and not over a scene.</summary>
+    [SettingKey("field", "areaArrival", "Area description on arrival", Testing = true, Order = 2024, Description =
+        "The first time you arrive in an area, once you can move, its hand-written description is said, once. The " +
+        "areas you have arrived in are remembered between sessions; the mod can't tell one save from another. " +
+        "Areas with no description yet say nothing, and are described once one is written.")]
+    AreaArrival,
 
     /// <summary>The area overview key (#2169, <see cref="AreaOverviewControl"/>), testing until a by-ear session hears
     /// it in the mine and in town.</summary>
     [SettingKey("field", "areaOverview", "Area overview", Testing = true, Order = 2026, Description = "6, or RB " +
         "with Y, says what the whole area holds, not only what is near: \"This area: 2 doors, 1 not visited; 3 " +
-        "chests, 1 opened; 4 people.\" F3, or RB with X, then says each door and exit, nearest first, with where it " +
-        "leads when known and whether you have been through it. Doors you go through are remembered between " +
-        "sessions, per area; the mod can't tell one save from another. Chests count as opened only with " +
+        "chests, 1 opened; 4 people.\" F3, or RB with X, the \"tell me more\" key, says the area's " +
+        "description, then each door and exit, nearest first, with where it leads when known and whether you have " +
+        "been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, " +
+        "per area; the mod can't tell one save from another. Chests count as opened only with " +
         "`openedChests` on.")]
     AreaOverview,
+
+    /// <summary>The area overview's shopkeepers (#2169, <see cref="AreaShopkeepers"/>), testing until a by-ear session
+    /// hears them at the stalls they mark.</summary>
+    [SettingKey("field", "areaOverviewShops", "Shopkeepers in the area overview", Testing = true, Order = 2029,
+        Description = "With `areaOverview` on, the overview also says how many of the people are shopkeepers: \"4 " +
+        "people, 1 of them a shopkeeper\": a person standing where the game's people tables name a shop spot. Some " +
+        "areas with shops say none, and someone else standing at a stall may be counted.")]
+    AreaOverviewShops,
 
     /// <summary>The chests and items keys (#2171, <see cref="CollectablesControl"/>), testing until a by-ear session
     /// hears them on a mine floor with a chest out of range.</summary>

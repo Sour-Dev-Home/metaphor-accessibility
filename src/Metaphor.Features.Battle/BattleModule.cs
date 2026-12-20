@@ -157,11 +157,12 @@ public sealed class BattleModule : IFeatureModule
         {
             InAction = name => settings.Current.IsOn(BattleFeature.BattleMoveNames) && hitLines.Actions.Named(name),
         };
-        // Auto Battle's start and stop (#257) and a retry's turn (#262), each testing, from the package's round.
+        // Auto Battle's start with its tactic and stop (#257) and a retry's turn (#262), each testing, from the round.
         context.Provide<IBattleRoundObserver>(new BattleRoundFanOut(
             new AutoBattleLine(context.Output(BattleFeature.BattleAutoBattle).Reader)
             {
                 On = () => settings.Current.IsOn(BattleFeature.BattleAutoBattle),
+                Tactic = AutoBattleLine.TacticOf(context.BattleParty, serials, context.Cleaner),
             },
             new RetryLine(context.Output(BattleFeature.BattleRetry).Reader, context.Clock)
             {
@@ -375,8 +376,8 @@ public sealed class BattleModule : IFeatureModule
                     On = () => settings.Current.IsOn(BattleFeature.BattleEnemyConditions),
                 }.Says,
         };
-        context.AddControls(settings.Input(
-            BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks, enemyHp.Look)));
+        context.AddControls(settings.Input(BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks,
+            new BattleMoreKey(enemyHp, () => battleBindings().DetailsKey, context.BattleScene.InBattle))));
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyKeys, enemyHp.Keyboard)));
         context.AddControls(settings.Input(

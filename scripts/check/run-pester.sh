@@ -43,6 +43,8 @@ files=("$@")
 # Pester modules the files import.
 # shellcheck source=suite-pass.sh
 source scripts/check/suite-pass.sh || exit 2
+# shellcheck source=dotnet-cap.sh
+source scripts/check/dotnet-cap.sh || exit 2
 runner_files=(scripts/check/run-pester.sh scripts/check/pool.sh scripts/check/live-log.sh scripts/check/suite-pass.sh
   scripts/setup/onboard.ps1 'tests/pester/*.psm1')
 declare -A file_key=()
@@ -105,7 +107,7 @@ if command -v cygpath > /dev/null && [ -z "${NUGET_SCRATCH:-}" ]; then
 fi
 
 if command -v dotnet > /dev/null; then
-  dotnet build tests/Metaphor.StandInGame -c Release -v q --nologo > "$tmp/standin.out" 2>&1 ||
+  dotnet_capped build tests/Metaphor.StandInGame -c Release -v q --nologo > "$tmp/standin.out" 2>&1 ||
     { cat "$tmp/standin.out"; echo "run-pester: the stand-in game didn't build" >&2; exit 1; }
   export METAPHOR_STANDIN_BUILT=1
   # The installer's packages, restored once here (#629). installer-exe.Tests.ps1 builds the installer in every process
@@ -113,7 +115,7 @@ if command -v dotnet > /dev/null; then
   # on a cold cache (CI's) two builds extracted microsoft.netframework.referenceassemblies.net48 into the same folder
   # at once, and one failed with NU5037. With the package in place, a build's own restore only reads it.
   installer=installer/Metaphor.Installer/Metaphor.Installer.csproj
-  if [ -f "$installer" ] && ! dotnet restore "$installer" -v q --nologo > "$tmp/installer-restore.out" 2>&1; then
+  if [ -f "$installer" ] && ! dotnet_capped restore "$installer" -v q --nologo > "$tmp/installer-restore.out" 2>&1; then
     cat "$tmp/installer-restore.out"
     echo "run-pester: the installer's packages didn't restore; its tests may fail on that" >&2
   fi

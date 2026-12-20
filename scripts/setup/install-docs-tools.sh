@@ -105,6 +105,12 @@ if [ "$mode" != bin ]; then
     verify "$lychee_dir" "$vale_dir" || exit 1
     exit 0
   fi
+  # Before any download: without npm, `npm ci` below fails only after them, as "npm: command not found" (#2316).
+  if ! complete "$lint_dir" node_modules/.bin/markdownlint-cli2 && ! command -v npm > /dev/null; then
+    echo "install-docs-tools: markdownlint needs Node.js, and npm isn't on PATH. Install Node.js LTS" \
+      "(.\\scripts\\setup\\onboard.ps1 offers it; https://nodejs.org), then open a new window and run this again." >&2
+    exit 1
+  fi
   mkdir -p "$shared"
   # Unpacked next to the folders, so the final rename stays on one disk.
   work="$(mktemp -d "$shared/.partial-XXXXXX")"

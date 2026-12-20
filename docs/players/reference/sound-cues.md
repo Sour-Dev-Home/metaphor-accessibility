@@ -4,8 +4,8 @@ The mod plays a few short sounds of its own, so you know what happened before th
 Most last less than a fifth of a second, and all play alongside your screen reader's speech. This page lists every
 sound and what it means.
 
-Heard in the game on 2026-11-29, except the strike-in-reach, Squad Battle, side path, dead end and hit result cues and
-the sonar's pickup and enemy voices, which aren't heard yet.
+Heard in the game on 2026-11-29, except the strike-in-reach, Squad Battle, side path, dead end, hit result and new
+archetype cues and the sonar's pickup and enemy voices, which aren't heard yet.
 
 ## The sounds
 
@@ -30,6 +30,7 @@ the sonar's pickup and enemy voices, which aren't heard yet.
 | Side path (testing: `sidePaths` with `sidePathSound` set to cue) | A way leads off the corridor a few steps ahead, or the path forks. Once per spot until you leave it. | Two soft notes going up, from the opening's side; in the middle for a fork. |
 | Dead end (testing: `sidePaths` with `sidePathSound` set to cue) | The corridor's floor ends a few steps ahead with no way on. Once per spot until you leave it. | Two low notes going down, in the middle. |
 | Mark | You pressed the mark key, F8, or held LT and RT, then Menu, on the controller for a second, and the mod wrote a marker to its report log. | Two short high clicks on the same note. The beacon plays it too, when you pass a point on the way along a route that goes on to another. |
+| New archetype (`newArchetype`) | A party member gained an archetype. It plays as the line that names it is queued, so after any speech already waiting; several gained at once are one sound and one line. | A major chord climbed quickly, a breath, then the top note: a small fanfare. See the [sound legend](sound-legend.md#new-archetype). |
 
 A simple way to remember them: low and falling is bad news for you, high and rising is good news.
 

@@ -6,10 +6,11 @@ using System.Text.RegularExpressions;
 namespace Metaphor.FieldWalk;
 
 /// <summary>One row's walk in a sweep (#1871): the row, its target flag, the map walked, and whether the player got
-/// there, how long it took, and why not.</summary>
+/// there, how long it took, and why not. <paramref name="Simulated"/>: time ends the row, and <see cref="TimeWalks"/>
+/// simulated it (its steps, or why it stopped, in <paramref name="Reason"/>).</summary>
 public sealed record RowWalk(
     int Row, int Flag, string Trigger, int? Map, bool Walked, bool Reached, long Milliseconds, int Presses, int NoMarker,
-    string Reason, string Crossed = "");
+    string Reason, string Crossed = "", bool Simulated = false);
 
 /// <summary>One dungeon stage's walk in a sweep (#2037): its flag and row, how its end is set off, the maps it starts
 /// on and leads to (none without a walk), the map the player stopped on, and whether they got there, how long it took,
@@ -52,6 +53,9 @@ public static partial class Sweep
     /// <summary>How long a dungeon stage's walk may take: over as many as six maps.</summary>
     public const long StageBudgetMilliseconds = 600_000;
 
+    /// <summary>Chapter 1's field objective rows, the ones #1871 counts (#1870's first <c>row-setters.json</c>).</summary>
+    public const int ChapterOneRows = 28;
+
     /// <summary>How many times the follow-the-mod player may ask on a dungeon stage's walk.</summary>
     public const int StagePresses = 40;
 
@@ -67,7 +71,7 @@ public static partial class Sweep
         foreach (var row in walks.Rows)
         {
             var plan = walks.Plan(row);
-            var trigger = plan.Setter?.Trigger ?? string.Join("/", row.Setters.Select(setter => setter.Trigger).Distinct());
+            var trigger = Trigger(plan);
             if (plan.Goal is null)
             {
                 results.Add(new(row.Row, row.Target, trigger, null, false, false, 0, 0, 0, plan.Problem ?? "no walk"));
@@ -84,6 +88,57 @@ public static partial class Sweep
             progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}: {(summary.Reached ? "reached" : results[^1].Reason)}"));
         }
         return results;
+    }
+
+    /// <summary><paramref name="rows"/> with each row time ends simulated by <paramref name="time"/> (#1871): a row walked
+    /// to its calendar call goes on from that walk; row 18's dungeon clear needs <paramref name="stages"/>' last stage
+    /// reached (<see cref="StageWalks.LastFlag"/>, chapter 1's dungeon, whose clear script is
+    /// <c>common_D4_clear_yoru</c>).</summary>
+    public static IReadOnlyList<RowWalk> Simulate(
+        IReadOnlyList<RowWalk> rows, RealWalks walks, TimeWalks time, IReadOnlyList<StageWalk>? stages)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(walks);
+        ArgumentNullException.ThrowIfNull(time);
+        var cleared = stages?.Any(stage => stage.Flag == StageWalks.LastFlag && stage.Reached) == true;
+        var simulated = new List<RowWalk>();
+        int? left = null;
+        foreach (var walk in rows.OrderBy(walk => walk.Row))
+        {
+            if (walks.Rows.FirstOrDefault(row => row.Row == walk.Row) is not { } row ||
+                walks.CalendarCalls(row) is not { } calls || !TimeWalks.Applies(calls))
+            {
+                // A walked row leaves the player where it ended; the next simulated row starts there.
+                left = walk.Reached ? walk.Map : null;
+                simulated.Add(walk);
+                continue;
+            }
+            // A row with a calendar call must have walked to it, whatever the walk's plan said.
+            (int Map, bool Reached)? called = calls.Setters.Any(setter => setter.CallsCalendar)
+                ? (walk.Map ?? 0, walk.Walked && walk.Reached)
+                : null;
+            var plan = time.Plan(
+                calls, called, cleared && calls.Setters.All(setter => setter.Id.Contains("common_D4_clear", StringComparison.Ordinal)), left);
+            left = plan.Reached ? plan.EndMap : null;
+            simulated.Add(walk with
+            {
+                Reached = plan.Reached,
+                Simulated = true,
+                Reason = plan.Reached ? plan.Summary
+                    : walk.Walked && !walk.Reached ? $"{plan.Problem}: {walk.Reason}" : plan.Problem ?? "",
+            });
+        }
+        return simulated;
+    }
+
+    /// <summary>How <paramref name="plan"/>'s row ends, for the table: its setter's trigger, <c>calendar, by …</c> when
+    /// the walk goes to the event that calls the calendar, or every setter's when there is no walk.</summary>
+    public static string Trigger(RowPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return plan.Setter is { } setter
+            ? setter.CallsCalendar ? $"calendar, by {setter.Trigger}" : setter.Trigger
+            : string.Join("/", plan.Row.Setters.Select(any => any.Trigger).Distinct());
     }
 
     /// <summary>Walks every dungeon stage of <paramref name="stages"/> with the player <paramref name="player"/> makes.
@@ -159,8 +214,11 @@ public static partial class Sweep
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(maps);
         var text = new StringBuilder();
-        var walked = rows.Count(row => row.Walked);
-        var reached = rows.Count(row => row.Reached);
+        var walked = rows.Count(row => row.Walked && !row.Simulated);
+        var reached = rows.Count(row => row.Reached && !row.Simulated);
+        var simulated = rows.Count(row => row.Simulated);
+        var simulatedReached = rows.Count(row => row.Simulated && row.Reached);
+        var chapter = rows.Where(row => row.Row <= ChapterOneRows).ToList();
         text.AppendLine("# Virtual walk coverage, chapter 1").AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"Generated by `dotnet run --project tools/Metaphor.FieldWalk -- sweep{(storyEvents ? " --events out/sf/story-events.json" : "")}` (#1871), game build {build}, player {player}, settings `{settings}`.")
             .AppendLine(storyEvents
@@ -169,12 +227,15 @@ public static partial class Sweep
             .AppendLine("Numbers and ids only. Do not edit by hand; run the sweep again.").AppendLine()
             .AppendLine("Assumed crossings are the game's own action spots a walk used to get over a break in the floor (#2054), by map and spot: the fake game takes the player to the landing on their confirm, as the game's code reads (docs/findings/field-action-spots-join-areas-static.md), which nobody has yet seen it do on these maps. One named `hole` is a narrow hole in the navigation floor the walk let the player walk over (#1580, docs/findings/map-169-lift-changes-maps-static.md), which nobody has seen either. `rest menu` is the way out the rest area's menu gives by its script (docs/findings/rest-area-menu-is-a-masked-talk-choice-static.md): the walk takes it with one confirm, so it doesn't test the menu itself. `door_0001` on map 144 is the mine's boss door: its script puts the player past it (docs/findings/mine-walk-stage-by-stage-static.md), and the walk skips the fight. A prompt volume's name, such as `collision_002` on map 147, is a question the walk took as answered yes.").AppendLine()
             .AppendLine("## Rows").AppendLine()
-            .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {rows.Count} rows reached ({Percent(reached, rows.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {rows.Count} rows reached by a walk ({Percent(reached, rows.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}). {simulatedReached} of the {simulated} that time ends are reached in simulation ({Percent(simulatedReached, simulated)}).")
+            .AppendLine(CultureInfo.InvariantCulture, $"Rows 1 to {ChapterOneRows}: {chapter.Count(row => row.Reached && !row.Simulated)} reached by a walk, {chapter.Count(row => row.Reached && row.Simulated)} in simulation, {chapter.Count(row => !row.Reached)} not reached.").AppendLine()
+            .AppendLine("Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity passing one slot, or the dungeon's clear script once its last stage is walked. Each slot passed sets its flags. That the game's bed, camp, trip or activity moves time so is unverified by ear.").AppendLine()
             .AppendLine("| Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |")
             .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var row in rows)
         {
-            var result = !row.Walked ? "no walk" : row.Reached ? "reached" : "failed";
+            var result = row.Simulated ? row.Reached ? "reached in simulation" : "not reached in simulation"
+                : !row.Walked ? "no walk" : row.Reached ? "reached" : "failed";
             text.AppendLine(CultureInfo.InvariantCulture,
                 $"| {row.Row} | 0x{row.Flag:x} | {row.Trigger} | {row.Map?.ToString(CultureInfo.InvariantCulture) ?? "-"} | {result} | {(row.Walked ? (row.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {row.Presses} | {row.NoMarker} | {Cell(row.Crossed)} | {Cell(row.Reason)} |");
         }

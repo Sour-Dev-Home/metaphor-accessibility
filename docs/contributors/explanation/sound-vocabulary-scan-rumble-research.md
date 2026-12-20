@@ -337,7 +337,7 @@ avoid fine steps of strength or side as the only difference.
 | High drop | Two harder thumps | **Built** (testing) | A deeper, longer sweep |
 | Edge, no floor below | One short high buzz | **Built** (testing) | A thin rattle |
 | Blocked bump | One short low thump | Built (#915) | A sharp knock |
-| Beacon "heartbeat" | Pulse rate rises as the target nears | Next (#2296), after a hand test of the rate steps | Pitch rises too |
+| Beacon "heartbeat" | Pulse rate rises as the target nears | **Built** (testing, #2296); the rate steps wait for a hand test | Pitch rises too |
 | Stairs underfoot | A light tick per step | Later; needs a step signal | Texture per step, the best fit for HD |
 | Hit confirmations in battle | One tick landed, two for a critical | Later, with the battle earcons (#2284) | Per-element texture |
 | Scan pulse echoes (#2287) | A tick as the ring reaches each thing | With the scan pulse | Pitch by kind |
@@ -349,7 +349,16 @@ switch, all testing and default off.
 **What was built (#2288).** Drop, high-drop and edge pulses with the spoken drop callouts, through the mod's own XInput
 call, touching no game code; a `field.rumble` switch over every rumble cue, a `field.rumbleStrength` limit and a
 `field.dropRumble` switch, all testing and default off; and four rumble rows at the end of "Hear the sounds". HD rumble
-and DualSense haptics wait for the hand check of Steam Input (#2295); the beacon heartbeat is #2296.
+and DualSense haptics wait for the hand check of Steam Input (#2295).
+
+**The beacon heartbeat (#2296).** One soft low beat (`0x3000` on the low motor for 100 ms) beside the guidance beep, its
+rate by the ground distance to the target in three bands, each twice the last's rate: every 2.4 s beyond the nearby
+list's radius (30 steps, where the beep's own gap stops growing), 1.2 s within it, 0.6 s within 10 steps (about a
+second and a half's run). Rhythm, not strength, carries the distance, and doubling steps are the coarsest that still
+quicken; whether a player tells three apart on a stock pad is `[NEEDS VERIFICATION]` by hand. Even near, each beat has
+half a second of stillness after it. The beat yields to the alerts: `RumblePulse` drops it during a drop, edge or bump
+pulse and for 300 ms after, and an alert during a beat replaces it. A `field.beaconRumble` switch, testing and default
+off, under `field.rumble`; a "Rumble: guidance heartbeat" row plays two far beats, two mid and three near.
 
 ## Open questions to grill
 

@@ -17,8 +17,10 @@ internal static class GuidanceWiring
         // The mechanisms data (#2192), read once: the objective's lifts (#2224) and the gate waits (#2223) share it.
         w.Mechanisms = FieldMechanisms.Shipped(problem => w.Log?.FieldRead("mechanisms: " + problem));
         // "Guide me to the objective" (#652), testing, and the objective places the travel map reads (#1593).
+        w.Placements = new Lazy<PeoplePlacements>(
+            () => PeoplePlacements.Shipped(problem => w.Log?.FieldRead("people: " + problem)));
         w.Objective = ObjectiveWiring.Register(
-            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf);
+            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf, w.Placements);
         // Who the player has heard out (#1969): they stop pinging, and stay in the nearby list.
         w.Talked = TalkedTo.Register(context, w.Field, () => w.FieldTables.Objectives);
     }
@@ -51,11 +53,16 @@ internal static class GuidanceWiring
         // Dev mode only, which alone has the message log: the "where am I" record lists the main-mission flags (#658).
         var controlsOutput = context.Output([.. FieldModule.AllFeatures]);
         // The HUD's date panel (#192), testing: said on the first free roam after a load and on each new day or time
-        // of day, and at the end of "where am I"; only when the hook layer reads the game's date.
+        // of day, and at the end of "where am I"; only when the hook layer reads the game's date. The story deadline's
+        // countdown follows it (#192), testing: the calendar's day limits, built in, read on first use.
+        var deadlines = new Lazy<Deadlines>(() => Deadlines.Shipped(problem => log?.FieldRead("deadlines: " + problem)));
         var hudDate = context.Find<IGameCalendar>() is { } calendar
             ? new HudDate(
                 calendar, context.Library, cleaner, context.Output(FieldFeature.HudDate).Reader, new FreeRoamGate(field),
-                clock, w.FieldLog)
+                clock, w.FieldLog,
+                Deadlines.Countdown(
+                    () => settings.Current.IsOn(FieldFeature.DeadlineCountdown), () => deadlines.Value,
+                    context.StoryFlag))
             : null;
         w.HudDate = hudDate;
         var fieldResult = context.Find<IBattlePurse>() is { } purse
@@ -141,7 +148,9 @@ internal static class GuidanceWiring
             // Shut doors on the route (#2056), testing: said through their own setting's gate.
             new DoorAhead(field, context.Output(ExamineFeature.ShutDoors).Now, clock,
                 () => settings.Current.IsOn(ExamineFeature.ShutDoors), w.FieldLog),
-            () => context.LastDevice.Known);
+            () => context.LastDevice.Known,
+            // The beacon's heartbeat on the controller (#2296), testing: behind its own switch and the rumble switch.
+            new BeaconHeartbeat(context.Output(SoundFeature.BeaconRumble).Rumble));
         w.Controls = controls;
     }
 

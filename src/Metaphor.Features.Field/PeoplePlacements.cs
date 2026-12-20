@@ -13,8 +13,12 @@ namespace Metaphor.Features.Field;
 /// <param name="Gates">When they stand there.</param>
 /// <param name="Group">A Follower's follower-layout group; null for a people-table row.</param>
 /// <param name="Map">A Follower's map number (<c>MapData.bin</c>'s row); null for a people-table row.</param>
+/// <param name="Shop">Whether the spot's name or script names a shop (<c>_SHOP_</c>, as in <c>npc_..._SHOP_01</c>), taken
+/// as a shopkeeper's spot by the area overview (#2169); that the name marks one is [NEEDS VERIFICATION]
+/// (docs/findings/people-placements-static.md, "Shop spots").</param>
 public sealed record PersonPlacement(
-    string Field, int? Row, int? Npc, Vector3 At, PlacementGates Gates, int? Group = null, int? Map = null);
+    string Field, int? Row, int? Npc, Vector3 At, PlacementGates Gates, int? Group = null, int? Map = null,
+    bool Shop = false);
 
 /// <summary>A spot's gates, as <c>docs/findings/people-placements-static.md</c> reads them on game build 548ddc95…
 /// (Steam build 18330018). A people-table row's slot, weekday, weather, hiding-flag and day windows are proven from the
@@ -167,8 +171,14 @@ public sealed class PeoplePlacements
             byField[field] = list = [];
         }
         list.Add(new PersonPlacement(
-            field, index, npc, new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()), gates, group, map));
+            field, index, npc, new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()), gates, group, map,
+            NamesShop(row, "name") || NamesShop(row, "script")));
     }
+
+    // Whether the row's `key` holds "_SHOP_", the game's own word in a shopkeeper's spot and script names.
+    private static bool NamesShop(JsonElement row, string key) =>
+        row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String &&
+        value.GetString()!.Contains("_SHOP_", StringComparison.Ordinal);
 
     private static int? Optional(JsonElement row, string key) =>
         row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : null;

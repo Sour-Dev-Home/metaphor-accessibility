@@ -1,0 +1,321 @@
+using System.Globalization;
+
+namespace Metaphor.FieldWalk;
+
+/// <summary>How time moves on in a simulated row (#1871).</summary>
+public enum TimeAction
+{
+    /// <summary>The row's field event that calls the calendar, walked by the follow-the-mod player.</summary>
+    CalendarCall,
+
+    /// <summary>An activity that passes one slot.</summary>
+    PassTime,
+
+    /// <summary>A night's rest at a bed or camp the world model places, from <c>yoru</c> or <c>shinya</c> to the next
+    /// morning.</summary>
+    Rest,
+
+    /// <summary>A scripted trip on the travel map, from <c>startSpecialTravel</c> to <c>endSpecialTravel</c>.</summary>
+    Travel,
+
+    /// <summary>The dungeon's clear script, once its last stage is walked.</summary>
+    DungeonClear,
+}
+
+/// <summary>One step of a simulated row: what moves time on, the slot it ends at, and what it used.</summary>
+public sealed record TimeStep(TimeAction Action, GameTime? To, string Note);
+
+/// <summary>A row simulated through time (#1871): its steps, whether its end flag was set, and why not;
+/// <paramref name="EndMap"/> is the map it leaves the player on, for the next row.</summary>
+public sealed record TimePlan(StoryRow Row, IReadOnlyList<TimeStep> Steps, bool Reached, string? Problem, int? EndMap = null)
+{
+    /// <summary>The steps in short, for the table: each kind once, in the order first taken, with its count.</summary>
+    public string Summary => string.Join(", ", Steps
+        .Select(step => step.Action switch
+        {
+            TimeAction.Rest => $"rest at {step.Note}",
+            TimeAction.Travel => $"travel {step.Note}",
+            TimeAction.PassTime => "pass time",
+            TimeAction.CalendarCall => $"walk to {step.Note}",
+            _ => step.Note,
+        })
+        .GroupBy(text => text)
+        .Select(run => run.Count() == 1 ? run.Key : string.Create(CultureInfo.InvariantCulture, $"{run.Key} ×{run.Count()}")));
+}
+
+/// <summary>A bed or camp the player can rest at: a prompt volume whose function sleeps or camps.</summary>
+public sealed record RestSpot(int Map, string Field, PlacedThing Thing, string Function)
+{
+    /// <summary>The prompt functions that pass the night: the inns' and the runner's <c>Col_Bed</c>
+    /// (docs/findings/objective-free-days-and-night-static.md), the mine's rest area's <c>GoingtoBed</c> and the fort's
+    /// <c>CampFire</c>, both of which ask, then call <c>SeqCallCalendar()</c>
+    /// (docs/findings/objective-draft-waypoints-chapter-1-static.md). That one rest passes the night to the next
+    /// morning, as the inn's bed goes on to <c>shinya</c> and then the next day's <c>asa</c>, is [NEEDS VERIFICATION]
+    /// for the camps; the bed's "days left" question is not modelled.</summary>
+    public static readonly IReadOnlyList<string> Functions = ["Col_Bed", "GoingtoBed", "CampFire"];
+
+    /// <summary>Every rest spot of <paramref name="world"/> that waits for no flag.</summary>
+    public static IReadOnlyList<RestSpot> Of(FieldFilesWorld world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return [.. world.Index.Where(entry => entry.Field is not null)
+            .Select(entry => (Entry: entry, Map: world.Map(entry.Map)))
+            .Where(pair => pair.Map is not null)
+            .SelectMany(pair => pair.Map!.Things
+                .Where(thing => thing is { Kind: ThingKind.Trigger, Prompt: true, Requires: null })
+                .Select(thing => (Thing: thing, Function: world.FunctionOf(pair.Map.Id, thing.Id)))
+                .Where(found => found.Function is not null && Functions.Contains(found.Function))
+                .Select(found => new RestSpot(pair.Map.Id, pair.Entry.Field!, found.Thing, found.Function!)))];
+    }
+}
+
+/// <summary>Chapter 1's rows that time ends (#1871), simulated over static data: the scheduler's slots
+/// (<c>data/calendar/schedule.json</c>), the travel map's paths (<c>data/travel/</c>), and the beds and camps the world
+/// model places. From the slot the row starts in, each step moves time on the way the game offers there (a walked
+/// calendar call, a night's rest, a scripted trip, an activity), applying every slot's flags it passes, until the slot
+/// that sets the row's end flag plays. A row reached so is "reached in simulation": that the game's bed, camp, trip or
+/// activity moves time as modelled is [NEEDS VERIFICATION] by ear.</summary>
+public sealed class TimeWalks
+{
+    // Fields of a place whose rest spot is on another field: the capital (f_0001) sleeps at its inn (f_0011_001, map 20,
+    // where day_11_yoru and day_23_yoru place the player), the runner's deck (f_0031) in its cabin (f_0030_001's Col_Bed,
+    // docs/findings/objective-free-days-and-night-static.md).
+    // A field whose travel-map point is another's: the capital's inn (f_0011) is left from the capital's point
+    // (f_0001_001, data/travel/grand.json point 0).
+    private static readonly Dictionary<string, string> TravelsFrom = new(StringComparer.Ordinal)
+    {
+        ["f_0011"] = "f_0001",
+    };
+
+    private static readonly Dictionary<string, string> RestsAt = new(StringComparer.Ordinal)
+    {
+        ["f_0001"] = "f_0011",
+        ["f_0031"] = "f_0030",
+    };
+
+    private readonly GameSchedule schedule;
+    private readonly IReadOnlyList<TravelPath> paths;
+    private readonly IReadOnlyList<RestSpot> rests;
+    private readonly IReadOnlyList<StoryRow> rows;
+    private readonly Func<RestSpot, bool> reachable;
+    private readonly Func<int, string?> fieldOf;
+
+    /// <summary>A simulation over <paramref name="schedule"/>, <paramref name="paths"/> and <paramref name="rests"/>
+    /// for <paramref name="rows"/>; <paramref name="reachable"/> says whether a map's arrival reaches a rest spot on foot,
+    /// <paramref name="fieldOf"/> names a map's field.</summary>
+    public TimeWalks(
+        GameSchedule schedule, IReadOnlyList<TravelPath> paths, IReadOnlyList<RestSpot> rests, IReadOnlyList<StoryRow> rows,
+        Func<RestSpot, bool> reachable, Func<int, string?> fieldOf)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(rests);
+        ArgumentNullException.ThrowIfNull(rows);
+        this.schedule = schedule;
+        this.paths = paths;
+        this.rests = rests;
+        this.rows = rows;
+        this.reachable = reachable;
+        this.fieldOf = fieldOf;
+    }
+
+    /// <summary>Over the repository's <paramref name="dataFolder"/> and the world of <paramref name="walks"/>; a rest spot
+    /// is reachable when an arrival on its map reaches it over the ground.</summary>
+    public static TimeWalks Load(string dataFolder, RealWalks walks)
+    {
+        ArgumentNullException.ThrowIfNull(walks);
+        var world = walks.World;
+        return new(
+            GameSchedule.Load(Path.Combine(dataFolder, "calendar", "schedule.json")),
+            TravelPath.Load(Path.Combine(dataFolder, "travel")), RestSpot.Of(world), walks.Rows,
+            spot => world.Map(spot.Map) is { } map && RealWalks.Approach(map, spot.Thing) is var (x, y, z) &&
+                walks.StartFor(map, x, y, z) is not null,
+            world.FieldOf);
+    }
+
+    /// <summary>Whether <paramref name="row"/> is one time ends: a calendar step ends it and no field event does, or the
+    /// dungeon's clear script does (<c>common_D4_clear_yoru</c>, row 18).</summary>
+    public static bool Applies(StoryRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Setters.Count > 0 && row.Setters.All(setter => setter.Walk is null || setter.CallsCalendar) &&
+            (row.Setters.Any(setter => setter.When is not null) || ClearsDungeon(row));
+    }
+
+    /// <summary>The simulation of <paramref name="row"/>. <paramref name="walk"/>: when the row is walked to its calendar
+    /// call (<see cref="RealWalks.CalendarCalls"/>), that walk's map and whether it got there; <paramref name="cleared"/>:
+    /// whether the dungeon's last stage was walked to its end; <paramref name="from"/>: the map the row before left the
+    /// player on, when the row's first slot places them nowhere.</summary>
+    public TimePlan Plan(StoryRow row, (int Map, bool Reached)? walk = null, bool cleared = false, int? from = null)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.Setters.FirstOrDefault(setter => setter.When is not null) is not { When: { } when })
+        {
+            // Row 18: common_D4_clear_yoru's first block sets the row's start and end flags together (story-events.json).
+            return ClearsDungeon(row)
+                ? cleared
+                    ? new(row, [new(TimeAction.DungeonClear, null, "dungeon clear")], true, null, from)
+                    : new(row, [], false, "the dungeon's last stage wasn't walked to its end")
+                : new(row, [], false, "no calendar step or clear script ends it");
+        }
+        var target = GameTime.Parse(when);
+        var start = Start(row, target);
+        if (start is null)
+        {
+            return new(row, [], false, $"no played slot before {target} to start from");
+        }
+        // As a row's walk starts (StoryFlagGraph): every flag from the first row's to this row's own is taken as set, an
+        // approximation of the story order, [NEEDS VERIFICATION] where a travel path's flags fall between.
+        var first = rows.Min(any => any.Starts);
+        var flags = new HashSet<int>(Enumerable.Range(first, Math.Max(0, row.Starts - first + 1)));
+        var now = start.At;
+        var map = start.Places ?? from ?? schedule.Before(now).FirstOrDefault(slot => slot.Places is not null)?.Places;
+        Apply(start, flags, ref map);
+        var steps = new List<TimeStep>();
+        if (walk is { } walked)
+        {
+            if (!walked.Reached)
+            {
+                return new(row, steps, false, "the walk to its calendar call didn't get there");
+            }
+            map = walked.Map;
+            now = Advance(now, flags, ref map);
+            steps.Add(new(TimeAction.CalendarCall, now, $"map {walked.Map}'s calendar call"));
+        }
+        while (now < target)
+        {
+            var slot = schedule.At(now);
+            if (slot is { StartsTravel: true })
+            {
+                if (Travel(now, flags, ref map) is not { } trip)
+                {
+                    return new(row, steps, false, $"no open way on the travel map from {now} (map {map})");
+                }
+                now = trip.To!.Value;
+                steps.Add(trip);
+            }
+            else if (now.Night)
+            {
+                if (map is not { } on || RestFor(on) is not { } spot)
+                {
+                    return new(row, steps, false, $"no bed or camp the world model places reaches the player at {now} (map {map})");
+                }
+                map = spot.Map;
+                do
+                {
+                    now = Advance(now, flags, ref map);
+                }
+                while (now < target && now.Slot != GameTime.Asa);
+                steps.Add(new(TimeAction.Rest, now, string.Create(CultureInfo.InvariantCulture, $"map {spot.Map} {spot.Thing.Id}")));
+            }
+            else
+            {
+                now = Advance(now, flags, ref map);
+                steps.Add(new(TimeAction.PassTime, now, ""));
+            }
+        }
+        return now == target && flags.Contains(row.Target)
+            ? new(row, steps, true, null, map)
+            : new(row, steps, false, string.Create(CultureInfo.InvariantCulture, $"{target} doesn't set 0x{row.Target:x}"));
+    }
+
+    // Row 18: every setter is common_D4_clear_yoru, the dungeon's clear script, wherever it is called from.
+    private static bool ClearsDungeon(StoryRow row) =>
+        row.Setters.All(setter => setter.Id.Contains(":common_D", StringComparison.Ordinal) &&
+            setter.Id.Contains("_clear_", StringComparison.Ordinal));
+
+    // The slot the row starts in: the one that sets its flag; otherwise, for a row a field event starts, the latest played
+    // slot before its end that places the player or sets a row's flag (the time that event happened in).
+    private ScheduleSlot? Start(StoryRow row, GameTime target)
+    {
+        if (schedule.Setting(row.Starts) is { } setting && setting.At < target)
+        {
+            return setting;
+        }
+        var rowFlags = rows.SelectMany(any => new[] { any.Starts, any.EndedBy, any.Target }).ToHashSet();
+        return schedule.Before(target).FirstOrDefault(slot => slot.Places is not null || slot.On.Any(rowFlags.Contains));
+    }
+
+    // The next slot, its flags applied.
+    private GameTime Advance(GameTime now, HashSet<int> flags, ref int? map)
+    {
+        var next = now.Next();
+        if (schedule.At(next) is { } slot)
+        {
+            Apply(slot, flags, ref map);
+        }
+        return next;
+    }
+
+    private static void Apply(ScheduleSlot slot, HashSet<int> flags, ref int? map)
+    {
+        flags.UnionWith(slot.On);
+        flags.ExceptWith(slot.Off);
+        map = slot.Places ?? map;
+    }
+
+    // A scripted trip from `now` to the slot that ends it: open paths of the travel map must lead to the field the
+    // schedule then places the player on. The paths' days are noted beside the schedule's, which sets the time.
+    private TimeStep? Travel(GameTime now, HashSet<int> flags, ref int? map)
+    {
+        var open = paths.Where(path => path.Open(flags.Contains)).ToList();
+        var from = map is { } on && fieldOf(on) is { Length: >= 6 } here ? TravelsFrom.GetValueOrDefault(here[..6], here[..6]) : null;
+        var at = now;
+        while (schedule.At(at) is not { EndsTravel: true })
+        {
+            at = Advance(at, flags, ref map);
+            if (at.Month > now.Month + 1)
+            {
+                return null;
+            }
+        }
+        var arrives = schedule.From(at).FirstOrDefault(slot => slot.Places is not null)?.Places;
+        if (from is null || arrives is not { } to || fieldOf(to) is not { } field || Route(open, field, from) is not { Count: > 0 } route)
+        {
+            return null;
+        }
+        map = to;
+        var days = route.Sum(path => path.Days);
+        var scheduled = ((at.Month - now.Month) * GameTime.DaysInScript) + at.Day - now.Day;
+        return new(TimeAction.Travel, at, string.Create(CultureInfo.InvariantCulture,
+            $"{route[0].FromField} to {field} ({route.Count} paths, {days} days by the travel data, {scheduled} by the schedule)"));
+    }
+
+    // The chain of open paths that ends at a point leading to `field` and starts at one of the player's place (f_AAAA),
+    // or null when none joins them.
+    private static List<TravelPath>? Route(IReadOnlyList<TravelPath> open, string field, string from)
+    {
+        List<TravelPath>? best = null;
+        foreach (var last in open.Where(path => path.ToField == field))
+        {
+            var chain = new List<TravelPath> { last };
+            while (!Starts(chain) &&
+                open.FirstOrDefault(path => path.Region == chain[0].Region && path.To == chain[0].From && !chain.Contains(path)) is { } before)
+            {
+                chain.Insert(0, before);
+            }
+            if (Starts(chain) && (best is null || chain.Count < best.Count))
+            {
+                best = chain;
+            }
+        }
+        return best;
+
+        bool Starts(List<TravelPath> chain) => chain[0].FromField?.StartsWith(from, StringComparison.Ordinal) == true;
+    }
+
+    // A rest spot for a player on `map`: on its own field first, then its place's (f_AAAA), then the place it sleeps at.
+    private RestSpot? RestFor(int map)
+    {
+        if (fieldOf(map) is not { Length: >= 6 } field)
+        {
+            return null;
+        }
+        var place = field[..6];
+        var sleepsAt = RestsAt.GetValueOrDefault(place, place);
+        return rests.Where(spot => spot.Field.StartsWith(place, StringComparison.Ordinal) ||
+                spot.Field.StartsWith(sleepsAt, StringComparison.Ordinal))
+            .OrderBy(spot => spot.Map == map ? 0 : spot.Field.StartsWith(place, StringComparison.Ordinal) ? 1 : 2)
+            .FirstOrDefault(reachable);
+    }
+}

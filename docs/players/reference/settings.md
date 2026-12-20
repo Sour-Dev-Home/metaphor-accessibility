@@ -103,12 +103,12 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleSkillWeak` | Says "Weak" after a skill in the battle skill list when its element is a weakness you have found on the enemy you are targeting, as the Weak tag on screen shows; with `battleAffinitiesFoundOnly` off, any weakness. Needs `battleLists`. | `true` |
 | `itemMenuCounts` | How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`. | `true` |
 | `itemMenuStats` | A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`. | `true` |
-| `itemTargetVitals` | When you choose who to use an item on, each member's HP and MP after their name. Needs `itemMenu`. Still being tested. | testing, off |
+| `itemTargetVitals` | When you choose who to use an item on, each member's HP and MP after their name; on a refused use, "Can't use" and the target's HP and MP; and after a use, only what changed ("HP up 120 to 300"). Needs `itemMenu`. Still being tested. | testing, off |
 | `statusPoints` | The Status menu's screen for spending stat points: each stat's name, its value now and after the points put in, and the points left; the stat's description on the details key. Needs `menus`. | `true` |
 | `calendar` | The Calendar's day grid. | `true` |
 | `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. | `true` |
 | `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. | `true` |
-| `battleAutoBattle` | Says "Auto battle on" when Auto Battle starts and "Auto battle off" when it stops, also when a battle ends with it on. Still being tested. | testing, off |
+| `battleAutoBattle` | Says "Auto battle on" and the party's tactic when Auto Battle starts, and "Auto battle off" when it stops, also when a battle ends with it on. Still being tested. | testing, off |
 | `battleRetry` | After a retry, says the turn the battle went back to: "Retried to turn 2". Still being tested. | testing, off |
 | `battleObjective` | In a battle with an objective of its own, such as beating one enemy, says it once on your first turn, after any scripted battle lines, and again only if it changes: "Objective:", then the game's words. The battle status key says it again after the HP. Still being tested. | testing, off |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
@@ -128,7 +128,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money". Needs `battleRewards`. | `true` |
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. | `true` |
-| `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. | `true` |
+| `battleEnemyLooks` | In a battle, `I` or `F3`, the "tell me more" key, says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. | `true` |
 | `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Left`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". | `true` |
@@ -152,7 +152,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. | `true` |
 | `nameEntryKeyboard` | On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B deletes, Y capitals, X reads the name, Menu finishes. It offers a ready name first: Alex for your own name, Will for the protagonist's. The keyboard keeps working beside it. Needs `nameEntry`. | `true` |
-| `equipmentChanges` | On the Equipment item list, each item saying what it changes against the worn one ("Attack up 20, Hit down 5") and who else wears it. Needs `equipmentMenu`. Still being tested. | testing, off |
+| `equipmentChanges` | On the Equipment item list, each item saying what it changes against the worn one ("Attack up 20, Hit down 5") and who else wears it; back on the slots after equipping, what you equipped and who it was swapped with. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `skillMenuBattleOnly` | On the camp Skill list, says "battle only" after a skill that can only be used in battle, such as an attack spell, so it can't be used from the menu. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. | `true` |
 | `skillMenuSynthesisNeeds` | On the camp Skill list, the details key (F3, or R3 on the pad) says after a Synthesis's description which archetypes its partners need, such as "Needs a partner from Knight or Warrior". Needs `skillMenu` and `battleSkillCosts`. | `true` |
@@ -197,7 +197,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field or are handed one in a scene. | `true` |
-| `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. | `true` |
+| `newArchetype` | A sound, then "New archetype", the member and the archetype's name when a member gains one; several at once, one line. | `true` |
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
 | `tutorialList` | Each tutorial's title on the Tutorials lists of the System menu and the quick menu. Needs `menus`. | `true` |
@@ -266,10 +266,12 @@ the game.
 | `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
-| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
-| `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, then says each door and exit, nearest first, with where it leads when known and whether you have been through it. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
+| `areaArrival` | The first time you arrive in an area, once you can move, its hand-written description is said, once. The areas you have arrived in are remembered between sessions; the mod can't tell one save from another. Areas with no description yet say nothing, and are described once one is written. Still being tested. | testing, off |
+| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. F3, or RB with X, the "tell me more" key, says it too, then the doors and exits with `areaOverview` on. | `true` |
+| `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, the "tell me more" key, says the area's description, then each door and exit, nearest first, with where it leads when known and whether you have been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `collectables` | F4, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `enemyWeaknesses` | Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
+| `areaOverviewShops` | With `areaOverview` on, the overview also says how many of the people are shopkeepers: "4 people, 1 of them a shopkeeper": a person standing where the game's people tables name a shop spot. Some areas with shops say none, and someone else standing at a stall may be counted. Still being tested. | testing, off |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Guidance to the objective carries on past an exit that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. Off, a scene or another map ends guidance. Needs `guidancePause`. | `true` |
@@ -318,9 +320,10 @@ the game.
 | `keyboardWalk` | With no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless `field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time toward the beep; a movement key you hold wins. Off, auto-walk with no controller says "Auto-walk needs a controller". | `true` |
 | `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep. | `true` |
 | `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. | `true` |
-| `rumble` | Lets the mod rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is `field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through Steam Input, which is not yet checked. Still being tested. | testing, off |
+| `rumble` | Lets the mod rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`, `beaconRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is `field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through Steam Input, which is not yet checked. Still being tested. | testing, off |
 | `bumpRumble` | A short low rumble on the controller when you push against something in the field, at the same moment as the blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's Controller Vibration setting may not turn it off. Needs `rumble` on too. Still being tested. | testing, off |
 | `dropRumble` | A short rumble on the controller when a drop ahead is said (`dropCallouts`), at the same moment and never without the words: one low thump for a drop, two harder ones for a high drop, a short high buzz for an edge with no floor below. Needs `rumble` on too. Still being tested. | testing, off |
+| `beaconRumble` | While guidance beeps toward something, a soft low pulse on the controller beside the beep, never instead: one every 2.4 seconds when the target is farther than 30 steps, every 1.2 seconds within 30, every 0.6 seconds within 10, so it quickens as you near it, and stops on arrival or when guidance stops. A drop, edge or bump rumble always comes first. Needs `rumble` on too. Still being tested. | testing, off |
 | `nearFieldPan` | Softens left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo field as you walk past instead of jumping ear to ear. | `true` |
 | `sharpCentrePan` | Steepens stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making straight-ahead alignment easier to hear. | `true` |
 | `headShadow` | Keeps the far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's shadow when HRTF is off. | `true` |
@@ -350,6 +353,7 @@ the game.
 | `gateWaits` | In a dungeon, a door you step to in the nearby list, or that comes into reach, is followed by what our map data says it waits for, such as "Waits for a switch, 12 steps north", "Opens from one side only" or "Waits for a chest". Nothing is added when the data doesn't say, or once the switch or chest it waited for is used; an item, a quest or a side is said for as long as the door stays shut. Still being tested. | testing, off |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
+| `deadlineCountdown` | While a story deadline runs, the date (`hudDate`) ends with the days left to it, such as "8 days left", when you take control after loading, on each new day or time of day, and in "Where am I". Not yet checked by ear. Still being tested. | testing, off |
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies and passers-by stand still, no enemy can reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `timedRun` | As the game's timed run starts, and again on each retry, says that you run on your own and what your movement control does. The guidance beep, sonar, wall tones and other field sounds keep quiet until the run ends. | `true` |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
@@ -394,6 +398,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `hitNulled` | An action was nulled: it did nothing. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `hitResist` | An action was resisted, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `hitMissed` | An action missed. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
+| `newArchetype` | A member gained an archetype, as its line is queued. Needs `speech.newArchetype`. | on, volume 100 |
 
 ## Limits
 
@@ -650,10 +655,13 @@ read as one list, without its group names.
   - `field.nearbyCategories`
   - `field.whereAmI`
   - `field.areaDescription`
+  - `field.areaArrival`
   - `field.areaOverview`
+  - `field.areaOverviewShops`
   - `field.collectables`
   - `field.enemyWeaknesses`
   - `field.hudDate`
+  - `field.deadlineCountdown`
   - `field.reach`
   - `field.peopleReach`
   - `field.examineReach`
@@ -731,6 +739,7 @@ read as one list, without its group names.
   - `limits.field.rumbleStrength`
   - `field.bumpRumble`
   - `field.dropRumble`
+  - `field.beaconRumble`
   - `field.sidePaths`
   - `field.sidePathSound`
   - `field.dropCallouts`
@@ -807,6 +816,8 @@ read as one list, without its group names.
   - `sounds.hitResist.volume`
   - `sounds.hitMissed.on`
   - `sounds.hitMissed.volume`
+  - `sounds.newArchetype.on`
+  - `sounds.newArchetype.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`
@@ -940,7 +951,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.categoryPreviousButton` | With the category's held button: the category before. | `"DpadUp"` |
 | `field.areaKey` | Says the area's hand-written description, or its name. | `"P"` |
 | `field.areaButton` | With the held button: the same. | `"Back"` |
-| `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people (`areaOverview`). | `"6"` |
+| `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people and shopkeepers (`areaOverview`, `areaOverviewShops`). | `"6"` |
 | `field.overviewButtons` | The same on the pad. | `"RB+Y"` |
 | `field.overviewDetailsKey` | Says the area's doors and exits, with where each leads and whether you have been through it. | `"F3"` |
 | `field.overviewDetailsButtons` | The same on the pad. | `"RB+X"` |

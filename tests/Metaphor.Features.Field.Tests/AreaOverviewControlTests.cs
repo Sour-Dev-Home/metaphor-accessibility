@@ -3,8 +3,8 @@ using Metaphor.Core.Announcements;
 namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The area overview's keys and chords (#2169): in free roam with the setting on, the overview key says the
-/// overview and the details key the doors, each hidden from the game; otherwise everything reaches the game. Made-up
-/// maps and positions.</summary>
+/// overview, hidden from the game; otherwise everything reaches the game. The doors one by one are the field's "tell me
+/// more" key's since #1037 (<see cref="FieldMoreKeyTests"/>). Made-up maps and positions.</summary>
 [Trait("Category", "Unit")]
 public sealed class AreaOverviewControlTests
 {
@@ -29,27 +29,35 @@ public sealed class AreaOverviewControlTests
     }
 
     [Fact]
-    public void TheDetailsKeySaysTheDoorsAndAVisitedOneIsSaidSo()
+    public void TheDetailsSayTheDoorsAndAVisitedOneIsSaidSo()
     {
         visited.Mark(7, 0, 300);
+
+        Assert.Equal("Doors: Door, 3 steps ahead, visited.", Control().Details());
+    }
+
+    // #1037: F3 and RB with X are the field's "tell me more" key now, not the overview's.
+    [Fact]
+    public void TheDetailsKeyAndChordAreLeftToTheTellMeMoreKey()
+    {
         var control = Control();
 
-        Assert.Empty(control.Keys([OverviewBindings.Default.DetailsKey]));
+        Assert.Equal([OverviewBindings.Default.DetailsKey], control.Keys([OverviewBindings.Default.DetailsKey]));
+        control.Pad(0, Rb, made: true);
+        Assert.Equal(Rb | X, control.Pad(0, Rb | X, made: true));
 
-        Assert.Equal(["Doors: Door, 3 steps ahead, visited."], Said());
+        Assert.Empty(Said());
     }
 
     [Fact]
-    public void TheChordsSayTheirLinesAndHideOnlyTheFaceButton()
+    public void TheChordSaysTheOverviewAndHidesOnlyTheFaceButton()
     {
         var control = Control();
 
         control.Pad(0, Rb, made: true);
         Assert.Equal(Rb, control.Pad(0, Rb | Y, made: true));
-        control.Pad(0, Rb, made: true);
-        Assert.Equal(Rb, control.Pad(0, Rb | X, made: true));
 
-        Assert.Equal(["This area: 1 door, not visited; 1 person.", "Doors: Door, 3 steps ahead, not visited."], Said());
+        Assert.Equal(["This area: 1 door, not visited; 1 person."], Said());
     }
 
     [Fact]
@@ -101,6 +109,31 @@ public sealed class AreaOverviewControlTests
         hiding = false;
         Assert.Equal("This area: 1 door, not visited; 2 people.", control.Summary());
     }
+
+    [Fact]
+    public void ShopkeepersAreSaidOnlyWithTheirSettingOn()
+    {
+        var shops = false;
+        var spots = new Dictionary<int, IReadOnlyList<PersonPlacement>>
+        {
+            [7] = [new("f_9999_001", 0, null, new(0, 0, 5000), Gates, Shop: true)],
+        };
+        var control = new AreaOverviewControl(
+            field, view => view, announcer, feature => feature != FieldFeature.AreaOverviewShops || shops, () => true,
+            () => OverviewBindings.Default, visited)
+        {
+            ShopSpots = map => spots.TryGetValue(map, out var list) ? list : [],
+        };
+
+        Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
+        shops = true;
+        Assert.Equal("This area: 1 door, not visited; 1 person, a shopkeeper.", control.Summary());
+        field.View = field.View with { MapId = 8 };
+        Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
+    }
+
+    private static readonly PlacementGates Gates =
+        new(PlacementGates.AllSlots, PlacementGates.AllWeekdays, PlacementGates.AllWeather, [], [], [], null, [], 0);
 
     private AreaOverviewControl Control() => new(
         field, view => view, announcer, feature => feature == FieldFeature.AreaOverview && on, () => true,

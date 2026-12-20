@@ -243,14 +243,22 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     {
         if (change.Index == 0)
         {
+            targetUnit = MemberRanks.ProtagonistUnit;
             return change.Positioned([ProtagonistName?.Invoke(), .. Vitals(MemberRanks.ProtagonistUnit)]);
         }
         var serial = party.At(change.Index);
         var name = serial is { } known ? serials?.TextOf(known, cleaner!) : null;
         var unit = serial is { } member ? PartyMember.UnitOfName(serials?.FindBySerial(member)?.Label) : null;
+        targetUnit = unit ?? 0;
         var vitals = name is null || unit is not { } found ? [] : Vitals(found);
         return change.Positioned([name, .. vitals]);
     }
+
+    // The focused target's unit, 0 when not known.
+    private volatile int targetUnit;
+
+    /// <summary>The unit the target list last focused, or null when it isn't known (#158's use result).</summary>
+    public int? TargetUnit => targetUnit is var unit and > 0 ? unit : null;
 
     /// <summary>The party's units, for a target's HP and MP (#158); null says neither.</summary>
     public IBattleParty? PartySlots { get; init; }

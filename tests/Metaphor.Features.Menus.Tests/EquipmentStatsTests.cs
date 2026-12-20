@@ -87,7 +87,7 @@ public sealed class EquipmentStatsTests
             ChangesOn = () => changesOn,
             Party = new FakeParty(party),
             ProtagonistName = () => protagonist,
-            MemberName = unit => unit == 2 ? "Strohl" : null,
+            MemberName = unit => unit == 2 ? "Tamsin" : null,
         };
         // As MenusModule wires it: the focus hears each cursor record before the menu screens do.
         cursors.Observe(equipment);
@@ -329,21 +329,21 @@ public sealed class EquipmentStatsTests
     public void ARowSaysItsChangeAgainstTheWornItemAndWhoElseWearsIt()
     {
         changesOn = true;
-        protagonist = "Will";
+        protagonist = "Wren";
         party.Add(new PartyMember(-1, 2, 100, null, Flags: 1, Equipment: [SpearId]));
         FetchBlock();
         Slot(1);
         ItemRow(0, SwordId);
         ItemRow(1, SpearId);
 
-        Assert.Equal(["Sword, equipped, 1 of 18", "Spear, Attack up 21, Hit down 9, worn by Strohl, 2 of 18"], Said().TakeLast(2));
+        Assert.Equal(["Sword, equipped, 1 of 18", "Spear, Attack up 21, Hit down 9, worn by Tamsin, 2 of 18"], Said().TakeLast(2));
     }
 
     [Fact]
     public void TheFocusedCharacterIsNotNamedAsAWearer()
     {
         changesOn = true;
-        protagonist = "Will";
+        protagonist = "Wren";
         party.Add(new PartyMember(-1, 1, 100, null, Flags: 1, Equipment: [SwordId]));
         FetchBlock();
         Slot(1);
@@ -376,5 +376,78 @@ public sealed class EquipmentStatsTests
         ItemRow(1, SpearId);
 
         Assert.Equal("Spear, 2 of 18", Said().Last());
+    }
+
+    // Equips: the party's units as the game leaves them after a confirm on the item list or the swap.
+    private void Wear(int unit, int itemId)
+    {
+        var at = party.FindIndex(member => member.Unit == unit);
+        party[at] = party[at] with { Equipment = [itemId] };
+    }
+
+    private void TwoMembers()
+    {
+        changesOn = true;
+        protagonist = "Wren";
+        party.Add(new PartyMember(-1, 1, 100, null, Flags: 1, Equipment: [SwordId]));
+        party.Add(new PartyMember(-1, 2, 100, null, Flags: 1, Equipment: [SpearId]));
+        FetchBlock();
+        Slot(1);
+        ItemRow(0, SwordId);
+        ItemRow(1, SpearId);
+    }
+
+    // #157: equipping said nothing; back on the slots, the slot line came with no word of what changed.
+    [Fact]
+    public void BackOnTheSlotsAnEquipSaysWhatWasEquippedAndWhoItWasSwappedWith()
+    {
+        TwoMembers();
+        Wear(1, SpearId);
+        Wear(2, SwordId);
+        Slot(1);
+
+        Assert.StartsWith("Equipped Spear, swapped with Tamsin, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnItemTakenFromSomeoneWhoGetsNothingBackSaysTakenFrom()
+    {
+        TwoMembers();
+        Wear(1, SpearId);
+        Wear(2, 0x0000);
+        Slot(1);
+
+        Assert.StartsWith("Equipped Spear, taken from Tamsin, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnUnwornItemSaysOnlyEquipped()
+    {
+        TwoMembers();
+        party.RemoveAt(1);
+        Wear(1, SpearId);
+        Slot(1);
+
+        Assert.StartsWith("Equipped Spear, Text 32, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LeavingTheListWithNoChangeSaysNoResult()
+    {
+        TwoMembers();
+        Slot(1);
+
+        Assert.StartsWith("Text 32, ", Said().Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhileTheChangesAreOffAnEquipSaysNoResult()
+    {
+        TwoMembers();
+        changesOn = false;
+        Wear(1, SpearId);
+        Slot(1);
+
+        Assert.StartsWith("Text 32, ", Said().Last(), StringComparison.Ordinal);
     }
 }

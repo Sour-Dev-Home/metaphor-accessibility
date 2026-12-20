@@ -8,7 +8,8 @@ namespace Metaphor.Features.Field;
 /// <summary>The area overview's keys (#2169), in the settings file's <c>keys.field</c>. Buttons are bits of the game's
 /// 16-bit pad mask; keys are Windows virtual-key codes.</summary>
 /// <param name="Key">The key that says the overview.</param>
-/// <param name="DetailsKey">The key that says its details, the doors and exits one by one.</param>
+/// <param name="DetailsKey">The field's "tell me more" key (<see cref="FieldMoreKey"/>, #1037): the area's description,
+/// then the doors and exits one by one.</param>
 /// <param name="Buttons">The pad chord for <paramref name="Key"/>, or 0 for none.</param>
 /// <param name="DetailsButtons">The pad chord for <paramref name="DetailsKey"/>, or 0 for none.</param>
 public sealed record OverviewBindings(int Key, int DetailsKey, int Buttons, int DetailsButtons)
@@ -41,8 +42,9 @@ public sealed record OverviewBindings(int Key, int DetailsKey, int Buttons, int 
 }
 
 /// <summary>The area overview key (#2169), testing: in free roam, a press says a short overview of the whole map
-/// (<see cref="AreaOverview.Summary"/>), and the details key the doors and exits one by one
-/// (<see cref="AreaOverview.Details"/>); each key, or its chord's face button, is kept from the game.</summary>
+/// (<see cref="AreaOverview.Summary"/>), and the key, or its chord's face button, is kept from the game. The doors and
+/// exits one by one (<see cref="Details"/>) are said by the field's "tell me more" key (<see cref="FieldMoreKey"/>,
+/// #1037) after the area's description.</summary>
 [FeatureSetting<FieldFeature>(FieldFeature.AreaOverview)]
 public sealed class AreaOverviewControl : IInputControls
 {
@@ -56,9 +58,7 @@ public sealed class AreaOverviewControl : IInputControls
     private readonly VisitedExits visited;
     private readonly FreeRoamGate roam;
     private readonly KeyPress summaryPad = new();
-    private readonly KeyPress detailsPad = new();
     private bool summaryHeld;
-    private bool detailsHeld;
 
     /// <summary>The keys of <paramref name="bindings"/> that read <paramref name="field"/>, name it by
     /// <paramref name="names"/>, mark doors gone through from <paramref name="visited"/> and speak through
@@ -89,29 +89,38 @@ public sealed class AreaOverviewControl : IInputControls
     /// <summary>Adds the overview's keys on <paramref name="keys"/> to <paramref name="context"/>, over
     /// <paramref name="field"/> named by <paramref name="names"/>, with the doors gone through kept in the config
     /// folder (<see cref="VisitedExits"/>) and marked as the player goes (<see cref="ExitVisits"/>), only while the
-    /// setting is on.</summary>
-    public static void AddTo(
-        FeatureContext context, IFieldReads field, NamesTable names, Func<OverviewBindings> keys)
+    /// setting is on. <paramref name="shopSpots"/> gives a map's people-table spots, for its shopkeepers
+    /// (<see cref="FieldFeature.AreaOverviewShops"/>).</summary>
+    public static AreaOverviewControl AddTo(
+        FeatureContext context, IFieldReads field, NamesTable names, Func<OverviewBindings> keys,
+        Func<int, IReadOnlyList<PersonPlacement>> shopSpots)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(names);
         var settings = context.Settings;
         var log = context.Log;
         var visited = VisitedExits.Load(context.ConfigFolder, problem => log?.FieldRead(problem));
-        context.AddControls(new AreaOverviewControl(
+        var control = new AreaOverviewControl(
             field, names.Apply, context.Output(FieldFeature.AreaOverview).Now, feature => settings.Current.IsOn(feature),
             () => settings.Current.IsOn(ExamineFeature.OpenedChests), keys, visited)
         {
             Visits = new ExitVisits(
                 field, visited, () => settings.Current.IsOn(FieldFeature.AreaOverview), context.Clock,
                 log is null ? null : log.FieldRead, names.Apply),
-        });
+            ShopSpots = shopSpots,
+        };
+        context.AddControls(control);
+        return control;
     }
 
     /// <summary>What marks the doors gone through, polled on each read of the keys; none when null.</summary>
     public ExitVisits? Visits { get; init; }
 
-    /// <summary>Takes one read of the pad: a press of either chord in free roam says its line, and the chord's face
+    /// <summary>A map's people-table spots, read for its shopkeepers only while
+    /// <see cref="FieldFeature.AreaOverviewShops"/> is on (<see cref="AreaShopkeepers"/>); none when null.</summary>
+    public Func<int, IReadOnlyList<PersonPlacement>>? ShopSpots { get; init; }
+
+    /// <summary>Takes one read of the pad: a press of the chord in free roam says the overview, and the chord's face
     /// button is hidden while held.</summary>
     public int Pad(int pad, int buttons, bool made)
     {
@@ -119,63 +128,51 @@ public sealed class AreaOverviewControl : IInputControls
         {
             return buttons;
         }
-        var b = bindings();
-        var open = isOn(FieldFeature.AreaOverview) && (b.Buttons != 0 || b.DetailsButtons != 0) && roam.Open();
-        var summary = open && b.Buttons != 0 && KeyPress.HoldsChord(buttons, b.Buttons);
-        var details = open && b.DetailsButtons != 0 && KeyPress.HoldsChord(buttons, b.DetailsButtons);
-        bool sayDetails;
-        bool saySummary;
+        var chord = bindings().Buttons;
+        var held = chord != 0 && isOn(FieldFeature.AreaOverview) && KeyPress.HoldsChord(buttons, chord) && roam.Open();
+        bool say;
         lock (gate)
         {
-            saySummary = summaryPad.Update(pad, summary);
-            sayDetails = detailsPad.Update(pad, details);
+            say = summaryPad.Update(pad, held);
         }
-        Say(saySummary, sayDetails);
-        var hidden = (summary ? b.Buttons : 0) | (details ? b.DetailsButtons : 0);
-        return buttons & ~(hidden & ~OverviewBindings.Layer);
+        Say(say);
+        return held ? buttons & ~(chord & ~OverviewBindings.Layer) : buttons;
     }
 
-    /// <summary>Takes one read of the keys: polls <see cref="Visits"/>, then a press of either key in free roam says its
-    /// line, and the key is hidden.</summary>
+    /// <summary>Takes one read of the keys: polls <see cref="Visits"/>, then a press of the key in free roam says the
+    /// overview, and the key is hidden.</summary>
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
         Visits?.Poll();
-        var b = bindings();
-        var summary = b.Key != 0 && keys.Contains(b.Key);
-        var details = b.DetailsKey != 0 && keys.Contains(b.DetailsKey);
-        bool saySummary;
-        bool sayDetails;
+        var key = bindings().Key;
+        var held = key != 0 && keys.Contains(key);
+        bool say;
         lock (gate)
         {
-            saySummary = summary && !summaryHeld;
-            sayDetails = details && !detailsHeld;
-            summaryHeld = summary;
-            detailsHeld = details;
+            say = held && !summaryHeld;
+            summaryHeld = held;
         }
-        if (!(summary || details) || !isOn(FieldFeature.AreaOverview) || !roam.Open())
+        if (!held || !isOn(FieldFeature.AreaOverview) || !roam.Open())
         {
             return keys;
         }
-        Say(saySummary, sayDetails);
-        return [.. keys.Where(k => !(summary && k == b.Key) && !(details && k == b.DetailsKey))];
+        Say(say);
+        return [.. keys.Where(k => k != key)];
     }
 
     /// <summary>What the overview key says now, or that the area can't be read.</summary>
-    public string Summary() => Read(view => AreaOverview.Summary(view, Visited(view), openedKnown()));
+    public string Summary() => Read(view => AreaOverview.Summary(view, Visited(view), openedKnown(), Shopkeepers(view)));
 
-    /// <summary>What the details key says now, or that the area can't be read.</summary>
+    /// <summary>The doors and exits one by one, as the field's "tell me more" key says them after the area
+    /// (<see cref="FieldMoreKey"/>), or that the area can't be read.</summary>
     public string Details() => Read(view => AreaOverview.Details(view, Visited(view)));
 
-    private void Say(bool summary, bool details)
+    private void Say(bool summary)
     {
         if (summary)
         {
             announcer.Announce(new Announcement(Summary(), Interrupt: true));
-        }
-        else if (details)
-        {
-            announcer.Announce(new Announcement(Details(), Interrupt: true));
         }
     }
 
@@ -188,6 +185,11 @@ public sealed class AreaOverviewControl : IInputControls
         var view = names(read);
         return line(isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view);
     }
+
+    private Func<FieldUnit, bool>? Shopkeepers(FieldView view) =>
+        ShopSpots is { } spots && isOn(FieldFeature.AreaOverviewShops) && (view.MapId ?? field.MapId()) is { } map
+            ? AreaShopkeepers.Of(spots(map), view.Units)
+            : null;
 
     private Func<FieldUnit, bool> Visited(FieldView view) =>
         (view.MapId ?? field.MapId()) is { } map ? unit => visited.Visited(map, unit.X, unit.Z) : _ => false;

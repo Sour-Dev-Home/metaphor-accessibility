@@ -160,6 +160,8 @@ public static class RecordedReads
 
         public (int Slot, int Unit)? Find(long record) =>
             b.Read("BattleParty.Find", RecordJson.Args(record), () => inner.Find(record));
+
+        public int? Tactic() => b.Read("BattleParty.Tactic", null, inner.Tactic);
     }
 
     private sealed class Units(IBattleUnits inner, IReadBoundary b) : IBattleUnits

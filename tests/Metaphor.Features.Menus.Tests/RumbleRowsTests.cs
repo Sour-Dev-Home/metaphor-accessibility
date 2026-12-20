@@ -3,7 +3,7 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
-/// <summary>The rumble rows in "Hear the sounds" (#2288): each plays its cue's own pattern, sits in the gallery, and
+/// <summary>The rumble rows in "Hear the sounds" (#2288, the heartbeat's #2296): each plays its cue's own pattern, sits in the gallery, and
 /// says when the rumble switch is off.</summary>
 [Trait("Category", "Unit")]
 public sealed class RumbleRowsTests
@@ -28,9 +28,11 @@ public sealed class RumbleRowsTests
         }
 
         Assert.Equal(
-            [RumblePatterns.Fall, RumblePatterns.High, RumblePatterns.Edge, RumblePatterns.Bump], played);
+            [RumblePatterns.Fall, RumblePatterns.High, RumblePatterns.Edge, RumblePatterns.Bump,
+                RumblePatterns.HeartbeatDemo],
+            played);
         Assert.Equal(
-            ["Rumble: drop", "Rumble: high drop", "Rumble: edge", "Rumble: blocked bump"],
+            ["Rumble: drop", "Rumble: high drop", "Rumble: edge", "Rumble: blocked bump", "Rumble: guidance heartbeat"],
             rows.Select(row => row.Spoken));
     }
 

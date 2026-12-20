@@ -110,7 +110,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <see cref="FieldFeature.HudDate"/> is on (#192). While <paramref name="fieldIdle"/> reads true (the game's own
     /// free roam, before the gates) a held key of a feature that is on is kept from the game even with the gate shut, so
     /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens.
-    /// <paramref name="doors"/>' check runs on each keyboard read, along the beacon's route (#2056).</summary>
+    /// <paramref name="doors"/>' check runs on each keyboard read, along the beacon's route (#2056). The beacon beats
+    /// <paramref name="heartbeat"/> on the controller as it guides (#2296).</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,
@@ -120,7 +121,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
         Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
         HudDate? date = null, Func<bool>? fieldIdle = null, Func<Func<RoutePlan>, Task<RoutePlan>>? routeRun = null,
-        DoorAhead? doors = null, Func<InputDevice?>? device = null)
+        DoorAhead? doors = null, Func<InputDevice?>? device = null, BeaconHeartbeat? heartbeat = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -148,7 +149,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         }.OfType<Action>()];
         beacon = new Beacon(
             field, cues, announcer, milliseconds, log, routes, routeRun, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
-            placement: placement, resumeOn: () => this.isOn(FieldFeature.GuidanceResume),
+            placement: placement, resumeOn: () => this.isOn(FieldFeature.GuidanceResume), heartbeat: heartbeat,
             // The hint said the first time guidance ends by itself (#1581): the objective key or chord of the device last
             // used (#2066), or nothing when there is none or the device isn't known.
             nextStep: () => ObjectiveOn() && liveBindings().ObjectiveName(inUse())

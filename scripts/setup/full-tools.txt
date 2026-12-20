@@ -1,0 +1,12 @@
+# The tools scripts/check.sh full needs on Windows, by scripts/setup/onboard.ps1's name for each (#2316). Onboarding
+# requires every tool named here and stops on a name it has no check for; onboard.ps1 -Check reports each one missing.
+# tests/bash/test-full-tools.sh fails when a script full runs requires a command (`command -v NAME ... || die` or
+# `|| exit`) that isn't listed here.
+# One per line: <command> <tool name>, or - for a tool that isn't a command on PATH (a module, a runtime DLL).
+dotnet .NET SDK
+bash Git
+perl Git
+pwsh PowerShell 7
+npm Node.js
+- Pester
+- Visual C++ runtime

@@ -90,12 +90,15 @@ public sealed class FeatureModulesTests
         // takes its read after the mark key. The strike-in-reach cue (#186) watches the reads too, then the
         // sight-zone warning (#693), then the enemy-close warning (#2144), last. The Squad Battle cue (#1583) watches
         // them after the strike cue. The area description key (#698) takes its key after the scan's, then the area
-        // overview's (#2169), then the chests and items (#2171) and the enemy weaknesses key (#2211).
+        // overview's (#2169), then the chests and items (#2171) and the enemy weaknesses key (#2211). The arrival's
+        // description (#1037) polls after the description key, and the "tell me more" key (#1037) after the overview.
         var field = registered.Added[typeof(FieldModule)];
-        Assert.IsType<FieldControls>(field[^12]);
-        Assert.IsType<StickScan>(field[^11]);
-        Assert.IsType<AreaDescriptionControl>(field[^10]);
-        Assert.IsType<AreaOverviewControl>(field[^9]);
+        Assert.IsType<FieldControls>(field[^14]);
+        Assert.IsType<StickScan>(field[^13]);
+        Assert.IsType<AreaDescriptionControl>(field[^12]);
+        Assert.IsType<AreaArrival>(field[^11]);
+        Assert.IsType<AreaOverviewControl>(field[^10]);
+        Assert.IsType<FieldMoreKey>(field[^9]);
         Assert.IsType<CollectablesControl>(field[^8]);
         Assert.IsType<EnemyWeaknessesControl>(field[^7]);
         Assert.IsType<AutoWalk>(field[^6]);
@@ -379,7 +382,7 @@ public sealed class FeatureModulesTests
 
         // A key unbound by default, such as the enemy before's pad chord since #252, has nothing to say.
         var expected = context.Keys
-            .Where(entry => (entry.Places & where) != 0 && !entry.Key.Hidden)
+            .Where(entry => (entry.Places & where) != 0 && !entry.Key.Hidden && !entry.Key.SaidElsewhere)
             .Select(entry => entry.Key.Said(testing))
             .OfType<string>()
             .ToList();

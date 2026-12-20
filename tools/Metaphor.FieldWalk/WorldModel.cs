@@ -99,10 +99,12 @@ public sealed record Arrival(int Map, float X, float Y, float Z, double Heading 
 /// or null for any height: on a map with floors over one another, a thing on another floor is out of reach.</param>
 /// <param name="Lands">For a crossing, the spot on the same map it lands the player on; for a door, the one its scene puts
 /// them on the first time they open it.</param>
+/// <param name="Prompt">For a trigger, whether it is a prompt the player confirms in (a <c>.hittbl</c> row of kind 2,
+/// docs/findings/field-prompt-volumes-are-kind-2-rows.md), not one they walk into.</param>
 public sealed record PlacedThing(
     string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100,
     Box? Box = null, int? Requires = null, int? Done = null,
-    float? Rise = null, Arrival? Lands = null)
+    float? Rise = null, Arrival? Lands = null, bool Prompt = false)
 {
     /// <summary>Whether it acts while the flags read as <paramref name="flags"/> says.</summary>
     public bool Active(Func<int, bool> flags)

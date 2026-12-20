@@ -242,9 +242,9 @@ public enum MenusFeature
         "and the item's name when you pick up an item in the field or are handed one in a scene.")]
     ItemGetNotice,
 
-    /// <summary>A member gaining an archetype (#625), while tested.</summary>
-    [SettingKey("speech", "newArchetype", "New archetypes", Order = 1157, Description = "\"New " +
-        "archetype\", the member and the archetype's name when a member awakens to or learns an archetype.")]
+    /// <summary>A member gaining an archetype (#625): its sound, then its line.</summary>
+    [SettingKey("speech", "newArchetype", "New archetypes", Order = 1157, Description = "A sound, then \"New " +
+        "archetype\", the member and the archetype's name when a member gains one; several at once, one line.")]
     NewArchetype,
 
     /// <summary>Tutorial pop-ups and the repeat of their page (#118).</summary>

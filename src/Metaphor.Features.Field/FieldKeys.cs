@@ -54,8 +54,10 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.AreaOverview, new(
             "Say an overview of the whole area", new("field", "overviewKey", Overview.Key),
             new("field", "overviewButtons", Overview.Buttons))),
-        new(KeyPlaces.Field, FieldFeature.AreaOverview, new(
-            "Say the area's doors and exits", new("field", "overviewDetailsKey", Overview.DetailsKey),
+        // #1037: the field's "tell me more" key, the area's description then its doors (FieldMoreKey).
+        new(KeyPlaces.Field, FieldFeature.AreaDescription, new(
+            "Tell me more: describe the area, then its doors and exits",
+            new("field", "overviewDetailsKey", Overview.DetailsKey),
             new("field", "overviewDetailsButtons", Overview.DetailsButtons))),
         new(KeyPlaces.Field, FieldFeature.Collectables, new(
             "Guide me to the nearest unopened chest or item in the area",

@@ -110,6 +110,22 @@ public sealed class AreaOverviewTests
         Assert.Equal("This area: 2 doors and exits, none visited.", line);
     }
 
+    [Theory]
+    [InlineData(1, 1, "1 person, a shopkeeper")]
+    [InlineData(4, 1, "4 people, 1 of them a shopkeeper")]
+    [InlineData(4, 2, "4 people, 2 of them shopkeepers")]
+    [InlineData(2, 2, "2 people, both shopkeepers")]
+    [InlineData(3, 3, "3 people, all shopkeepers")]
+    [InlineData(3, 0, "3 people")]
+    public void ThePeopleSayHowManyOfThemAreShopkeepers(int people, int keepers, string expected)
+    {
+        var view = View([.. Enumerable.Range(0, people).Select(i => Person(i * 100, 0))]);
+
+        var line = AreaOverview.Summary(view, NoneVisited, openedKnown: true, shopkeeper: unit => unit.X < keepers * 100);
+
+        Assert.Equal($"This area: {expected}.", line);
+    }
+
     [Fact]
     public void TheDetailsSayEachDoorNearestFirstWithWhereItLeadsAndWhetherItWasVisited()
     {

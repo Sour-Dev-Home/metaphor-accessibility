@@ -177,7 +177,8 @@ public enum BattleFeature
 
     /// <summary>A key that says what an enemy looks like (#699), from the mod's own hand-written descriptions.</summary>
     [SettingKey("speech", "battleEnemyLooks", "Enemy looks", Order = 1082, Description = "In a " +
-        "battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An " +
+        "battle, `I` or `F3`, the \"tell me more\" key, says what the enemy the enemy keys are on looks like, from " +
+        "descriptions written for the mod. An " +
         "enemy with none yet says so. Needs `battleHits`.")]
     BattleEnemyLooks,
 
@@ -349,11 +350,11 @@ public enum BattleFeature
         "\"Battle!\" when a battle starts without an ambush, as when you strike a field enemy into a battle.")]
     BattleBegins,
 
-    /// <summary>"Auto battle on" and "Auto battle off" as Auto Battle starts and stops (#257), from the battle Gui's
-    /// Auto Battle byte, read statically.</summary>
+    /// <summary>"Auto battle on, Let them decide" and "Auto battle off" as Auto Battle starts and stops (#257), from the
+    /// battle Gui's Auto Battle byte and the party's tactic word, both read statically.</summary>
     [SettingKey("speech", "battleAutoBattle", "Auto battle", Testing = true, Order = 1063, Description = "Says " +
-        "\"Auto battle on\" when Auto Battle starts and \"Auto battle off\" when it stops, also when a battle ends " +
-        "with it on.")]
+        "\"Auto battle on\" and the party's tactic when Auto Battle starts, and \"Auto battle off\" when it stops, " +
+        "also when a battle ends with it on.")]
     BattleAutoBattle,
 
     /// <summary>"Retried to turn 2" after a retry (#262), from the battle package's retry flag and player-turn count.
