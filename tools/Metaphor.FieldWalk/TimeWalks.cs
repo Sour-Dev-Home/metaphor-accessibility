@@ -294,7 +294,9 @@ public sealed class TimeWalks
     }
 
     // A scripted trip from `now` to the slot that ends it: open paths of the travel map must lead to the field the
-    // schedule then places the player on. The paths' days are noted beside the schedule's, which sets the time.
+    // schedule then places the player on. The schedule sets its length: scripted trips read no day count
+    // (docs/findings/travel-network-static.md#days). The walk takes no free trips, whose days are 1 plus the camps on
+    // the route but its first stop and destination (leaving out the first stop is [NEEDS VERIFICATION]).
     private TimeStep? Travel(GameTime now, HashSet<int> flags, ref int? map)
     {
         var open = paths.Where(path => path.Open(flags.Contains)).ToList();
@@ -314,10 +316,9 @@ public sealed class TimeWalks
             return null;
         }
         map = to;
-        var days = route.Sum(path => path.Days);
-        var scheduled = ((at.Month - now.Month) * GameTime.DaysInScript) + at.Day - now.Day;
+        var days = ((at.Month - now.Month) * GameTime.DaysInScript) + at.Day - now.Day;
         return new(TimeAction.Travel, at, string.Create(CultureInfo.InvariantCulture,
-            $"{route[0].FromField} to {field} ({route.Count} paths, {days} days by the travel data, {scheduled} by the schedule)"));
+            $"{route[0].FromField} to {field} ({route.Count} {(route.Count == 1 ? "path" : "paths")}, {days} days by the schedule)"));
     }
 
     // The chain of open paths that ends at a point leading to `field` and starts at one of the player's place (f_AAAA),
