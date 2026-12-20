@@ -91,7 +91,9 @@ of an `L` record:
 A waypoint may also give `y`, the `player` height, so `O` aims for that floor and a route knows which floor a point
 is on, and `build`, the game build it was logged on (`"548ddc95"`, lower-case hex); every shipped waypoint names its
 build. `O` guides to the nearest marker, or to a route's next waypoint (below), for the row. The field tests check
-both files' schema (`ObjectiveDataTests`), and the dev log names a file the mod left out.
+both files' schema (`ObjectiveDataTests`), and the dev log names a file the mod left out. A draft (below) that breaks
+the schema is left out on its own, named in the dev log, so the rest still guide; the field tests still fail on it
+(#2354).
 
 A waypoint mined from the game's data rather than walked is marked `"draft": true` (#1097), and may cover a run of
 rows with `lastRow` (a shop's way out is the same at every row). A draft guides like any waypoint, but a hand-placed
