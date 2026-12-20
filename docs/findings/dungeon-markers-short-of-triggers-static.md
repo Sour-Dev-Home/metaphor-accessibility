@@ -28,10 +28,10 @@ map's markers for the row until the flag after them. Map 187's lower level still
 The guide keeps only the markers it has a route to and takes the nearest (`ObjectiveGuide`, `MarkerFloors`), so on
 207 it took the east #65, about 19,000 units from `e_2`; a draft gives way to a marker with a route (#1097). So the
 fix is a draft at each trigger, after the stage's flag and before the next, plus a marker gate on the map's row:
-`after: 0x3c38` on 187, `after: 0x3c4f` on 207. Before the gate opens, map 187's markers are #37, #40 and #41.
-#40 has no route, so the six switch drafts already led there. #37 stands about 700 units north of `e_1`, a
-2,011-wide walk-in that the way from the way in to `s_6`, the first switch draft, crosses. On map 207, `0x3c4d` is set before the player arrives (map 206's `init`), so
-the gate keeps only these two stages' markers out. Both gates and all four drafts use dungeon flags, which the
+`after: 0x3c38` on 187, `after: 0x3c4f` on 207. On 187 the gate also keeps out the markers before `0x3c35`, #37
+and #40. #40 has no route, so the six switch drafts already led there. #37 stands about 700 units north of `e_1`, a
+2,011-wide walk-in that the way from the way in to `s_6`, the first switch draft, crosses. On map 207, `0x3c4d` is
+set before the player arrives (map 206's `init`), so the gate keeps only these two stages' markers out. Both gates and all four drafts use dungeon flags, which the
 waypoint parser accepts (#2352).
 
 **Map 187's upper level.** No data read joins the lower level (area 0) to the upper (areas 1, 26):
