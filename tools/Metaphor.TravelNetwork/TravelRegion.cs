@@ -53,7 +53,21 @@ public sealed record TravelDestination(
 /// <summary>A path of a region's travel map (#2195): its id (its row), the points it joins, its path type, its road map,
 /// the 1-to-3 value read with that map (<paramref name="RoadValue"/>: not the trip's days, and otherwise
 /// [NEEDS VERIFICATION]) and when it shows. The game also hides a path when either end is hidden.</summary>
-public sealed record TravelRoute(int Id, int From, int To, int Type, int RoadMap, int RoadValue, TravelCondition When);
+public sealed record TravelRoute(int Id, int From, int To, int Type, int RoadMap, int RoadValue, TravelCondition When)
+{
+    /// <summary>How the path goes, by its type, as the scripts read it on build 548ddc95
+    /// (docs/findings/travel-network-static.md#path-types): 1 is <c>"air"</c> (<c>setOnTravelPath</c> sets
+    /// <c>FLD_TRAVEL_ON_KUURO</c>, 6419, for it and clears it otherwise), 2 is <c>"sea"</c> (<c>travelIsOnSeaRoute</c>),
+    /// and 0, neither, is <c>"land"</c>; null for any other type. The names rest on the scripts' function and flag names;
+    /// how each trip goes is [NEEDS VERIFICATION] by ear.</summary>
+    public string? Way => Type switch
+    {
+        0 => "land",
+        1 => "air",
+        2 => "sea",
+        _ => null,
+    };
+}
 
 /// <summary>One region's travel network (#2195): its destinations and routes.</summary>
 public sealed record TravelRegion(string Name, IReadOnlyList<TravelDestination> Destinations,

@@ -251,6 +251,23 @@ public sealed class TravelNetworkTests
         Assert.Equal(camp, Assert.Single(region!.Destinations).Camp);
     }
 
+    // The scripts name path types 1 and 2: setOnTravelPath sets FLD_TRAVEL_ON_KUURO for 1, travelIsOnSeaRoute is
+    // true for 2 (docs/findings/travel-network-static.md#path-types).
+    [Theory]
+    [InlineData(0, "land")]
+    [InlineData(1, "air")]
+    [InlineData(2, "sea")]
+    [InlineData(3, null)]
+    public void APathTypeNamesItsWay(int type, string? way)
+    {
+        var points = CellTable.Parse(Table(TravelRegionBuilder.PointColumns, [Point("SPOT_00", 0, 1, (-1, 1), (-1, 1), 1)]))!;
+        var paths = CellTable.Parse(Table(TravelRegionBuilder.PathColumns, [Path(0, 0, (-1, 1), (-1, 1), type, 1)]))!;
+
+        var region = TravelRegionBuilder.Build("Test", points, paths, _ => null, _ => false);
+
+        Assert.Equal(way, Assert.Single(region!.Routes).Way);
+    }
+
     [Fact]
     public void ARegionWithOtherColumnsIsNotBuilt()
     {
@@ -271,9 +288,9 @@ public sealed class TravelNetworkTests
             p => p.Contains("_Grand_", StringComparison.Ordinal) ? (p.EndsWith("_point.bin", StringComparison.Ordinal) ? point : path) : null,
             _ => "f_0001_001", _ => true, (name, json) => written[name] = json);
 
-        Assert.Equal("parsed", entries.Single(e => e.Region == "Grand").Status);
-        Assert.Equal("failed", entries.Single(e => e.Region == "Martyra").Status);
-        Assert.Equal("unused", entries.Single(e => e.Region == "Paran").Status);
+        Assert.Equal("parsed", entries.Regions.Single(e => e.Region == "Grand").Status);
+        Assert.Equal("failed", entries.Regions.Single(e => e.Region == "Martyra").Status);
+        Assert.Equal("unused", entries.Regions.Single(e => e.Region == "Paran").Status);
         using var grand = JsonDocument.Parse(written["grand.json"]);
         Assert.Equal(TravelNetworkJson.Format, grand.RootElement.GetProperty("format").GetInt32());
         Assert.Equal(TravelNetworkJson.Build, grand.RootElement.GetProperty("build").GetString());
@@ -291,6 +308,7 @@ public sealed class TravelNetworkTests
         Assert.Equal((0, 0, 901, 1), (route.GetProperty("from").GetInt32(), route.GetProperty("type").GetInt32(),
             route.GetProperty("roadMap").GetInt32(), route.GetProperty("roadValue").GetInt32()));
         Assert.Equal(TravelNetworkJson.OnePathTripDays, route.GetProperty("days").GetInt32());
+        Assert.Equal("land", route.GetProperty("way").GetString());
         Assert.Equal(7201, route.GetProperty("needs")[0].GetInt32());
         using var index = JsonDocument.Parse(written["index.json"]);
         Assert.Equal(TravelNetworkJson.Build, index.RootElement.GetProperty("build").GetString());
