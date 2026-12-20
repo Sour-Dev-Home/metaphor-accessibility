@@ -59,7 +59,7 @@ public sealed class TravelNetworkTests
 
     // A point row of 34 cells with the columns the builder reads set.
     private static byte[][] Point(string name, int type, int map, (int Flag, int Switch) first, (int Flag, int Switch) second,
-        int days, string script = "GoTo_test")
+        int roadValue, string script = "GoTo_test")
     {
         var row = Enumerable.Range(0, TravelRegionBuilder.PointColumns).Select(_ => I32(0)).ToArray();
         row[0] = Str(name);
@@ -73,13 +73,13 @@ public sealed class TravelNetworkTests
         row[15] = F32(100.5f);
         row[16] = F32(200f);
         row[25] = I32(900);
-        row[33] = I32(days);
+        row[33] = I32(roadValue);
         return row;
     }
 
     // A path row of 110 cells with the columns the builder reads set.
     private static byte[][] Path(int from, int to, (int Flag, int Switch) first, (int Flag, int Switch) second, int type,
-        int days)
+        int roadValue)
     {
         var row = Enumerable.Range(0, TravelRegionBuilder.PathColumns).Select(_ => I32(0)).ToArray();
         row[0] = U16(from);
@@ -90,7 +90,7 @@ public sealed class TravelNetworkTests
         row[6] = I32(second.Switch);
         row[8] = I32(type);
         row[22] = I32(901);
-        row[49] = I32(days);
+        row[49] = I32(roadValue);
         return row;
     }
 
@@ -225,15 +225,30 @@ public sealed class TravelNetworkTests
         var fort = region.Destinations[1];
         Assert.Equal((1, 6, 138, "f_0150_002", false, "SPOT_01", "GoTo_test"),
             (fort.Id, fort.Type, fort.Map, fort.Field, fort.Released, fort.Name, fort.Script));
-        Assert.Equal((100.5f, 200f, 900, 2), (fort.X, fort.Y, fort.RoadMap, fort.Days));
+        Assert.Equal((100.5f, 200f, 900, 2), (fort.X, fort.Y, fort.RoadMap, fort.RoadValue));
         Assert.Equal([4459], fort.When.Needs);
         Assert.True(region.Destinations[0].Released);
         Assert.Null(region.Destinations[2].Field);
         Assert.True(region.Destinations[2].When.Disabled);
         var route = Assert.Single(region.Routes);
-        Assert.Equal((0, 0, 1, 1, 901, 2), (route.Id, route.From, route.To, route.Type, route.RoadMap, route.Days));
+        Assert.Equal((0, 0, 1, 1, 901, 2), (route.Id, route.From, route.To, route.Type, route.RoadMap, route.RoadValue));
         Assert.Equal([4459], route.When.Needs);
         Assert.Equal([4463], route.When.NeedsOff);
+    }
+
+    // 0xf2e670 counts a route's points of type 10 as a day each (docs/findings/travel-network-static.md#days).
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(6, false)]
+    [InlineData(11, false)]
+    public void APointOfType10IsACamp(int type, bool camp)
+    {
+        var points = CellTable.Parse(Table(TravelRegionBuilder.PointColumns, [Point("SPOT_00", type, 461, (-1, 1), (-1, 1), 3)]))!;
+        var paths = CellTable.Parse(Table(TravelRegionBuilder.PathColumns, []))!;
+
+        var region = TravelRegionBuilder.Build("Test", points, paths, _ => null, _ => false);
+
+        Assert.Equal(camp, Assert.Single(region!.Destinations).Camp);
     }
 
     [Fact]
@@ -267,10 +282,15 @@ public sealed class TravelNetworkTests
         Assert.Equal(7201, destination.GetProperty("needs")[0].GetInt32());
         Assert.False(destination.TryGetProperty("disabled", out _));
         Assert.Equal(TravelNetworkJson.Source, grand.RootElement.GetProperty("source").GetString());
-        Assert.Contains("days", grand.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()));
+        var unverified = grand.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("roadValue", unverified);
+        Assert.DoesNotContain("days", unverified);
+        Assert.False(destination.TryGetProperty("days", out _));
+        Assert.Equal((1, false), (destination.GetProperty("roadValue").GetInt32(), destination.GetProperty("camp").GetBoolean()));
         var route = grand.RootElement.GetProperty("routes")[0];
         Assert.Equal((0, 0, 901, 1), (route.GetProperty("from").GetInt32(), route.GetProperty("type").GetInt32(),
-            route.GetProperty("roadMap").GetInt32(), route.GetProperty("days").GetInt32()));
+            route.GetProperty("roadMap").GetInt32(), route.GetProperty("roadValue").GetInt32()));
+        Assert.Equal(TravelNetworkJson.OnePathTripDays, route.GetProperty("days").GetInt32());
         Assert.Equal(7201, route.GetProperty("needs")[0].GetInt32());
         using var index = JsonDocument.Parse(written["index.json"]);
         Assert.Equal(TravelNetworkJson.Build, index.RootElement.GetProperty("build").GetString());

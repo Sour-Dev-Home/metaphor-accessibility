@@ -114,7 +114,7 @@ speech.storyList | Story list | on | done
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
 speech.travelMapList | Travel map list | on | done
-speech.travelMapTrips | Travel map trip days | off | testing
+speech.travelMapTrips | Travel map open destinations | off | testing
 speech.tutorialGuidance | Tutorial guidance | on | done
 speech.tutorialKeyHint | Tutorial key hint | on | done
 speech.tutorialList | Tutorial list | on | done
