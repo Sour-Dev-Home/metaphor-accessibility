@@ -7,7 +7,7 @@ public sealed class NightRestsTests
     private static readonly Lazy<RealWalks> Committed = new(() => RealWalks.Load(RealMapsTests.DataFolder(), game: null));
 
     [Fact]
-    public void TheVillagesNightsPassAtItsInnUntilTheSixthsNight()
+    public void TheVillagesNightsPassAtItsInnUntilTheSixthNight()
     {
         var walks = Committed.Value;
         // Row 65 starts on 08-19 yoru with the player on map 12 (f_0004_001), whose door PAGAN01_INN01 leads to the inn's
@@ -31,15 +31,15 @@ public sealed class NightRestsTests
     }
 
     [Fact]
-    public void TheLastBattlesNightSaysTheScheduleLoadsNoFieldUntilTheRowsEnd()
+    public void TheLastBattlesNightSaysTheRowsEndIsInAScheduleTheWalkDoesNotLoad()
     {
         var walks = Committed.Value;
-        // day_26_yoru fights the last battle and leaves the player in the study (map 58); no slot from 10-27 to 12-35 asa,
-        // which sets 0x1208, loads a field.
+        // day_26_yoru fights the last battle and leaves the player in the study (map 58); schedule_02_12's day_35_asa
+        // sets 0x1208.
         var plan = Time(walks).Plan(walks.Rows.Single(any => any.Row == 93));
 
         Assert.False(plan.Reached);
-        Assert.Contains("no slot loads a field before 12-35 asa", plan.Problem, StringComparison.Ordinal);
+        Assert.Contains("its end, 12-35 asa, is in no schedule script the walk loads", plan.Problem, StringComparison.Ordinal);
     }
 
     private static TimeWalks Time(RealWalks walks)

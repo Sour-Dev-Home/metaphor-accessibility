@@ -272,8 +272,14 @@ public sealed class TimeWalks
                 if (map is not { } on || RestFor(on) is not { } spot)
                 {
                     var problem = $"no bed or camp the world model places reaches the player at {now} (map {map})";
-                    return new(row, steps, false, SkipsTime(now, target)
-                        ? $"{problem}, and no slot loads a field before {target}: a time skip the walk doesn't model"
+                    // Row 93: day_26_yoru fights the last battle (DNG_G_callbattle 633) and ends with
+                    // Func_CallField_MapID(58, 2), the study (--script-dump base.cpk
+                    // COMMON/scheduler/script/schedule_01_10.cnut day_26_yoru, build 548ddc95). Its end, 0x1208, is set
+                    // by schedule_02_12's day_35_asa, a script GameSchedule.Load leaves out; schedule_01_11's day_05
+                    // skips 15 days (dayskip_15) and calls SetYear (data/calendar/schedule.json). That this is the
+                    // ending's time skip is [NEEDS VERIFICATION].
+                    return new(row, steps, false, schedule.At(target) is null
+                        ? $"{problem}, and its end, {target}, is in no schedule script the walk loads (it loads schedule_01_*)"
                         : problem);
                 }
                 map = spot.Map;
@@ -290,15 +296,6 @@ public sealed class TimeWalks
             ? new(row, steps, true, null, map)
             : new(row, steps, false, string.Create(CultureInfo.InvariantCulture, $"{target} doesn't set 0x{row.Target:x}"));
     }
-
-    // Whether the row ends more than a day after `now` and no slot between loads a field: the schedule skips from a
-    // scripted night to the row's end. day_26_yoru fights the last battle (DNG_G_callbattle 633) and ends with
-    // Func_CallField_MapID(58, 2), the study (--script-dump base.cpk COMMON/scheduler/script/schedule_01_10.cnut
-    // day_26_yoru, build 548ddc95); no slot from 10-27 until 12-35 asa, row 93's end, loads a field
-    // (data/calendar/schedule.json). What moves time on from the study is [NEEDS VERIFICATION].
-    private bool SkipsTime(GameTime now, GameTime target) =>
-        ((target.Month - now.Month) * GameTime.DaysInScript) + target.Day - now.Day > 1 &&
-        schedule.From(now.Next()).TakeWhile(slot => slot.At < target).All(slot => !slot.LoadsField);
 
     // Row 18: every setter is common_D4_clear_yoru, the dungeon's clear script, wherever it is called from.
     private static bool ClearsDungeon(StoryRow row) =>
