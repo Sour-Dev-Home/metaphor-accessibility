@@ -161,13 +161,14 @@ map check with the map left to `0x71b610` (not read), and allocate a unit (`Unit
 the test is what places a quest person.
 
 So the appear and leave flags are proven, and the flags the data file called phases are hiding pairs. A row never passes
-when its `+0x0` isn't 2, its weekday list is empty with no skip pair, bits 14 to 30 are all clear, or every talk slot
-is `-`. In the data, every row with no gate bit set is one of these: the givers of quests 4 (`+0x0` 1), 35 and 131
-(`0xffff`), and the target people of quests 27 (`+0x0` 2, but no bit and every slot `-`) and 32. No row sets a skip pair or a
-day window. The givers of quests 4 and 131 have people-table rows of the same name on the same fields (`f_0001_003`
-rows 34 and 35, `f_0013_010` rows 3, 4, 5 and 11), so the people table may place them; quest 35's has none, so what places that
-giver, if anything, is `[NEEDS VERIFICATION]`. `data/quests/quests.json` writes the pairs as `hidden` and the outcome
-as each person's `spawns`.
+when its `+0x0` isn't 2, its weekday list is empty with no skip pair, bits 14 to 30 are all clear, or every talk slot is
+`-`. In the data, all 19 rows with no gate bit set fail (their weekday list is empty), and the 15 whose `+0x0` isn't 2
+are among them. In `quests.json` they are the givers of quests 4 (`+0x0` 1), 35 and 131 (`0xffff`), and the target
+people of quests 27 (`+0x0` 2, but no bit and every slot `-`) and 32. None of the 62 rows sets a skip pair or a day
+window. The givers of quests 4 and 131 have people-table rows of the same name on the same fields (`f_0001_003`
+rows 34 and 35, `f_0013_010` rows 3, 4, 5 and 11), so the people table may place them; quest 35's has none, so what
+places that giver, if anything, is `[NEEDS VERIFICATION]`. `data/quests/quests.json` writes the pairs as `hidden` and
+the outcome as each person's `spawns`.
 
 ### Follower flags against the Followers' scripts (2026-12-20, #2249)
 
