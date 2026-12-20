@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json;
+using Metaphor.Features.Field;
 using Metaphor.StoryFlags;
 
 namespace Metaphor.Core.Tests.StoryFlags;
@@ -180,6 +181,60 @@ public sealed class PeoplePlacementsTests
     }
 
     [Fact]
+    public void ARowsCodeIsItsScriptAndItsTalksAreTheNamedSlots()
+    {
+        var row = Row("npc_a_01", "npc_a_msg", "-");
+        Encoding.ASCII.GetBytes("npc_stall").CopyTo(row, 0xcc);
+        Encoding.ASCII.GetBytes("#").CopyTo(row, 0x10c + 8);
+        Encoding.ASCII.GetBytes("talk01").CopyTo(row, 0x10c + 5 * 8);
+        Encoding.ASCII.GetBytes("talk02").CopyTo(row, 0x10c + 7 * 8);
+        Encoding.ASCII.GetBytes("talk01").CopyTo(row, 0x10c + 9 * 8);
+        Encoding.ASCII.GetBytes("$").CopyTo(row, 0x10c + 16 * 8);
+
+        var person = Assert.Single(PeopleTable.Rows("f", Table(row))!);
+
+        Assert.Equal("npc_stall", person.Code);
+        Assert.Equal("npc_a_msg", person.Script);
+        Assert.Equal(["talk01", "talk02"], person.Talks);
+    }
+
+    [Fact]
+    public void AFunctionOpensAShopWhenItOrAFunctionItCallsCallsAnOpener()
+    {
+        SquirrelFunction[] functions =
+        [
+            new("talk01", ["MSG", "buy"], [Prep(0, 3), Call(3, 1), Prep(1, 3), Call(3, 1)]),
+            new("buy", ["FclShopStart"], [Prep(0, 3), Call(3, 1)]),
+            new("talk02", ["sell"], [Prep(0, 3), Call(3, 1)]),
+            new("sell", ["MsgRequestSelect_Shop"], [Prep(0, 3), Call(3, 1)]),
+            new("talk03", ["MSG"], [Prep(0, 3), Call(3, 1)]),
+        ];
+
+        Assert.Equal(["buy", "sell", "talk01", "talk02"], ShopScripts.Opening(functions).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void APersonIsAShopkeeperOnlyWhenOneOfTheirTalksOpensAShopInTheirScript()
+    {
+        PersonRow Person(string code, string talk)
+        {
+            var row = Row("npc_a_01", "npc_x_SHOP_01", talk);
+            Encoding.ASCII.GetBytes(code).CopyTo(row, 0xcc);
+            return Assert.Single(PeopleTable.Rows("f_0001_001", Table(row))!);
+        }
+        var shops = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
+        {
+            ["npc_stall"] = new HashSet<string>(["talk01"], StringComparer.Ordinal),
+        };
+        PersonRow[] people = [Person("npc_stall", "talk01"), Person("npc_stall", "talk03"), Person("npc_other", "talk01")];
+
+        var json = PeopleRun.Json(PeopleRun.Place(people, [], World(), [0x1166], shops));
+
+        using var d = JsonDocument.Parse(json);
+        Assert.Equal([true, false, false], d.RootElement.GetProperty("people").EnumerateArray().Select(p => p.GetProperty("shop").GetBoolean()));
+    }
+
+    [Fact]
     public void TheCheckSaysWhetherTheFileIsCurrent()
     {
         var folder = Directory.CreateTempSubdirectory("people-check").FullName;
@@ -242,6 +297,11 @@ public sealed class PeoplePlacementsTests
         Encoding.ASCII.GetBytes(function).CopyTo(row, 0x10c);
         return row;
     }
+
+    // PREPCALLK name -> register `to`; CALL the closure in `closure` with `args` arguments (this included) from register 3.
+    private static SquirrelInstruction Prep(int constant, byte to) => new(constant, ScriptSteps.PrepCallK, to, 0, 0);
+
+    private static SquirrelInstruction Call(byte closure, byte args) => new(closure, ScriptSteps.Call, 0, 3, args);
 
     private static void U16(byte[] row, int at, int value) => BinaryPrimitives.WriteUInt16LittleEndian(row.AsSpan(at), (ushort)value);
 

@@ -47,7 +47,7 @@ whatever the row.
 | A3 | `f_0150_006` (374) | Mountain Forest Camp | `0x116f` (simulated only, 2026-12-20, by the [walk coverage](../contributors/reference/field-walk-coverage.md): the row ends by a rest at map 374 `collision_000`; that this volume is the camp fire is inferred from the names, not walked) | The camp fire, `CampFire`, which calls the calendar once ([time movers](calendar-time-movers-static.md)); by ear `[NEEDS VERIFICATION]` |
 | A4 | `f_0195_001` (389) | Tradia Desert Entrance | `0x1184`, also `0x11b2` and `0x11c7` (settled in the virtual walk, 2026-12-20: the [walk coverage](../contributors/reference/field-walk-coverage.md) reaches each by walking onto map 389, 0 s, 0 `O` presses) | Nowhere: arriving ends the row. The walk is virtual; by ear `[NEEDS VERIFICATION]` |
 | A5 | `f_0001_004` (4) | Castle Gates | `[NEEDS VERIFICATION]`; no navmesh either (no row in the [walk coverage](../contributors/reference/field-walk-coverage.md) ends here) | `[NEEDS VERIFICATION]` |
-| A6 | `f_0011_001` (20) | Hushed Honeybee Inn | Rows end by a rest at the bed, `collision_003`: `0x1177`, `0x117e`, `0x1186`, `0x118c` and others (simulated only, 2026-12-20, [walk coverage](../contributors/reference/field-walk-coverage.md)); the door `KING02_INN01` on map 2 enters it for `0x1176`, walked ([time movers](calendar-time-movers-static.md)) | The bed, `collision_003`; whether `O` guides there by ear is `[NEEDS VERIFICATION]` |
+| A6 | `f_0011_001` (20) | Hushed Honeybee Inn | Rows end by a rest at the bed, `collision_003`: `0x1177`, `0x117e`, `0x1186`, `0x118b` and others (simulated only, 2026-12-20, [walk coverage](../contributors/reference/field-walk-coverage.md)); the door `KING02_INN01` on map 2 enters it for `0x1176`, walked ([time movers](calendar-time-movers-static.md)) | The bed, `collision_003`; whether `O` guides there by ear is `[NEEDS VERIFICATION]` |
 | A7 | `f_0011_002` (21) | Naŭ Filono Tavern | `[NEEDS VERIFICATION]`; the night's `D4_yoru` can place the player here ([free days](objective-free-days-and-night-static.md)), but no row's flag is tied to it | `[NEEDS VERIFICATION]` |
 | A8 | `f_0011_003` to `_008` and `f_0011_010` (22 to 28) | Spado Smithy to Lycaon Magic Association | Only map 26: `0x116c`, "walk to map 26's calendar call" (simulated only, 2026-12-20, [walk coverage](../contributors/reference/field-walk-coverage.md)); and `0x1189` loads it at `day_23_hiru` with no step of the player's ([time movers](calendar-time-movers-static.md)). The other six `[NEEDS VERIFICATION]` | Map 26's calendar call, simulated only; `[NEEDS VERIFICATION]`: one capture per other building the story enters |
 | A9 | `f_0016_001` (58) | Novelist's Study | `[NEEDS VERIFICATION]` (no chapter 1 row in the [walk coverage](../contributors/reference/field-walk-coverage.md) is on map 58) | The study's exit door (pilot inventory row 58) `[NEEDS VERIFICATION]` |
@@ -107,7 +107,7 @@ Capture each on the field the player is on when it's current. Since 2026-12-20 t
 | D13 | 19 | `0x1185` | Unquoted | Simulated only: the dungeon's clear script. Free by the scripts, no field ends it ([free days](objective-free-days-and-night-static.md)) |
 | D14 | 21 | `0x1187` | Was guessed "Resting" | Walked, not resting: walk-in on map 3, 16.7 s, 2 `O` presses (virtual) |
 | D15 | 24 | `0x118a` | Was guessed "Resting" | Walked, not resting: `talk` on map 5, 37.0 s, 1 `O` press (virtual) |
-| D16 | 25 | `0x118b` | Unquoted | Open, see #1871: the walk coverage has no row for `0x118b` `[NEEDS VERIFICATION]` |
+| D16 | 25 | `0x118b` | Unquoted | Simulated only: a rest at map 20 `collision_003`; `day_24_asa` sets the flag through `ElectionRank_Set_flag`, an engine call behind a protected check ([chapter 3](chapter3-story-steps-static.md#what-sets-0x118b)) |
 | D17 | 27 | `0x118f` | Unquoted | Walked: walk-in on map 114, 2.4 s, 1 `O` press (virtual). Free on the runner ([free days](objective-free-days-and-night-static.md)) |
 | D18 | 28 | `0x1193` | Resting | Simulated only: a rest at map 114 `collision_025`; `day_27_yugata` sets the flag ([free days](objective-free-days-and-night-static.md)) |
 
@@ -156,8 +156,8 @@ is also unheard until someone plays it; the first items below no source reaches 
 - A4 and A10: that `O` and the arrival behave so by ear; A10's trip for `0x1173` is simulated only; and whether the inventory's "find the tunnel's entrance" (row 39) is on `f_0151_001`.
 - B2: whether any mine field has no point for the current dungeon row.
 - C1 to C4: the exit the player takes toward the district holding the marker.
-- D16: row 25, `0x118b`, which #1871 covers.
-- Every "simulated only" entry (A3, A6, A8 map 26, A11, A14, C5 to C8, D2 to D6, D9, D10, D13, D18): that the game
+- D16: row 25, `0x118b`: that `Election_SetRankByFlag`'s check, in protected code and unread, passes on 06-24.
+- Every "simulated only" entry (A3, A6, A8 map 26, A11, A14, C5 to C8, D2 to D6, D9, D10, D13, D16, D18): that the game
   does it where the simulation says, including the trips' days (#2330) and that the game offers an activity where the walk
   takes one.
 - Every "free" row (D13, D17): that `O` says "Your time is free; no set place to go" by ear.

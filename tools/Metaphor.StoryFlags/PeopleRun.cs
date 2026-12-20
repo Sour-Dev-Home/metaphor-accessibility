@@ -59,9 +59,10 @@ public sealed class WorldPeople
         field is not null && people.TryGetValue((field, name), out var p) ? p : null;
 }
 
-/// <summary>A people table row placed: its row, position, chapters, and the conditions that limit it, each listed as
-/// proven or guessed.</summary>
-public sealed record PlacedPerson(PersonRow Row, double[]? At, int? Area, int[]? Chapters, IReadOnlyList<string> Proven, IReadOnlyList<string> Guessed);
+/// <summary>A people table row placed: its row, position, chapters, the conditions that limit it, each listed as
+/// proven or guessed, and whether talking to them opens a shop (<see cref="ShopScripts"/>).</summary>
+public sealed record PlacedPerson(PersonRow Row, double[]? At, int? Area, int[]? Chapters, IReadOnlyList<string> Proven, IReadOnlyList<string> Guessed,
+    bool Shop = false);
 
 /// <summary>A follower layout record placed: its record, field, position, chapters, and proven and guessed
 /// conditions.</summary>
@@ -153,10 +154,12 @@ public static class PeopleRun
         }
         var world = WorldPeople.Parse(System.IO.File.ReadAllText(Path.Combine(maps, "index.json")),
             Directory.EnumerateFiles(maps, "f_*.json").Order(StringComparer.Ordinal).Select(System.IO.File.ReadAllText));
-        var placed = Place(people, followers, world, ChapterStarts(System.IO.File.ReadAllText(chapters)));
+        var shops = ShopScripts.Read(root);
+        var placed = Place(people, followers, world, ChapterStarts(System.IO.File.ReadAllText(chapters)), shops);
         var text = Json(placed);
         output.WriteLine($"people rows {placed.People.Count}, {placed.People.Count(p => p.At is not null)} placed; " +
-            $"follower records {placed.Followers.Count}, {placed.Followers.Count(f => f.At is not null)} placed");
+            $"follower records {placed.Followers.Count}, {placed.Followers.Count(f => f.At is not null)} placed; " +
+            $"shop scripts {shops.Count}, shopkeeper rows {placed.People.Count(p => p.Shop)}");
         if (check)
         {
             if (Stale(outDir, text))
@@ -191,8 +194,10 @@ public static class PeopleRun
     }
 
     /// <summary>Places every row and record by the world model, with <paramref name="starts"/> the chapters' first
-    /// flags in chapter order.</summary>
-    public static Placements Place(IReadOnlyList<PersonRow> people, IReadOnlyList<FollowerRow> followers, WorldPeople world, IReadOnlyList<int> starts)
+    /// flags in chapter order, and marks the rows <paramref name="shops"/> (<see cref="ShopScripts.Read"/>) says open a
+    /// shop.</summary>
+    public static Placements Place(IReadOnlyList<PersonRow> people, IReadOnlyList<FollowerRow> followers, WorldPeople world, IReadOnlyList<int> starts,
+        IReadOnlyDictionary<string, IReadOnlySet<string>>? shops = null)
     {
         ArgumentNullException.ThrowIfNull(people);
         ArgumentNullException.ThrowIfNull(followers);
@@ -214,7 +219,7 @@ public static class PeopleRun
             Add(guessed, "until", p.Until is not null);
             Add(guessed, "holiday", p.Holiday != 0);
             Add(guessed, "chapters", chapters is not null);
-            return new PlacedPerson(p, spot?.At, spot?.Area, chapters, proven, guessed);
+            return new PlacedPerson(p, spot?.At, spot?.Area, chapters, proven, guessed, shops is not null && ShopScripts.Opens(p, shops));
         }).ToList();
         var placedFollowers = followers.Select(f =>
         {
@@ -248,7 +253,7 @@ public static class PeopleRun
             $"\"from\": {Hex(p.Row.From)}, \"until\": {Hex(p.Row.Until)}, \"chapters\": {Ints(p.Chapters)}, " +
             $"\"slots\": {Strs(p.Row.Slots)}, \"weekdays\": {Str(p.Row.Weekdays)}, \"weather\": {Str(p.Row.Weather)}, " +
             $"\"hidden\": {Pairs(p.Row.Hidden, Hex)}, \"days\": {(p.Row.Days is { } d ? Pairs([d], Num)[1..^1] : "null")}, " +
-            $"\"hiddenDays\": {Pairs(p.Row.HiddenDays, Num)}, \"holiday\": {Int(p.Row.Holiday)}, " +
+            $"\"hiddenDays\": {Pairs(p.Row.HiddenDays, Num)}, \"holiday\": {Int(p.Row.Holiday)}, \"shop\": {(p.Shop ? "true" : "false")}, " +
             $"\"proven\": {Strs(p.Proven)}, \"guessed\": {Strs(p.Guessed)}}}");
         text.Append(",\n");
         Lines(text, "followers", placed.Followers, f =>

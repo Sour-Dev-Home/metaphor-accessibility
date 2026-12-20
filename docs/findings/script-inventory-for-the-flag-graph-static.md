@@ -105,9 +105,10 @@ is a constant flag; anything else is a variable flag:
    call's result for 61; that split is `[NEEDS VERIFICATION]` until the graph's own constant propagation counts it.
 2. **Engine calls:** 1,125 names no script defines, called 63,493 times (script-defined: 1,511 names, 44,234 calls).
    Whether any sets a flag inside the engine is `[NEEDS VERIFICATION]`; `0x118b`'s missing setter is the one known
-   case where it may. Story state that isn't a flag: counters (`CounterGet` 738, `CounterSet` 619, names in
-   `Counters.dat`), quests (`Quest_*`, 592 `Quest_GetStatus`), follower ranks (`FollowerGetRank` 610) and the calendar
-   (`GetCalendarTime` 432, `GetCalendarDay` 109).
+   case where it may: `Election_SetRankByFlag` makes `BitOn`'s call behind an unread check
+   ([chapter 3](chapter3-story-steps-static.md#what-sets-0x118b)). Story state that isn't a flag: counters
+   (`CounterGet` 738, `CounterSet` 619, names in `Counters.dat`), quests (`Quest_*`, 592 `Quest_GetStatus`), follower
+   ranks (`FollowerGetRank` 610) and the calendar (`GetCalendarTime` 432, `GetCalendarDay` 109).
 3. **Callbacks registered by name:** 40 engine names holding `Register`, `Script`, `Callback` or `Func`
    (`FldHitCollisRegisterTimerScript` 43, `FldEnemyRegisterEventHitScript` 40, `FldEntryEnemyCheckScript_Register`
    27, ...), 739 calls (step 4); which function runs when is the engine's.

@@ -97,7 +97,8 @@ public sealed class RealWalks
         this.world = world;
         this.archive = archive;
         this.events = events ?? [];
-        rows = StoryData.Rows(System.IO.Path.Combine(dataFolder, "objectives", "row-setters.json"));
+        // Row 24's end, 0x118b, is set by an engine call no script BitOn shows (EngineFlagSets).
+        rows = [.. StoryData.Rows(System.IO.Path.Combine(dataFolder, "objectives", "row-setters.json")).Select(EngineFlagSets.Retarget)];
         triggers = StoryData.Triggers(System.IO.Path.Combine(dataFolder, "objectives", "story-triggers.json"));
         var people = System.IO.Path.Combine(dataFolder, "people", "placements.json");
         talks = new(File.Exists(people) ? PeopleTalks.Spots(File.ReadAllText(people)) : [],

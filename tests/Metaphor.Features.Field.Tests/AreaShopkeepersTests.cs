@@ -1,17 +1,19 @@
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The area overview's shopkeepers (#2169): a person loaded at a people-table spot whose name or script names a
-/// shop, the nearest one to each spot within reach, each counted once. Made-up fields, names and positions only.</summary>
+/// <summary>The area overview's shopkeepers (#2169): a person loaded at a people-table spot the placements mark as a
+/// shop (its talk opens one), the nearest one to each spot within reach, each counted once. Made-up fields, names and
+/// positions only.</summary>
 [Trait("Category", "Unit")]
 public sealed class AreaShopkeepersTests
 {
     [Fact]
-    public void ASpotIsAShopWhenItsScriptOrItsNameNamesOne()
+    public void ASpotIsAShopWhenThePlacementsSayItsTalkOpensOneWhateverItsNames()
     {
         var placements = PeoplePlacements.Parse(Json(
-            Row(0, "npc_test_SHOP_01", "-", 0), Row(1, "npc_test_07", "npc_test_SHOP_02", 1000), Row(2, "npc_test_08", "-", 2000)));
+            Row(0, "npc_test_SHOP_01", "-", 0, shop: false), Row(1, "npc_test_07", "npc_test_08", 1000, shop: true),
+            Row(2, "npc_test_09", "npc_test_SHOP_02", 2000)));
 
-        Assert.Equal([true, true, false], placements.On("f_9999_001").Select(spot => spot.Shop));
+        Assert.Equal([false, true, false], placements.On("f_9999_001").Select(spot => spot.Shop));
     }
 
     [Fact]
@@ -81,9 +83,10 @@ public sealed class AreaShopkeepersTests
     private static string Json(params string[] rows) =>
         $$"""{"format": 1, "people": [{{string.Join(", ", rows)}}], "followers": []}""";
 
-    private static string Row(int row, string name, string script, float x) => $$"""
+    // A placements row; `shop` null leaves the key out, as an older file would.
+    private static string Row(int row, string name, string script, float x, bool? shop = null) => $$"""
         {"field": "f_9999_001", "row": {{row}}, "name": "{{name}}", "script": "{{script}}", "function": "-",
          "at": [{{x}}, 0.0, 0.0], "area": 0, "from": null, "until": null, "chapters": null, "slots": ["asa"],
-         "weekdays": "11111", "weather": "1111", "hidden": [], "days": null, "hiddenDays": [], "holiday": 0}
+         "weekdays": "11111", "weather": "1111", "hidden": [], "days": null, "hiddenDays": [], "holiday": 0{{(shop is { } s ? $", \"shop\": {(s ? "true" : "false")}" : "")}}}
         """;
 }

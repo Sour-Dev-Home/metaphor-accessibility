@@ -81,7 +81,8 @@ public sealed class GameSchedule
         slots = played.ToDictionary(slot => slot.At);
     }
 
-    /// <summary>Reads <paramref name="path"/>. A script <c>schedule_01_MM</c> is month MM.</summary>
+    /// <summary>Reads <paramref name="path"/>. A script <c>schedule_01_MM</c> is month MM. A slot's flags include those it
+    /// sets through an engine call (<see cref="EngineFlagSets"/>).</summary>
     public static GameSchedule Load(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
@@ -91,12 +92,12 @@ public sealed class GameSchedule
         }
         return new(file.RootElement.GetProperty("slots").EnumerateArray()
             .Where(slot => slot.GetProperty("script").GetString()!.StartsWith("schedule_01_", StringComparison.Ordinal))
-            .Select(slot => new ScheduleSlot(
+            .Select(slot => EngineFlagSets.With(new ScheduleSlot(
                 new(int.Parse(slot.GetProperty("script").GetString()!.AsSpan("schedule_01_".Length), CultureInfo.InvariantCulture),
                     slot.GetProperty("day").GetInt32(), GameTime.SlotNames.ToList().IndexOf(slot.GetProperty("slot").GetString()!)),
                 Flags(slot, "on"), Flags(slot, "off"), Places(slot),
                 [.. slot.GetProperty("calls").EnumerateArray().Select(call => call.GetString() ?? "")],
-                slot.TryGetProperty("loadsField", out var loads) && loads.GetBoolean())));
+                slot.TryGetProperty("loadsField", out var loads) && loads.GetBoolean()))));
     }
 
     /// <summary>The slot played at <paramref name="at"/>, or null when it plays nothing.</summary>
