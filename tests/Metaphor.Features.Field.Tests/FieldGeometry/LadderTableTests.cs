@@ -83,7 +83,7 @@ public sealed class LadderTableTests
     {
         Volume End(string name, float x) => new(name, null, null, null, null, new(x, 0, 5), new(200), 0, 1, null);
         var ladder = Assert.Single(LadderTable.Ladders(156, 2, [new LadderRow(156, 2, 10, null, null)],
-            new Dictionary<int, Vector3> { [10] = new(5, 0, 5) },
+            new Dictionary<int, SceneEntry> { [10] = new(9, 210, 10, new(5, 0, 5)) },
             [End("in_1", 5 + LadderTable.Reach + 1), End("out_1", 5 - LadderTable.Reach - 1), End("out_door", 5)], _ => 3));
 
         Assert.Equal((null, null, 3, null), (ladder.Bottom, ladder.Top, ladder.Area, ladder.TopArea));
@@ -94,11 +94,90 @@ public sealed class LadderTableTests
     public void AnEndWithNoAreaTakesTheAreaAtItsPlace()
     {
         var ladder = Assert.Single(LadderTable.Ladders(156, 5, [new LadderRow(156, 5, 10, null, null)],
-            new Dictionary<int, Vector3> { [10] = new(0, 0, 0) },
+            new Dictionary<int, SceneEntry> { [10] = new(9, 210, 10, Vector3.Zero) },
             [new("in_1", null, null, null, null, new(10, 0, 0), new(200), 0, null, null),
              new("out_1", null, null, null, null, new(-10, 400, 0), new(200), 0, null, null)], p => p.Y > 0 ? 2 : 1));
 
         Assert.Equal((1, 2), (ladder.Area, ladder.TopArea));
+    }
+
+    // Map 187 (#2369): ladder 3 (a short model, its row waiting for 0x2d5a) goes down from the lower level into the
+    // cistern; ladder 4 (a long model) has no row and climbs from the cistern to the upper level. Neither has end volumes,
+    // so both take their model's nodes. Entry 7 is no ladder.
+    [Fact]
+    public void ALadderModelWithNoRowIsAlwaysOnAndEveryLadderTakesItsModelsEnds()
+    {
+        var entries = new Dictionary<int, SceneEntry>
+        {
+            [3] = new(6, 326, 3, new(6348, -1450, 5115)),
+            [4] = new(6, 327, 4, new(6350, -1440, 10823)),
+            [7] = new(6, 622, 7, new(0, 0, 0)),
+        };
+        (Vector3, Vector3)? Ends(SceneEntry e) => e.Model switch
+        {
+            326 => (Vector3.Zero, new(42, 800, -7)),
+            327 => (Vector3.Zero, new(42, 1920, -7)),
+            _ => null,
+        };
+
+        var ladders = LadderTable.Ladders(155, 5, [new LadderRow(155, 5, 3, 0x2d5a, null)], entries, [],
+            p => p.Y > 0 ? 1 : p.Y > -1000 ? 0 : 3, Ends);
+
+        Assert.Equal(
+            [new Ladder(3, new(6348, -1450, 5115), new(6348, -1450, 5115), new(6390, -650, 5108), 3, 0, 0x2d5a, null),
+             new Ladder(4, new(6350, -1440, 10823), new(6350, -1440, 10823), new(6392, 480, 10816), 3, 1, null, null)],
+            ladders);
+    }
+
+    // A turned entry turns its model's node offsets with it: half a turn about the vertical puts the top behind.
+    [Fact]
+    public void ATurnedLadderTurnsItsModelsEnds()
+    {
+        var turned = new SceneEntry(6, 327, 4, new(100, 0, 100), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI));
+
+        var ladder = Assert.Single(LadderTable.Ladders(155, 5, [], new Dictionary<int, SceneEntry> { [4] = turned }, [],
+            _ => 0, _ => (Vector3.Zero, new Vector3(42, 1920, -7))));
+
+        Assert.Equal(58, ladder.Top!.Value.X, 0.01f);
+        Assert.Equal(107, ladder.Top!.Value.Z, 0.01f);
+    }
+
+    // vf7 matches a row by id alone: an entry whose id another field's row holds isn't taken as a ladder with no row.
+    [Fact]
+    public void ALadderModelWhoseIdAnyRowHoldsIsNotTakenWithoutItsRow() =>
+        Assert.Empty(LadderTable.Ladders(155, 5, [new LadderRow(156, 5, 10, null, 0x2e04)],
+            new Dictionary<int, SceneEntry> { [10] = new(6, 327, 10, Vector3.Zero) }, [], _ => 0,
+            _ => (Vector3.Zero, new Vector3(0, 1920, 0))));
+
+    // The builder reads an entry's model file for its nodes once, never taking a door's entry (the same model here)
+    // as a ladder, and writes the ladder with no row.
+    [Fact]
+    public void TheWorldModelWritesALadderWithNoRowFromItsModelFile()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [LadderTable.Path] = Table(new LadderRow(156, 5, 10, null, 0x2e04)),
+            [DoorPlaces.ScenePath(155, 5)] = DoorPlacesTests.Scene([], (6, 4, new Vector3(6350, -1440, 10823)),
+                (6, 1, new Vector3(6350, -650, -1150))),
+            [LadderModel.Path(6, 222)] = LadderModelTests.Model(("ladder_top", new(42, 1920, -7)),
+                ("ladder_bottom", Vector3.Zero)),
+            [FieldGeometryBuilder.DoorPath(155, 5)] = FieldGeometryTests.Doors((1, "door_0001", null)),
+        };
+        var read = new List<string>();
+
+        var field = FieldGeometryBuilder.Build(155, 5, path =>
+        {
+            read.Add(path);
+            return files.GetValueOrDefault(path);
+        }, null);
+
+        var ladder = Assert.Single(field.Ladders!);
+        Assert.Equal((4, (int?)null, (int?)null, true, new Vector3(6392, 480, 10816)),
+            (ladder.Id, ladder.Flag, ladder.Until, ladder.On, ladder.Top));
+        Assert.Equal(1, read.Count(p => p == LadderModel.Path(6, 222)));
+        using var json = JsonDocument.Parse(WorldModel.WriteField(field));
+        var row = Assert.Single(json.RootElement.GetProperty("fields")[0].GetProperty("ladders").EnumerateArray());
+        Assert.Equal((4, JsonValueKind.Null), (row.GetProperty("id").GetInt32(), row.GetProperty("flag").ValueKind));
     }
 
     [Fact]

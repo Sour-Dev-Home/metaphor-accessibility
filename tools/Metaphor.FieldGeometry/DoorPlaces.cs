@@ -23,10 +23,15 @@ public static class DoorPlaces
 
     /// <summary>Each instance number held by exactly one entry, and its position, for field <c>f_&lt;a&gt;_&lt;b&gt;</c>.
     /// </summary>
-    public static IReadOnlyDictionary<int, Vector3> Find(int a, int b, Func<string, byte[]?> read)
+    public static IReadOnlyDictionary<int, Vector3> Find(int a, int b, Func<string, byte[]?> read) =>
+        Entries(a, b, read).ToDictionary(p => p.Key, p => p.Value.At);
+
+    /// <summary>Each instance number held by exactly one entry, and that entry with its prefabs' offsets added, for field
+    /// <c>f_&lt;a&gt;_&lt;b&gt;</c>.</summary>
+    public static IReadOnlyDictionary<int, SceneEntry> Entries(int a, int b, Func<string, byte[]?> read)
     {
         ArgumentNullException.ThrowIfNull(read);
-        var seen = new Dictionary<int, Vector3?>();
+        var seen = new Dictionary<int, SceneEntry?>();
         Walk(ScenePath(a, b), Vector3.Zero, 0, read, seen);
         return seen.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!.Value);
     }
@@ -34,7 +39,7 @@ public static class DoorPlaces
     // offset is null inside a turned or scaled scene: its ids are still counted, so a duplicate there makes the id
     // ambiguous, but they get no place.
     private static void Walk(string path, Vector3? offset, int depth, Func<string, byte[]?> read,
-        Dictionary<int, Vector3?> seen)
+        Dictionary<int, SceneEntry?> seen)
     {
         if (depth > MaxDepth || read(path) is not { } bytes || LayoutScene.Parse(bytes) is not { } scene)
         {
@@ -44,7 +49,9 @@ public static class DoorPlaces
         foreach (var entry in scene.Entries.Where(e => e.Instance > 0))
         {
             // A second entry with the same number makes the id ambiguous: null, never the first one's place.
-            seen[entry.Instance] = seen.ContainsKey(entry.Instance) || here is not { } shift ? null : entry.At + shift;
+            seen[entry.Instance] = seen.ContainsKey(entry.Instance) || here is not { } shift
+                ? null
+                : entry with { At = entry.At + shift };
         }
         foreach (var prefab in scene.Prefabs)
         {

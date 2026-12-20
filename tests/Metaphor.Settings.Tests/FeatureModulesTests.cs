@@ -659,7 +659,8 @@ public sealed class FeatureModulesTests
 
         // Three since chapter 4 (#2230): map 183's drop waits for 0x2cfd. Four since chapter 6 (#2232): map 9's down_001
         // by the southern ferry pier waits for 0x19d6. Six since the warship's ladders (#2224): 0x2e04 and 0x2e05 shut them.
-        Assert.Equal(on ? 6 : 0, read.Count);
+        // Seven since map 187's cistern ladder (#2369) waits for 0x2d5a.
+        Assert.Equal(on ? 7 : 0, read.Count);
         Assert.Equal(on, flags.Usable(0x2b54));
     }
 

@@ -2,16 +2,21 @@
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tools (`tools/Metaphor.StoryFlags`,
-  `tools/Metaphor.FieldGeometry`), output kept in git-ignored `out/`
+  `tools/Metaphor.FieldGeometry`, `tools/Metaphor.CpkExtract`), output kept in git-ignored `out/` and `extracted/`; and
+  opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
 - **Sources:** [`squirrel-3-opcodes-2026-12-05.md`](../raw-sources/squirrel-3-opcodes-2026-12-05.md); builds on
   [`chapter5-story-steps-static.md`](chapter5-story-steps-static.md) and
-  [`chapter8-story-steps-static.md`](chapter8-story-steps-static.md)
-- **Functions:** none
+  [`chapter8-story-steps-static.md`](chapter8-story-steps-static.md) and
+  [`ladders-join-the-warship-decks-static.md`](ladders-join-the-warship-decks-static.md)
+- **Functions:**
+  - fldGmcLadder::vf3 | 0x69d270 | .ecode | Field | known only | A ladder's update: with no table row bound, it skips the row's on byte and flags and offers the prompt. | finding
+  - fldGmcLadder::vf7 | 0x69d650 | .ecode | Field | known only | Binds the table row whose id equals the ladder's, matching the id alone; with none it binds nothing. | finding
 
 Found by the virtual walk (#2369, #2370). On the waterway's map 187 (`f_0155_005`, field row 41) and the temple's map
 207 (`f_0157_005`, row 63), the game's marker for three dungeon stages stands where reaching it sets nothing, so the
 guide stopped there. `data/objectives/waypoints.json` now drafts the trigger for each of those stages and shuts the
-map's markers for the row until the flag after them. Map 187's lower level still has no join to its upper level.
+map's markers for the row until the flag after them. On map 187 a long ladder with no table row joins the drained
+cistern to the upper level (#2369); the world model now writes it.
 
 ## Evidence
 
@@ -34,20 +39,39 @@ and #40. #40 has no route, so the six switch drafts already led there. #37 stand
 set before the player arrives (map 206's `init`), so the gate keeps only these two stages' markers out. Both gates and all four drafts use dungeon flags, which the
 waypoint parser accepts (#2352).
 
-**Map 187's upper level.** No data read joins the lower level (area 0) to the upper (areas 1, 26):
+**Map 187's upper level.** The way up is two ladders through the cistern. The lower level (area 0, height -650) rings
+the cistern (area 3, -1450); the upper level (area 1) reaches south over the cistern's north end as a walkway at 480
+(x 5750 to 6750, z 10750 to 13000), then climbs to 760. Nothing in the walk map joins the three, and:
 
-- The ways in land on area 0 (position 0, from maps 185 and 186) or on area 1 (position 1, from map 188).
-- The only ladder (table row 3, waiting for `0x2d5a`) stands at (6348, -1450, 5115), down into the channel (area 3).
-- The only action spots are the two dash jumps `in_1` and `in_2`, both on area 1.
-- `gimmick_0155_005`'s `suimencheck` sets `0x2d58`, `0x2d59` and `0x2d5a` after 2, 4 and 6 switches. Each time it calls
-  `DNG_G_AnimChange` on `suimen`, the field's water model.
-- After `0x2d5a`, `endcheck` plays `sD06_05_04`, calls `DNG_G_AnimChange("suimen", 5)` then `6`, and sets the
-  party at (6350, -650, 5756), on the lower level.
+- `endcheck`'s lines after the six gates say the water is drained and the party "should be able to descend now"
+  (`MES_D06_05_e04_001`); `e_5`, by the ladder's top, says before that the cistern holds sewage (`MES_D06_05_e09_001`).
+- The scene's planner prefab `md_castle_d6_05_sewer_4_HugeWaterTankRoom_01_planner_pf.layout` holds two ladder entries
+  beside the two doors (instances 1 and 2, model 351): instance 3, kind 6 model 326, at (6348, -1450, 5115), and
+  instance 4, kind 6 model 327, at (6350, -1440, 10823).
+- `o_0006_326_00.GMD` is `HugeWaterTankRoom_Short_ladder_01`; `o_0006_327_00.GMD` is
+  `HugeWaterTankRoom_Long_ladder_01`. Each holds the nodes `ladder_bottom` at (0, 0, 0) and `ladder_top`, at
+  (42, 800, -7) in the short one and (42, 1920, -7) in the long one, both unturned and unscaled. In both files a node is
+  its name's length (`u16`), the name, 4 bytes, then the position, a quaternion and a scale. So ladder 3 climbs from the
+  cistern to the lower level at -650, and ladder 4 from the cistern's north end to the upper walkway at 480.
+- The ladder table has a row for 3 (waiting for `0x2d5a`, the flag `suimencheck` sets with `0x3c35`) and none for 4. No
+  row anywhere holds id 4. `vf7` keeps the row whose id equals the ladder's, comparing the id alone, so ladder 4 binds
+  none; `vf3` checks the row's on byte and flags only when one is bound, so ladder 4 offers its prompt at any time.
+  That `vf3`'s other gate, the byte at `+0x28c1` that `vf7` sets when the ladder's type reads 8, holds for ladder 4 as it
+  must for ladder 3 is inferred `[NEEDS VERIFICATION]`, and so is that the prompt climbs it, by ear. Ladder 4 waits for no
+  flag, so before `0x2d5a` a route may also take it down into the undrained cistern; whether the game lets the player
+  climb down then is `[NEEDS VERIFICATION]`.
 
-That the water's new level makes a way up is a guess `[NEEDS VERIFICATION]`. The `obj_117` to `obj_133` gimmicks
-that the guidance report names as the island's joins stand in a row along the upper level's west corridor,
-(-4415 to 1263, 760, 21895 to 22339), far from the lower level, so they aren't that way either. Stage `0x3c35` stays
-failing in the walk.
+The world model now reads a ladder's ends from its model's nodes when it has no `in_`/`out_` volumes, and writes a
+ladder with no row (no flag, never shut) for each scene entry whose model has both nodes and whose id no row holds
+(`LadderModel`, `LadderTable.Ladders`). Map 187's file now has ladder 3 from area 3 to area 0 after `0x2d5a`, and
+ladder 4 from area 3 to area 1. The water's own model (`suimen`) and the `obj_117` to `obj_133` gimmicks, the breakable
+walls along the upper level's west corridor (`obj_0155_005`'s functions each call `breakthrough`), aren't the way up.
+
+Routes take a ladder only with `field.routeLadders` on, still a testing setting, so with the defaults the guide still
+can't reach `e_2` from the lower level. The walk of `0x3c35` (`flag 0x3c35 --field routeCrossings,routeLadders`) still
+fails: the walk doesn't hold `0x2d5a` at that stage, though `suimencheck` sets it with `0x3c35`, and its virtual field
+climbs no ladder. With ladder 3's flag cleared for a trial run (not committed), the guide led to ladder 3's top and said
+"Take the ladder here", then the walk stopped there. Stage `0x3c35` stays failing in the walk.
 
 ## Steps
 
@@ -62,3 +86,9 @@ Game build 548ddc95, .NET SDK 9.0, 2026-12-20.
    `f_0157_005.json` (`-- base.cpk --all`).
 4. `dotnet test tests/Metaphor.Features.Field.Tests -c Release --filter DungeonTriggerDraftsTests`, then
    `--guidance-report` and the walk sweep (`docs/contributors/reference/field-walk-coverage.md`'s first line).
+5. The ladders (#2369): `dotnet run --project tools/Metaphor.CpkExtract -c Release -- extract base.cpk
+   EN/message/field/dng_D06_01.msg COMMON/model/field/object/o_0006_326_00.GMD o_0006_327_00.GMD --out extracted/<dir>`;
+   the node names and positions read by the layout above with a short Python script, and the scene entries with
+   `LayoutScene.Parse` over `layout/f_0155_005.layout` and its prefabs (`DoorPlaces.PrefabPath`). The two functions
+   read with `pwsh scripts/dev/ghidra.ps1 decompile 0x69d650` and `0x69d270` (the shared Ghidra project, Java 25).
+   The world model's tests: `--filter "FullyQualifiedName~LadderTableTests|FullyQualifiedName~LadderModelTests"`.
