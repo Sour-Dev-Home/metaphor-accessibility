@@ -630,6 +630,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2 (disasm 0x389c70, 2026-11-24): the archetype learn function 0x389c70, a whole .ecode function and not a jump stub, ecx the member and rdx the class record whose class id is at +0x4 (docs/findings/archetype-learned-slots-and-awakening-static.md, #625); one match on disk; not yet checked in memory"
   },
   {
+    "name": "FldPresetCharaArchitype",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 44 8B F9 C5 F9 EF C0 C5 FA 7F 45 C0 41 B9 5F 00 00 00 4C 8D 05 ?? ?? ?? ?? 33 D2 8D 4A 18 E8 ?? ?? ?? ?? 48 89 00 48 89 40 08 48 89 45 C0",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "The script function FldPresetCharaArchitype at 0x906e10 (docs/raw-sources/squirrel-script-functions-all-2026-11-16.md); our reading of the exe in Ghidra 12.2 (disasm 0x906e10, 2026-12-20): a whole .ecode function and not a jump stub, ecx the member, filling the member's archetype slots (docs/findings/archetype-gain-paths-static.md, #625); bytes read with Metaphor.SignatureCheck --bytes 0x906e10 80 and one match on disk with --probes (tools/Metaphor.SignatureCheck/ui-component-probes.json), 2026-12-20, this build; not yet checked in memory"
+  },
+  {
     "name": "FldSceneIdleFrame",
     "section": ".ecode",
     "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 F8 28 F9 48 8B F9 48 8B 35 ?? ?? ?? ?? 4C 8B 2D ?? ?? ?? ?? 33 C9 E8",

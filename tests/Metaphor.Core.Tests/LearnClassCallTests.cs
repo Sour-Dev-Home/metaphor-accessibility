@@ -52,6 +52,28 @@ public sealed class LearnClassCallTests
         Assert.Equal("learn-class member=3 record=0x10 class=5 known=yes", LearnClassCall.Line(3, 0x10, 5, true));
     }
 
+    // #625: the story's awakenings learn through FldPresetCharaArchitype, not LearnClass, so its hook compares the
+    // slots before and after; a class already known, or in an unused slot, is not gained.
+    [Fact]
+    public void GainedListsEachUsedClassTheSlotsLackedBefore()
+    {
+        var before = Slots((0, Used: true, ClassId: 4), (1, Used: false, ClassId: 9));
+        var after = Slots((0, Used: true, ClassId: 4), (1, Used: true, ClassId: 9), (2, Used: true, ClassId: 17),
+            (3, Used: false, ClassId: 21));
+
+        Assert.Equal([9, 17], LearnClassCall.Gained(before, after));
+    }
+
+    [Fact]
+    public void NothingIsGainedWhenEitherReadIsShort()
+    {
+        var full = Slots((0, Used: true, ClassId: 4));
+        var shortRead = new byte[LearnClassCall.SlotsLength - 1];
+
+        Assert.Empty(LearnClassCall.Gained(shortRead, full));
+        Assert.Empty(LearnClassCall.Gained(full, shortRead));
+    }
+
     private static byte[] Slots(params (int Slot, bool Used, int ClassId)[] filled)
     {
         var slots = new byte[LearnClassCall.SlotsLength];

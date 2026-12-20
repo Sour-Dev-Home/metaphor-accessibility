@@ -7,13 +7,14 @@
 - **Functions:**
   - LearnClass | 0x140389c70 | .ecode | Menus | hooked | Stores a class record in the first free of a member's 60 archetype slots, or returns the one already there. | finding; src/Metaphor.Hooks/LearnClassListener.cs
   - AcquireClass | 0x140903550 | .ecode | Menus | known only | Script function: finds the class record for a member and calls LearnClass. | finding
-  - SetPartyMemberAwakened | 0x140910610 | .ecode | Menus | known only | Script function: sets or clears game flag 0x1121 + member through `0x3c85e0`, inverting its second argument. | finding
+  - SetPartyMemberAwakened | 0x140910610 | .ecode | Menus | known only | Script function: inverts its second argument and jumps to `0x3c85e0`, a jump stub into .text1 (corrected 2026-12-20). | finding; docs/findings/archetype-gain-paths-static.md
 
-For #625. Every path that gives a member an archetype found in analysed code goes through `LearnClass` (`0x389c70`):
+For #625. Every path that gives a member an archetype found in analysed code then went through `LearnClass` (`0x389c70`):
 the script function `AcquireClass`, a bond's rank-up (`0xf5ac20`) and the royal catch-up (`0xf034c0`, under
 `LearnRoyalClassOnPreviousRound`); the last two learn one class for every member in a loop
 ([archetype-gain-paths-static.md](archetype-gain-paths-static.md), which corrects the "Akademeia learn" and "New Game
-Plus" names this note first gave them). It fills a slot in the member's party unit, so "a new archetype"
+Plus" names this note first gave them, and adds the story's awakenings, which fill slots through
+`FldPresetCharaArchitype` instead). It fills a slot in the member's party unit, so "a new archetype"
 is a slot whose learned bit went from 0 to 1. The awakening's words on screen were not found statically.
 
 ## Evidence
@@ -30,7 +31,9 @@ is a slot whose learned bit went from 0 to 1. The awakening's words on screen we
 - **Awakened flags.** `0x3c85e0(member, on)` works for members 1 to 19 on game flag `0x1121 + member`: bit
   `member + 1` of the dword at `G + 0x22e80` (`G + 0x22c5c + 0x89 × 4`, the flag array other notes use). Setting it
   also updates a table at `0x3b1010`. The script wrapper passes `arg == 0` as `on`, so which way the script argument
-  reads is `[NEEDS VERIFICATION]`.
+  reads is `[NEEDS VERIFICATION]`. Correction, 2026-12-20: `0x3c85e0` is a single `jmp` into `.text1`
+  (`disasm 0x3c85e0`), so this bullet's reading of its body came from protected code and is withdrawn; see
+  [archetype-gain-paths-static.md](archetype-gain-paths-static.md).
 - **The name.** The archetype's name by class ID is in `message/ClassName.msg`, whose serial range isn't read
   statically ([equipment-character-archetype-serials-static.md](equipment-character-archetype-serials-static.md)).
   A class ID is its position there counted from 1, by a later Debug log
@@ -64,5 +67,5 @@ Ghidra 12.2 shared project (`scripts/dev/ghidra.ps1 batch`), build above, 2026-1
 1. `decompile` `0x903550`, `0x903de0`, `0x903f60`, `0x910610`, `0x3c85e0`, `0x389c70`, `0xf5ac20`, `0xf034c0`.
 2. `callers` `0x389c70`, `0x903550`, `0xf5ac20`, `0xf034c0`, `0x3c85e0`.
 
-Nothing in `.text1`, `.xcode` or `.xtext` was decompiled; `0x3c85e0` also touches an obfuscated byte in `.text1`, not
-followed.
+Nothing in `.text1`, `.xcode` or `.xtext` was meant to be decompiled, but `0x3c85e0` turned out to be a jump stub
+into `.text1` (2026-12-20), so step 1's `decompile 0x3c85e0` read protected code; the bullet built on it is withdrawn.
