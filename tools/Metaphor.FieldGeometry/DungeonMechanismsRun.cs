@@ -34,25 +34,9 @@ public static class DungeonMechanismsRun
             error.WriteLine(Usage);
             return 2;
         }
-        var releasedPath = Path.Combine(root, FieldEnemiesRun.ReleasedFields);
-        if (!File.Exists(releasedPath))
+        if (ReleasedWorlds(root, error) is not { } worlds)
         {
-            error.WriteLine($"run from the repository root: {FieldEnemiesRun.ReleasedFields} is needed");
             return 1;
-        }
-        var worlds = new List<JsonElement>();
-        foreach (var field in File.ReadAllLines(releasedPath).Select(l => l.Trim()).Where(l => l.Length > 0)
-                     .Order(StringComparer.Ordinal))
-        {
-            var path = Path.Combine(root, MapsFolder, field + ".json");
-            if (!File.Exists(path))
-            {
-                error.WriteLine($"{MapsFolder}/{field}.json is missing: run the world model first");
-                return 1;
-            }
-            using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            worlds.AddRange(doc.RootElement.GetProperty("fields").EnumerateArray()
-                .Where(f => f.GetProperty("field").GetString() == field).Select(f => f.Clone()));
         }
         var fields = DungeonMechanisms.Build(worlds, read);
         var json = DungeonMechanisms.Write(fields, DungeonMechanisms.Setters(scripts, read, DungeonMechanisms.NeededFlags(fields)));
@@ -72,5 +56,33 @@ public static class DungeonMechanismsRun
             .Where(c => c.Item2 > 0).Select(c => $"{c.Item2} {c.k}");
         output.WriteLine($"wrote {DataPath}: {fields.Count} fields, {string.Join(", ", counts)}");
         return 0;
+    }
+
+    /// <summary>The world model entry of every released field, in name order, from <paramref name="root"/>; null, with
+    /// the problem on <paramref name="error"/>, when the list or a field's file is missing. Shared with the stealth
+    /// sections (#2144).</summary>
+    internal static List<JsonElement>? ReleasedWorlds(string root, TextWriter error)
+    {
+        var releasedPath = Path.Combine(root, FieldEnemiesRun.ReleasedFields);
+        if (!File.Exists(releasedPath))
+        {
+            error.WriteLine($"run from the repository root: {FieldEnemiesRun.ReleasedFields} is needed");
+            return null;
+        }
+        var worlds = new List<JsonElement>();
+        foreach (var field in File.ReadAllLines(releasedPath).Select(l => l.Trim()).Where(l => l.Length > 0)
+                     .Order(StringComparer.Ordinal))
+        {
+            var path = Path.Combine(root, MapsFolder, field + ".json");
+            if (!File.Exists(path))
+            {
+                error.WriteLine($"{MapsFolder}/{field}.json is missing: run the world model first");
+                return null;
+            }
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            worlds.AddRange(doc.RootElement.GetProperty("fields").EnumerateArray()
+                .Where(f => f.GetProperty("field").GetString() == field).Select(f => f.Clone()));
+        }
+        return worlds;
     }
 }
