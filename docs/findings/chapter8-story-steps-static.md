@@ -33,7 +33,7 @@ named by map id only. Nothing here has been heard in the game.
 - Their dungeon markers are dungeon rows 64 to 69, and the floors set those rows' flags (`0x3c0c + row`): map 203's
   `init` `0x3c4c` (64), map 206's `init` `0x3c4d` (65) with `0x11ca`, map 207's `e_2` `0x3c4e` (66) and `door_0014`
   `0x3c4f` (67, scene `e08_061_106m`), map 208's `entry_0157_006` `foe_hit_8` `0x3c50` (68, `e08_061_107m`). The
-  game's #69 stands on maps 207, 197, 194 and 209; no script read sets `0x3c51` by a constant.
+  game's #69 stands on maps 207, 197, 194 and 209; no script read sets `0x3c51` by a constant (but see [the temple's stages](#the-temples-stages-in-the-walk-2350)).
 - Map 209's `e_1` (`collision/f_0157_007`) runs battle `0x267` and scenes `e08_063_001` to `e08_067_002m`, then sets
   `0x2f0a`, `0x11cb` and `0x913`. `0x2f0a` is the flag `schedule_01_08`'s `common_D8_clear_yuugata` and
   `common_D8_clear_yoru` test (below).
@@ -240,6 +240,17 @@ and row 67 is reached. The guidance data was right; that the game asks before it
 - **Row 75 stays failing.** `base.cpk` holds no `layout/pos/f_0159_001.pos` (step 8), so map 238 has ground but no
   arrival point, and the travel point's script loads no map by a constant (chapter 9's note). Nothing in the static
   data says where the game puts the player there; the sweep says "has no arrival points in its file".
+
+### The temple's stages in the walk (#2350)
+
+`story-events.json` from `tools/Metaphor.StoryFlags --events` (2026-12-20) has `gimmick_0157_005`'s `s_1` on map 207
+set `0x3c51` with `0x2fb4` and `0x2f28`, so the temple's flags run `0x3c4c` to `0x3c51`. `Temple` in
+`tools/Metaphor.FieldWalk/Dungeon.cs` walks them, all row 63, the last ending at map 209's `e_1` (sets `0x2f0a`).
+Copies of `common_D8_clear_yoru` and `_shinya` are rows 63 and 64's setters, so the temple clears both, reached in
+simulation. No way on the world model
+leads to map 209, so its stage starts at map 209's first arrival, as the stage walks do there. `0x3c4d` (the east copy
+of #65, far from `e_2`) and `0x3c4e` (#66 on an area no route joins) fail: #2370. `0x3c4f` and `0x3c50` have no walk:
+map 208's entry enemies and the gimmick set the next flag.
 
 ## Steps
 

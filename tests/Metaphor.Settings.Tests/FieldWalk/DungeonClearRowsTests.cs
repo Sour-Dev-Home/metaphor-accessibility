@@ -38,6 +38,20 @@ public sealed class DungeonClearRowsTests
     }
 
     [Fact]
+    public void ADungeonClearsNoRowBeforeItsLastStagesRow()
+    {
+        // Row 36's setters are common_D6_clear_yugata copies with schedule_01_07's day_04_yoru (row-setters.json): a
+        // chapter 4 calendar row, before the waterway's row 41.
+        var rows = Committed.Value.Rows;
+        StoryRow Row(int number) => rows.Single(row => row.Row == number);
+
+        Assert.False(Dungeon.Waterway.Clears(Row(36)));
+        Assert.True(Dungeon.Waterway.Clears(Row(41)));
+        Assert.False(Dungeon.Warship.Clears(Row(41)));
+        Assert.True(Dungeon.Warship.Clears(Row(49)));
+    }
+
+    [Fact]
     public void RowsSixtyThreeAndSixtyFourAreClearedOnlyOnceTheTemplesLastStageIsWalked()
     {
         // common_D8_clear_yoru sets 0x11cc and common_D8_clear_shinya 0x11cd the same night (chapter 8, steps 2 and 3).

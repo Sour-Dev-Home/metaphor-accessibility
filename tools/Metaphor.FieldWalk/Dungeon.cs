@@ -50,8 +50,8 @@ public sealed record Dungeon(
 
     /// <summary>The temple, maps 203 to 210, 197 and 194: dungeon flags 0x3c4c (map 203's <c>init</c>) to 0x3c51 (map
     /// 207's <c>gimmick_0157_005</c> <c>s_1</c>, story-events.json, build 548ddc95), then map 209's <c>e_1</c>, which sets
-    /// 0x2f0a and 0x11cb and calls the calendar; with 0x2f0a on, <c>common_D8_clear_yoru</c> sets row 64's 0x11cc that
-    /// night and <c>common_D8_clear_shinya</c> row 65's 0x11cd after it (docs/findings/chapter8-story-steps-static.md,
+    /// 0x2f0a and 0x11cb and calls the calendar; with 0x2f0a on, <c>common_D8_clear_yoru</c> sets row 63's end, 0x11cc, that
+    /// night and <c>common_D8_clear_shinya</c> row 64's, 0x11cd, after it (docs/findings/chapter8-story-steps-static.md,
     /// steps 2 and 3). Row 63 is current throughout.</summary>
     public static readonly Dungeon Temple = new(
         "the temple", 0x3c4c, 0x3c51, [63, 63, 63, 63, 63, 63], "f_0157_007", "e_1", "common_D8_clear");
