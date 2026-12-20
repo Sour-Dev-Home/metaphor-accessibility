@@ -120,6 +120,9 @@ internal sealed record HookServices
     /// <summary>Reads the story flags and typed names (#81, #107); the loader locates what it reads.</summary>
     public GameDataRead GameData { get; init; } = new();
 
+    /// <summary>Reads the weather getter's cache (#192); the loader locates the calendar object it lives in.</summary>
+    public WeatherRead Weather { get; init; } = new();
+
     /// <summary>Reads the character name table (#81); the loader locates what it reads.</summary>
     public DataTableRead CharacterTable { get; init; } = DataTableRead.Characters();
 
@@ -155,6 +158,7 @@ internal sealed record HookServices
         VirtueTable,
         Voice,
         VoiceController,
+        Weather,
     ];
 
     /// <summary>Reads the lip-sync controller for the voice hold (#1091); the loader locates what it reads.</summary>

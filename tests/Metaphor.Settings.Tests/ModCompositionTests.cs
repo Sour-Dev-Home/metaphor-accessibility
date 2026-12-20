@@ -368,6 +368,8 @@ public sealed class ModCompositionTests
         public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);
 
         public int? DaysLeft() => null;
+
+        public int? Weather() => null;
     }
 
     private sealed class RoamingField : IFieldReads
