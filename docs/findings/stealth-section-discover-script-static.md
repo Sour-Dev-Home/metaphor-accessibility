@@ -13,7 +13,9 @@ For #2144. A field script marks a stealth section by calling `FldEntryEnemyDisco
 <enemy table no>)`: from then on, the named script function runs when that enemy discovers the player. In the released
 fields one section does this from a trigger volume: map 145 (`f_0151_007`), the cavern after map 144. Its `e_1` volume
 registers it and sets `0x2a16` and `0x3c13`; its `e_2` volume drops it and sets `0x2a04` and `0x3c14`. Map 144
-(`f_0151_006`), where the 2026-12-17 by-ear session placed the sneak-past, registers nothing.
+(`f_0151_006`), where the 2026-12-17 by-ear session placed the sneak-past, registers nothing. Dungeon `f_0156`
+registers through the shared helpers instead, with no trigger volume: three more sections, on maps 212, 215 and 217
+(#2384, [below](#dungeon-7s-sneak-sections-f_0156)).
 
 ## Evidence
 
@@ -47,26 +49,65 @@ Other registrations, not taken:
 - The shared library every field script carries (some 640 copies) registers through `DNG_G_EnemySetUp_Sneak`, called
   by `DNG_G_D7_NPC_TALKEDEVENT` and `DNG_G_EnemyHakken`, dungeon 7's helpers. No released field's trigger volume calls
   them.
-- Dungeon `f_0156` registers through the shared helpers on several released fields: `DNG_G_EnemySetUp_Sneak` from
-  `init/fini_0156_005` and `_007`'s `pre_fadein_init` (on map entry), `DNG_G_EnemySetUp_Sneak_Down` from
-  `gimmick/gimmick_0156_002`, `_005` and `_007`'s `setup`, and their `e_2` volumes swap registrations
-  (`f_0156_005`'s drops `Hakken7`, `Hakken8` and registers `Hakken5`, `Hakken6`; `f_0156_007`'s drops `Hakken4` and
-  registers `Hakken9`). That looks like stealth too, but it starts on map entry with no volume and no start flags, so
-  the generator leaves it out; whether, and between which flags, it is a stealth section is `[NEEDS VERIFICATION]`.
-  The maintainer scoped the warning to the mine's section.
+- Dungeon `f_0156` registers through the shared helpers: see the next section.
 
 Outside the shared library's copy, map 144's scripts (`collision`, `door`, `gimmick` and `init` `_0151_006`) call
 neither `FldEntryEnemyDiscoverScript_Register` nor any `EnemySetUp` function. Its entry scene turns the field's enemies' AI on
 (`FldEnemyAllSetAIActive(1)`), as many fields do. Whether the by-ear session's "map 144" was the cavern of map 145 is
 `[NEEDS VERIFICATION by ear]`; a note on #2143 already put the tunnel on map 145, and
 [`chapter1-area-descriptions-after-the-first-boss-static.md`](chapter1-area-descriptions-after-the-first-boss-static.md)
-left both open.
+left both open. Since #2384 the area descriptions (`data/fields/area-descriptions.json`) call map 145, not 144, a
+sneak-past stretch, and a test holds every description that says so to a map in the data file below.
+
+## Dungeon 7's sneak sections (`f_0156`)
+
+For #2384. The dungeon's scripts open `message/field/dng_D07_*.msg`, so the shared helpers named `D7` are its own.
+Three of its fields are stealth sections: the player stuns each patrolling enemy from behind, and being seen starts a
+fight.
+
+| Map | Field | Starts | Ends | Under way while |
+| --- | --- | --- | --- | --- |
+| 212 | `f_0156_002` | an NPC's `talk01` (`npc/npc_D07_02_01_2` to `_04_2`) calls `DNG_G_D7_NPC_TALKEDEVENT` | `DNG_G_D7_2_EN_END` | `0x2e62` set; `0x2e15`, `0x3c42` clear |
+| 215 | `f_0156_005` | `init/fini_0156_005`'s `pre_fadein_init`, while `0x2e19` is clear | `DNG_G_D7_5_EN_END` | `0x2e62` set; `0x2e3e`, `0x3c45` clear |
+| 217 | `f_0156_007` | `init/fini_0156_007`'s `pre_fadein_init`, while `0x2e1c` is clear | `DNG_G_D7_7_EN_END` | `0x2e62` set; `0x2e3d`, `0x3c46` clear |
+
+- **Start.** Each start sets `0x2e62`, sets counter `0xeb` to the number of enemies (3, 7 and 8) and calls
+  `DNG_G_EnemySetUp_Sneak(Hakken<n>, Break<n>, <table no>)` per enemy, which calls
+  `FldEntryEnemyDiscoverScript_Register`, `FldEnemySetTargetActive(<enemy>, False)` and `FldEnemySetAccessGmc` with
+  `AccessPointName_DNG_GLOBAL_ACTION_STUN`. Only these three set `0x2e62` (`--script-calls ... BitOn 0x2e62`). The
+  talk also sets `0x3c41`; map 215's entry scene sets `0x3c44` after it. `init` turns on
+  `DNG_G_ACTION_TABOO_D7_Stealth(True)` while the map's end flag (`0x2e3e`, `0x2e3d`) is clear, which calls
+  `FldBgmSetForceFastBattle(True)`.
+- **Stunning an enemy.** Each `Break<n>` in `entry/entry_0156_<b>` calls `DNG_G_EnemyBreak_Sneak(<table no>, <flag>,
+  <b>, ...)`, which unregisters the enemy's discover script and counts `0xeb` down. At zero it calls
+  `DNG_G_D7_2_EN_END`, `_5_` or `_7_` by its third argument (2, 5 or 7, the field's number; its instructions compare
+  the argument with each).
+- **End.** Each `EN_END` clears `0x2e62` (`_7_` also `0x2e63`), turns the stealth rules off
+  (`DNG_G_ACTION_TABOO_D7_Stealth(False)`), and sets its own two flags (`0x2e15` and `0x3c42`; `0x2e3e` and `0x3c45`;
+  `0x2e3d` and `0x3c46`), which nothing else sets, and `0x2906`, which many functions set.
+- **Being seen.** Each `Hakken<n>` calls `DNG_G_EnemyHakken`: a scene, then `DNG_G_callbattle(0xe0)`. When
+  `BtlGetResult()` returns 3 it sets the enemies up again (`DNG_G_EnemySetUp_Re`), sets `0x2903` and calls
+  `GAMEOVER_SCRIPTEVENT`; any other result goes on to that enemy's `Break<n>`, as if it had been stunned. What result
+  3 is, so whether losing or fleeing ends the game, is `[NEEDS VERIFICATION]`.
+- **Mid-section.** `collision/f_0156_005`'s `e_2` drops `Hakken7`, `Hakken8` and registers `Hakken5`, `Hakken6`;
+  `f_0156_007`'s drops `Hakken4` and registers `Hakken9`. `gimmick/gimmick_0156_<b>`'s `setup` calls
+  `DNG_G_EnemySetUp_Sneak_Down` for each enemy, which registers nothing: it lays an enemy whose flag says it was
+  stunned back down.
+
+The entry scene registers only while `0x2e19` (or `0x2e1c`) is clear, and the scene itself sets it. Whether the
+registrations outlast leaving the map and coming back mid-section is `[NEEDS VERIFICATION]`; the window above holds
+either way, as the flags stay. Whether `FieldUnit.Stunned` reads an enemy stunned here as stunned, so the warning
+drops it, is `[NEEDS VERIFICATION by ear]`.
 
 `tools/Metaphor.FieldGeometry --stealth` reads this into `data/fields/stealth-sections.json`: for each released field,
 the one trigger volume that reaches `FldEntryEnemyDiscoverScript_Register` (directly or one level into the script's own
 functions, never a `DNG_` helper), the volumes that reach `..._Unregister`, and the flags between. Over the released
-fields it finds map 145 alone. The mod's enemy-close warning speaks only while that window is open
-(`src/Metaphor.Features.Field/StealthSections.cs`).
+fields it finds map 145 alone. Since #2384 it adds the sections registered outside a volume
+(`tools/Metaphor.FieldGeometry/StealthSectionEntryScan.cs`): their start and end functions are the table above, the
+one part written by hand, and their flags are read from the scripts: the flags the start sets (two calls deep, through
+the shared helpers) that the end clears, and those the end sets that no other function of the start's script sets. The
+start must still reach the registration, or the section drops out. The mod's enemy-close warning speaks only while a
+section's window is open (`src/Metaphor.Features.Field/StealthSections.cs`).
 
 ## Steps
 
@@ -81,3 +122,8 @@ fields it finds map 145 alone. The mod's enemy-close warning speaks only while t
 3. Volumes and their functions: `data/fields/maps/f_0151_007.json` (`e_1`, `e_2`, `e_4` among eight).
 4. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --stealth base.cpk` writes the data file; `--check`
    compares it.
+5. Dungeon 7, from step 1's full output: filter each `f_0156` script's lines against those of a script that is the
+   shared library alone (`gimmick/gimmick_0156_001`) to see its own calls. `... --script-dump base.cpk
+   init/fini_0156_005 init pre_fadein_init`, `... entry/entry_0156_005 DNG_G_EnemyBreak_Sneak` and
+   `... entry/entry_0156_005 DNG_G_EnemyHakken` give the branches quoted above (output kept outside the repository).
+   `... --script-calls base.cpk BitOn,BitOff 0x2e62` (and each end flag) for their setters.
