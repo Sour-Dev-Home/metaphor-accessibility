@@ -10,6 +10,7 @@
   [`objective-free-days-and-night-static.md`](objective-free-days-and-night-static.md),
   [`objective-town-steps-chapter-1-static.md`](objective-town-steps-chapter-1-static.md),
   [`objective-row-23-bounty-clerk-static.md`](objective-row-23-bounty-clerk-static.md),
+  [`people-placements-static.md`](people-placements-static.md),
   [`minimap-data-converts-map-points-to-world.md`](minimap-data-converts-map-points-to-world.md),
   [`map-icon-point-variant-is-the-minimap-floor-static.md`](map-icon-point-variant-is-the-minimap-floor-static.md),
   [`travel-network-static.md`](travel-network-static.md) and
@@ -63,10 +64,17 @@ position 2, 1,000 units from it. The kind 4 marker #29 also stands on map 5 by t
 itself, so no data is added.
 
 **Row 30.** Only two scripts hold `call_e07_011_002m`: `npc_0002_001_CLIFF_04.cnut`, whose `talk01` reads counter
-`0x32`, sets it to 3 and calls it, and `npc_0002_004_CLIFF_02.cnut`, where no function calls it. Map 5's `.npctbl`
-places that person as `npc_0002_001_CLIFF_04_01` at (-4465.7, 182.6, 4644.4), 560 units north of position 4, where
-row 29 began. Which of `talk01`'s branches counter `0x32` picks is `[NEEDS VERIFICATION]`. There is no marker for
-row 30 on map 5, so `O` gave the exit fallback, the way to the runner (route check below).
+`0x32`, sets it to 3 and calls it, and `npc_0002_004_CLIFF_02.cnut`, where no function calls it. Which of `talk01`'s
+branches counter `0x32` picks is `[NEEDS VERIFICATION]`. There is no marker for row 30 on map 5, so `O` gave the exit
+fallback, the way to the runner (route check below).
+
+Who runs that script: map 5's people table, not the `.npc` record's name. An earlier draft took the record named
+`npc_0002_001_CLIFF_04_01`, at (-4465.7, 182.6, 4644.4), but the table gives that record the script
+`npc_0002_001_CLIFF_10`. It gives `npc_0002_001_CLIFF_04` to `npc_0002_001_CLIFF_25_01` at (-2459.4, 155.2, 3053.6),
+by day, from `0x1195` until `0x1199`, and to `npc_0002_001_CLIFF_21_01` at night from `0x1199`, after the row
+(`data/people/placements.json`, rows 5, 6 and 15 of `f_0002_001`; [people placements](people-placements-static.md)).
+Row 30 starts at 06-28 `hiru`, so the draft stands at `npc_0002_001_CLIFF_25_01` (2026-12-20, #2229). The table's
+from and until flags are guessed there, so which person stands there is `[NEEDS VERIFICATION]` by ear.
 
 **Row 31.** `call_e07_011_002m` ends with `SeqCallCalendar()`. The calendar's `day_28_yoru` and `day_28_shinya` set
 nothing and place nobody; `day_29_asa` sets `0x1197`. So the player is likely free in the town at night until the bed

@@ -124,7 +124,8 @@ public static class SweepCommand
         var stages = Sweep.Stages(new StageWalks(walks), stagePlayer, error.WriteLine, settings);
         var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings), walks, TimeWalks.Load(data, walks), stages);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
-        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings);
+        var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings,
+            ChapterRows.Of(File.ReadAllText(Path.Combine(data, "objectives", "chapters.json"))));
         if (outFile is not null)
         {
             File.WriteAllText(outFile, table);

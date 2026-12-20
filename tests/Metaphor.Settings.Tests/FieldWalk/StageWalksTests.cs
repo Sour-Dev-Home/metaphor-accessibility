@@ -241,7 +241,7 @@ public sealed class StageWalksTests
             new(0x3c15, 7, "entry", null, null, null, false, 0, 0, "no way on"),
         ];
 
-        var table = Sweep.Table([], [], "548ddc95", "follow-the-mod", storyEvents: true, stages);
+        var table = CoverageTable.Of([], [], "548ddc95", "follow-the-mod", storyEvents: true, stages);
 
         Assert.Contains("1 of 3 flags reached (33%); 1 of the 2 with a field walk (50%).", table, StringComparison.Ordinal);
         Assert.Contains("| 0x3c12 | 7 | walk-in | 140 | 145 | failed | 143 | 600.0 | 9 | 143 in_1 (-19600, -796) | the time budget ran out |", table, StringComparison.Ordinal);

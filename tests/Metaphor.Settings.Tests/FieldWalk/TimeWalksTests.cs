@@ -324,7 +324,7 @@ public sealed class TimeWalksTests
 
         var cleared = Sweep.Simulate(rows, walks, time, [Last(true)]);
         var stuck = Sweep.Simulate(rows, walks, time, [Last(false)]);
-        var table = Sweep.Table(cleared, [], "548ddc95", "follow-the-mod");
+        var table = CoverageTable.Of(cleared, [], "548ddc95", "follow-the-mod");
 
         Assert.Equal([false, true, true], cleared.Select(row => row.Simulated));
         Assert.Equal([true, true, true], cleared.Select(row => row.Reached));

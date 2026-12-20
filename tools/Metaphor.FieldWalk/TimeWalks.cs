@@ -144,6 +144,12 @@ public sealed class TimeWalks
             world.FieldOf);
     }
 
+    /// <summary>Why a row the dungeon's clear script ends isn't reached when its last stage wasn't walked.</summary>
+    public const string NotCleared = "the dungeon's last stage wasn't walked to its end";
+
+    /// <summary>The slot that sets <paramref name="flag"/>, or null when none does.</summary>
+    public GameTime? SetBy(int flag) => schedule.Setting(flag)?.At;
+
     /// <summary>Whether <paramref name="row"/> is one time ends: a calendar step ends it and no field event does, or the
     /// dungeon's clear script does (<c>common_D4_clear_yoru</c>, row 18).</summary>
     public static bool Applies(StoryRow row)
@@ -157,9 +163,15 @@ public sealed class TimeWalks
     /// call (<see cref="RealWalks.CalendarCalls"/>), that walk's map and whether it got there; <paramref name="cleared"/>:
     /// whether the dungeon's last stage was walked to its end; <paramref name="from"/>: the map the row before left the
     /// player on, when the row's first slot places them nowhere; <paramref name="started"/>: when the event that set the
-    /// row's start flag called the calendar (<see cref="RealWalks.StartedByCall"/>), whether the row before got to it.
+    /// row's start flag called the calendar (<see cref="RealWalks.StartedByCall"/>), whether the row before got to it;
+    /// <paramref name="fromAt"/>: the slot the row before's event happened in, when it called no calendar. A row that
+    /// starts in that slot starts where that event left the player, not where the slot placed them before it (map 184's
+    /// <c>e_2</c> sends the player from the road the 07-04 <c>yoru</c> slot placed them on to the tavern, map 29,
+    /// docs/findings/chapter4-story-steps-static.md).
     /// </summary>
-    public TimePlan Plan(StoryRow row, (int Map, bool Reached)? walk = null, bool cleared = false, int? from = null, bool? started = null)
+    public TimePlan Plan(
+        StoryRow row, (int Map, bool Reached)? walk = null, bool cleared = false, int? from = null, bool? started = null,
+        GameTime? fromAt = null)
     {
         ArgumentNullException.ThrowIfNull(row);
         if (row.Setters.FirstOrDefault(setter => setter.When is not null) is not { When: { } when })
@@ -168,7 +180,7 @@ public sealed class TimeWalks
             return ClearsDungeon(row)
                 ? cleared
                     ? new(row, [new(TimeAction.DungeonClear, null, "dungeon clear")], true, null, from)
-                    : new(row, [], false, "the dungeon's last stage wasn't walked to its end")
+                    : new(row, [], false, NotCleared)
                 : new(row, [], false, "no calendar step or clear script ends it");
         }
         var target = GameTime.Parse(when);
@@ -184,6 +196,11 @@ public sealed class TimeWalks
         var now = start.At;
         var map = start.Places ?? from ?? schedule.Before(now).FirstOrDefault(slot => slot.Places is not null)?.Places;
         Apply(start, flags, ref map);
+        if (fromAt == now && from is not null)
+        {
+            // The row before's event came after the start slot placed the player.
+            map = from;
+        }
         var steps = new List<TimeStep>();
         if (walk is { } walked)
         {
