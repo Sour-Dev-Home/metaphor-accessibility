@@ -68,7 +68,7 @@ public sealed class GateWaitsTests
                      "0x800": ["init/fini_0001_001 post_fadein_init", "DNG_G_Start (28 scripts)"]}}
         """;
 
-    private static readonly FieldMechanisms Data = FieldMechanisms.Parse(Json);
+    internal static readonly FieldMechanisms Data = FieldMechanisms.Parse(Json);
 
     private static string? Waits(
         FieldUnit unit, Func<int, bool?>? flag = null, bool on = true, bool compass = false, int? map = Map) =>
