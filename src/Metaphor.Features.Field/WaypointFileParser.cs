@@ -17,24 +17,26 @@ internal sealed record WaypointFile(
 internal static class WaypointFileParser
 {
     /// <summary>The file's lists in <paramref name="json"/>; throws a <see cref="FormatException"/> saying what breaks
-    /// the schema.</summary>
-    public static WaypointFile Parse(string json)
+    /// the schema. The tests on the shipped file use this strict parse, so a bad draft there fails CI (#2354).</summary>
+    public static WaypointFile Parse(string json) => Parse(json, skipped: null);
+
+    /// <summary>As <see cref="Parse(string)"/>, but a waypoint marked <c>"draft": true</c> that breaks the schema is
+    /// left out, its problem handed to <paramref name="skipped"/>, rather than the whole file (#2354): one bad draft
+    /// would otherwise leave the player no guidance anywhere. Anything else that breaks the schema still throws.
+    /// </summary>
+    public static WaypointFile Parse(string json, Action<string>? skipped)
     {
         var lists = Lists(json, WaypointsFile, "waypoints", "markers", "menus", "free");
         var waypoints = new List<ObjectiveWaypoint>();
         foreach (var row in lists["waypoints"])
         {
-            Only(row, WaypointsFile, "field", "row", "lastRow", "x", "y", "z", "after", "before", "build", "draft", "within");
-            var field = ObjectiveData.Field(row, WaypointsFile);
-            var index = Row(row, field, "a waypoint");
-            var last = LastRow(row, index, field);
-            var x = (float)Number(row, WaypointsFile, "x", field);
-            var z = (float)Number(row, WaypointsFile, "z", field);
-            float? y = row.TryGetProperty("y", out _) ? (float)Number(row, WaypointsFile, "y", field) : null;
-            var (gate, build, draft, room) = (Gate(row, field), Build(row, field), Draft(row, field), Room(row, field));
-            for (var each = index; each <= last; each++)
+            try
             {
-                waypoints.Add(new(field, each, x, z, gate, y, build, draft, room));
+                waypoints.AddRange(Waypoints(row));
+            }
+            catch (FormatException refused) when (skipped is not null && IsDraft(row))
+            {
+                skipped($"{refused.Message}; draft left out");
             }
         }
         // A hand-placed waypoint wins over every draft on its field and row (#1097).
@@ -71,6 +73,26 @@ internal static class WaypointFileParser
         }
         return new(waypoints, markers, menus, free);
     }
+
+    // The waypoints one row of the list gives, one per row it covers; throws a FormatException saying what's wrong.
+    private static List<ObjectiveWaypoint> Waypoints(JsonElement row)
+    {
+        Only(row, WaypointsFile, "field", "row", "lastRow", "x", "y", "z", "after", "before", "build", "draft", "within");
+        var field = ObjectiveData.Field(row, WaypointsFile);
+        var index = Row(row, field, "a waypoint");
+        var last = LastRow(row, index, field);
+        var x = (float)Number(row, WaypointsFile, "x", field);
+        var z = (float)Number(row, WaypointsFile, "z", field);
+        float? y = row.TryGetProperty("y", out _) ? (float)Number(row, WaypointsFile, "y", field) : null;
+        var (gate, build, draft, room) = (Gate(row, field), Build(row, field), Draft(row, field), Room(row, field));
+        return [.. Enumerable.Range(index, last - index + 1)
+            .Select(each => new ObjectiveWaypoint(field, each, x, z, gate, y, build, draft, room))];
+    }
+
+    // Whether a row of the list says "draft": true, whatever else is wrong with it (#2354).
+    private static bool IsDraft(JsonElement row) =>
+        row.ValueKind == JsonValueKind.Object && row.TryGetProperty("draft", out var value) &&
+        value.ValueKind == JsonValueKind.True;
 
     private static int Row(JsonElement row, string field, string what) =>
         row.TryGetProperty("row", out var value) && value.ValueKind == JsonValueKind.Number &&
