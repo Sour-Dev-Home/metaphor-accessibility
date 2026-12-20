@@ -121,7 +121,7 @@ public static class SweepCommand
                 ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer(), settings, transcript, output, error)
                 : Fail(error);
         }
-        var stages = Dungeon.Walked.SelectMany(dungeon => Sweep.Stages(new StageWalks(walks, dungeon), stagePlayer, error.WriteLine, settings)).ToList();
+        var stages = Sweep.Stages(walks, Dungeon.Walked, stagePlayer, error.WriteLine, settings);
         var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings), walks, TimeWalks.Load(data, walks), stages);
         var maps = rowsOnly ? [] : Sweep.Maps(walks, error.WriteLine);
         var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings,

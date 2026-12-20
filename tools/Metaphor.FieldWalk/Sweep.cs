@@ -209,6 +209,16 @@ public static partial class Sweep
             : string.Join("/", plan.Row.Setters.Select(any => any.Trigger).Distinct());
     }
 
+    /// <summary>Walks the stages of each of <paramref name="dungeons"/> in turn, over <paramref name="walks"/> (the sweep's
+    /// dungeons are <see cref="Dungeon.Walked"/>, #2392).</summary>
+    public static IReadOnlyList<StageWalk> Stages(
+        RealWalks walks, IEnumerable<Dungeon> dungeons, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings)
+    {
+        ArgumentNullException.ThrowIfNull(walks);
+        ArgumentNullException.ThrowIfNull(dungeons);
+        return dungeons.SelectMany(dungeon => Stages(new StageWalks(walks, dungeon), player, progress, settings)).ToList();
+    }
+
     /// <summary>Walks every dungeon stage of <paramref name="stages"/> with the player <paramref name="player"/> makes.
     /// </summary>
     public static IReadOnlyList<StageWalk> Stages(StageWalks stages, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings)
