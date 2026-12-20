@@ -35,16 +35,25 @@ public sealed record TravelCondition(IReadOnlyList<int> Needs, IReadOnlyList<int
 
 /// <summary>A point of a region's travel map (#2195): its id (its row), its point type, the map id it leads to and
 /// that map's field, whether that field is in a released chapter, its name's message label, the script function that
-/// takes the player there, its place on the map, the road map and the 1-to-3 value read with it (<paramref name="Days"/>,
-/// whose meaning is [NEEDS VERIFICATION]), and when it shows.</summary>
+/// takes the player there, its place on the map, the road map and the 1-to-3 value read with it
+/// (<paramref name="RoadValue"/>: not the trip's days, and otherwise [NEEDS VERIFICATION]), and when it shows.</summary>
 public sealed record TravelDestination(
     int Id, int Type, int Map, string? Field, bool Released, string? Name, string? Script, float X, float Y, int RoadMap,
-    int Days, TravelCondition When);
+    int RoadValue, TravelCondition When)
+{
+    /// <summary>The point type the trip's day count adds a day for (<see cref="Camp"/>).</summary>
+    public const int CampType = 10;
+
+    /// <summary>Whether the point is a camp, which adds a day to a trip that passes it: <c>0xf2e670</c>, the writer of
+    /// the days <c>SortieMapUI_GetPathNeedDay</c> returns, counts the route's points of type 10 on build 548ddc95
+    /// (docs/findings/travel-network-static.md#days).</summary>
+    public bool Camp => Type == CampType;
+}
 
 /// <summary>A path of a region's travel map (#2195): its id (its row), the points it joins, its path type, its road map,
-/// the 1-to-3 value read with that map (<paramref name="Days"/>, [NEEDS VERIFICATION]) and when it shows. The game
-/// also hides a path when either end is hidden.</summary>
-public sealed record TravelRoute(int Id, int From, int To, int Type, int RoadMap, int Days, TravelCondition When);
+/// the 1-to-3 value read with that map (<paramref name="RoadValue"/>: not the trip's days, and otherwise
+/// [NEEDS VERIFICATION]) and when it shows. The game also hides a path when either end is hidden.</summary>
+public sealed record TravelRoute(int Id, int From, int To, int Type, int RoadMap, int RoadValue, TravelCondition When);
 
 /// <summary>One region's travel network (#2195): its destinations and routes.</summary>
 public sealed record TravelRegion(string Name, IReadOnlyList<TravelDestination> Destinations,
@@ -71,8 +80,8 @@ public static class TravelRegionBuilder
     private const int PointScript = 13;
     private const int PointX = 15;
     private const int PointY = 16;
-    private const int PointRoadMap = 25;      // read with PointDays by 0x5e74a0
-    private const int PointDays = 33;
+    private const int PointRoadMap = 25;      // read with PointRoadValue by 0x5e74a0
+    private const int PointRoadValue = 33;
 
     private const int PathFrom = 0;
     private const int PathTo = 1;
@@ -82,7 +91,7 @@ public static class TravelRegionBuilder
     private const int PathSecondSwitch = 6;
     private const int PathType = 8;           // SortieMapUI_GetPathType
     private const int PathRoadMap = 22;       // SortieMapUI_GetPathMapID
-    private const int PathDays = 49;          // read with PathRoadMap by 0x5e73f0
+    private const int PathRoadValue = 49;     // read with PathRoadMap by 0x5e73f0
 
     /// <summary>The region <paramref name="name"/> from its tables, or null when either has a column count other than
     /// <see cref="PointColumns"/> and <see cref="PathColumns"/>. <paramref name="fieldOf"/> gives a map id's field (null
@@ -106,7 +115,7 @@ public static class TravelRegionBuilder
             destinations.Add(new TravelDestination(
                 row, points.Number(row, PointType), map, field, field is not null && released(field),
                 points.Text(row, PointName), points.Text(row, PointScript), points.Real(row, PointX),
-                points.Real(row, PointY), points.Number(row, PointRoadMap), points.Number(row, PointDays),
+                points.Real(row, PointY), points.Number(row, PointRoadMap), points.Number(row, PointRoadValue),
                 TravelCondition.From(points.Number(row, PointFirstFlag), points.Number(row, PointFirstSwitch),
                     points.Number(row, PointSecondFlag), points.Number(row, PointSecondSwitch))));
         }
@@ -115,7 +124,7 @@ public static class TravelRegionBuilder
         {
             routes.Add(new TravelRoute(
                 row, paths.Number(row, PathFrom), paths.Number(row, PathTo), paths.Number(row, PathType),
-                paths.Number(row, PathRoadMap), paths.Number(row, PathDays),
+                paths.Number(row, PathRoadMap), paths.Number(row, PathRoadValue),
                 TravelCondition.From(paths.Number(row, PathFirstFlag), paths.Number(row, PathFirstSwitch),
                     paths.Number(row, PathSecondFlag), paths.Number(row, PathSecondSwitch))));
         }

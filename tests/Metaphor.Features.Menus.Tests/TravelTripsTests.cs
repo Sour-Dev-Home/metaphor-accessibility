@@ -4,23 +4,22 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Menus.Tests;
 
-/// <summary>The travel map's trip line (#2201): a destination's days and whether it is open, from the travel data's
-/// shape (docs/findings/travel-network-static.md). Made-up data and file text only.</summary>
+/// <summary>The travel map's trip line (#2201): whether a destination is open, from the travel data's shape
+/// (docs/findings/travel-network-static.md). Made-up data and file text only.</summary>
 [Trait("Category", "Unit")]
 public sealed class TravelTripsTests
 {
-    // Point 0 needs nothing; 1 needs flag 10 and flag 11 clear; 2 has no days; 3 is never shown; 4's days are out of
-    // range.
+    // Point 0 needs nothing; 1 needs flag 10 and flag 11 clear; 2 needs flag 10; 3 is never shown. 1 has the road value
+    // the tool once wrote as its days, and 0 the old key itself: neither is a trip's days (#2201).
     private const string Region = """
         {
-          "format": 1,
+          "format": 2,
           "region": "Test",
           "destinations": [
             { "id": 0, "days": 1, "needs": [], "needsOff": [] },
-            { "id": 1, "days": 2, "needs": [10], "needsOff": [11] },
+            { "id": 1, "roadValue": 2, "camp": false, "needs": [10], "needsOff": [11] },
             { "id": 2, "needs": [10], "needsOff": [] },
-            { "id": 3, "days": 3, "needs": [], "needsOff": [], "disabled": true },
-            { "id": 4, "days": 7, "needs": [], "needsOff": [] }
+            { "id": 3, "roadValue": 3, "needs": [], "needsOff": [], "disabled": true }
           ],
           "routes": []
         }
@@ -35,14 +34,16 @@ public sealed class TravelTripsTests
 
     private bool? Flag(int flag) => flags.TryGetValue(flag, out var set) ? set : null;
 
+    // #2201: a trip's days depend on the route from where the player is (0xf2e670), so a destination has none of its
+    // own; the line said "1 day" or "2 days" from the road value before.
     [Fact]
-    public void AnOpenDestinationSaysItsDaysAndOpen()
+    public void AnOpenDestinationSaysOpenAndNoDays()
     {
         flags[10] = true;
         flags[11] = false;
 
-        Assert.Equal("1 day, open", trips.Line(new TravelPlace(0, 0), Flag));
-        Assert.Equal("2 days, open", trips.Line(new TravelPlace(0, 1), Flag));
+        Assert.Equal("open", trips.Line(new TravelPlace(0, 0), Flag));
+        Assert.Equal("open", trips.Line(new TravelPlace(0, 1), Flag));
         Assert.Empty(problems);
     }
 
@@ -52,26 +53,14 @@ public sealed class TravelTripsTests
         flags[10] = true;
         flags[11] = true;
 
-        Assert.Equal("2 days, closed", trips.Line(new TravelPlace(0, 1), Flag));
-        Assert.Equal("3 days, closed", trips.Line(new TravelPlace(0, 3), Flag));
+        Assert.Equal("closed", trips.Line(new TravelPlace(0, 1), Flag));
+        Assert.Equal("closed", trips.Line(new TravelPlace(0, 3), Flag));
     }
 
     [Fact]
-    public void UnknownDaysSayOnlyWhetherItIsOpen()
+    public void AnUnreadFlagOrAnUnknownPlaceSaysNothing()
     {
-        flags[10] = false;
-
-        Assert.Equal("closed", trips.Line(new TravelPlace(0, 2), Flag));
-        Assert.Equal("open", trips.Line(new TravelPlace(0, 4), Flag));
-    }
-
-    [Fact]
-    public void AnUnreadFlagSaysOnlyTheDays() =>
-        Assert.Equal("2 days", trips.Line(new TravelPlace(0, 1), Flag));
-
-    [Fact]
-    public void NeitherKnownOrAnUnknownPlaceSaysNothing()
-    {
+        Assert.Null(trips.Line(new TravelPlace(0, 1), Flag));
         Assert.Null(trips.Line(new TravelPlace(0, 2), Flag));
         Assert.Null(trips.Line(new TravelPlace(0, 9), Flag));
         Assert.Null(trips.Line(new TravelPlace(1, 0), _ => true));
@@ -84,7 +73,7 @@ public sealed class TravelTripsTests
             problems.Add);
 
         Assert.Null(broken.Line(new TravelPlace(0, 0), _ => true));
-        Assert.Equal("1 day, open", broken.Line(new TravelPlace(1, 0), _ => true));
+        Assert.Equal("open", broken.Line(new TravelPlace(1, 0), _ => true));
         Assert.Single(problems);
     }
 
@@ -114,7 +103,7 @@ public sealed class TravelTripsTests
         var shipped = TravelTrips.Load(Path.Combine(RepositoryRoot(), "data", "travel"), problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal("1 day, open", shipped.Line(new TravelPlace(0, 0), _ => null));
+        Assert.Equal("open", shipped.Line(new TravelPlace(0, 0), _ => null));
     }
 
     [Fact]
@@ -130,8 +119,8 @@ public sealed class TravelTripsTests
 
         destination.Shown(new TravelPlace(0, 0), new MessageReference(4, 0), null);
 
-        Assert.Equal(["Harbour. 1 day, open"], announcer.Said.Select(said => said.Text));
-        Assert.Equal("Harbour. 1 day, open", destination.Current);
+        Assert.Equal(["Harbour. open"], announcer.Said.Select(said => said.Text));
+        Assert.Equal("Harbour. open", destination.Current);
     }
 
     [Fact]
@@ -158,7 +147,7 @@ public sealed class TravelTripsTests
         Assert.Null(line(new TravelPlace(0, 0)));
         Assert.Equal(0, loads);
         on = true;
-        Assert.Equal("1 day, open", line(new TravelPlace(0, 0)));
+        Assert.Equal("open", line(new TravelPlace(0, 0)));
     }
 
     private static string RepositoryRoot()

@@ -11,8 +11,14 @@ public sealed record TravelIndexEntry(string Region, string Status, string? Reas
 /// version, the game build and the source.</summary>
 public static class TravelNetworkJson
 {
-    /// <summary>The files' format; bump it when a key changes meaning.</summary>
-    public const int Format = 1;
+    /// <summary>The files' format; bump it when a key changes meaning. 2: <c>days</c> became <c>roadValue</c>, which
+    /// isn't the days (#2201); destinations gained <c>camp</c>, and a route's <c>days</c> is a one-path trip's.</summary>
+    public const int Format = 2;
+
+    /// <summary>The days of a trip along one path, written as each route's <c>days</c>: <c>0xf2e670</c> starts at 1 and
+    /// adds a day only for camps strictly between the route's ends, which one path has none of (build 548ddc95,
+    /// docs/findings/travel-network-static.md#days). A trip over several paths is not their sum.</summary>
+    public const int OnePathTripDays = 1;
 
     /// <summary>The game build the tables were read from.</summary>
     public const string Build = "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504";
@@ -21,7 +27,7 @@ public static class TravelNetworkJson
     public const string Source = "tools/Metaphor.TravelNetwork, docs/findings/travel-network-static.md";
 
     // Keys whose meaning the finding leaves [NEEDS VERIFICATION].
-    private static readonly string[] Unverified = ["days", "type", "roadMap"];
+    private static readonly string[] Unverified = ["roadValue", "type", "roadMap"];
 
     private static readonly JsonWriterOptions Options = new() { Indented = true };
 
@@ -60,7 +66,8 @@ public static class TravelNetworkJson
                 json.WriteNumber("x", d.X);
                 json.WriteNumber("y", d.Y);
                 json.WriteNumber("roadMap", d.RoadMap);
-                json.WriteNumber("days", d.Days);
+                json.WriteNumber("roadValue", d.RoadValue);
+                json.WriteBoolean("camp", d.Camp);
                 When(json, d.When);
                 json.WriteEndObject();
             }
@@ -74,7 +81,8 @@ public static class TravelNetworkJson
                 json.WriteNumber("to", r.To);
                 json.WriteNumber("type", r.Type);
                 json.WriteNumber("roadMap", r.RoadMap);
-                json.WriteNumber("days", r.Days);
+                json.WriteNumber("roadValue", r.RoadValue);
+                json.WriteNumber("days", OnePathTripDays);
                 When(json, r.When);
                 json.WriteEndObject();
             }
