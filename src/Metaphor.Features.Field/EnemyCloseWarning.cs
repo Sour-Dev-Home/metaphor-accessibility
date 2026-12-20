@@ -14,12 +14,14 @@ namespace Metaphor.Features.Field;
 /// lead by <see cref="LeaveSlack"/> more, when it says "Clear". While it lasts <see cref="Close"/> holds, which pauses
 /// auto-walk (<see cref="AutoWalk"/>'s hold): it says "Auto-walk paused, enemy close, left" instead while auto-walk
 /// walks, or when auto-walk starts during it, and "Clear, auto-walk on" as it walks on. The walk chord still stops it.
-/// A new map, a failed read, the setting off or the end of free roam let go silently.
-/// <para>How the game marks a stealth section, such as the Nord mine tunnel of the 2026-12-17 by-ear session (maps 144
-/// and 145, <c>f_0151_006</c> and <c>f_0151_007</c>), and how it decides the player is seen there, are
-/// [NEEDS VERIFICATION]: no finding names a flag. So it works on every field with enemies, the range a setting. An
-/// enemy counts as awake when not stunned (<see cref="FieldUnit.Stunned"/>); whether a stealth section's enemies have
-/// another idle state that can't see is [NEEDS VERIFICATION] too.</para>
+/// A new map, a failed read, the setting off, the end of free roam or leaving the stealth section let go silently.
+/// <para>It speaks only inside a stealth section (<see cref="StealthSections"/>): the game marks one by registering a
+/// script to run when a field enemy discovers the player, between two trigger volumes that set story flags; the only
+/// one in the released fields is the mine's sneak-past on map 145 (<c>f_0151_007</c>,
+/// docs/findings/stealth-section-discover-script-static.md). The 2026-12-17 by-ear session placed it on map 144;
+/// which map the player was on is [NEEDS VERIFICATION by ear]. An enemy counts as awake when not stunned
+/// (<see cref="FieldUnit.Stunned"/>); whether a stealth section's enemies have another idle state that can't see is
+/// [NEEDS VERIFICATION].</para>
 /// <para>The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the field only in free roam,
 /// at most once per <see cref="CheckIntervalMilliseconds"/>, as the Squad Battle cue does.</para></summary>
 [FeatureSetting<FieldFeature>(FieldFeature.EnemyClose)]
@@ -57,6 +59,7 @@ public sealed class EnemyCloseWarning : IInputControls
     private readonly Func<long> milliseconds;
     private readonly Func<bool> on;
     private readonly Func<bool> walking;
+    private readonly Func<int, bool> section;
     private readonly Func<double> range;
     private readonly Func<int, NavEdges?> walls;
     private readonly Action<string>? note;
@@ -70,22 +73,25 @@ public sealed class EnemyCloseWarning : IInputControls
     /// <summary>A warning that reads <paramref name="field"/>, speaks through <paramref name="announcer"/>, keeps time
     /// by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so, within
     /// <paramref name="range"/> game units (<see cref="RangeSlider"/>'s default when null). <paramref name="walking"/>
-    /// says whether auto-walk walks, for its lines; <paramref name="walls"/> gives a map's walls once loaded, null
+    /// says whether auto-walk walks, for its lines; <paramref name="section"/> whether a map's stealth section is under
+    /// way (<see cref="StealthSections.Live"/>); <paramref name="walls"/> gives a map's walls once loaded, null
     /// before; <paramref name="note"/> takes a report-log line for each warning.</summary>
     public EnemyCloseWarning(
         IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on, Func<bool> walking,
-        Func<double>? range = null, Func<int, NavEdges?>? walls = null, Action<string>? note = null)
+        Func<int, bool> section, Func<double>? range = null, Func<int, NavEdges?>? walls = null, Action<string>? note = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(milliseconds);
         ArgumentNullException.ThrowIfNull(on);
         ArgumentNullException.ThrowIfNull(walking);
+        ArgumentNullException.ThrowIfNull(section);
         this.field = field;
         this.announcer = announcer;
         this.milliseconds = milliseconds;
         this.on = on;
         this.walking = walking;
+        this.section = section;
         this.range = range ?? (() => RangeSlider.Default);
         this.walls = walls ?? (_ => null);
         this.note = note;
@@ -107,7 +113,7 @@ public sealed class EnemyCloseWarning : IInputControls
     }
 
     /// <summary>Reads the field when a check is due, the feature is on and the player roams freely, and says what has
-    /// changed. Off or out of free roam nothing is close, silently. A read that throws does nothing, so it never
+    /// changed. Off, out of free roam or outside a stealth section nothing is close, silently. A read that throws does nothing, so it never
     /// reaches the game.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it does nothing.")]
     public void Check()
@@ -140,8 +146,14 @@ public sealed class EnemyCloseWarning : IInputControls
                     close = false;
                     pausedSaid = false;
                 }
+                if (view.MapId is not { } here || !section(here))
+                {
+                    close = false;
+                    pausedSaid = false;
+                    return;
+                }
                 var was = close;
-                var edges = view.MapId is { } id ? walls(id) : null;
+                var edges = walls(here);
                 var nearest = Nearest(view, range() + (was ? LeaveSlack : 0), SightLead + (was ? LeaveSlack : 0), edges);
                 close = nearest is not null;
                 if (nearest is { } enemy && (!was || (walks && !pausedSaid)))
