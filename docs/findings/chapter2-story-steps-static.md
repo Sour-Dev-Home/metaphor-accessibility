@@ -136,7 +136,10 @@ dungeon is cleared. At each step press `O`, then `L` if it says nothing useful; 
 7. Row 15, night: you wake up in the inn's bedroom; `O` leads to the bed.
 8. Row 16, map 2 by day: `O` leads to map 3 and the dungeon's entrance (#2110). At night it leads to the inn's bed.
 9. Maps 157, 158, 164, 165, 167, 168, 169: `O` leads on each floor; doors say "Door to …" for the rest rooms and the
-   next floor. Note any "No objective marker in this area" with the map and what you'd done last.
+   next floor. Note any "No objective marker in this area" with the map and what you'd done last. On map 165 the
+   warehouse door to 167 stays locked until you pick the third choice talking to the person near (11206, -7837), and
+   map 168's lift works only after the scene at `collision_023`
+   ([script facts](cathedral-guidance-report-flags-static.md)): note whether `O` leads to each first.
 10. Map 169: `O` leads to the boss's trigger.
 11. Row 17, maps 171, 172, 176: on map 176 `O` leads to the question at the last room's door, not into the room.
 12. After the fight, the night scenes play and row 19 (`0x1185`) starts: chapter 3.

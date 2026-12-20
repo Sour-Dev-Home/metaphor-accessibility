@@ -56,7 +56,8 @@ public sealed class DungeonMechanismsTests
     private const string World = """
         {"field": "f_0153_013", "maps": [168],
          "volumes": [{"name": "collision_023", "function": "c023", "at": [1, 2, 3], "area": 0}],
-         "doors": [{"name": "door_0013", "at": [4, 5, 6]}, {"name": "door_0002", "at": null}, {"name": "door_0009", "at": [0, 0, 0]}],
+         "doors": [{"name": "door_0013", "at": [4, 5, 6]}, {"name": "door_0002", "at": null}, {"name": "door_0009", "at": [0, 0, 0]},
+           {"name": "door_0010", "at": [1, 1, 1]}],
          "objects": [
            {"kind": "examine", "source": ".gmk", "name": "gimmick_035", "at": [7, 8, 9], "area": 0},
            {"kind": "gather", "source": ".gps", "name": "gather_pos_003", "at": [10, 11, 12], "area": 7},
@@ -76,6 +77,9 @@ public sealed class DungeonMechanismsTests
                 ("FldDoorSetLockState", [null, 2L]), ("BitOn", [0x2b04L]), ("DNG_G_AnimChange", ["b2", 0L])),
             // A door that only opens, or names a gimmick without a lock (map 138's sound), is no mechanism.
             Fn("door_0009", ("DNG_G_Dooropen", []), ("FldGmcGetUidByLayoutName", ["snd"])),
+            // A lock whose test sits in the script's own lower-case function: its gate is unread.
+            Fn("door_0010", ("check_key", [])),
+            Fn("check_key", ("BitGet", [0x2b18L]), ("DNG_G_Doorlocked", [true])),
             // A shared library's copy of a name the field defines first is never read.
             Fn("door_0009", ("DNG_G_Doorlocked", [true]))),
         ["COMMON/field/source/script/gimmick/gimmick_0153_013.cnut"] = Script(
@@ -83,7 +87,7 @@ public sealed class DungeonMechanismsTests
             Fn("b2", ("barrier", [])),
             Fn("barrier", ("BitGet", [0x2b3bL]), ("FldGmcGetUidByLayoutName", ["b3"]))),
         ["COMMON/field/source/script/gather/gather_0153_013.cnut"] = Script(
-            Fn("gather_pos_003", ("FldGmcGetUidByLayoutName", ["ford_zo"]), ("BitOn", [0x2b55L]))),
+            Fn("gather_pos_003", ("FldGmcGetUidByLayoutName", ["ford_zo"]), ("BitOn", [0x2b55L]), ("BitOff", [0x2b54L]))),
         ["COMMON/field/source/script/collision/f_0153_013.cnut"] = Script(
             Fn("c023", ("FldGmcGetUidByLayoutName", ["ele"]), ("FldGmcSetVisible", [null, 1L]), ("BitOn", [0x2b3cL]))),
     };
@@ -148,6 +152,17 @@ public sealed class DungeonMechanismsTests
 
         Assert.Equal((DungeonMechanisms.Switch, "gather", 7), (byName["gather_pos_003"].Kind, byName["gather_pos_003"].Source,
             byName["gather_pos_003"].Area));
+        // The colossus scene turns 0x2b54 off: the drops that wait for it stop (map 168, #2186).
+        Assert.Equal([0x2b54], byName["gather_pos_003"].Clears);
+
+        // A lock or a lift says what opens it; a lock by side is unread.
+        Assert.Equal([[]], byName["gimmick_035"].Opens);
+        Assert.Null(byName["door_0002"].Opens);
+        Assert.Null(side.Opens);
+        Assert.Null(byName["b2"].Opens);
+        Assert.Equal(DungeonMechanisms.Lock, byName["door_0010"].Kind);
+        Assert.Equal([0x2b18], byName["door_0010"].Needs.Flags);
+        Assert.Null(byName["door_0010"].Opens);
         Assert.Equal((DungeonMechanisms.Trigger, "collision/f_0153_013", "c023"),
             (byName["collision_023"].Kind, byName["collision_023"].Script, byName["collision_023"].Function));
 
@@ -226,6 +241,12 @@ public sealed class DungeonMechanismsTests
         var key = lines.Single(m => m.GetProperty("name").GetString() == "door_0002");
         Assert.Equal("0x2b3a", key.GetProperty("needs").GetProperty("flags")[0].GetString());
         Assert.Equal(0x500e, key.GetProperty("needs").GetProperty("items")[0].GetInt32());
+        Assert.Equal(JsonValueKind.Null, key.GetProperty("opensWith").ValueKind);
+        var lift = lines.Single(m => m.GetProperty("name").GetString() == "gimmick_035");
+        Assert.Empty(lift.GetProperty("opensWith")[0].EnumerateArray());
+        var gather = lines.Single(m => m.GetProperty("name").GetString() == "gather_pos_003");
+        Assert.Equal("0x2b54", gather.GetProperty("clears")[0].GetString());
+        Assert.Equal(JsonValueKind.Null, gather.GetProperty("opensWith").ValueKind);
         var drop = lines.Single(m => m.GetProperty("name").GetString() == "down_003");
         Assert.Equal("0x2b55", drop.GetProperty("flag").GetString());
         Assert.Equal(["gather/gather_0153_013 gather_pos_003"],
