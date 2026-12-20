@@ -62,6 +62,8 @@ public sealed class HudDateTests
         public bool Throws { get; set; }
 
         public GameDate? Today() => Throws ? throw new InvalidOperationException("unreadable") : Date;
+
+        public int? DaysLeft() => null;
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
