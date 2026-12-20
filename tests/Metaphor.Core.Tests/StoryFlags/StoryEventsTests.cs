@@ -437,6 +437,28 @@ public sealed class StoryEventsTests
     }
 
     [Fact]
+    public void TheEventsJsonKeepsTheBranchEachEffectIsOn()
+    {
+        // if (x) { BitOn(0x10); } else { SeqCallCalendar(); } (#2326)
+        var f = new Asm().IfFalseSkip(9, 5).Int(3, 0x10).Call("BitOn", 0xff, 3).Jump(2).Call("SeqCallCalendar").Build("f");
+        var branched = EventFolder.Build([("a.cnut", new[] { f })], new TriggerTables());
+        var plain = EventFolder.Build([("a.cnut", new[] { new Asm().Int(3, 0x10).Call("BitOn", 0xff, 3).Build("f") })],
+            new TriggerTables());
+
+        var json = EventWriter.Json(branched, new Dictionary<int, string>());
+
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var e = Assert.Single(doc.RootElement.GetProperty("events").EnumerateArray());
+        Assert.True(e.GetProperty("calendar").GetBoolean());
+        var branches = e.GetProperty("branches").EnumerateArray().ToList();
+        Assert.Equal(2, branches.Count);
+        Assert.Equal("0x10", Assert.Single(branches[0].GetProperty("sets").EnumerateArray()).GetString());
+        Assert.False(branches[0].GetProperty("calendar").GetBoolean());
+        Assert.True(branches[1].GetProperty("calendar").GetBoolean());
+        Assert.Contains("\"branches\": []", EventWriter.Json(plain, new Dictionary<int, string>()), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheEventsCommandWritesItsFile()
     {
         var root = Directory.CreateTempSubdirectory("story-events-");

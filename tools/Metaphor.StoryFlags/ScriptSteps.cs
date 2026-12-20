@@ -49,7 +49,13 @@ public readonly record struct UnknownFlag(string Call, int At, int Parameter = 0
 /// instruction index. <see cref="Register"/> is, for a test, the register its condition ends in (the comparison's or
 /// the negation's result, or the call's), and for a conditional jump the register it tests.</summary>
 public readonly record struct ScriptStep(
-    int At, StepKind Kind, int Flag = 0, bool? On = null, string? Scene = null, int Target = 0, byte Register = 0);
+    int At, StepKind Kind, int Flag = 0, bool? On = null, string? Scene = null, int Target = 0, byte Register = 0)
+{
+    /// <summary>For a test, whether its condition is one side of an <c>&amp;&amp;</c> the compiler joined with
+    /// <c>_OP_AND</c> and <c>_OP_MOVE</c>: the other side may be no flag test, so the test alone isn't the whole
+    /// condition (#2326).</summary>
+    public bool Joined { get; init; }
+}
 
 /// <summary>Turns a function's instructions into the steps the story order needs, using Squirrel 3's opcode numbers
 /// and operand meanings (docs/raw-sources/squirrel-3-opcodes-2026-12-05.md).</summary>
@@ -199,12 +205,12 @@ public static partial class ScriptSteps
     private static ScriptStep FlagStep(IReadOnlyList<SquirrelInstruction> code, int at, int call, string called, int flag,
         bool polarity)
     {
-        var (on, register) = polarity ? Polarity(code, call) : (null, code[call].Arg0);
+        var (on, register, joined) = polarity ? Polarity(code, call) : (null, code[call].Arg0, false);
         return called switch
         {
             "BitOn" => new(at, StepKind.Set, flag),
             "BitOff" => new(at, StepKind.Clear, flag),
-            _ => new(at, StepKind.Test, flag, on, Register: register),
+            _ => new(at, StepKind.Test, flag, on, Register: register) { Joined = joined },
         };
     }
 
@@ -248,13 +254,33 @@ public static partial class ScriptSteps
 
     // How the result of BitGet, in the CALL's target register, is used: compared with an integer (== or !=), negated,
     // or tested as is by a jump or && / ||; with the register the condition ends in. Anything else (stored, passed on)
-    // has a null polarity.
-    private static (bool? On, byte Register) Polarity(IReadOnlyList<SquirrelInstruction> code, int call)
+    // has a null polarity. A condition whose result MOVEs then copy ends in the last MOVE's target: the compiler writes
+    // the right side of an `&&` so, into the register the jump reads (#2326). `Joined`: the condition is a side of an
+    // `&&` (an AND reads it, or it was moved so).
+    private static (bool? On, byte Register, bool Joined) Polarity(IReadOnlyList<SquirrelInstruction> code, int call)
+    {
+        var (on, register, at) = Used(code, call);
+        if (on is null)
+        {
+            return (on, register, false);
+        }
+        var joined = at + 1 < code.Count && code[at + 1].Op == And && code[at + 1].Arg2 == register;
+        while (at + 1 < code.Count && code[at + 1].Op == RegisterValues.Move && code[at + 1].Arg1 == register)
+        {
+            at++;
+            register = code[at].Arg0;
+            joined = true;
+        }
+        return (on, register, joined);
+    }
+
+    // Polarity's reading before a MOVE, with the instruction the condition's register is written at.
+    private static (bool? On, byte Register, int At) Used(IReadOnlyList<SquirrelInstruction> code, int call)
     {
         var result = code[call].Arg0;
         if (call + 1 >= code.Count)
         {
-            return (null, result);
+            return (null, result, call);
         }
         var next = code[call + 1];
         switch (next.Op)
@@ -262,9 +288,9 @@ public static partial class ScriptSteps
             case Jz when next.Arg0 == result:
             case And when next.Arg2 == result:
             case Or when next.Arg2 == result:
-                return (true, result);
+                return (true, result, call);
             case Not when next.Arg1 == result:
-                return (false, next.Arg0);
+                return (false, next.Arg0, call + 1);
             case LoadInt when call + 2 < code.Count:
                 var compare = code[call + 2];
                 var loaded = next.Arg0;
@@ -272,11 +298,11 @@ public static partial class ScriptSteps
                     ((compare.Arg1 == loaded && compare.Arg2 == result) || (compare.Arg1 == result && compare.Arg2 == loaded));
                 if (!operands || (compare.Op != Eq && compare.Op != Ne) || next.Arg1 is not (0 or 1))
                 {
-                    return (null, result);
+                    return (null, result, call);
                 }
-                return ((next.Arg1 == 1) == (compare.Op == Eq), compare.Arg0);
+                return ((next.Arg1 == 1) == (compare.Op == Eq), compare.Arg0, call + 2);
             default:
-                return (null, result);
+                return (null, result, call);
         }
     }
 

@@ -157,7 +157,7 @@ public static partial class Sweep
                 // row starts there. An event that calls no calendar leaves the time as it was: the slot that made the
                 // row current, or, for a row one event ended with the row before, that row's.
                 left = walk.Reached ? walk.EndMap ?? walk.Map : null;
-                var stays = walk.Reached && !walks.Events.Any(record => record.Calendar && record.Sets.Contains(walk.Flag));
+                var stays = walk.Reached && !walks.Events.Any(record => record.CallsCalendarWith(walk.Flag));
                 leftAt = stays
                     ? (found is null ? null : time.SetBy(found.Starts)) ?? (walk.With is not null ? leftAt : null)
                     : null;
