@@ -11,18 +11,18 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 22 of 94 rows reached by a walk (23%); 22 of the 25 with a field walk (88%). 45 of the 59 that time ends are reached in simulation (76%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
-Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity by day, or the dungeon's clear script once its last stage is walked. Each rest, activity or calendar call moves time a slot, and the scheduler then plays on to the next slot that loads a field, setting each slot's flags (docs/findings/calendar-time-movers-static.md). That the game offers an activity where the walk takes one is unverified by ear.
+Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/), as long as the schedule says (the walk takes no free trips), an activity by day, or the dungeon's clear script once its last stage is walked. Each rest, activity or calendar call moves time a slot, and the scheduler then plays on to the next slot that loads a field, setting each slot's flags (docs/findings/calendar-time-movers-static.md). That the game offers an activity where the walk takes one is unverified by ear.
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 0x1168 | walk-in | 151 | reached | 72.0 | 1 | 0 |  |  |
 | 2 | 0x116a | walk-in | 3 | reached | 13.6 | 2 | 0 |  |  |
 | 3 | 0x116c | calendar, by interact | 26 | reached in simulation | 0.4 | 1 | 0 | 26 collision_004 (-121, 0) | walk to map 26's calendar call |
-| 4 | 0x116e | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0001_001 to f_0150_002 (3 paths, 3 days by the travel data, 2 by the schedule) |
+| 4 | 0x116e | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0001_001 to f_0150_002 (3 paths, 2 days by the schedule) |
 | 5 | 0x116f | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 374 collision_000 |
 | 6 | 0x1170 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on |
-| 7 | 0x1173 | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0150_002 to f_0151_001 (2 paths, 2 days by the travel data, 0 by the schedule), pass time, rest at map 147 collision_002 |
-| 8 | 0x1174 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, travel f_0151_001 to f_0001_001 (1 paths, 1 days by the travel data, 3 by the schedule) |
+| 7 | 0x1173 | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0150_002 to f_0151_001 (2 paths, 0 days by the schedule), pass time, rest at map 147 collision_002 |
+| 8 | 0x1174 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, travel f_0151_001 to f_0001_001 (1 path, 3 days by the schedule) |
 | 9 | 0x1176 | interact | 2 | reached | 59.0 | 2 | 0 |  |  |
 | 10 | 0x1177 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 11 | 0x117a | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
