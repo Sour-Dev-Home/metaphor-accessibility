@@ -1698,7 +1698,8 @@ test_pre_push_reuses_a_recorded_pass_without_taking_the_lock() {
 MERGE_GATE="$WORK/merge-gate"
 mkdir -p "$MERGE_GATE/bin" "$MERGE_GATE/ci" "$MERGE_GATE/check" "$MERGE_GATE/setup"
 cp "$ROOT/scripts/ci/what-runs.sh" "$MERGE_GATE/ci/"
-cp "$ROOT/scripts/check/live-log.sh" "$ROOT/scripts/check/merge.sh" "$ROOT/scripts/check/dotnet-test.sh" "$MERGE_GATE/check/"
+cp "$ROOT/scripts/check/live-log.sh" "$ROOT/scripts/check/merge.sh" "$ROOT/scripts/check/dotnet-test.sh" \
+  "$ROOT/scripts/check/dotnet-cap.sh" "$MERGE_GATE/check/"
 # The dotnet stand-in logs each call. `test` prints a summary line per run: a failed one when a test file under tests/
 # holds the PLANTED_FAILURE marker (it exits non-zero, or 0 with DOTNET_MASK=1: the failure only in the summary), else a
 # passed one. DOTNET_FAIL=1 fails every call.
@@ -1785,6 +1786,23 @@ test_full_on_a_changelog_only_merge_reuses_both_parents_passes() {
   expect 0 "tree $tree" "warnings: "
   run_merge_full
   expect 0 "reused the recorded pass for tree $tree"
+}
+
+# #2316: a METAPHOR_BUILD_NODES that isn't a positive whole number stops full before anything runs, saying why.
+test_full_stops_on_a_bad_build_node_count() {
+  pass_merge_repo src/A/More.cs src/A/A.cs
+  METAPHOR_BUILD_NODES=many run_merge_full
+  expect 2 "METAPHOR_BUILD_NODES must be a whole number from 1 to 9999" "it is 'many'"
+  expect_no_calls dotnet pester check-suites
+}
+
+# #2316: locally every dotnet build and test of full gets the MSBuild cap.
+test_full_caps_msbuild_locally() {
+  pass_merge_repo src/A/More.cs src/A/A.cs
+  METAPHOR_BUILD_NODES=3 run_merge_full
+  expect 0 "tests: tests/A.Tests/A.Tests.csproj because"
+  expect_calls "tests/A.Tests/A.Tests.csproj -c Release -v q --nologo -maxCpuCount:3 -nodeReuse:false" \
+    "&Category!=Flaky -maxCpuCount:3 -nodeReuse:false"
 }
 
 test_full_on_a_merge_changing_one_project_on_both_sides_builds_and_tests_it() {

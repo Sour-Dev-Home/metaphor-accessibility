@@ -35,6 +35,17 @@ and a prompt to paste into Claude. It's safe to run again. Its header in
 [`scripts/setup/onboard.ps1`](../../../scripts/setup/onboard.ps1) lists each step; the steps below are for doing them by
 hand.
 
+To see what's missing without installing or changing anything, run it with `-Check`:
+
+```powershell
+.\scripts\setup\onboard.ps1 -Check
+```
+
+It lists each tool, with what to do for each one missing, and exits 1 if one is missing. It prints no paths or names
+from your machine, so you can paste its output into an issue. The `metaphor-checks` WSL distro shows as optional.
+Node.js counts only with `npm.cmd` on PATH: a program that starts npm from an argument list (Python's `subprocess`,
+for one) has to run `npm.cmd`, since Windows adds only `.exe` to a bare `npm`.
+
 ## 1. Install the tools
 
 On Windows:
@@ -61,7 +72,14 @@ On Windows:
   Windows PowerShell's built-in Pester 3 doesn't run them. Onboarding installs the pin for your user with
   [`install-pester.ps1`](../../../scripts/setup/install-pester.ps1), which refuses a package not signed by Pester's
   publisher; it prints the command to run it yourself.
+- [Node.js LTS](https://nodejs.org), whose `npm` installs markdownlint, one of the docs tools `check.sh full` installs.
+- The [Visual C++ Redistributable (x64)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), which
+  lychee, another docs tool, needs on Windows.
 - Optional: the [GitHub CLI](https://cli.github.com/) (`gh`) for issues and pull requests.
+
+`check.sh full` fails without any of these. [`scripts/setup/full-tools.txt`](../../../scripts/setup/full-tools.txt)
+lists them; onboarding requires each one, and `tests/bash/test-full-tools.sh` fails when `full` comes to require a
+command that file doesn't list.
 
 ## 2. Clone and set up
 

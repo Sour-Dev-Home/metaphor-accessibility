@@ -7,6 +7,8 @@
 # Exits with dotnet's code when that is non-zero. Otherwise exits 1 when a summary line reports a failed test, or, with
 # --expect-tests (a whole-solution run), when no project printed a Passed or Failed summary at all.
 set -uo pipefail
+# shellcheck source=dotnet-cap.sh
+source "$(dirname "${BASH_SOURCE[0]}")/dotnet-cap.sh" || exit 2
 
 expect=""
 if [ "${1:-}" = --expect-tests ]; then expect=1; shift; fi
@@ -14,7 +16,7 @@ if [ "${1:-}" = --expect-tests ]; then expect=1; shift; fi
 out="$(mktemp)" || { echo "tests: could not create a temporary file" >&2; exit 2; }
 trap 'rm -f "$out"' EXIT
 
-dotnet test "$@" 2>&1 | tee "$out"
+dotnet_capped test "$@" 2>&1 | tee "$out"
 code="${PIPESTATUS[0]}"
 [ "$code" -eq 0 ] || exit "$code"
 

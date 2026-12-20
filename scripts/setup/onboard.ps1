@@ -9,12 +9,13 @@ says that nothing changed.
 0. Run from Windows PowerShell with PowerShell 7 installed (on PATH, or at its default path when PATH hasn't caught up
    yet), it says so and runs itself again under pwsh, with the same arguments, in the same window.
 1. Tools: the .NET SDK in global.json (roll-forward is off, so exactly that version), Git for Windows with Git Bash,
-   PowerShell 7, the GitHub CLI and Node.js LTS (for the docs tools). For each one missing it offers a pinned winget
-   install (an exact version; winget checks the installer against the hash in its manifest) and installs only after a
-   yes. A no stops with what to do, except for Node.js, which only the docs tools need. When winget says a tool is
-   already installed that the script still doesn't find, it says what it looked for. Then the Visual C++
-   Redistributable (x64), which lychee needs (#385): the same offer, with the installer's own admin prompt, and the run
-   carries on after it. A 32-bit dotnet first on PATH hides the 64-bit SDKs: it says so and which folder to put first,
+   PowerShell 7, the GitHub CLI and Node.js LTS (the docs tools' markdownlint). For each one missing it offers a pinned
+   winget install (an exact version; winget checks the installer against the hash in its manifest) and installs only
+   after a yes. A no stops with what to do. When winget says a tool is already installed that the script still doesn't
+   find, it says what it looked for. Then the Visual C++ Redistributable (x64), which lychee needs (#385): the same
+   offer, with the installer's own admin prompt, and the run carries on after it. scripts/setup/full-tools.txt names the
+   tools scripts/check.sh full needs; each is required, and a name there that this script has no check for stops it
+   (#2316). A 32-bit dotnet first on PATH hides the 64-bit SDKs: it says so and which folder to put first,
    and offers no install. Then Pester at its pinned version, which the scripts' tests need (Windows PowerShell's
    Pester 3 doesn't count): it offers install-pester.ps1, which installs it for your user from the PowerShell Gallery
    only when its files carry the pinned publisher's signature, and a no stops.
@@ -40,17 +41,25 @@ Notepad nor Claude Code, and says so in the summary.
 It writes only inside the clone, except through the tools it calls (winget, install-pester.ps1, git, Claude Code's plugin commands, setx
 for METAPHOR_GAME_EXE, WSL through setup-wsl.ps1, and Reloaded-II's mod folder through session.ps1).
 
-Exit codes: 0 it reached the summary (which lists anything left to do); 1 it stopped at a missing tool, or the private
-patterns aren't filled in.
+With -Check it only checks step 1's tools and the WSL distro: it installs nothing, asks nothing and changes nothing,
+and prints each missing tool with what to do, without paths or names from this machine (#2316). The WSL distro is
+optional: without it the check-script suites run in Git Bash.
+
+Exit codes: 0 it reached the summary (which lists anything left to do), or -Check found every tool; 1 it stopped at a
+missing tool, the private patterns aren't filled in, or -Check found a tool missing; 2 full-tools.txt names a tool this
+script has no check for.
 
 .EXAMPLE
 .\scripts\setup\onboard.ps1
 .\scripts\setup\onboard.ps1 -NoClaude
+.\scripts\setup\onboard.ps1 -Check
 #>
 [CmdletBinding()]
 param(
     # Don't start Claude Code at the end.
     [switch] $NoClaude,
+    # Only check the tools, installing and changing nothing; exit 1 when one is missing.
+    [switch] $Check,
     # Answers to the questions, in order, for a scripted run: the run then counts as having a console. A question past
     # the last answer is answered no.
     [string[]] $Answers,
@@ -65,7 +74,10 @@ param(
     # The module folders to look in for Pester. Defaults to PowerShell's module path.
     [string[]] $PesterModulePath = @($env:PSModulePath -split [IO.Path]::PathSeparator),
     # The folder to look in for the Visual C++ runtime's vcruntime140.dll. Defaults to Windows' System32.
-    [string] $SystemDirectory = [Environment]::SystemDirectory
+    [string] $SystemDirectory = [Environment]::SystemDirectory,
+    # WSL's registry key for this Windows user, one subkey per distro with its DistributionName. -Check reads it rather
+    # than run wsl.exe, which on a Windows without WSL can stop at an install prompt.
+    [string] $WslRegistryKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
 )
 
 # This file must parse in Windows PowerShell 5.1 too, so it can say that PowerShell 7 is missing: no PowerShell 7-only
@@ -139,8 +151,11 @@ function Find-PowerShell7 {
 if ($PSVersionTable.PSVersion.Major -lt 7) {
     $powerShell7 = Find-PowerShell7
     if ($powerShell7) {
-        Write-Host "PowerShell 7 is installed ($powerShell7), and this window is Windows PowerShell, so onboarding"
-        Write-Host 'carries on under PowerShell 7 in this window. Next time, start it from pwsh.'
+        # -Check's output names no path from this machine.
+        if (-not $Check) {
+            Write-Host "PowerShell 7 is installed ($powerShell7), and this window is Windows PowerShell, so onboarding"
+            Write-Host 'carries on under PowerShell 7 in this window. Next time, start it from pwsh.'
+        }
         # The same arguments as a command, every value a single-quoted literal escaped by PowerShell's own
         # CodeGeneration (it doubles the typographic single quotes too, which PowerShell also ends a string on).
         # -File can't pass -Answers' array, and Windows PowerShell drops empty arguments, so the command goes
@@ -168,7 +183,7 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
     }
 }
 
-if (-not $interactive) {
+if (-not $interactive -and -not $Check) {
     Write-Host 'No console to answer on: every question is answered no, and Notepad and Claude Code are not started.'
 }
 function Test-Command([string] $Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
@@ -219,12 +234,12 @@ function Get-PesterVersion {
 }
 
 # --- 1. Tools ---------------------------------------------------------------------------------------------------------
-Write-Step 'Tools'
+if (-not $Check) { Write-Step 'Tools' }
 $sdkVersion = (Get-Content -Raw -LiteralPath (Join-Path $root 'global.json') | ConvertFrom-Json).sdk.version
 $sdkMajor = $sdkVersion.Split('.')[0]
 $pesters = @(Get-PesterVersion)
 # Each tool: its pinned winget package, TEST to find it, PROBLEM when it's missing, LOOKS for what TEST looks for, and
-# whether the rest of onboarding needs it. Node.js only serves the docs tools: missing, it gets a SUMMARY line instead.
+# whether the rest of onboarding needs it; full-tools.txt makes the ones check.sh full needs required too (below).
 # BLOCKED, when it returns text, says why an install won't help; INSTALL is a PowerShell command used in place of winget.
 $tools = @(
     [pscustomobject]@{
@@ -265,10 +280,10 @@ $tools = @(
     }
     [pscustomobject]@{
         Name = 'Node.js'; Version = $nodePackage.Version; Id = $nodePackage.Id; Url = 'https://nodejs.org'
-        Required = $false; Test = { Test-Command npm }; Looks = 'npm on PATH'
-        Problem = 'npm isn''t on PATH, and the docs tools need Node.js for markdownlint'
-        Summary = 'not installed, and the docs tools need it: install Node.js LTS (https://nodejs.org), then run ' +
-            '.\scripts\setup\onboard.ps1 again'
+        # npm.cmd, not npm: a program started from an argument list (CreateProcess, Python's subprocess) adds only
+        # .exe, so it runs npm.cmd and never finds npm, which Get-Command would also take from npm.ps1.
+        Required = $false; Test = { Test-Command npm.cmd }; Looks = 'npm.cmd on PATH'
+        Problem = 'npm.cmd isn''t on PATH, and the docs tools need Node.js for markdownlint'
     }
     # lychee's Windows build loads vcruntime140.dll (#385). Nothing goes on PATH, so this run carries on after the
     # install (SameWindow), and its installer raises its own admin prompt (Admin).
@@ -278,9 +293,6 @@ $tools = @(
         Test = { Test-VcRuntime }
         Problem = 'vcruntime140.dll isn''t installed, and lychee, a docs tool, needs it'
         Looks = "vcruntime140.dll in $SystemDirectory"
-        Summary = 'not installed, and lychee (a docs tool) needs it: run .\scripts\setup\onboard.ps1 again and say yes to ' +
-            'it, or install the Visual C++ Redistributable (x64) from ' +
-            'https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist'
     }
     # Pester comes from the PowerShell Gallery, not winget: install-pester.ps1 (PowerShell 7.4 and later) for this
     # Windows user, so no admin prompt, and the module is there for this run straight away.
@@ -289,8 +301,61 @@ $tools = @(
         Test = { @(Get-PesterVersion) -contains $pesterVersion }
         Problem = "version $pesterVersion isn't installed (found: $(if ($pesters) { $pesters -join ', ' } else { 'none' }))"
         Looks = "Pester\$pesterVersion\Pester.psd1 in a module folder ($($PesterModulePath -join '; '))"
+        Command = ".\scripts\setup\install-pester.ps1 -Version '$pesterVersion' -Signer '$pesterSigner'"
     }
 )
+# The tools check.sh full needs (full-tools.txt, "<command or -> <tool name>" lines): each is required. A name with no
+# check here stops the run, so full can't come to need a tool that onboarding doesn't check (#2316).
+$fullTools = Join-Path $PSScriptRoot 'full-tools.txt'
+if (-not (Test-Path -LiteralPath $fullTools)) {
+    Write-Host 'scripts/setup/full-tools.txt is missing: restore it with git checkout -- scripts/setup/full-tools.txt.'
+    exit 2
+}
+foreach ($line in Get-Content -LiteralPath $fullTools) {
+    if ($line -notmatch '^\s*([^#\s]\S*)\s+(\S.*?)\s*$') { continue }
+    $needed = @($tools | Where-Object { $_.Name -eq $Matches[2] })
+    if ($needed.Count -eq 0) {
+        Write-Host "scripts/setup/full-tools.txt names $($Matches[2]), which onboard.ps1 has no check for: add it to the"
+        Write-Host 'tools in scripts/setup/onboard.ps1, or fix the name.'
+        exit 2
+    }
+    $needed[0].Required = $true
+}
+
+if ($Check) {
+    # Each test only reads (PATH, dotnet --list-sdks, module folders, System32, WSL's registry key); no line names a path from
+    # this machine: the gpu-fleet preflight's log may be shared.
+    Write-Host 'Checking the tools onboarding requires, which include all that scripts/check.sh full needs.'
+    Write-Host 'Nothing is installed or changed.'
+    $absent = @()
+    foreach ($tool in $tools) {
+        if (& $tool.Test) { Write-Host "  $ok $($tool.Name)"; continue }
+        $absent += $tool
+        # BLOCKED's text names paths, so here it's only said that an install won't help.
+        if ($tool.PSObject.Properties['Blocked'] -and (& $tool.Blocked)) {
+            Write-Host "  $notOk $($tool.Name): $($tool.Problem). The dotnet first on PATH is the 32-bit one, so an"
+            Write-Host '    install won''t help: put the 64-bit dotnet''s folder first in PATH (.\scripts\setup\onboard.ps1 names it).'
+            continue
+        }
+        $fix = if ($tool.PSObject.Properties['Command']) { "in PowerShell 7, $($tool.Command)" }
+        else { "winget install --id $($tool.Id) --exact --version $($tool.Version), or $($tool.Url)" }
+        Write-Host "  $notOk $($tool.Name): $($tool.Problem). Run .\scripts\setup\onboard.ps1, or install it: $fix"
+    }
+    # Optional: without the distro the check-script suites run in Git Bash (scripts/check/wsl-run.sh).
+    $distros = @(Get-ChildItem -LiteralPath $WslRegistryKey -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.GetValue('DistributionName') })
+    if ($distros -contains 'metaphor-checks') { Write-Host "  $ok WSL: the metaphor-checks distro" }
+    else {
+        Write-Host '  - WSL (optional): no metaphor-checks distro, so the check-script suites run in Git Bash, about 4'
+        Write-Host '    minutes slower. Run .\scripts\setup\setup-wsl.ps1 to create it.'
+    }
+    if ($absent.Count -gt 0) {
+        Write-Host "Missing: $(($absent | ForEach-Object { $_.Name }) -join ', ')."
+        exit 1
+    }
+    Write-Host 'Every tool check.sh full needs is here.'
+    exit 0
+}
 $installed = @()
 $missing = @()
 foreach ($tool in $tools) {
@@ -372,8 +437,12 @@ if ($installed.Count -gt 0) {
     Write-Host 'PowerShell 7, start it with pwsh).'
     exit 1
 }
+# A missing required tool has stopped the run above, so only an optional one can be missing here.
 foreach ($tool in $tools) {
-    if ($missing -contains $tool) { Add-Item $tool.Name $false $tool.Summary }
+    if ($missing -contains $tool) {
+        $where = if ($tool.PSObject.Properties['Url']) { $tool.Url } else { $tool.Install }
+        Add-Item $tool.Name 'optional' "not installed: $where"
+    }
     else { Add-Item $tool.Name $true 'installed' }
 }
 $bash = Find-GitBash
@@ -464,11 +533,8 @@ try {
         Write-Host "lychee $lychee, Vale $vale and markdownlint-cli2 are installed."
         Add-Item 'docs tools' $true 'installed'
     }
-    elseif (-not (Test-Command npm)) {
-        Write-Host 'The docs tools need Node.js for markdownlint, and npm is not on PATH.'
-        Add-Item 'docs tools' $false 'install Node.js LTS (https://nodejs.org), then run .\scripts\setup\onboard.ps1 again'
-    }
     else {
+        # Node.js and the Visual C++ runtime are required tools (full-tools.txt), so step 1 has made sure of both.
         & $bash scripts/setup/install-docs-tools.sh
         $installCode = $LASTEXITCODE
         $failing = @(Get-FailingDocsTool)
@@ -482,10 +548,6 @@ try {
             $what = if ($failing.Count -gt 0) { "$($failing -join ', ') did not run" }
             else { "scripts/setup/install-docs-tools.sh exited $installCode" }
             $fix = 'see install-docs-tools.sh''s message above, then run bash scripts/setup/install-docs-tools.sh in Git Bash'
-            if ($failing -contains 'lychee' -and -not (Test-VcRuntime)) {
-                $fix = 'it needs the Visual C++ Redistributable (x64): run .\scripts\setup\onboard.ps1 again and say yes ' +
-                    'to it'
-            }
             Write-Host "Docs tools: $what; $fix."
             Add-Item 'docs tools' $false "$what; $fix"
         }
