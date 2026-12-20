@@ -175,6 +175,16 @@ Left, each with why:
 - **`row-setters.json`'s row 41** names shared clear functions; the chapter's own setter is `common_D6_clear_yugata`
   from the calendar. The file is generated and left as it is.
 
+### The waterway's stages in the walk (#2350)
+
+`tools/Metaphor.FieldWalk/Dungeon.cs`'s `Waterway` walks dungeon flags `0x3c2e` to `0x3c3e`, all row 41, the last
+ending at map 188's `door_0006` (sets `0x11a8`, calls the calendar). A row whose setters name a dungeon's clear script
+and isn't before its last stage's row is that dungeon's clear (`Dungeon.Clears`): row 41's setters copy both
+`common_D6_clear_yugata` and `common_D7_clear_yoru`, and the waterway, not the warship, clears it. The sweep reaches the
+last stage, so row 41 is reached in simulation. `0x3c35` (no join from the switch floor up to area 1) and `0x3c37`
+(#43 stands 1,061 units short of `e_3`) fail: #2369. `0x3c34`, `0x3c38`, `0x3c3b` and `0x3c3c` have no walk: a
+gimmick, a scene's move to map 188 and map 189's entry enemies set the next flag.
+
 ## Steps
 
 .NET SDK 9.0.319, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install, its SHA-256 matching the header; Python 3.12.
