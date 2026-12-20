@@ -658,8 +658,8 @@ public sealed class FeatureModulesTests
         flags.Keys([]);
 
         // Three since chapter 4 (#2230): map 183's drop waits for 0x2cfd. Four since chapter 6 (#2232): map 9's down_001
-        // by the southern ferry pier waits for 0x19d6.
-        Assert.Equal(on ? 4 : 0, read.Count);
+        // by the southern ferry pier waits for 0x19d6. Six since the warship's ladders (#2224): 0x2e04 and 0x2e05 shut them.
+        Assert.Equal(on ? 6 : 0, read.Count);
         Assert.Equal(on, flags.Usable(0x2b54));
     }
 

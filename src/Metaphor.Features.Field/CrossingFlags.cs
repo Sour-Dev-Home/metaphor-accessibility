@@ -14,8 +14,8 @@ public sealed class CrossingFlags(
     /// <summary>How often the flags are read: one turns on in a scene or a fight, which takes longer.</summary>
     public const long IntervalMilliseconds = 1000;
 
-    // Replaced whole, so a plan reads one poll's flags.
-    private volatile HashSet<int> set = [];
+    // Replaced whole, so a plan reads one poll's flags: those read set and those read off.
+    private volatile Read read = new([], []);
     private long? readAt;
 
     /// <inheritdoc/>
@@ -33,7 +33,7 @@ public sealed class CrossingFlags(
     {
         if (!on())
         {
-            (readAt, set) = (null, []);
+            (readAt, read) = (null, new([], []));
             return;
         }
         var now = milliseconds();
@@ -42,10 +42,22 @@ public sealed class CrossingFlags(
             return;
         }
         readAt = now;
-        set = [.. flags().Where(id => flag(id) is true)];
+        var values = flags().Select(id => (Id: id, Set: flag(id))).ToList();
+        read = new([.. values.Where(f => f.Set is true).Select(f => f.Id)], [.. values.Where(f => f.Set is false).Select(f => f.Id)]);
     }
 
     /// <summary>Whether a crossing that waits for <paramref name="id"/> (null for none) can be used: its flag was set
     /// when last read.</summary>
-    public bool Usable(int? id) => id is not { } wanted || set.Contains(wanted);
+    public bool Usable(int? id) => id is not { } wanted || read.Set.Contains(wanted);
+
+    /// <summary>Whether <paramref name="id"/>, a flag that shuts a ladder (#2224, <see cref="ActionCrossing.Shut"/>), read
+    /// off when last read: one unread, or not read while off, counts as on, so the ladder isn't used.</summary>
+    public bool Off(int id) => read.Unset.Contains(id);
+
+    /// <summary>Whether a ladder shut by the flag it is given (null for none) can be used, for
+    /// <see cref="NavRoutePlanner"/>: only while <paramref name="on"/> says so (<c>field.routeLadders</c>, #2224) and that
+    /// flag reads <see cref="Off"/>.</summary>
+    public Func<int?, bool> Ladders(Func<bool> on) => shut => on() && (shut is not { } id || Off(id));
+
+    private sealed record Read(HashSet<int> Set, HashSet<int> Unset);
 }

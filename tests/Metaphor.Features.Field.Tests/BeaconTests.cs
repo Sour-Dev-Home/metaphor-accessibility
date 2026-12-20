@@ -718,6 +718,7 @@ public sealed class BeaconTests
     [InlineData(CrossingKind.JumpUp, Beacon.JumpUpText)]
     [InlineData(CrossingKind.JumpDown, Beacon.JumpDownText)]
     [InlineData(CrossingKind.DashJump, Beacon.CrossingText)]
+    [InlineData(CrossingKind.Ladder, Beacon.LadderText)]
     public void AtACrossingItSaysWhichWayItGoes(CrossingKind kind, string line)
     {
         var routed = Routed(new FixedPlanner(

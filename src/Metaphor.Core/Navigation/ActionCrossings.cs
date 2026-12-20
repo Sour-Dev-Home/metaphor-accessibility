@@ -16,13 +16,19 @@ public enum CrossingKind
 
     /// <summary>A dash jump over a break.</summary>
     DashJump = 3,
+
+    /// <summary>A climb up or down a ladder (#2224): not a row of the action table but the mod's own number for one of the
+    /// ladder table's ladders, between its two ends (docs/findings/ladders-join-the-warship-decks-static.md).</summary>
+    Ladder = 256,
 }
 
 /// <summary>One of the game's own ways over a break in a field's floor (#2054): using the action spot at
 /// <see cref="At"/> lands the player at <see cref="Land"/>. It goes one way. <see cref="Reach"/> is how far across the
-/// ground from the centre the spot's volume reaches; <see cref="Flag"/> is the story flag it waits for, null for none.
-/// From <c>data/fields/maps/</c>, game build 548ddc95 (docs/findings/field-action-spots-join-areas-static.md).</summary>
-public readonly record struct ActionCrossing(Vector3 At, Vector3 Land, float Reach, int? Flag, CrossingKind Kind);
+/// ground from the centre the spot's volume reaches; <see cref="Flag"/> is the story flag it waits for, null for none;
+/// <see cref="Shut"/> the one that shuts it once set, null for none (a ladder's, #2224). From <c>data/fields/maps/</c>,
+/// game build 548ddc95 (docs/findings/field-action-spots-join-areas-static.md,
+/// docs/findings/ladders-join-the-warship-decks-static.md).</summary>
+public readonly record struct ActionCrossing(Vector3 At, Vector3 Land, float Reach, int? Flag, CrossingKind Kind, int? Shut = null);
 
 /// <summary>A crossing on a planned route: <see cref="Corner"/> is the index in <see cref="RoutePlan.Corners"/> of its
 /// spot, and the next corner is its landing. <see cref="Reach"/> and <see cref="Kind"/> as <see cref="ActionCrossing"/>'s.</summary>
