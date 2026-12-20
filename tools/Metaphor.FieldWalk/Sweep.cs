@@ -103,6 +103,7 @@ public static partial class Sweep
         var cleared = stages?.Any(stage => stage.Flag == StageWalks.LastFlag && stage.Reached) == true;
         var simulated = new List<RowWalk>();
         int? left = null;
+        var before = false;
         foreach (var walk in rows.OrderBy(walk => walk.Row))
         {
             if (walks.Rows.FirstOrDefault(row => row.Row == walk.Row) is not { } row ||
@@ -110,6 +111,7 @@ public static partial class Sweep
             {
                 // A walked row leaves the player where it ended; the next simulated row starts there.
                 left = walk.Reached ? walk.Map : null;
+                before = walk.Reached;
                 simulated.Add(walk);
                 continue;
             }
@@ -117,9 +119,12 @@ public static partial class Sweep
             (int Map, bool Reached)? called = calls.Setters.Any(setter => setter.CallsCalendar)
                 ? (walk.Map ?? 0, walk.Walked && walk.Reached)
                 : null;
+            // A row whose start the row before's event set and called the calendar for moves on only if that row got there.
             var plan = time.Plan(
-                calls, called, cleared && calls.Setters.All(setter => setter.Id.Contains("common_D4_clear", StringComparison.Ordinal)), left);
+                calls, called, cleared && calls.Setters.All(setter => setter.Id.Contains("common_D4_clear", StringComparison.Ordinal)), left,
+                called is null && walks.StartedByCall(calls) ? before : null);
             left = plan.Reached ? plan.EndMap : null;
+            before = plan.Reached;
             simulated.Add(walk with
             {
                 Reached = plan.Reached,
@@ -229,7 +234,7 @@ public static partial class Sweep
             .AppendLine("## Rows").AppendLine()
             .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {rows.Count} rows reached by a walk ({Percent(reached, rows.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}). {simulatedReached} of the {simulated} that time ends are reached in simulation ({Percent(simulatedReached, simulated)}).")
             .AppendLine(CultureInfo.InvariantCulture, $"Rows 1 to {ChapterOneRows}: {chapter.Count(row => row.Reached && !row.Simulated)} reached by a walk, {chapter.Count(row => row.Reached && row.Simulated)} in simulation, {chapter.Count(row => !row.Reached)} not reached.").AppendLine()
-            .AppendLine("Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity passing one slot, or the dungeon's clear script once its last stage is walked. Each slot passed sets its flags. That the game's bed, camp, trip or activity moves time so is unverified by ear.").AppendLine()
+            .AppendLine("Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity by day, or the dungeon's clear script once its last stage is walked. Each rest, activity or calendar call moves time a slot, and the scheduler then plays on to the next slot that loads a field, setting each slot's flags (docs/findings/calendar-time-movers-static.md). That the game offers an activity where the walk takes one is unverified by ear.").AppendLine()
             .AppendLine("| Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |")
             .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var row in rows)

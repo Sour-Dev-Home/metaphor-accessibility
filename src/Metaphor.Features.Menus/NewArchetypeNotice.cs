@@ -17,8 +17,9 @@ namespace Metaphor.Features.Menus;
 /// <remarks>Build 548ddc95… (Steam build 18330018): the ID-to-name mapping is from the 2026-12-01 Debug session, where
 /// all seven party members' current class IDs plus 1081 were the seven class serials the party menu fetched
 /// (docs/findings/class-id-is-class-name-position.md); the loops are in
-/// docs/findings/archetype-gain-paths-static.md. Which of them the story's awakenings reach, and what the game says
-/// itself then, is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
+/// docs/findings/archetype-gain-paths-static.md, which also shows the story's awakenings learning through
+/// <c>FldPresetCharaArchitype</c>, not <c>LearnClass</c>. What the game says itself then is
+/// <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.NewArchetype)]
 public sealed class NewArchetypeNotice(
     MessageSerials serials, TextCleaner cleaner, IAnnouncer announcer, Func<int, string?> nameOf, ICuePlayer cues,

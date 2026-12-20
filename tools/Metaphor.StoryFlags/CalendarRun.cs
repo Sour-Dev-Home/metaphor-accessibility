@@ -171,7 +171,8 @@ public static class CalendarRun
     public static string ScheduleJson(IReadOnlyList<ScheduleSlot> slots) => Lines("slots", slots, s =>
         $"{{\"script\": {Str(s.Script)}, \"day\": {Int(s.Day)}, \"slot\": {Str(CalendarSlots.Name(s.Slot))}, " +
         $"\"events\": {Strs(s.Events)}, \"on\": {Flags(s.On)}, \"off\": {Flags(s.Off)}, " +
-        $"\"dayLimit\": {(s.DayLimit is { } d ? Int(d) : "null")}, \"places\": {Strs(s.Places)}, \"calls\": {Strs(s.Calls)}}}");
+        $"\"dayLimit\": {(s.DayLimit is { } d ? Int(d) : "null")}, \"places\": {Strs(s.Places)}, \"calls\": {Strs(s.Calls)}, " +
+        $"\"loadsField\": {(s.LoadsField ? "true" : "false")}}}");
 
     /// <summary><c>time-gates.json</c>: a line per calendar condition.</summary>
     public static string GatesJson(IReadOnlyList<TimeGate> gates) => Lines("gates", gates, g =>

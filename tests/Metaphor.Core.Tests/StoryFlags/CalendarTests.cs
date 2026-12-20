@@ -277,6 +277,24 @@ public sealed class CalendarTests
     }
 
     [Fact]
+    public void ASlotLoadsAFieldThroughItsScriptsFunctionsButNotBehindTheMorningCheck()
+    {
+        // schedule_01_06's shapes: day_13_hiru calls D4_hiru, which calls commonTraverlTerm_hiru, which calls
+        // Func_CallField_MapID; commonTraverlTerm_asa calls it only when FldMorningIsNeed() says so.
+        var term = new Code().Call("PrintLogSub", "hiru").Call("Func_CallField_MapID", 2, 4).Build("commonTraverlTerm_hiru");
+        var wrapper = new Code().Call("commonTraverlTerm_hiru", 2, 4).Build("D4_hiru");
+        var morning = new Code().Call("FldMorningIsNeed").Call("Func_CallField_MapID", 20, 1).Build("commonTraverlTerm_asa");
+        var dawn = new Code().Call("common_asa").Call("commonTraverlTerm_asa", 20, 1).Build("day_13_asa");
+        var day = new Code().Call("common_hiru").Call("D4_hiru").Build("day_13_hiru");
+        var evening = new Code().Call("common_yoru").Call("SeqCallEvent", "e99_001_001").Build("day_13_yoru");
+
+        var slots = CalendarSchedule.Read("schedule_01_06", [term, wrapper, morning, dawn, day, evening]);
+
+        Assert.Equal([false, true, false], slots.Select(slot => slot.LoadsField));
+        Assert.Contains("\"loadsField\": true", CalendarRun.ScheduleJson(slots), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void APeopleRowGivesItsNameFlagsAndCalendarBytes()
     {
         var table = People(Row("npc_a_01", "npc_a", 0xffff, 0x1184, [1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0]), Row("-", "-", 0xffff, 0xffff, new byte[11]));

@@ -80,7 +80,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Field | Field | Corner advice, with the speaker | The game opens a corner advice line | Callout | queue | no | no | Metaphor.Features.Field/CornerAdvice.cs:197 |
 | Field | Field | The main mission's title (or objective) | The mission or objective changes | Status | queue | no | no | Metaphor.Features.Field/MissionLine.cs (#1485) |
 | Field | Field | The HUD date and time of day | First free roam, or the date or time of day changes | Status | queue | no | no | Metaphor.Features.Field/HudDate.cs (#1485) |
-| Field | Field | What the timed run asks | Each try at the timed run on map 146 starts | Notice | queue | no | no | Metaphor.Features.Field/TimedRunLine.cs (#2042) |
+| Field | Field | What the timed run asks | Each try at the timed run on map 146 starts | Urgent | urgent | no | no | Metaphor.Features.Field/TimedRunLine.cs (#2042) |
 | Field | Field | Auto-walk or beacon "No path" text | Guidance ends with no route | Callout | queue | no | no | Metaphor.Features.Field/Beacon.cs:313 |
 | Field | Field | "Reached <name>" | Guidance reaches its target | Callout | queue | yes | no | Metaphor.Features.Field/Beacon.cs:309 |
 | Field | Field | "Guiding to <name>" | Guidance starts | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:184 |
@@ -178,7 +178,7 @@ Not found: no separate chase-start voicing; the enemy-noticed line is also the c
 Tip rows (every `TipStore.Say` caller) and the shared focus helpers (`ListFocus.cs:26`, `MessageLines`) speak through the
 rows above; they are not separate rows.
 
-Row count: 114 (64 interrupt, 47 queue, 1 queue for a second line, 2 urgent).
+Row count: 114 (64 interrupt, 46 queue, 1 queue for a second line, 3 urgent).
 
 ## Repeat's reach
 

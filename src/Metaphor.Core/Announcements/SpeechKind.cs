@@ -32,7 +32,8 @@ public enum SpeechKind
     /// <summary>A pop-up the game shows, such as a tutorial or an item got.</summary>
     Popup,
 
-    /// <summary>The short closed list that cuts anything but dialogue: enemy noticed, chase start, ambush.</summary>
+    /// <summary>The short closed list that cuts anything but dialogue: enemy noticed, chase start, ambush, the timed
+    /// run's start (#2042).</summary>
     Urgent,
 
     /// <summary>A low-priority status line the game's state brings (#1485): the area, the date, the mission,

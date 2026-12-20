@@ -48,6 +48,31 @@ public static class LearnClassCall
         return false;
     }
 
+    /// <summary>The class IDs of the used slots in <paramref name="after"/> that <paramref name="before"/> didn't know,
+    /// in slot order (#625): what a call that fills slots without <c>LearnClass</c>, the story's
+    /// <c>FldPresetCharaArchitype</c>, gave the member. Empty when either read is short.</summary>
+    public static IReadOnlyList<int> Gained(ReadOnlySpan<byte> before, ReadOnlySpan<byte> after)
+    {
+        if (before.Length < SlotsLength || after.Length < SlotsLength)
+        {
+            return [];
+        }
+        var gained = new List<int>();
+        for (var at = 0; at < SlotsLength; at += SlotSize)
+        {
+            if ((after[at] & 1) == 0)
+            {
+                continue;
+            }
+            var classId = BinaryPrimitives.ReadInt32LittleEndian(after[(at + SlotClassOffset)..]);
+            if (Known(before, classId) == false && !gained.Contains(classId))
+            {
+                gained.Add(classId);
+            }
+        }
+        return gained;
+    }
+
     /// <summary>The class a call gives the member as new (#625): <paramref name="classId"/> when it was read and
     /// <paramref name="known"/> is false; null when it was known, or either is unreadable.</summary>
     public static int? NewClass(int? classId, bool? known) => known == false ? classId : null;

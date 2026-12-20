@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 
 namespace Metaphor.Features.Field.Tests;
@@ -81,6 +82,37 @@ public sealed class TimedRunTests
         Assert.Equal("Timed run, about 17 seconds. You run on your own, and obstacles slow you down. " +
             "Steering only moves you sideways.", only.Text);
         Assert.False(only.Interrupt);
+    }
+
+    [Fact]
+    public void TheLineCutsTheGamesOwnLinesRatherThanWaitBehindThem()
+    {
+        // 2026-12-17's run: the line queued behind the game's report lines, which spoke through the whole run, and was
+        // dropped as stale 13.8 s later, unsaid.
+        var speech = new SpeakingList();
+        using var policy = new SpeechPolicy(speech, speech, () => true, TimeProvider.System);
+        policy.Announce(new Announcement("Grius: Eyes forward!", Interrupt: false));
+        var cutting = new TimedRunLine(run.Running, policy, new FreeRoamGate(field), () => control, () => now);
+        Set(true, true);
+
+        now += 10;
+        cutting.Keys([]);
+
+        Assert.Equal(SpeechKind.Urgent, speech.Said[^1].Kind);
+        Assert.StartsWith("Timed run", speech.Said[^1].Text, StringComparison.Ordinal);
+        Assert.True(speech.Said[^1].Interrupt);
+    }
+
+    // Speech that is always still speaking, as through the run's report lines.
+    private sealed class SpeakingList : IAnnouncer, ISpeechProgress
+    {
+        public List<Announcement> Said { get; } = [];
+
+        public long Cuts => 0;
+
+        public void Announce(Announcement announcement) => Said.Add(announcement);
+
+        public bool? IsSpeaking() => true;
     }
 
     [Fact]

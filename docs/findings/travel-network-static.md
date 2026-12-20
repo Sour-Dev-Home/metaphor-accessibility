@@ -244,4 +244,4 @@ Step 2's `decompile 0x5e6f60` did the same (see [Days](#days)). Apart from those
    Each should be a Grand destination whose `needs` are met; any point listed with `needsOff` met should be absent.
 2. On a trip the player picks (the Gauntlet Runner's, not a scripted one), compare the screen's day count with 1
    plus the camps on the route, leaving out the first stop and the destination ([Days](#days)). A route over two
-   camps tells whether the first stop really is left out.
+   camps tells whether the first stop is left out.

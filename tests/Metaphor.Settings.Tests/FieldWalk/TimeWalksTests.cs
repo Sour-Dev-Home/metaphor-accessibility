@@ -48,7 +48,10 @@ public sealed class TimeWalksTests
                 left = null;
                 continue;
             }
-            var plan = time.Plan(row, row.Row == 3 ? (26, true) : null, cleared: true, from: left);
+            // Row 21 starts by an event that calls the calendar (the sweep reads it from story-events.json, which this
+            // world has none of).
+            var plan = time.Plan(row, row.Row == 3 ? (26, true) : null, cleared: true, from: left,
+                started: row.Row == 21 ? true : null);
             plans[row.Row] = plan;
             left = plan.EndMap;
         }
@@ -63,6 +66,23 @@ public sealed class TimeWalksTests
         Assert.Contains("travel f_0151_001 to f_0001_001", plans[8].Summary, StringComparison.Ordinal);
         Assert.Equal([TimeAction.DungeonClear], plans[18].Steps.Select(step => step.Action));
         Assert.Equal(TimeAction.CalendarCall, plans[3].Steps[0].Action);
+        // Row 10's night passes at the inn's bed, row 21's by row 20's Col_e05_002_001m; row 22 starts at
+        // day_23_asa, which loads no field, so the scheduler goes on to day_23_hiru by itself; row 14's one step by day
+        // goes from day_11_hiru past the empty yugata to day_11_yoru. Row 28's night passes at Martira's inn (map 452).
+        Assert.Equal([TimeAction.Rest], plans[10].Steps.Select(step => step.Action));
+        Assert.Equal([TimeAction.CalendarCall], plans[21].Steps.Select(step => step.Action));
+        Assert.Equal([TimeAction.PlaysOn], plans[22].Steps.Select(step => step.Action));
+        Assert.Equal([TimeAction.PassTime], plans[14].Steps.Select(step => step.Action));
+        Assert.Contains("rest at map 452 collision_bed", plans[28].Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheForestsMirrorBedIsNoRestSpotAndTheInnsBedIs()
+    {
+        var spots = RestSpot.Of(Committed.Value.Walks.World);
+
+        Assert.DoesNotContain(spots, spot => spot.Field == "f_0006_005");
+        Assert.Contains(spots, spot => spot is { Field: "f_0011_001", Function: "Col_Bed" });
     }
 
     [Fact]
@@ -78,6 +98,20 @@ public sealed class TimeWalksTests
     }
 
     [Fact]
+    public void ANightsRestPlaysOnPastAMorningThatLoadsNoFieldToTheDayThatDoes()
+    {
+        // As day_13_yoru, day_14_asa and day_14_hiru: the morning plays a scene, D4_hiru loads the town.
+        var time = Time(
+            [Slot("06-13 yoru", on: [Starts], places: 5), Slot("06-14 asa", calls: ["common_asa"]), Slot("06-14 hiru", on: [Ends], places: 7)],
+            reachable: true);
+
+        var plan = time.Plan(Row("06-14 hiru"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.Rest], plan.Steps.Select(step => step.Action));
+    }
+
+    [Fact]
     public void WithNoBedInReachTheNightDoesNotPass()
     {
         var plan = Time([Slot("06-02 yoru", on: [Starts], places: 5), Slot("06-03 asa", on: [Ends])], reachable: false)
@@ -88,13 +122,52 @@ public sealed class TimeWalksTests
     }
 
     [Fact]
-    public void ByDayAnActivityPassesOneSlotAtATime()
+    public void ByDayOneActivityPlaysOnUntilASlotLoadsAField()
     {
-        var plan = Time([Slot("06-02 asa", on: [Starts], places: 5), Slot("06-02 hiru", on: [Ends])], reachable: true)
-            .Plan(Row("06-02 hiru"));
+        // day_11_hiru to day_11_yoru: the empty yugata loads nothing, so one call reaches the evening.
+        var slots = new[] { Slot("06-11 hiru", on: [Starts], places: 5), Slot("06-11 yoru", on: [Ends], places: 5) };
+
+        var plan = Time(slots, reachable: true).Plan(Row("06-11 yoru"));
+        var stopped = Time([Slot("06-11 hiru", on: [Starts], places: 5), Slot("06-11 yugata", places: 5), Slot("06-11 yoru", on: [Ends])], reachable: true)
+            .Plan(Row("06-11 yoru"));
 
         Assert.True(plan.Reached, plan.Problem);
-        Assert.Equal([TimeAction.PassTime, TimeAction.PassTime], plan.Steps.Select(step => step.Action));
+        Assert.Equal([TimeAction.PassTime], plan.Steps.Select(step => step.Action));
+        Assert.Equal([TimeAction.PassTime, TimeAction.PassTime], stopped.Steps.Select(step => step.Action));
+    }
+
+    [Fact]
+    public void ASlotThatLoadsNoFieldPlaysOnWithNoStepOfThePlayers()
+    {
+        // Row 22: day_23_asa sets the start flag and plays two scenes, day_23_hiru loads map 26 and sets the end flag.
+        var plan = Time([Slot("06-23 asa", on: [Starts]), Slot("06-23 hiru", on: [Ends], places: 7)], reachable: true)
+            .Plan(Row("06-23 hiru"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.PlaysOn], plan.Steps.Select(step => step.Action));
+        Assert.Equal("the scheduler plays on", plan.Summary);
+    }
+
+    [Fact]
+    public void ALongTripMorningThatCallsTheCalendarItselfDoesNotStop()
+    {
+        Assert.True(Slot("06-25 hiru", places: 114).Stops);
+        Assert.False(Slot("06-25 asa", places: 114, calls: ["func_longtrip_morning_event", "SeqCallCalendar"]).Stops);
+        Assert.False(Slot("06-25 yoake", calls: ["init_everyday"]).Stops);
+    }
+
+    [Fact]
+    public void ARowItsStartingEventMovesOnNeedsTheRowBeforeToGetThere()
+    {
+        // Row 21: row 20's Col_e05_002_001m sets 0x1187 and calls the calendar at day_22_hiru; day_23_asa sets 0x1188.
+        var time = Time([Slot("06-22 hiru", places: 5), Slot("06-23 asa", on: [Ends])], reachable: false);
+
+        var started = time.Plan(Row("06-23 asa"), started: true);
+        var notThere = time.Plan(Row("06-23 asa"), started: false);
+
+        Assert.True(started.Reached, started.Problem);
+        Assert.Equal("the calendar call of the event that started it", started.Summary);
+        Assert.False(notThere.Reached);
     }
 
     [Fact]
@@ -119,6 +192,45 @@ public sealed class TimeWalksTests
         Assert.False(shut.Reached);
         Assert.Contains("travel map", shut.Problem, StringComparison.Ordinal);
         Assert.False(elsewhere.Reached);
+    }
+
+    [Fact]
+    public void AfterAScriptedTripTheSchedulerPlaysOnToTheNextSlotThatLoadsAField()
+    {
+        // The trip ends at yugata, which loads nothing; yoru places the player at the inn, whose bed ends the row's night.
+        var slots = new[]
+        {
+            Slot("06-02 asa", on: [Starts], places: 5, calls: ["startSpecialTravel"]),
+            Slot("06-04 yugata", calls: ["endSpecialTravel"]),
+            Slot("06-04 yoru", places: 5),
+            Slot("06-05 asa", on: [Ends]),
+        };
+        TravelPath path = new("Grand", 0, 1, "f_0001_001", "f_0011_001", "town", 2, [Starts], []);
+
+        var plan = Time(slots, reachable: true, [path]).Plan(Row("06-05 asa"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.Travel, TimeAction.Rest], plan.Steps.Select(step => step.Action));
+        Assert.Equal(GameTime.Parse("06-04 yoru"), plan.Steps[0].To);
+    }
+
+    [Fact]
+    public void TheSweepMovesARowOnByTheCallOfTheEventBeforeOnlyWhenThatRowWasReached()
+    {
+        var (walks, time) = Committed.Value;
+        var marked = new RealWalks(
+            RealMapsTests.DataFolder(), walks.World, archive: null,
+            [new("f_0001_003", "collision", "Col_e05_002_001m", [0x1186], [0x1187], [0x1187], Calendar: true)]);
+        RowWalk Twenty(bool reached) => new(20, 0x1187, "walk-in", 3, true, reached, 1_000, 2, 0, "");
+        RowWalk twentyOne = new(21, 0x1188, "calendar", null, false, false, 0, 0, 0, "no field event ends it (calendar)");
+
+        var reached = Sweep.Simulate([Twenty(true), twentyOne], marked, time, []);
+        var stuck = Sweep.Simulate([Twenty(false), twentyOne], marked, time, []);
+
+        Assert.True(reached[1].Reached, reached[1].Reason);
+        Assert.Equal("the calendar call of the event that started it", reached[1].Reason);
+        Assert.False(stuck[1].Reached);
+        Assert.Contains("wasn't reached", stuck[1].Reason, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,11 +319,31 @@ public sealed class TimeWalksTests
         Assert.Contains("calendar call", row.Reason, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ARowIsStartedByACallWhenTheEventThatSetsItsStartFlagCallsTheCalendar()
+    {
+        var (walks, _) = Committed.Value;
+        // Both marked calendar in story-events.json; only map 3's volume calls it on the branch that sets the flag.
+        var marked = new RealWalks(
+            RealMapsTests.DataFolder(), walks.World, archive: null,
+            [
+                new("f_0001_003", "collision", "Col_e05_002_001m", [0x1186], [0x1187], [0x1187], Calendar: true),
+                new("door_0001_002", "door", "KING02_INN01", [], [], [0x1176, 0x17a], Calendar: true),
+            ]);
+        StoryRow Starting(int row, int starts, int ends) =>
+            new(row, starts, ends, null, [new("schedule:day", "calendar", null, null, null, [], [], [], When: "06-23 asa")]);
+
+        Assert.True(marked.StartedByCall(Starting(21, 0x1187, 0x1188)));
+        Assert.False(marked.StartedByCall(Starting(10, 0x1176, 0x1177)));
+        Assert.False(walks.StartedByCall(Starting(21, 0x1187, 0x1188)));
+    }
+
     private static StoryRow Row(string when) =>
         new(1, Starts, Ends, null, [new("schedule:day", "calendar", null, null, null, [], [], [], When: when)]);
 
+    // A slot that places the player loads a field, as Func_CallField_MapID does.
     private static ScheduleSlot Slot(string at, int[]? on = null, int? places = null, string[]? calls = null) =>
-        new(GameTime.Parse(at), on ?? [], [], places, calls ?? []);
+        new(GameTime.Parse(at), on ?? [], [], places, calls ?? [], LoadsField: places is not null);
 
     private static TimeWalks Time(IEnumerable<ScheduleSlot> slots, bool reachable, IReadOnlyList<TravelPath>? paths = null) =>
         new(new GameSchedule(slots), paths ?? [],
