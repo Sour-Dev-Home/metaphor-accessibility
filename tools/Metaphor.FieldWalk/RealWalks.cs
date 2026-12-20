@@ -98,7 +98,8 @@ public sealed class RealWalks
         this.archive = archive;
         this.events = events ?? [];
         // Row 24's end, 0x118b, is set by an engine call no script BitOn shows (EngineFlagSets).
-        rows = [.. StoryData.Rows(System.IO.Path.Combine(dataFolder, "objectives", "row-setters.json")).Select(EngineFlagSets.Retarget)];
+        rows = [.. StoryData.Rows(System.IO.Path.Combine(dataFolder, "objectives", "row-setters.json"))
+            .Select(EngineFlagSets.Retarget).Select(row => EntryPlaces(row, this.events))];
         triggers = StoryData.Triggers(System.IO.Path.Combine(dataFolder, "objectives", "story-triggers.json"));
         var people = System.IO.Path.Combine(dataFolder, "people", "placements.json");
         talks = new(File.Exists(people) ? PeopleTalks.Spots(File.ReadAllText(people)) : [],
@@ -114,6 +115,31 @@ public sealed class RealWalks
             System.IO.Path.Combine(dataFolder, "fields", "maps"), (a, b) => game?.Nav(a, b), (a, b) => game?.Mesh(a, b));
         return new(dataFolder, world, game is null ? null : game.Open,
             eventsFile is null ? null : StoryData.Events(eventsFile));
+    }
+
+    /// <summary><paramref name="row"/> with each shared entry setter (<c>*:init</c>, no field) as one setter per field whose
+    /// entry script holds it, by the story events of the same id (#2349 row 73: <c>fini_0005_001</c> and <c>_002</c>, maps
+    /// 14 and 15, and <c>fini_0015_003</c> to <c>_007</c>, docs/findings/chapter8-story-steps-static.md). The block's own
+    /// needs say when it fires, as they do for one field's init. One the events place nowhere stays as it is.</summary>
+    public static StoryRow EntryPlaces(StoryRow row, IReadOnlyList<StoryTriggerRecord> events)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(events);
+        if (!row.Setters.Any(Shared))
+        {
+            return row;
+        }
+        return row with
+        {
+            Setters = [.. row.Setters.SelectMany(setter => Shared(setter) &&
+                events.Where(record => record.Id == setter.Id && record.Kind == "entry").Select(record => record.Field)
+                    .Distinct().ToList() is { Count: > 0 } fields
+                ? fields.Select(field => setter with { Field = field })
+                : [setter])],
+        };
+
+        static bool Shared(RowSetter setter) =>
+            setter is { Field: null, Trigger: "entry" } && setter.Id.StartsWith("*:", StringComparison.Ordinal);
     }
 
     /// <summary>The world model walked.</summary>
@@ -160,7 +186,10 @@ public sealed class RealWalks
                 }
                 if (StartOn(map) is not { } first)
                 {
-                    problem ??= $"{setter.Field} has no arrival on its ground";
+                    // #2349 row 75: f_0159_001 (map 238) has ground but no .pos in the archive, so no point to start at.
+                    problem ??= world.Arrivals(map.Id).Count == 0
+                        ? $"{setter.Field} has no arrival points in its file"
+                        : $"{setter.Field} has no arrival on its ground";
                     continue;
                 }
                 var (x, y, z) = thing is null ? (first.X, first.Y, first.Z) : Approach(map, thing);
@@ -309,6 +338,23 @@ public sealed class RealWalks
         // The target may stand in a wall or on a ledge: any of the cells near it will do.
         return graph.CellsNear(new System.Numerics.Vector3(toX, toY, toZ), 200, 10).Take(8)
             .Any(to => graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
+    }
+
+    /// <summary>Whether a player on the ground joined to <paramref name="from"/> can set off <paramref name="thing"/>:
+    /// <see cref="Reaches"/> its place, or that ground ends within its reach, on its floor, as the fake game opens a door
+    /// (<see cref="FakeFieldGame.DoorReach"/>) or sets off a volume (its box, a player's body further) (#2349: a door
+    /// placed on its own step past the floor's edge: map 21's <c>INN02_KING01</c> stands at z -774 and the floor's area 0
+    /// ends at z -695, a 69-cell area 24 between, by data/fields/maps/f_0011_002.json, build 548ddc95).</summary>
+    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(thing);
+        return Reaches(map, from.X, from.Y, from.Z, thing.X, thing.Y, thing.Z) ||
+            (GroundsEnd(map, from, thing.X, thing.Y, thing.Z) is { } end &&
+                (thing.Kind == ThingKind.Door
+                    ? Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.DoorReach
+                    : thing.Holds(end.X, end.Z, FakeFieldGame.BodyRadius)) && thing.OnFloor(end.Y));
     }
 
     /// <summary>How far across the ground (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) is from the

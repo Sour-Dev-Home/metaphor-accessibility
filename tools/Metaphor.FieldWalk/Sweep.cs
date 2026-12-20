@@ -26,7 +26,11 @@ public sealed record StageWalk(
 
 /// <summary>One map's route coverage in a sweep (#1871): whether it loads with ground, and how many of its ways on
 /// (doors, exits) a route over the ground reaches from its first arrival.</summary>
-public sealed record MapCoverage(int Map, string? Field, string Status, bool Ground, int Ways, int Reached, string Reason);
+public sealed record MapCoverage(int Map, string? Field, string Status, bool Ground, int Ways, int Reached, string Reason)
+{
+    /// <summary>Why each way on not reached isn't (<see cref="WayCauses"/>, #2349), by way, in the map's order.</summary>
+    public IReadOnlyList<(string Way, string Cause)> Causes { get; init; } = [];
+}
 
 /// <summary>The sweep over the objective rows and every map of the world model (#1871); <see cref="CoverageTable"/> writes
 /// its table.</summary>
@@ -241,6 +245,10 @@ public static partial class Sweep
     {
         ArgumentNullException.ThrowIfNull(walks);
         var results = new List<MapCoverage>();
+        // Where each map's ways on lead, by the map they lead to, for WayCauses.
+        var entries = walks.World.Index.Select(entry => walks.World.Map(entry.Map)).OfType<WorldMap>()
+            .SelectMany(from => from.Things.Where(thing => thing.Leads is { } leads && leads.Map != from.Id))
+            .ToLookup(thing => thing.Leads!.Map, thing => thing.Leads!);
         foreach (var entry in walks.World.Index)
         {
             var reason = entry.Reasons.Count > 0 ? string.Join("; ", entry.Reasons) : "";
@@ -262,10 +270,19 @@ public static partial class Sweep
                     walks.World.Arrivals(entry.Map).Count == 0 ? "no arrival points in its file" : "no arrival on the ground"));
                 continue;
             }
-            var reached = ways.Count(way => RealWalks.Reaches(map, start.X, start.Y, start.Z, way.X, way.Y, way.Z));
+            var unreached = ways.Where(way => !RealWalks.ReachesThing(map, start, way)).ToList();
+            var reached = ways.Count - unreached.Count;
+            var causes = unreached.Count > 0
+                ? WayCauses.Of(map, start, unreached, [.. walks.World.Arrivals(entry.Map).Where(arrival =>
+                    map.GroundAt(arrival.X, arrival.Z, arrival.Y, 200) is not null)], [.. entries[entry.Map]], RealWalks.Reaches)
+                : [];
             results.Add(new(entry.Map, entry.Field, entry.Status, true, ways.Count, reached,
-                ways.Count == 0 ? "no ways on" : reached < ways.Count ? "some ways on not reached from the first arrival" : ""));
-            progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"map {entry.Map}: {reached}/{ways.Count}"));
+                ways.Count == 0 ? "no ways on" : reached < ways.Count ? "some ways on not reached from the first arrival" : "")
+            {
+                Causes = [.. causes.Select(found => (found.Way.Id, found.Cause))],
+            });
+            progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"map {entry.Map}: {reached}/{ways.Count}") +
+                string.Concat(causes.Select(found => $"; {found.Way.Id}: {found.Cause}")));
         }
         return results;
     }

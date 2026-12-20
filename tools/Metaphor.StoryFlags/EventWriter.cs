@@ -55,6 +55,7 @@ public static class EventWriter
                     calendar = b.Calendar,
                 }),
                 afterChoice = e.Node.AfterChoice,
+                entryFields = EntryFields(e.Node),
             }),
             unknownSetters = result.Unknowns.Select(u => new
             {
@@ -68,6 +69,16 @@ public static class EventWriter
             }),
         };
         return JsonSerializer.Serialize(data, Options) + "\n";
+    }
+
+    /// <summary>The fields whose entry script (<c>script/init/fini_*.cnut</c>) holds a shared block (#2349: row 73's
+    /// <c>*:init</c> is the <c>init</c> of seven fields' entry scripts): where it runs on arrival, though its id names
+    /// none. Empty for a block of one script.</summary>
+    public static IReadOnlyList<string> EntryFields(StoryNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return [.. node.SharedBy.Where(script => ScriptInventory.Kind(script) == "field/init")
+            .Select(StoryEvents.FieldOf).OfType<string>().Distinct().Order(StringComparer.Ordinal)];
     }
 
     /// <summary>The events by trigger, most first, then by name.</summary>

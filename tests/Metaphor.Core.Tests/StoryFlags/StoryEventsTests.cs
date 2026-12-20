@@ -459,6 +459,29 @@ public sealed class StoryEventsTests
     }
 
     [Fact]
+    public void ASharedEntryBlockNamesTheFieldsWhoseEntryScriptsHoldIt()
+    {
+        // #2349 row 73: one init in several fields' entry scripts merges to *:init, whose id names no field.
+        var init = new Asm().Int(3, 0x10).Call("BitOn", 0xff, 3).Build("init");
+        var result = EventFolder.Build(
+            [("x/field/source/script/init/fini_0015_003.cnut", new[] { init }),
+                ("x/field/source/script/init/fini_0005_001.cnut", new[] { init }),
+                ("x/field/source/script/collision/f_0005_002.cnut", new[] { init })], new TriggerTables());
+
+        var json = EventWriter.Json(result, new Dictionary<int, string>());
+
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var events = doc.RootElement.GetProperty("events").EnumerateArray().ToList();
+        var entry = Assert.Single(events, e => e.GetProperty("trigger").GetString() == "entry");
+        Assert.Equal("*:init", entry.GetProperty("id").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, entry.GetProperty("field").ValueKind);
+        Assert.Equal(["f_0005_001", "f_0015_003"], entry.GetProperty("entryFields").EnumerateArray().Select(f => f.GetString()));
+        // The collision script's copy is its own trigger's event, of one script: no entry fields.
+        var call = Assert.Single(events, e => e.GetProperty("trigger").GetString() == "call");
+        Assert.Empty(call.GetProperty("entryFields").EnumerateArray());
+    }
+
+    [Fact]
     public void TheEventsCommandWritesItsFile()
     {
         var root = Directory.CreateTempSubdirectory("story-events-");

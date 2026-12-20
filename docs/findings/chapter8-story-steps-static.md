@@ -228,6 +228,19 @@ ran its story only on a confirm, so walking toward #67 crossed the box's edge to
 and row 67 is reached. The guidance data was right; that the game asks before it takes the player through is
 [NEEDS VERIFICATION].
 
+### Rows 73 and 75 in the walk (#2349)
+
+- **Row 73.** `story-events.json` now gives a block several scripts share the fields whose entry script holds it
+  (`entryFields`); `*:init` lists the seven fields above. A shared block whose function ends in `init` becomes an
+  entry record per field, as one field's already did: about 13 more, such as `*:post_fadein_init` and
+  `*:func_asa_init`; the sweep's other rows didn't change. The walk places row 73's setter on each, so entering map 14
+  sets `0x11dd`, and row 73 is reached. Its night then passes on the runner (`f_0030_001`'s rest): the town inn's bed
+  doesn't sleep between `0x11dd` and `0x11de` (`tools/Metaphor.FieldWalk/TimeWalks.cs`). That the player sleeps on
+  the runner that night is [NEEDS VERIFICATION].
+- **Row 75 stays failing.** `base.cpk` holds no `layout/pos/f_0159_001.pos` (step 8), so map 238 has ground but no
+  arrival point, and the travel point's script loads no map by a constant (chapter 9's note). Nothing in the static
+  data says where the game puts the player there; the sweep says "has no arrival points in its file".
+
 ## Steps
 
 .NET SDK 9.0.319, 2026-12-19, `METAPHOR_GAME_EXE` set to the Steam install, its SHA-256 matching the header; Python
@@ -250,6 +263,10 @@ and row 67 is reached. The guidance data was right; that the game asks before it
 7. `... -- --edges base.cpk`, `--mechanisms base.cpk`, `--field-enemies base.cpk`, `--ambient base.cpk`,
    `--check-world --released`, `--guidance-report`, and `dotnet run --project tools/Metaphor.TravelNetwork -c Release
    -- base.cpk`.
+8. Rows 73 and 75 (#2349, .NET SDK 9.0, 2026-12-20, same build): `dotnet run --project tools/Metaphor.CpkExtract -c
+   Release -- list base.cpk` lists `f_0159_001.layout`, `.NAV` and `fini_0159_001.cnut` but no `f_0159_001.pos`;
+   `dotnet run --project tools/Metaphor.StoryFlags -c Release -- --events <extracted scripts> --out out/sf`, then the
+   sweep (`docs/contributors/reference/field-walk-coverage.md`'s first line).
 
 ## By-ear checklist
 
