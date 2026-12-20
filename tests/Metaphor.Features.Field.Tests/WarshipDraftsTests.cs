@@ -49,6 +49,15 @@ public sealed class WarshipDraftsTests
         Assert.Equal((11177f, 3002f), Target(Shipped(), Starboard));
     }
 
+    // Before the deck's own flag, the game's marker for the row leads (#57 on map 215), not the other deck's door.
+    [Fact]
+    public void BeforeItsRowsFlagNeitherDoorLeads()
+    {
+        Assert.Null(Target(Shipped(), Starboard));
+        set.Add(0x3c45);
+        Assert.Null(Target(Shipped(), Port));
+    }
+
     [Fact]
     public void OnceARoomsEntrySets0x3c47NeitherDoorLeads()
     {

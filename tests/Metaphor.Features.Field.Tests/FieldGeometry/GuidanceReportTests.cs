@@ -375,14 +375,15 @@ public sealed class GuidanceReportTests
     // Map 219's #60 stands 956 units past door10, a door that loads no map but whose lock the mechanisms file reads
     // (#2345): past it, as past an exit. Past a door no script of which is read, or too far past, it is still a line.
     [Theory]
-    [InlineData(4900, false)]
-    [InlineData(7000, true)]
-    public void AMarkerOffTheGroundPastADungeonsLockedDoorIsNotOffGround(int door, bool line)
+    [InlineData("lock", 4900, false)]
+    [InlineData("lock", 7000, true)]
+    [InlineData("warp", 4900, true)]
+    public void AMarkerOffTheGroundPastADungeonsLockedDoorIsNotOffGround(string kind, int door, bool line)
     {
         var dungeon = Dungeon.Replace("\"x\": 500, \"z\": 500, \"ground\": true", "\"x\": 500, \"z\": 4000, \"ground\": false", StringComparison.Ordinal);
         var mechanisms = $$$"""
             {"fields": [{"field": "f_0153_001", "maps": [3], "mechanisms": [
-              {"kind": "lock", "source": "door", "name": "door10", "at": [500, 0, {{{door}}}], "area": null, "script": "door/door_0153_001",
+              {"kind": "{{{kind}}}", "source": "door", "name": "door10", "at": [500, 0, {{{door}}}], "area": null, "script": "door/door_0153_001",
                "function": "door10", "needs": {"flags": ["0x2e06"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []}]}],
              "setters": {}}
             """;

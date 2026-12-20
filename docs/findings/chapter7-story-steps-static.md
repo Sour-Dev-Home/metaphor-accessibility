@@ -226,7 +226,8 @@ For #2345: the virtual walk of the warship's stages stopped on maps 215 and 219 
 - **No marker for the deck's row.** Map 215's dungeon markers are #55, #57 (1,195 units past `door3`, into map 216) and
   #59 (1,139 past `door2`, into map 219); map 217's are #55, #58 (1,106 past its `door3`, into map 218) and #59
   (`data/fields/maps`). `DNG_G_D7_5_*` sets `0x3c45` and `DNG_G_D7_7_*` sets `0x3c46` (`story-events.json`), and each
-  room's entry sets `0x3c47` (`fini_0156_006` and `_008`'s `post_fadein_init`, needing only `0x2e61` off). So with
+  room's entry sets `0x3c47` (`fini_0156_006` and `_008`'s `post_fadein_init`, needing only `0x2e61` off, as
+  `story-events.json` lists them). So with
   `0x3c46` the top flag, map 215 has no marker for the row, nor map 217 with `0x3c45`: `O` said "No objective marker in
   this area". New drafts lead to the deck's own `door3`: map 215's after `0x3c46` and before `0x3c47`, map 217's
   after `0x3c45` and before `0x3c46`. That the game wants the other deck's room is a guess; either room sets
@@ -243,7 +244,7 @@ For #2345: the virtual walk of the warship's stages stopped on maps 215 and 219 
   them.
 - **Map 219's missing marker is the walk's.** `story-events.json` lists `fini_0156_009`'s `post_fadein_init#1` as
   setting `0x3c49` with no needs. Its script sets it only with `0x11b6` on and `0x2e20` off (step 9). So the walk set
-  `0x3c49` (row 61, no marker here) on arrival. With `0x3c49` held off by hand for one run (not committed), the walk
+  `0x3c49` (row 61, no marker here) on arrival. With `0x3c49` held off for one run (a local edit, not committed, making the walk's fake game read it as off), the walk
   followed #60 to `door10` and reached it in 47.5 s. Keeping each effect's guard is #2326.
 - **The `door10` draft wasn't ignored; the file was.** A gate names a dungeon mission flag or one of two calendar
   flags. `0x2e06` and `0x2e08` are neither, so the mod refuses the entry and leaves the whole `waypoints.json` out
@@ -300,7 +301,8 @@ warship stands as chapter 6 put it: chapter 7's dungeon, entered in chapter 6 on
    tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk
    COMMON/field/source/script/init/fini_0156_009.cnut post_fadein_init` and `... collision/f_0156_005.cnut e_4 e_3`;
    `... base.cpk --objective-routes 49-49` over `f_0156_001` to `f_0156_022`; `--guidance-report`; then the sweep as in
-   step 8: `0x3c46` now stops after 40 presses on map 215 (the decks), `0x3c47` on map 215 and `0x3c48` on map 219
+   step 8, with a local Python script counting the off-ground kind-5 markers of `data/fields/maps` against their doors,
+   exit volumes, `mechanisms.json`'s locks and the report's lines: `0x3c46` now stops after 40 presses on map 215 (the decks), `0x3c47` on map 215 and `0x3c48` on map 219
    as before, so row 49 stays not reached.
 
 ## By-ear checklist
