@@ -6,10 +6,12 @@ namespace Metaphor.FieldWalk;
 /// <summary>One event that sets an objective row's next flag (#1870's <c>row-setters.json</c>): how the player sets it
 /// off (<c>walk-in</c>, <c>interact</c>, <c>talk</c>, <c>entry</c>, <c>calendar</c> and others), on which field and
 /// thing (<paramref name="Names"/>: the placed volumes, doors or NPCs; <paramref name="Key"/>: the volume's function,
-/// the door's or NPC script's name), and the flags it needs set and unset.</summary>
+/// the door's or NPC script's name), and the flags it needs set and unset. <paramref name="CallsCalendar"/> marks a field
+/// event that only calls the calendar, which then ends a row no field event ends (<see cref="RealWalks.Plan"/>).
+/// <paramref name="When"/> is a calendar step's slot, such as <c>06-03 asa</c>.</summary>
 public sealed record RowSetter(
     string Id, string Trigger, string? Field, string? Thing, string? Key, IReadOnlyList<string> Names,
-    IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff)
+    IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff, bool CallsCalendar = false, string? When = null)
 {
     /// <summary>How a walk sets it off, or null when no walk can: a calendar step, a scene, a menu and the rest.</summary>
     public TriggerKind? Walk => Field is null ? null : Trigger switch
@@ -36,10 +38,11 @@ public sealed record StoryRow(int Row, int Starts, int EndedBy, int? Later, IRea
 }
 
 /// <summary>An event of <c>story-triggers.json</c> (#1870): on a field's volume, door or entry, while its flags allow,
-/// it sets flags. <paramref name="Step"/> is the story step flag it fires before, or null.</summary>
+/// it sets flags. <paramref name="Step"/> is the story step flag it fires before, or null. <paramref name="Calendar"/>:
+/// its block calls <c>SeqCallCalendar()</c> (<c>story-events.json</c>'s <c>calendar</c>).</summary>
 public sealed record StoryTriggerRecord(
     string Field, string Kind, string? Function, IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff,
-    IReadOnlyList<int> Sets, int? Step = null);
+    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false);
 
 /// <summary>Reads #1870's story data: <c>data/objectives/row-setters.json</c> (format 1, game build 548ddc95…) and
 /// <c>story-triggers.json</c>.</summary>
@@ -63,7 +66,8 @@ public static class StoryData
             row.TryGetProperty("later", out var later) && later.ValueKind == JsonValueKind.String ? Flag(later) : null,
             [.. row.GetProperty("setters").EnumerateArray().Select(setter => new RowSetter(
                 Text(setter, "id") ?? "", Text(setter, "trigger") ?? "", Text(setter, "field"), Text(setter, "object"),
-                Text(setter, "key"), Strings(setter, "names"), Flags(setter, "needs"), Flags(setter, "needsOff")))]))];
+                Text(setter, "key"), Strings(setter, "names"), Flags(setter, "needs"), Flags(setter, "needsOff"),
+                When: Text(setter, "when")))]))];
     }
 
     /// <summary>The events of <paramref name="path"/> (<c>story-triggers.json</c>).</summary>
@@ -99,7 +103,8 @@ public static class StoryData
                 (pair.Kind == "entry" || Text(pair.Story, "key") is not null))
             .Select(pair => new StoryTriggerRecord(
                 Text(pair.Story, "field")!, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
-                Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets")))];
+                Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
+                Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True))];
     }
 
     // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…"), when

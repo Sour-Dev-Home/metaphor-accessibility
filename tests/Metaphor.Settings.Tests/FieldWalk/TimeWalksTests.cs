@@ -1,0 +1,220 @@
+namespace Metaphor.Settings.Tests.FieldWalk;
+
+/// <summary>Rows time ends, simulated (#1871): the scheduler's slots from <c>data/calendar/schedule.json</c>, the travel
+/// map's paths from <c>data/travel/</c> and the beds and camps of <c>data/fields/maps</c> (game build 548ddc95).</summary>
+[Trait("Category", "Unit")]
+public sealed class TimeWalksTests
+{
+    private static readonly Lazy<(RealWalks Walks, TimeWalks Time)> Committed = new(() =>
+    {
+        var data = RealMapsTests.DataFolder();
+        var world = FieldFilesWorld.Load(Path.Combine(data, "fields", "maps"), (_, _) => null);
+        var walks = new RealWalks(data, world, archive: null, []);
+        // No ground without the game's archive: every bed is taken as reachable here; the sweep checks it on the ground.
+        return (walks, new TimeWalks(
+            GameSchedule.Load(Path.Combine(data, "calendar", "schedule.json")), TravelPath.Load(Path.Combine(data, "travel")),
+            RestSpot.Of(world), walks.Rows, _ => true, world.FieldOf));
+    });
+
+    private const int Starts = 0x100;
+    private const int Ends = 0x101;
+
+    [Fact]
+    public void TheCalendarReadsASlotAndStepsThroughTheDayIntoTheNext()
+    {
+        var evening = GameTime.Parse("06-03 yoru");
+
+        Assert.Equal(new GameTime(6, 3, 5), evening);
+        Assert.Equal("06-03 shinya", evening.Next().ToString());
+        Assert.Equal(new GameTime(6, 4, 0), evening.Next().Next());
+        Assert.Equal(new GameTime(7, 1, 0), new GameTime(6, 30, 6).Next());
+        Assert.True(evening.Night);
+        Assert.False(GameTime.Parse("06-03 hiru").Night);
+        Assert.True(GameTime.Parse("06-03 asa") < evening);
+    }
+
+    [Fact]
+    public void EveryChapterOneRowTimeEndsIsReachedInSimulationOverTheCommittedData()
+    {
+        var (walks, time) = Committed.Value;
+
+        // In story order: each row starts where the one before left the player (a walked row: unknown here).
+        var plans = new Dictionary<int, TimePlan>();
+        int? left = null;
+        foreach (var row in walks.Rows.Where(row => row.Row <= 28).Select(walks.CalendarCalls))
+        {
+            if (!TimeWalks.Applies(row))
+            {
+                left = null;
+                continue;
+            }
+            var plan = time.Plan(row, row.Row == 3 ? (26, true) : null, cleared: true, from: left);
+            plans[row.Row] = plan;
+            left = plan.EndMap;
+        }
+
+        Assert.Equal([3, 4, 5, 6, 7, 8, 10, 14, 15, 18, 19, 21, 22, 24, 25, 27, 28], plans.Keys.Order());
+        Assert.All(plans.Values, plan => Assert.True(plan.Reached, $"row {plan.Row.Row}: {plan.Problem}"));
+        // Row 4's trip goes from the capital to the fort (f_0150_002, map 138, where day_05_yoru places the player);
+        // row 5 rests at the fort's camp fire (map 374), row 7 at the mine's rest area (map 147).
+        Assert.Contains("travel f_0001_001 to f_0150_002", plans[4].Summary, StringComparison.Ordinal);
+        Assert.Contains("rest at map 374 collision_000", plans[5].Summary, StringComparison.Ordinal);
+        Assert.Contains("rest at map 147 collision_002", plans[7].Summary, StringComparison.Ordinal);
+        Assert.Contains("travel f_0151_001 to f_0001_001", plans[8].Summary, StringComparison.Ordinal);
+        Assert.Equal([TimeAction.DungeonClear], plans[18].Steps.Select(step => step.Action));
+        Assert.Equal(TimeAction.CalendarCall, plans[3].Steps[0].Action);
+    }
+
+    [Fact]
+    public void ANightPassesAtABedThePlayerCanReachAndTheMorningsSlotEndsTheRow()
+    {
+        var time = Time([Slot("06-02 yoru", on: [Starts], places: 5), Slot("06-03 asa", on: [Ends])], reachable: true);
+
+        var plan = time.Plan(Row("06-03 asa"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.Rest], plan.Steps.Select(step => step.Action));
+        Assert.Equal(GameTime.Parse("06-03 asa"), plan.Steps[0].To);
+    }
+
+    [Fact]
+    public void WithNoBedInReachTheNightDoesNotPass()
+    {
+        var plan = Time([Slot("06-02 yoru", on: [Starts], places: 5), Slot("06-03 asa", on: [Ends])], reachable: false)
+            .Plan(Row("06-03 asa"));
+
+        Assert.False(plan.Reached);
+        Assert.Contains("no bed or camp", plan.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ByDayAnActivityPassesOneSlotAtATime()
+    {
+        var plan = Time([Slot("06-02 asa", on: [Starts], places: 5), Slot("06-02 hiru", on: [Ends])], reachable: true)
+            .Plan(Row("06-02 hiru"));
+
+        Assert.True(plan.Reached, plan.Problem);
+        Assert.Equal([TimeAction.PassTime, TimeAction.PassTime], plan.Steps.Select(step => step.Action));
+    }
+
+    [Fact]
+    public void AScriptedTripNeedsAnOpenPathToTheFieldTheScheduleArrivesOn()
+    {
+        var slots = new[]
+        {
+            Slot("06-02 asa", on: [Starts], places: 5, calls: ["startSpecialTravel"]),
+            Slot("06-04 yugata", on: [Ends], calls: ["endSpecialTravel"]),
+            Slot("06-04 yoru", places: 7),
+        };
+        // The player is on map 5, the capital's inn (f_0011_001), which travels from the capital's point (f_0001_001).
+        TravelPath Path(int needs, string from = "f_0001_001") => new("Grand", 0, 1, from, "f_0150_002", "town", 2, [needs], []);
+
+        var open = Time(slots, reachable: true, [Path(Starts)]).Plan(Row("06-04 yugata"));
+        var shut = Time(slots, reachable: true, [Path(0x999)]).Plan(Row("06-04 yugata"));
+        var elsewhere = Time(slots, reachable: true, [Path(Starts, from: "f_0004_001")]).Plan(Row("06-04 yugata"));
+
+        Assert.True(open.Reached, open.Problem);
+        Assert.Equal(TimeAction.Travel, Assert.Single(open.Steps).Action);
+        Assert.Contains("2 days by the travel data, 2 by the schedule", open.Steps[0].Note, StringComparison.Ordinal);
+        Assert.False(shut.Reached);
+        Assert.Contains("travel map", shut.Problem, StringComparison.Ordinal);
+        Assert.False(elsewhere.Reached);
+    }
+
+    [Fact]
+    public void ARowWalkedToItsCalendarCallNeedsThatWalkToGetThere()
+    {
+        var time = Time([Slot("06-02 hiru", places: 5), Slot("06-02 yugata", on: [Ends])], reachable: true);
+
+        var walked = time.Plan(Row("06-02 yugata"), walk: (5, true));
+        var stopped = time.Plan(Row("06-02 yugata"), walk: (5, false));
+
+        Assert.True(walked.Reached, walked.Problem);
+        Assert.Equal([TimeAction.CalendarCall], walked.Steps.Select(step => step.Action));
+        Assert.False(stopped.Reached);
+    }
+
+    [Fact]
+    public void ASlotThatDoesNotSetTheRowsEndLeavesItUnreached()
+    {
+        var plan = Time([Slot("06-02 asa", on: [Starts], places: 5), Slot("06-02 gozen", on: [0x555])], reachable: true)
+            .Plan(Row("06-02 gozen"));
+
+        Assert.False(plan.Reached);
+        Assert.Contains("doesn't set 0x101", plan.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheDungeonClearEndsItsRowOnlyOnceTheLastStageIsWalked()
+    {
+        var row = new StoryRow(18, 0x1184, 0x1185, null,
+            [new("*:common_D4_clear_yoru#1:+0x1184", "call", null, null, null, [], [], [])]);
+        var time = Time([], reachable: true);
+
+        Assert.True(TimeWalks.Applies(row));
+        Assert.True(time.Plan(row, cleared: true).Reached);
+        Assert.False(time.Plan(row, cleared: false).Reached);
+    }
+
+    [Fact]
+    public void ARowAFieldEventEndsIsNotSimulated()
+    {
+        var walked = new StoryRow(2, 0x1168, 0x116a, null,
+            [new("f_0001_003:Col_e02_002_002m", "walk-in", "f_0001_003", "volume", "Col_e02_002_002m", [], [], [])]);
+
+        Assert.False(TimeWalks.Applies(walked));
+        Assert.True(TimeWalks.Applies(Row("06-03 asa")));
+    }
+
+    [Fact]
+    public void TheSweepSimulatesRowsTimeEndsAndCountsThemApart()
+    {
+        var (walks, time) = Committed.Value;
+        RowWalk[] rows =
+        [
+            new(2, 0x116a, "walk-in", 3, true, true, 13_600, 2, 0, ""),
+            new(4, 0x116e, "calendar", null, false, false, 0, 0, 0, "no field event ends it (calendar)"),
+            new(18, 0x1185, "call", null, false, false, 0, 0, 0, "no field event ends it (call)"),
+        ];
+        StageWalk Last(bool reached) => new(StageWalks.LastFlag, 17, "walk-in", 176, 176, 176, reached, 1, 1, "");
+
+        var cleared = Sweep.Simulate(rows, walks, time, [Last(true)]);
+        var stuck = Sweep.Simulate(rows, walks, time, [Last(false)]);
+        var table = Sweep.Table(cleared, [], "548ddc95", "follow-the-mod");
+
+        Assert.Equal([false, true, true], cleared.Select(row => row.Simulated));
+        Assert.Equal([true, true, true], cleared.Select(row => row.Reached));
+        Assert.False(stuck[2].Reached);
+        Assert.Contains("travel f_0001_001 to f_0150_002", cleared[1].Reason, StringComparison.Ordinal);
+        Assert.Contains("1 of 3 rows reached by a walk (33%); 1 of the 1 with a field walk (100%). 2 of the 2 that time ends are reached in simulation (100%).", table, StringComparison.Ordinal);
+        Assert.Contains("Rows 1 to 28: 1 reached by a walk, 2 in simulation, 0 not reached.", table, StringComparison.Ordinal);
+        Assert.Contains("| 4 | 0x116e | calendar | - | reached in simulation |", table, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARowWithACalendarCallIsNotSimulatedPastAWalkThatNeverRan()
+    {
+        var (walks, time) = Committed.Value;
+        var withCall = new RealWalks(
+            RealMapsTests.DataFolder(), walks.World, archive: null,
+            [new("f_0011_007", "prompt", "Col_e02_003_001", [0x116a], [0x116b], [0x116b], Calendar: true)]);
+        RowWalk[] rows = [new(3, 0x116c, "calendar, by interact", null, false, false, 0, 0, 0, "no arrival reaches it")];
+
+        var row = Assert.Single(Sweep.Simulate(rows, withCall, time, []));
+
+        Assert.True(row.Simulated);
+        Assert.False(row.Reached);
+        Assert.Contains("calendar call", row.Reason, StringComparison.Ordinal);
+    }
+
+    private static StoryRow Row(string when) =>
+        new(1, Starts, Ends, null, [new("schedule:day", "calendar", null, null, null, [], [], [], When: when)]);
+
+    private static ScheduleSlot Slot(string at, int[]? on = null, int? places = null, string[]? calls = null) =>
+        new(GameTime.Parse(at), on ?? [], [], places, calls ?? []);
+
+    private static TimeWalks Time(IEnumerable<ScheduleSlot> slots, bool reachable, IReadOnlyList<TravelPath>? paths = null) =>
+        new(new GameSchedule(slots), paths ?? [],
+            [new RestSpot(5, "f_0011_001", new PlacedThing("collision_003", ThingKind.Trigger, 0, 0, 0, Prompt: true), "Col_Bed")],
+            [Row("06-02 asa")], _ => reachable, map => map switch { 5 => "f_0011_001", 7 => "f_0150_002", _ => null });
+}

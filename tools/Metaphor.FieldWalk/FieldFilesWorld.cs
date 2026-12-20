@@ -187,7 +187,8 @@ public sealed class FieldFilesWorld : IWorldModel
         return new PlacedThing(
             name, ThingKind.Trigger, at.X, at.Y, at.Z, Leads: Leads(volume), Box: new Box(size.X / 2, size.Y / 2, turn),
             Requires: Flag(volume, "requires"), Done: Flag(volume, "done"),
-            Rise: Math.Max(size.Z, OneFloor));
+            Rise: Math.Max(size.Z, OneFloor),
+            Prompt: volume.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.Number && kind.GetInt32() == 2);
     }
 
     // An action spot of a jump's kind (docs/findings/field-action-spots-join-areas-static.md), or null.
