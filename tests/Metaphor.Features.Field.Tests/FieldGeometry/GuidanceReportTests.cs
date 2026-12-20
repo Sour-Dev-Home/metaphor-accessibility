@@ -535,6 +535,28 @@ public sealed class GuidanceReportTests
             GuidanceReport.Build(inputs).Select(l => l.ToString()));
     }
 
+    // #2345: map 215's decks are joined by no walkable ground, but by ladders whose foot is on the lower deck and top on
+    // the upper; one with no top end, or whose row is off, joins nothing, and the flag that shuts one is named.
+    [Fact]
+    public void ALadderWithAnEndOnEachSideJoinsAnIsland()
+    {
+        const string decks = """
+            {"fields": [{"field": "f_0030_001", "maps": [114], "nav": {"cells": 200},
+             "areas": [{"id": 0, "cells": 150, "min": [0, 0, 0], "max": [10, 0, 10]},
+                       {"id": 1, "cells": 50, "min": [0, 400, 100], "max": [10, 400, 110]}],
+             "gaps": [],
+             "ladders": [{"id": 10, "area": 0, "topArea": 1, "until": "0x2e04"}, {"id": 11, "area": 0, "topArea": null},
+                         {"id": 12, "area": 0, "topArea": 1, "on": false}],
+             "volumes": [{"name": "collision_035", "at": [2, 400, 102], "area": 1, "to": {"map": 114, "position": 8, "field": "f_0030_001"}}],
+             "arrivals": [{"index": 4, "at": [0, 0, 0], "area": 0}],
+             "doors": [], "objects": []}]}
+            """;
+        var inputs = Inputs with { Models = new Dictionary<string, string> { ["f_0030_001"] = decks } };
+
+        Assert.Contains("island f_0030_001: areas 1 (50 cells): 1 exits; joined by ladder 10 (top on it, shut by 0x2e04)",
+            GuidanceReport.Build(inputs).Select(l => l.ToString()));
+    }
+
     // A move into a part no move leaves (a death plane, a push-back stop, a one-off scene), or to an arrival the map
     // lacks, joins nothing: the island stays unjoined.
     [Theory]
