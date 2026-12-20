@@ -68,8 +68,6 @@ internal static class CampScreensWiring
         };
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
-        // The screen keys tell the shop's Sell list by it (#1029); they register before this.
-        context.Provide(shopFocus);
         // The quantity step's count and total on each press (#197), while tested.
         var shopQuantity = new ShopQuantitySpeech(
             Repeated(MenusFeature.ShopValues, ShopRows.QuantityClass))

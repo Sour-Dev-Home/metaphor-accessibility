@@ -187,6 +187,8 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop, Item, quest, follower, Archetype Tree, level-up, Calendar, Equipment, Skill, Party and Status screens.
         var camp = CampScreensWiring.Register(context, reader, menuSpeech, focusedRow);
+        // The screen keys, registered earlier, tell the shop's Sell list by it (#1029).
+        context.Provide(camp.Shop);
         // A battle screen's row is forgotten once its cursor goes quiet: back on the command wheel, X is Wield Arms. The
         // Status page and Royal Virtues have no cursor, so each says itself whether it is still up (#1761).
         focusedRow.Shown = screenClass =>
