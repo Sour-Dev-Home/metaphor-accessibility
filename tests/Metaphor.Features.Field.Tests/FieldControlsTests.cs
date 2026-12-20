@@ -452,6 +452,33 @@ public sealed class FieldControlsTests
             announcer.Said);
     }
 
+    // #2308: a name that already ends a sentence gets no full stop of its own before the date.
+    [Theory]
+    [InlineData("Testshire?")]
+    [InlineData("Testshire!")]
+    [InlineData("Testshire.")]
+    public void WhereAmIAddsNoFullStopToALineThatAlreadyEndsASentence(string name)
+    {
+        place.Observe(new MessageFileCompiled("EN/message/MapName.msg", 4, $"@Map_00\n{{\n{name}\n}}\n"));
+        place.LookedUp(FieldPlace.MapNameEntry, 0, mapId: 3);
+
+        Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
+
+        Assert.Equal([name, "Watersday, month 6, day 2, Afternoon"], Said());
+    }
+
+    // #2308: an empty place name is no name, so the line before the date is never empty.
+    [Fact]
+    public void WhereAmIWithAnEmptyPlaceNameSaysThePlaceIsNotKnownBeforeTheDate()
+    {
+        place.Observe(new MessageFileCompiled("EN/message/MapName.msg", 4, "@Map_00\n{\n\n}\n"));
+        place.LookedUp(FieldPlace.MapNameEntry, 0, mapId: 3);
+
+        Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
+
+        Assert.Equal(["Place not known yet.", "Watersday, month 6, day 2, Afternoon"], Said());
+    }
+
     [Fact]
     public void WhereAmIEndsWithTheDatesCountdown()
     {
