@@ -252,7 +252,7 @@ public static class PeopleRun
         text.Append("  \"source\": ").Append(Str(Source)).Append(",\n");
         Lines(text, "people", placed.People, p =>
             $"{{\"field\": {Str(p.Row.Field)}, \"row\": {Int(p.Row.Row)}, \"name\": {Str(p.Row.Name)}, " +
-            $"\"script\": {Str(p.Row.Script)}, \"talkScript\": {Str(p.Row.Code)}, \"function\": {Str(p.Row.Function)}, " +
+            $"\"messages\": {Str(p.Row.Script)}, \"talkScript\": {Str(p.Row.Code)}, \"function\": {Str(p.Row.Function)}, " +
             $"\"at\": {Vec(p.At)}, \"area\": {Num(p.Area)}, " +
             $"\"from\": {Hex(p.Row.From)}, \"until\": {Hex(p.Row.Until)}, \"chapters\": {Ints(p.Chapters)}, " +
             $"\"slots\": {Strs(p.Row.Slots)}, \"weekdays\": {Str(p.Row.Weekdays)}, \"weather\": {Str(p.Row.Weather)}, " +

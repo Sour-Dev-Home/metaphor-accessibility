@@ -84,8 +84,8 @@ public sealed class AreaShopkeepersTests
         $$"""{"format": 1, "people": [{{string.Join(", ", rows)}}], "followers": []}""";
 
     // A placements row; `shop` null leaves the key out, as an older file would.
-    private static string Row(int row, string name, string script, float x, bool? shop = null) => $$"""
-        {"field": "f_9999_001", "row": {{row}}, "name": "{{name}}", "script": "{{script}}", "function": "-",
+    private static string Row(int row, string name, string messages, float x, bool? shop = null) => $$"""
+        {"field": "f_9999_001", "row": {{row}}, "name": "{{name}}", "messages": "{{messages}}", "talkScript": "{{messages}}", "function": "-",
          "at": [{{x}}, 0.0, 0.0], "area": 0, "from": null, "until": null, "chapters": null, "slots": ["asa"],
          "weekdays": "11111", "weather": "1111", "hidden": [], "days": null, "hiddenDays": [], "holiday": 0{{(shop is { } s ? $", \"shop\": {(s ? "true" : "false")}" : "")}}}
         """;
