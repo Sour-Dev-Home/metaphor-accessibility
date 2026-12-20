@@ -271,8 +271,8 @@ public enum FieldFeature
     /// hears them at the stalls they mark.</summary>
     [SettingKey("field", "areaOverviewShops", "Shopkeepers in the area overview", Testing = true, Order = 2029,
         Description = "With `areaOverview` on, the overview also says how many of the people are shopkeepers: \"4 " +
-        "people, 1 of them a shopkeeper\": a person standing where the game's people tables name a shop spot. Some " +
-        "areas with shops say none, and someone else standing at a stall may be counted.")]
+        "people, 1 of them a shopkeeper\": a person standing where someone whose talk opens a shop stands, by the " +
+        "game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted.")]
     AreaOverviewShops,
 
     /// <summary>The chests and items keys (#2171, <see cref="CollectablesControl"/>), testing until a by-ear session

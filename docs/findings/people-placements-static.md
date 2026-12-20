@@ -140,17 +140,41 @@ follower ID 11. The quest table's follower givers (`QuestID.bin` `+0x2`: 2, 5, 7
 That the group key is the follower ID for every group is `[NEEDS VERIFICATION]`; the mod's "where is" line
 (#2246) relies on it and says "unconfirmed".
 
-### Shop spots (2026-12-19, #2169)
+### Shopkeepers from the scripts (2026-12-20, #2169)
 
-Same build; data only, no new code read. 13 of `data/people/placements.json`'s 1,663 people rows hold `_SHOP_` in
-their `name` or `script` (`npc_<field>_<town>_SHOP_<nn>`), on 6 fields: `f_0001_003` (6 rows at 4 spots),
-`f_0002_003` (2), `f_0003_001`, `f_0003_002`, `f_0004_001` (2) and `f_0005_003`. 4 of them have a plain name and a
-`_SHOP_` script, so the script names the shop where the spot was reused. The one tie to a shop seen in play: the game
-compiled `npc_<map>_SHOP_01.msg` as the maintainer walked up to a gear shop
-([shop and follower screens](../raw-sources/shop-follower-inventory-2026-11-17.md#results)). That every `_SHOP_` spot is
-a shopkeeper, and that no shopkeeper stands at a spot without it, are `[NEEDS VERIFICATION]`: fields such as
-`f_0002_002` (Stairstone Market) have none, so the area overview (#2169) counts only the shopkeepers these spots mark,
-as a testing setting (`areaOverviewShops`), until a by-ear check.
+Same build. Replaces the `_SHOP_` name rule of 2026-12-19, which counted 13 rows on 6 fields and missed fields such as
+`f_0002_002`.
+
+- **A row's script and messages.** `fldNpcLayout::vf5` (`0x5a37f0`) formats the row's `+0xcc` string with `%s.cnut`
+  and its `+0xec` string with `%s.msg` (the format strings at `0x17fc500` and `0x17fc508`, in `.udata`), so `+0xcc` names the
+  person's script and `+0xec` their message file. `placements.json`'s `script` is the `+0xec` one, the message file;
+  the name is kept so as not to break readers. In the data, 1,320 of the 1,325 rows with a `+0xcc` name have a `.cnut`
+  of that name under `COMMON/field/source/script/npc/`, and 1,307 of the 1,320 with a `+0xec` name have an `.msg`.
+- **A row's talk functions.** The same loader walks 17 eight-byte strings from `+0x10c`, skipping `-`, `#` and `$`
+  (`placements.json`'s `function` is the first). Which slot runs when isn't read, so a row counts every function it
+  names.
+- **The shop-opening script functions.** Of the registered script functions
+  ([list](../raw-sources/squirrel-script-functions-all-2026-11-16.md)), two open a shop: `FclShopStart` (the shop
+  screen, [screen routes audit](screen-routes-audit-static.md)) and `MsgRequestSelect_Shop`, the stalls' buy choice: in
+  each of the 12 scripts that use it, a function that calls it also calls `GetMoney` and gives an item
+  (`ItemGetWindowEventOpen`); read from the scripts' calls only, so that it shows a buy
+  choice is `[NEEDS VERIFICATION]` by ear. The other `FclShop*` functions read or close an open shop, by their names; no other
+  name suggests opening one.
+- **The join.** A row is a shopkeeper (`"shop": true`) when one of its talk functions calls an opener, directly or
+  through its script's own functions (`tools/Metaphor.StoryFlags/ShopScripts.cs`, calls read as in
+  `ScriptCalls.cs`). 47 talk scripts under `script/npc/` open a shop; 32 are named by rows, giving 62 shopkeeper rows
+  at 60 places on 42 fields. 11 of the old rule's 13 rows are among them; the other two name only talk functions
+  that open nothing. The 15 scripts no row names can't be joined: per-area copies of the shared shop scripts (those
+  fields' rows use the shared ones, so nothing is lost) and `npc_MERCHANT_DUBIOUS`, `_GENERAL` and `_WEAPON`, whose
+  merchants, if they stand anywhere, the overview misses. A talk function that reaches an opener only through an
+  unnamed closure would be missed too; none does in these 47.
+  Six field-arrival scripts (`init/fini_0050_*`, in `post_fadein_init`) also call `FclShopStart`; field `f_0050_*`
+  has no people rows, so that shop opens from no person.
+- **Stairstone Market** (`f_0002_002`): one shopkeeper row, row 18, whose script `npc_MEAT` has `talk01` call
+  `FclShopStart`; it stands in every time slot.
+
+The area overview ties a loaded person to a shopkeeper row by place, the nearest person within 300 units, since a
+loaded person isn't tied to their row; that the nearest is that row's person is `[NEEDS VERIFICATION]` by ear (#2169).
 
 ## Steps
 
@@ -172,3 +196,9 @@ as a testing setting (`areaOverviewShops`), until a by-ear check.
    `data/calendar/` (format 2).
 6. Python over `data/people/placements.json` (2026-12-19, #2169): the rows whose `name` or `script` holds `_SHOP_`,
    their fields and distinct positions.
+7. Shopkeepers (2026-12-20, #2169): `pwsh scripts/dev/ghidra.ps1 decompile 0x5a37f0`, read where the row's `+0xcc`,
+   `+0xec` and `+0x10c` strings go; the bytes at `0x17fc500` read from the exe's `.udata` section by RVA with Python;
+   Python over the extracted people tables and the base.cpk listing (`.cnut` and `EN/message/field/*.msg` names);
+   `grep -rlaw` for each `FclShop*` and `MsgRequestSelect_Shop` over the extracted scripts; then
+   `dotnet run --project tools/Metaphor.StoryFlags -c Release -- --people extracted/people`: `people rows 1663, 1649
+   placed; follower records 525, 525 placed; shop scripts 47, shopkeeper rows 62`.

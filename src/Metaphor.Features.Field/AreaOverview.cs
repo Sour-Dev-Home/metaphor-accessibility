@@ -9,7 +9,7 @@ namespace Metaphor.Features.Field;
 /// says them (<see cref="Nearby.AllWithin"/>): taken pickups left out, exits the names table names alike merged into
 /// one, passers-by left out while that setting is on. No unit list holds shops
 /// (docs/findings/field-units-names-exits-static.md, section 5), so the people say how many of them are shopkeepers only
-/// as <see cref="AreaShopkeepers"/> marks them, by the people table's shop spots.</summary>
+/// as <see cref="AreaShopkeepers"/> marks them, by the people whose talk opens a shop.</summary>
 public static class AreaOverview
 {
     /// <summary>The short overview, "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people.", from

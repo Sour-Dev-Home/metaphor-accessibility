@@ -1,12 +1,13 @@
 namespace Metaphor.Features.Field;
 
 /// <summary>Which people of the area overview are shopkeepers (#2169), testing: for each shop spot of the field's people
-/// table (<see cref="PersonPlacement.Shop"/>, a <c>_SHOP_</c> name or script; that it marks a shopkeeper is
-/// [NEEDS VERIFICATION], docs/findings/people-placements-static.md "Shop spots", game build 548ddc95…, Steam build
-/// 18330018), the person loaded nearest it within <see cref="Reach"/>. Only someone the game has loaded counts, so the
-/// spots' guessed gates never decide; spots at one place give one shopkeeper. A shopkeeper at no such spot isn't
-/// found, and with the shopkeeper away someone else standing near the spot is counted. Only people said as people
-/// count, as in the overview's people.</summary>
+/// table (<see cref="PersonPlacement.Shop"/>, a row whose talk opens a shop, proven from its script statically,
+/// docs/findings/people-placements-static.md "Shopkeepers from the scripts", game build 548ddc95…, Steam build
+/// 18330018), the person loaded nearest it within <see cref="Reach"/>. A loaded person isn't tied to their table row, so
+/// the join is by place: that the nearest loaded person is that row's is [NEEDS VERIFICATION]. Only someone the game
+/// has loaded counts, so the spots' guessed gates never decide; spots at one place give one shopkeeper. With the
+/// shopkeeper away someone else standing near the spot is counted. Only people said as people count, as in the
+/// overview's people.</summary>
 public static class AreaShopkeepers
 {
     /// <summary>How far from a spot its person may stand, as the objective's people (<see cref="ObjectivePeople.Reach"/>).
