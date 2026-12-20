@@ -16,8 +16,9 @@ namespace Metaphor.Features.Field;
 /// walks, or when auto-walk starts during it, and "Clear, auto-walk on" as it walks on. The walk chord still stops it.
 /// A new map, a failed read, the setting off, the end of free roam or leaving the stealth section let go silently.
 /// <para>It speaks only inside a stealth section (<see cref="StealthSections"/>): the game marks one by registering a
-/// script to run when a field enemy discovers the player, between two trigger volumes that set story flags; the only
-/// one in the released fields is the mine's sneak-past on map 145 (<c>f_0151_007</c>,
+/// script to run when a field enemy discovers the player, bounded by story flags: the mine's sneak-past on map 145
+/// (<c>f_0151_007</c>), between two trigger volumes, and dungeon 7's three on maps 212, 215 and 217 (<c>f_0156</c>),
+/// from a talk or the map's entry scene until the last enemy is stunned (#2384,
 /// docs/findings/stealth-section-discover-script-static.md). The 2026-12-17 by-ear session placed it on map 144;
 /// which map the player was on is [NEEDS VERIFICATION by ear]. An enemy counts as awake when not stunned
 /// (<see cref="FieldUnit.Stunned"/>); whether a stealth section's enemies have another idle state that can't see is
