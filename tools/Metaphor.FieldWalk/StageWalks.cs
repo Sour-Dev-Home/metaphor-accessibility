@@ -14,7 +14,7 @@ namespace Metaphor.FieldWalk;
 public sealed record StagePlan(
     int Flag, int Row, string Trigger, WalkGoal? Goal, Arrival? Start, IReadOnlyCollection<int> Flags, string? Problem);
 
-/// <summary>One walk for each of chapter 1's dungeon flags (#2037), over the story events of #1870 (game build
+/// <summary>One walk for each dungeon flag of a <see cref="Dungeon"/> (#2037), over the story events of #1870 (game build
 /// 548ddc95). Each starts where its flag was set, not at whichever arrival reaches its target, so a map no way leads
 /// through shows as one: on a volume or a door at that spot, on a map's entry at the arrival the way from the stage
 /// before leads to. Where the world model has no such way (a scene or a calendar step lies between), the walk starts at
@@ -27,31 +27,17 @@ public sealed class StageWalks
     /// <summary>Chapter 1's last dungeon flag: <c>f_0153_021</c> (map 176) sets it on entry.</summary>
     public const int LastFlag = 0x3c25;
 
-    // No event of chapter 1 sets the flag after the last, so its stage ends at f_0153_021's e_2, whose scene the story
-    // events name. That the scene leads on to map 389, where row 17 ends, is [NEEDS VERIFICATION].
-    private const string LastField = "f_0153_021";
-    private const string LastThing = "e_2";
-
-    // The objective row current in each stage, from the first on: the rows' maps in the table on #1871 (2026-12-16),
-    // and row-setters.json's and story-triggers.json's steps. That each stays current for its whole stage is
-    // [NEEDS VERIFICATION].
-    private static readonly int[] RowOf =
-    [
-        1, 1, 4, 5, 5, // 0x3c0c to 0x3c10: maps 137, 151 and 138
-        7, 7, 7, 7, 7, // 0x3c11 to 0x3c15: maps 139 to 146
-        11, 11, 11, 14, // 0x3c16 to 0x3c19: maps 156 and 159
-        16, 16, 16, 16, 16, 16, 16, 16, // 0x3c1a to 0x3c21: maps 157 to 168
-        17, 17, 17, 17, // 0x3c22 to 0x3c25: maps 169 to 176
-    ];
-
+    private readonly Dungeon dungeon;
     private readonly RealWalks walks;
     private readonly IReadOnlyList<StoryTriggerRecord> events;
 
-    /// <summary>The stages of <paramref name="walks"/>, which must have the story events.</summary>
-    public StageWalks(RealWalks walks)
+    /// <summary>The stages of <paramref name="dungeon"/> (chapter 1's by default) over <paramref name="walks"/>, which must
+    /// have the story events.</summary>
+    public StageWalks(RealWalks walks, Dungeon? dungeon = null)
     {
         ArgumentNullException.ThrowIfNull(walks);
         this.walks = walks;
+        this.dungeon = dungeon ?? Dungeon.ChapterOne;
         events = walks.Events;
         Plans = Plan();
     }
@@ -75,15 +61,19 @@ public sealed class StageWalks
     {
         var plans = new List<StagePlan>();
         var flags = new HashSet<int>();
-        var at = EventFor(FirstFlag, null) is { } first && walks.World.Map(first.Map) is { } firstMap ? walks.StartOn(firstMap) : null;
-        Pass(flags, EventFor(FirstFlag, null)?.Record, FirstFlag);
-        for (var flag = FirstFlag; flag <= LastFlag; flag++)
+        var firstFlag = dungeon.FirstFlag;
+        var at = EventFor(firstFlag, null) is { } first && walks.World.Map(first.Map) is { } firstMap ? walks.StartOn(firstMap) : null;
+        Pass(flags, EventFor(firstFlag, null)?.Record, firstFlag);
+        for (var flag = firstFlag; flag <= dungeon.LastFlag; flag++)
         {
-            var row = RowOf[flag - FirstFlag];
+            var row = dungeon.Row(flag);
             var start = StartFlags(flags, row);
-            if (EventFor(flag + 1, at?.Map) is not { } ends)
+            if (EventFor(flag + 1, at?.Map, start) is not { } ends)
             {
                 plans.Add(new(flag, row, "-", null, null, start, "no field event of the story events ends it"));
+                // A scene, a fight or a map's script sets the next flag all the same (the warship's 0x3c41 to 0x3c47,
+                // docs/findings/chapter7-story-steps-static.md): the stages after start with it set.
+                flags.Add(flag + 1);
                 continue;
             }
             var (plan, next) = Plan(flag, row, at, ends, start);
@@ -129,8 +119,8 @@ public sealed class StageWalks
     }
 
     // The first row that no field event ends (a calendar step) from the stage's row to the next stage's, or null.
-    private int? Between(int row, int flag) => flag == LastFlag ? null
-        : walks.Rows.FirstOrDefault(between => between.Row >= row && between.Row < RowOf[flag + 1 - FirstFlag] &&
+    private int? Between(int row, int flag) => flag == dungeon.LastFlag ? null
+        : walks.Rows.FirstOrDefault(between => between.Row >= row && between.Row < dungeon.Row(flag + 1) &&
             between.Setters.All(setter => setter.Walk is null))?.Row;
 
     // Where the shortest chain of doors and exits from `at` lands on map `to`, or null when there is none.
@@ -148,17 +138,19 @@ public sealed class StageWalks
         return at;
     }
 
-    // The event that sets `flag`, with its map: of several, the one fewest crossings from map `from`.
-    private (StoryTriggerRecord Record, int Map)? EventFor(int flag, int? from)
+    // The event that sets `flag`, with its map: of several, one whose needs `set` meets first (map 211's entry sets 0x3c40
+    // only on a return, with 0x2e01 on; the first time map 225's e_1 does: story-events.json, build 548ddc95), then the one fewest crossings from map `from`.
+    private (StoryTriggerRecord Record, int Map)? EventFor(int flag, int? from, IReadOnlyCollection<int>? set = null)
     {
         var found = events
-            .Where(record => flag > LastFlag
-                ? record.Field == LastField && record.Function == LastThing && record.Sets.Count > 0
+            .Where(record => flag > dungeon.LastFlag
+                ? record.Field == dungeon.LastField && record.Function == dungeon.LastThing && record.Sets.Count > 0
                 : record.Sets.Contains(flag))
             .SelectMany(record => walks.World.MapsOf(record.Field).Select(map => (Record: record, Map: map)))
             .Where(pair => StoryFlagGraph.Kind(pair.Record) is { } kind && (kind == TriggerKind.Entry ||
                 walks.World.Map(pair.Map)!.Things.Any(thing => Is(pair.Map, thing, pair.Record))))
-            .OrderBy(pair => from is { } map ? MapLinks.Hops(walks.World, pair.Map).GetValueOrDefault(map, int.MaxValue) : 0)
+            .OrderBy(pair => set is null || (pair.Record.Needs.All(set.Contains) && !pair.Record.NeedsOff.Any(set.Contains)) ? 0 : 1)
+            .ThenBy(pair => from is { } map ? MapLinks.Hops(walks.World, pair.Map).GetValueOrDefault(map, int.MaxValue) : 0)
             .ToList();
         return found.Count == 0 ? null : found[0];
     }
@@ -175,7 +167,7 @@ public sealed class StageWalks
             return;
         }
         flags.UnionWith(events.Where(other => (other.Field, other.Function, other.Kind) == (record.Field, record.Function, record.Kind))
-            .SelectMany(other => other.Sets).Where(set => set <= flag || set >= FirstFlag + DungeonMissionFlags.Rows));
+            .SelectMany(other => other.Sets).Where(set => set <= flag || set >= DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows));
         flags.Add(flag);
     }
 
