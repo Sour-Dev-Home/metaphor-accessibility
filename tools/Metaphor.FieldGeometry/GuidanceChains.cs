@@ -111,6 +111,12 @@ internal static class GuidanceChains
     public static bool PastAnExit(GuidanceField f, FieldMarker m) =>
         f.Exits.Any(e => e.At is { } at && Across(m.X, m.Z, at) <= GuidanceReport.PastExit);
 
+    // Whether a marker off the walkable ground stands within PastExit of a door whose lock the mechanisms file reads: past
+    // the door it leads through, as past an exit. Map 219's #60 stands 956 units past door10, whose script ends the
+    // warship (#2345, docs/findings/chapter7-story-steps-static.md); a door no script of which is read stays a line.
+    public static bool PastALockedDoor(IEnumerable<GuidanceMechanism> mechanisms, FieldMarker m) =>
+        mechanisms.Any(d => d.Kind == DungeonMechanisms.Lock && d.At is { } at && Across(m.X, m.Z, at) <= GuidanceReport.PastExit);
+
     // Whether a field mission marker (kind 4) stands past the exit at `at`: within PastTownExit of it, and on the line
     // from the field's arrival nearest the exit (where the game sets the player down coming back through it) on through
     // the exit, within PastExitCone of it. The second town's markers stand at a cosine of 0.96 to 1.00; the runner's,

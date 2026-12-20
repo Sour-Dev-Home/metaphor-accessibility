@@ -247,7 +247,9 @@ public static class GuidanceReport
                 Add(FlatMarker, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}) near {m.Levels} levels, areas {string.Join(" ", m.Areas)}"),
                     RowsChapter([m]));
             }
-            foreach (var m in led.Objective.Where(m => !m.Ground && f.Cells > 0 && !(dungeons.Contains(Prefix(f.Name)) && GuidanceChains.PastAnExit(f, m)) &&
+            var here = mechanisms.GetValueOrDefault(f.Name) ?? [];
+            foreach (var m in led.Objective.Where(m => !m.Ground && f.Cells > 0 &&
+                !(dungeons.Contains(Prefix(f.Name)) && (GuidanceChains.PastAnExit(f, m) || GuidanceChains.PastALockedDoor(here, m))) &&
                 !exits.Any(e => e.At is { } at && GuidanceChains.PastTheExit(f, m, at))))
             {
                 Add(MarkerOffGround, Inv($"kind {m.Kind} #{m.Index} at ({m.X:0}, {m.Z:0}): no walkable ground within {FieldMarkers.GroundReach:0}"),
@@ -268,7 +270,6 @@ public static class GuidanceReport
                     Add(WaypointOffGround, Inv($"row {w.Row} at ({w.X:0}, {y:0}, {w.Z:0}) is outside every walkable area"));
                 }
             }
-            var here = mechanisms.GetValueOrDefault(f.Name) ?? [];
             foreach (var island in GuidanceIslands.Find(led, here))
             {
                 Add(Island, island.Detail, RowsChapter(island.OnlyMarkers));

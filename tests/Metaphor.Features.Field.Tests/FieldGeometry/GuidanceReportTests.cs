@@ -372,6 +372,29 @@ public sealed class GuidanceReportTests
         Assert.Equal(["f_0001_001"], GuidanceReport.Build(inputs).Where(l => l.Check == GuidanceReport.MarkerOffGround).Select(l => l.Field));
     }
 
+    // Map 219's #60 stands 956 units past door10, a door that loads no map but whose lock the mechanisms file reads
+    // (#2345): past it, as past an exit. Past a door no script of which is read, or too far past, it is still a line.
+    [Theory]
+    [InlineData(4900, false)]
+    [InlineData(7000, true)]
+    public void AMarkerOffTheGroundPastADungeonsLockedDoorIsNotOffGround(int door, bool line)
+    {
+        var dungeon = Dungeon.Replace("\"x\": 500, \"z\": 500, \"ground\": true", "\"x\": 500, \"z\": 4000, \"ground\": false", StringComparison.Ordinal);
+        var mechanisms = $$$"""
+            {"fields": [{"field": "f_0153_001", "maps": [3], "mechanisms": [
+              {"kind": "lock", "source": "door", "name": "door10", "at": [500, 0, {{{door}}}], "area": null, "script": "door/door_0153_001",
+               "function": "door10", "needs": {"flags": ["0x2e06"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": []}]}],
+             "setters": {}}
+            """;
+        var inputs = Inputs with
+        {
+            Models = new Dictionary<string, string>(Inputs.Models) { ["f_0153_001"] = dungeon },
+            Mechanisms = mechanisms,
+        };
+
+        Assert.Equal(line, GuidanceReport.Build(inputs).Any(l => l.Check == GuidanceReport.MarkerOffGround && l.Field == "f_0153_001"));
+    }
+
     // Map 157: a floor of the dungeon with a field mission marker (kind 4) leads only to other floors of its own dungeon.
     [Fact]
     public void ADungeonFloorWithAFieldMissionMarkerHasNoChainWithinItsDungeon()

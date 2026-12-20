@@ -201,7 +201,8 @@ Left, each with why:
   34); map 222 (the front deck) is on no step.
 - **Map 219's #60 off the ground**, 956 units past `door10`, the door whose script ends the dungeon. The report's
   past-exit rule counts only doors that load a map; widening it to doors that load none would also move a line each
-  on maps 199 and 574 whose doors aren't read.
+  on maps 199 and 574 whose doors aren't read. Since #2345 a door whose lock `mechanisms.json` reads counts too, which
+  `door10`'s does and 199's and 574's don't ("The deck doors and map 219" below).
 - **Map 114's #53 off the ground**, 670 units past `GoToBackDeck` but behind it (cosine -0.96), so not past it.
 - **Islands** (12): map 212's lower deck (area 0, #52 by `door5`) and its rooms (area 1), joined only by steps rising
   438; maps 215 and 217's lower decks and the #55 ledges at their east ends; map 223's two parts, joined by `j11` and
@@ -217,6 +218,42 @@ Left, each with why:
   scene after the slot's `e08_059_001` (that the scene itself moves the player there is a guess); the temple point
   sets `0x11c5` and then calls `Point_GoTo()`, the travel to map 203. Where the player waits after 08-18 `yoru` is
   still unread.
+
+### The deck doors and map 219
+
+For #2345: the virtual walk of the warship's stages stopped on maps 215 and 219 (step 9).
+
+- **No marker for the deck's row.** Map 215's dungeon markers are #55, #57 (1,195 units past `door3`, into map 216) and
+  #59 (1,139 past `door2`, into map 219); map 217's are #55, #58 (1,106 past its `door3`, into map 218) and #59
+  (`data/fields/maps`). `DNG_G_D7_5_*` sets `0x3c45` and `DNG_G_D7_7_*` sets `0x3c46` (`story-events.json`), and each
+  room's entry sets `0x3c47` (`fini_0156_006` and `_008`'s `post_fadein_init`, needing only `0x2e61` off). So with
+  `0x3c46` the top flag, map 215 has no marker for the row, nor map 217 with `0x3c45`: `O` said "No objective marker in
+  this area". New drafts lead to the deck's own `door3`: map 215's after `0x3c46` and before `0x3c47`, map 217's
+  after `0x3c45` and before `0x3c46`. That the game wants the other deck's room is a guess; either room sets
+  `0x3c47`.
+- **The decks are islands.** With the draft, the walk from map 214's landing (area 2, the upper deck) stops at
+  (3197, -191, -1429) on its way to `door3` (area 0, the lower deck). In `0x3c47`'s walk the player comes back from map
+  216 onto the lower deck, and #59, on the upper deck's floor past `door2`, has no route; the guide leads to the nearest
+  ground by map 216's door, and the player goes back in. Each deck has `.hit` volumes paired at one `x, z`, `in_N` on the
+  lower deck and `out_N` on the upper (`in_1` and `out_1`, `in_2` and `out_3`, `in_3` and `out_4`), with no script
+  function, no action-table row and no mechanism. That they are ladders is a guess `[NEEDS VERIFICATION]`. Two
+  scripts stand on them: `e_4` at the upper ends (needs `0x2e04`, which map 216's entry sets) says there is nothing
+  left down there (`MES_D07_05_e06_001`), and `e_3` before `door3` (needs `0x2e3e`) turns the player back
+  (`MES_D07_05_e08_001`). Modelling the pairs is left: nothing in the files says the engine moves the player between
+  them.
+- **Map 219's missing marker is the walk's.** `story-events.json` lists `fini_0156_009`'s `post_fadein_init#1` as
+  setting `0x3c49` with no needs. Its script sets it only with `0x11b6` on and `0x2e20` off (step 9). So the walk set
+  `0x3c49` (row 61, no marker here) on arrival. With `0x3c49` held off by hand for one run (not committed), the walk
+  followed #60 to `door10` and reached it in 47.5 s. Keeping each effect's guard is #2326.
+- **The `door10` draft wasn't ignored; the file was.** A gate names a dungeon mission flag or one of two calendar
+  flags. `0x2e06` and `0x2e08` are neither, so the mod refuses the entry and leaves the whole `waypoints.json` out
+  (`WaypointFileParser`, said in the dev log). Drafts do lead in the dungeon: map 216's led in `0x3c47`'s walk. None is
+  needed at `door10`: #60 leads there.
+- **The report.** A dungeon marker off the ground within 2,500 units (`PastExit`) of a door whose lock
+  `mechanisms.json` reads now counts as past that door, as past an exit (`GuidanceChains.PastALockedDoor`). Map 219's
+  #60 is the only one it moves: chapter 7's marker-off-ground goes from 2 to 1, the whole report's from 18 to 17. Of the
+  34 dungeon markers off the ground on the report's fields, 28 stand past an exit that loads a map, 1 past a read lock
+  (#60), and 5 past neither (maps 151, 185, 186, 199 and 574), which stay lines.
 
 ### Chapter 6's finding, checked
 
@@ -258,6 +295,13 @@ warship stands as chapter 6 put it: chapter 7's dungeon, entered in chapter 6 on
    reached in simulation (row 50 rests at that bed every night to 08-12; the walk models neither the bed's flags nor its
    counter, so that the last night passes there is `[NEEDS VERIFICATION]`), row 49 waits on the warship's last stage,
    and the stage table lists each warship flag's walk (`docs/contributors/reference/field-walk-coverage.md`, #2345).
+9. 2026-12-20, #2345: `dotnet run --project tools/Metaphor.FieldWalk -c Release -- flag 0x3c46 --events
+   out/sf/story-events.json --transcript`, and the same for `0x3c47` and `0x3c48`; `dotnet run --project
+   tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk
+   COMMON/field/source/script/init/fini_0156_009.cnut post_fadein_init` and `... collision/f_0156_005.cnut e_4 e_3`;
+   `... base.cpk --objective-routes 49-49` over `f_0156_001` to `f_0156_022`; `--guidance-report`; then the sweep as in
+   step 8: `0x3c46` now stops after 40 presses on map 215 (the decks), `0x3c47` on map 215 and `0x3c48` on map 219
+   as before, so row 49 stays not reached.
 
 ## By-ear checklist
 
