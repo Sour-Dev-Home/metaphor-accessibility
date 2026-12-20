@@ -10,7 +10,7 @@ A story call in a person's script, which row-setters.json lists with no field, i
 
 ## Rows
 
-26 of 94 rows reached by a walk (28%); 26 of the 28 with a field walk (93%). 50 of the 59 that time ends are reached in simulation (85%).
+26 of 94 rows reached by a walk (28%); 26 of the 28 with a field walk (93%). 51 of the 59 that time ends are reached in simulation (86%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
 Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with earlier sweeps. By chapter (a main mission, data/objectives/chapters.json; "chapter" is our word):
@@ -21,7 +21,7 @@ Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with
 - Chapter 4, rows 33 to 40: 2 reached by a walk, 5 in simulation, 1 not reached.
 - Chapter 5, rows 41 to 41: 0 reached by a walk, 0 in simulation, 1 not reached.
 - Chapter 6, rows 42 to 48: 2 reached by a walk, 5 in simulation, 0 not reached.
-- Chapter 7, rows 49 to 61: 4 reached by a walk, 6 in simulation, 3 not reached.
+- Chapter 7, rows 49 to 61: 4 reached by a walk, 7 in simulation, 2 not reached.
 - Chapter 8, rows 62 to 77: 3 reached by a walk, 6 in simulation, 7 not reached.
 - Chapter 9, rows 78 to 88: 2 reached by a walk, 6 in simulation, 3 not reached.
 - Chapter 10, rows 89 to 89: 0 reached by a walk, 0 in simulation, 1 not reached.
@@ -79,7 +79,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 46 | 0x11b2 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
 | 47 | 0x11b3 | walk-in | 225 | reached | 16.3 | 2 | 0 |  |  |
 | 48 | 0x11b4 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 34 collision_001 |
-| 49 | 0x11b5 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
+| 49 | 0x11b5 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
 | 50 | 0x11b6 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×20, rest at map 34 collision_001 ×20 |
 | 51 | 0x11b8 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
 | 52 | 0x11b9 | interact | 1 | reached | 62.3 | 1 | 0 |  |  |
@@ -117,7 +117,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 84 | 0x11f9 | talk | 229 | failed | 50.5 | 8 | 0 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 8 times without arriving) |
 | 85 | 0x11fa | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
 | 86 | 0x11fb | calendar | - | not reached in simulation | - | 0 | 0 |  | no open way on the travel map from 09-25 asa (map 2) |
-| 87 | 0x11fc | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 87 | 0x11fc | calendar, by interact | 2 | reached in simulation | 54.2 | 1 | 0 |  | walk to map 2's calendar call |
 | 88 | 0x11fd | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
 | 89 | 0x1202 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
 | 90 | 0x1203 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×30, rest at map 20 collision_003 ×29 |
@@ -130,7 +130,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-22 of 36 flags reached (61%); 22 of the 25 with a field walk (88%).
+23 of 36 flags reached (64%); 23 of the 25 with a field walk (92%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -169,7 +169,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c45 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | 0x3c47 | 49 | interact | 216 | 220 | failed | 215 | 193.7 | 40 |  | pressed O 40 times without arriving |
-| 0x3c48 | 49 | interact | 219 | 219 | failed | 219 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
 
 ## Maps
 

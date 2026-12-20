@@ -26,15 +26,23 @@ public sealed record StoryNode(
 
     /// <summary>The block's effects that run on only some of its runs, grouped by the branch they sit on (#2326): each
     /// group is under conditions the block's other effects don't share, such as an <c>if</c> on a choice's answer or the
-    /// <c>else</c> of a test this reader can't name. An effect in no group runs every time the block runs.</summary>
+    /// <c>else</c> of a test this reader can't name. An effect in no group runs every time the block runs, as far as the
+    /// jumps this reader follows go: one it can't place under a jump counts as in no group.</summary>
     public IReadOnlyList<StoryBranch> Branches { get; init; } = [];
+
+    /// <summary>Whether a <c>SeqCallCalendar()</c> runs every time the block runs: one in no group of
+    /// <see cref="Branches"/> (#2326).</summary>
+    public bool CalendarAlways { get; init; }
 }
 
-/// <summary>Effects of a <see cref="StoryNode"/> that run together on only some of the block's runs (#2326).</summary>
+/// <summary>Effects of a <see cref="StoryNode"/> that run together on only some of the block's runs (#2326).
+/// <see cref="Calendar"/>: a <c>SeqCallCalendar()</c> runs every time this branch does, on it or on a branch holding it.
+/// </summary>
 public sealed record StoryBranch(IReadOnlyList<int> Sets, IReadOnlyList<int> Clears, IReadOnlyList<string> Scenes, bool Calendar)
 {
-    /// <summary>The branch's effects from <paramref name="effects"/>, in order.</summary>
-    public static StoryBranch Of(IEnumerable<ScriptStep> effects)
+    /// <summary>The branch's effects from <paramref name="effects"/>, in order, and whether the calendar is called with
+    /// them.</summary>
+    public static StoryBranch Of(IEnumerable<ScriptStep> effects, bool calendar)
     {
         ArgumentNullException.ThrowIfNull(effects);
         var all = effects.ToList();
@@ -42,7 +50,7 @@ public sealed record StoryBranch(IReadOnlyList<int> Sets, IReadOnlyList<int> Cle
             [.. all.Where(e => e.Kind == StepKind.Set).Select(e => e.Flag).Distinct()],
             [.. all.Where(e => e.Kind == StepKind.Clear).Select(e => e.Flag).Distinct()],
             [.. all.Where(e => e.Kind == StepKind.Scene).Select(e => e.Scene!).Distinct()],
-            all.Any(e => e.Kind == StepKind.Calendar));
+            calendar);
     }
 }
 
@@ -81,6 +89,7 @@ public static class StoryNodes
         var nodes = new List<StoryNode>();
         foreach (var (key, effects) in blocks)
         {
+            var (branches, calendarAlways) = Branches(steps, effects);
             var node = new StoryNode(
                 script,
                 function,
@@ -93,7 +102,8 @@ public static class StoryNodes
             {
                 Calendar = effects.Any(e => e.Kind == StepKind.Calendar),
                 AfterChoice = steps.Any(s => s.Kind == StepKind.Choice && s.At < effects[0].At),
-                Branches = Branches(steps, effects),
+                Branches = branches,
+                CalendarAlways = calendarAlways,
             };
             nodes.Add(blocks.Count == 1 ? node : node with { Id = $"{node.Id}#{nodes.Count + 1}:{Label(effects[0])}" });
         }
@@ -101,8 +111,10 @@ public static class StoryNodes
     }
 
     // The effects grouped by the conditional jumps that guard them (Covers), leaving out the jumps every effect shares:
-    // those are the block's own conditions. The effects every one of the block's runs reaches are in no group.
-    private static List<StoryBranch> Branches(IReadOnlyList<ScriptStep> steps, List<ScriptStep> effects)
+    // those are the block's own conditions. The effects every one of the block's runs reaches are in no group. A group
+    // calls the calendar when a call's jumps are among its own (the call is on it or on a branch holding it); `Always`
+    // when a call is in no group.
+    private static (List<StoryBranch> Groups, bool Always) Branches(IReadOnlyList<ScriptStep> steps, List<ScriptStep> effects)
     {
         var jumps = steps.Where(s => s.Kind == StepKind.JumpIfFalse && s.Target > s.At).ToList();
         var keys = effects.Select(e => jumps
@@ -113,10 +125,13 @@ public static class StoryNodes
             all.IntersectWith(key);
             return all;
         });
-        return [.. effects.Zip(keys)
+        var calls = effects.Zip(keys).Where(pair => pair.First.Kind == StepKind.Calendar).Select(pair => pair.Second).ToList();
+        return ([.. effects.Zip(keys)
             .Where(pair => pair.Second.Count > shared.Count)
             .GroupBy(pair => string.Join(',', pair.Second.Order(StringComparer.Ordinal)), StringComparer.Ordinal)
-            .Select(group => StoryBranch.Of(group.Select(pair => pair.First)))];
+            .Select(group => StoryBranch.Of(
+                group.Select(pair => pair.First), calls.Any(call => call.IsSubsetOf(group.First().Second))))],
+            calls.Any(call => call.Count == shared.Count));
     }
 
     private static string Label(ScriptStep effect) => effect.Kind switch
@@ -129,7 +144,8 @@ public static class StoryNodes
 
     // Each test with a known polarity, paired with the conditional jump its condition feeds: a run of tests (joined by
     // &&) that ends in a forward JZ on the register the last test's condition ends in; `Alone` when the run is one
-    // test. A run with an || in it is left out: it is "any of", not "all of".
+    // test that no `&&` joins to a condition this reader doesn't see. A run with an || in it is left out: it is "any
+    // of", not "all of".
     private static List<(ScriptStep Test, ScriptStep Jump, bool Alone)> Guards(IReadOnlyList<ScriptStep> steps)
     {
         var guards = new List<(ScriptStep, ScriptStep, bool)>();
@@ -150,7 +166,7 @@ public static class StoryNodes
             if (end < steps.Count && steps[end].Kind == StepKind.JumpIfFalse && steps[end].Target > steps[end].At &&
                 steps[end].Register == run[^1].Register && !run.Any(s => s.Kind == StepKind.Or))
             {
-                guards.AddRange(run.Where(s => s.On is not null).Select(s => (s, steps[end], run.Count == 1)));
+                guards.AddRange(run.Where(s => s.On is not null).Select(s => (s, steps[end], run.Count == 1 && !s.Joined)));
             }
             start = end;
         }

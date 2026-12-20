@@ -135,9 +135,11 @@ public sealed class CalendarRowWalksTests
         var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
         File.WriteAllText(file, """
             {"events": [
-              {"trigger": "interact", "field": "f_0001_002", "object": "door", "key": "KING02_INN01", "needs": [], "needsOff": [], "sets": ["0x1176", "0x17a"], "calendar": true,
+              {"trigger": "interact", "field": "f_0001_002", "object": "door", "key": "KING02_INN01", "needs": [], "needsOff": [], "sets": ["0x1176", "0x17a"], "calendar": true, "calendarAlways": false,
                "branches": [{"sets": ["0x1176", "0x17a"], "clears": [], "scenes": [], "calendar": false}, {"sets": [], "clears": [], "scenes": [], "calendar": true}]},
-              {"trigger": "walk-in", "field": "f_0001_003", "object": "volume", "key": "Col_e05_002_001m", "needs": ["0x1186"], "needsOff": ["0x1187"], "sets": ["0x1187"], "calendar": true, "branches": []}
+              {"trigger": "walk-in", "field": "f_0001_003", "object": "volume", "key": "Col_e05_002_001m", "needs": ["0x1186"], "needsOff": ["0x1187"], "sets": ["0x1187"], "calendar": true, "calendarAlways": true, "branches": []},
+              {"trigger": "walk-in", "field": "f_0001_004", "object": "volume", "key": "both", "needs": [], "needsOff": [], "sets": ["0xa", "0xb", "0xc"], "calendar": true, "calendarAlways": false,
+               "branches": [{"sets": ["0xa"], "calendar": true}, {"sets": ["0xb"], "calendar": true}, {"sets": ["0xc"], "calendar": false}]}
             ]}
             """);
         try
@@ -146,6 +148,9 @@ public sealed class CalendarRowWalksTests
 
             Assert.False(events[0].CallsCalendarWith(0x1176));
             Assert.True(events[1].CallsCalendarWith(0x1187));
+            Assert.True(events[2].CallsCalendarWith(0xa));
+            Assert.True(events[2].CallsCalendarWith(0xb));
+            Assert.False(events[2].CallsCalendarWith(0xc));
         }
         finally
         {

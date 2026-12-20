@@ -111,15 +111,17 @@ public static class StoryData
                 Text(pair.Story, "field")!, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
                 Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
                 Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
-                CalledWith: CalendarBranch(pair.Story) is { } branch ? Flags(branch, "sets") : null))];
+                CalledWith: CalledWith(pair.Story)))];
     }
 
-    // The branch of an event's block its calendar call is on (story-events.json's `branches`, #2326), or null when the
-    // call is on none: it runs every time the block does.
-    private static JsonElement? CalendarBranch(JsonElement story) =>
+    // The flags an event sets on the branches its calendar call runs with (story-events.json's `branches`, #2326), or null
+    // when the call runs every time the block does (`calendarAlways`, or a file from before #2326).
+    private static int[]? CalledWith(JsonElement story) =>
+        story.TryGetProperty("calendarAlways", out var always) && always.ValueKind == JsonValueKind.False &&
         story.TryGetProperty("branches", out var branches) && branches.ValueKind == JsonValueKind.Array
-            ? branches.EnumerateArray().Cast<JsonElement?>().FirstOrDefault(branch =>
-                branch!.Value.TryGetProperty("calendar", out var called) && called.ValueKind == JsonValueKind.True)
+            ? [.. branches.EnumerateArray()
+                .Where(branch => branch.TryGetProperty("calendar", out var called) && called.ValueKind == JsonValueKind.True)
+                .SelectMany(branch => Flags(branch, "sets")).Distinct()]
             : null;
 
     // The function of a field's entry script an event's id names ("…/init/fini_0153_021.cnut:post_fadein_init#2:…"), when

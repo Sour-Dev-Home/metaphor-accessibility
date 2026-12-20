@@ -118,7 +118,8 @@ public sealed class LaterChapterRowsTests
         ];
 
         var row = Sweep.Simulate(rows, walks, Time(walks), [])[2];
-        // Had e_2 called the calendar (story-events.json's calendar mark), time would have moved on from its slot.
+        // Had e_2 called the calendar with the flags it sets (story-events.json's calendar mark, on no branch), time would
+        // have moved on from its slot, and row 40, whose start e_2 sets, starts by that call (#2326).
         var calling = new RealWalks(
             RealMapsTests.DataFolder(), walks.World, archive: null,
             [new("f_0155_002", "collision", "e_2", [], [0x2d01], [0x2d01, 0x11a3, 0x11a4], Calendar: true)]);
@@ -126,8 +127,9 @@ public sealed class LaterChapterRowsTests
 
         Assert.True(row.Simulated);
         Assert.True(row.Reached, row.Reason);
-        Assert.False(moved.Reached);
-        Assert.Contains("(map 7)", moved.Reason, StringComparison.Ordinal);
+        Assert.True(moved.Reached, moved.Reason);
+        Assert.Contains("the calendar call of the event that started it", moved.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("(map 7)", moved.Reason, StringComparison.Ordinal);
     }
 
     [Fact]

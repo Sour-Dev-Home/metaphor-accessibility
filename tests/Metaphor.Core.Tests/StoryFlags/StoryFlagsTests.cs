@@ -195,6 +195,48 @@ public sealed class StoryFlagsTests
     }
 
     [Fact]
+    public void ACompiledAndOfTwoComparisonsGuardsItsBlock()
+    {
+        // if (BitGet(A) == 1 && BitGet(B) == 0) { BitOn(C); }, as the game's compiler writes it: _OP_AND skips the second
+        // test when the first is false, and _OP_MOVE copies the second's result into the register the JZ tests
+        // (fini_0156_009.cnut's post_fadein_init, 0x11b6 and 0x2e20, #2326).
+        var code = new Code().Get(0xa, "== 1").Op(ScriptSteps.And, 6, 7, 7).Get(0xb, "== 0").Op(RegisterValues.Move, 7, 1)
+            .Op(ScriptSteps.Jz, 3, 1).On(0xc);
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.Equal([0xa], node.Needs);
+        Assert.Equal([0xb], node.NeedsOff);
+        Assert.Equal([0xc], node.Sets);
+    }
+
+    [Fact]
+    public void TheElseOfANonFlagAndAFlagTestNeedsNothing()
+    {
+        // if (x && BitGet(A) == 0) { BitOn(B); } else { BitOn(C); }: the else runs on "not x or A", so it needs no flag
+        // (gallicaTalk.cnut's tests of 0x1203, #2326). x is in register 1, moved over by the test's result.
+        var code = new Code().Op(ScriptSteps.And, 6, 1, 1).Get(0xa, "== 0").Op(RegisterValues.Move, 7, 1)
+            .Op(ScriptSteps.Jz, 4, 1).On(0xb).Jump(3).On(0xc);
+
+        var nodes = Nodes(code);
+
+        Assert.Equal([0xa], nodes.Single(n => n.Sets.Contains(0xb)).NeedsOff);
+        var other = nodes.Single(n => n.Sets.Contains(0xc));
+        Assert.Empty(other.Needs);
+        Assert.Empty(other.NeedsOff);
+    }
+
+    [Fact]
+    public void AConditionMovedTwiceEndsInTheLastRegister()
+    {
+        // if (BitGet(A) == 1 && (y && BitGet(B) == 1)) { BitOn(C); }: the inner && moves B's result twice.
+        var code = new Code().Get(0xa, "== 1").Op(ScriptSteps.And, 9, 7, 7).Get(0xb, "== 1").Op(RegisterValues.Move, 7, 2)
+            .Op(RegisterValues.Move, 2, 1).Op(ScriptSteps.Jz, 3, 1).On(0xc);
+
+        Assert.Equal([0xa, 0xb], Assert.Single(Nodes(code)).Needs);
+    }
+
+    [Fact]
     public void ACalendarCallOnOnlyOneOfTwoBranchesIsOnItsBranch()
     {
         // if (x) { BitOn(A); } else { SeqCallCalendar(); }: x is no flag, so both effects are one block (#2326).
@@ -209,6 +251,7 @@ public sealed class StoryFlagsTests
         Assert.False(node.Branches[0].Calendar);
         Assert.Empty(node.Branches[1].Sets);
         Assert.True(node.Branches[1].Calendar);
+        Assert.False(node.CalendarAlways);
     }
 
     [Fact]
@@ -222,7 +265,33 @@ public sealed class StoryFlagsTests
         Assert.True(node.Calendar);
         var branch = Assert.Single(node.Branches);
         Assert.Equal([0xa], branch.Sets);
-        Assert.False(branch.Calendar);
+        Assert.True(branch.Calendar);
+        Assert.True(node.CalendarAlways);
+    }
+
+    [Fact]
+    public void ASetNestedInsideTheCalendarsBranchRunsWithTheCall()
+    {
+        // if (x) { SeqCallCalendar(); if (y) { BitOn(A); } } else { BitOn(B); }
+        var code = new Code().Op(ScriptSteps.Jz, 7, 9).Calendar().Op(ScriptSteps.Jz, 3, 8).On(0xa).Jump(3).On(0xb);
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.False(node.CalendarAlways);
+        Assert.True(node.Branches.Single(b => b.Sets.Contains(0xa)).Calendar);
+        Assert.False(node.Branches.Single(b => b.Sets.Contains(0xb)).Calendar);
+    }
+
+    [Fact]
+    public void ACalendarCallOnBothBranchesRunsWithEachBranchsSets()
+    {
+        // if (x) { BitOn(A); SeqCallCalendar(); } else { BitOn(B); SeqCallCalendar(); }
+        var code = new Code().Op(ScriptSteps.Jz, 6, 9).On(0xa).Calendar().Jump(5).On(0xb).Calendar();
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.Equal(2, node.Branches.Count);
+        Assert.All(node.Branches, b => Assert.True(b.Calendar));
     }
 
     [Fact]
