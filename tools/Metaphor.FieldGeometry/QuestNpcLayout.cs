@@ -6,14 +6,15 @@ namespace Metaphor.FieldGeometry;
 /// <summary>One NPC row of a quest: the quest's number, the map id it stands on (null for none), the placed NPC's name
 /// (empty for none), its script (<c>npc_QUEST_001_001</c>, the file name of <c>script/npc/npc_QUEST_001_001.cnut</c>)
 /// and the talk functions its slots name, in slot order; then its <c>NpcID.bin</c> index (null for none), the flags
-/// read as when it appears and leaves (null for none) and the story flags listed from <c>+0x20</c>
-/// (docs/findings/quests-and-bounties-static.md), then the calendar gates the <c>u32</c> at <c>+0xc</c> holds
-/// (#2248): the time <see cref="Slots"/>, the five <see cref="Weekdays"/> and four <see cref="Weather"/> groups as
-/// <c>1</c> or <c>0</c> characters, as <c>data/calendar/people-hours.json</c> writes them
-/// (docs/findings/people-placements-static.md, "Quest givers").</summary>
+/// it appears and leaves by (null for none: placed only while the first is on and the second off) and the pairs that
+/// hide it while their first flag is on and their second off (null for an end that is <c>0xffff</c>), then the
+/// calendar gates the <c>u32</c> at <c>+0xc</c> holds (#2248): the time <see cref="Slots"/>, the five
+/// <see cref="Weekdays"/> and four <see cref="Weather"/> groups as <c>1</c> or <c>0</c> characters, as
+/// <c>data/calendar/people-hours.json</c> writes them, and whether the game's test (<c>0x55ce20</c>) can ever pass it
+/// (<see cref="Spawns"/>; docs/findings/people-placements-static.md, "Quest givers").</summary>
 public sealed record QuestNpc(int Quest, int? Map, string Npc, string Script, IReadOnlyList<string> Talks,
-    int? NpcId = null, int? Appears = null, int? Leaves = null, IReadOnlyList<int>? Phases = null,
-    IReadOnlyList<string>? Slots = null, string Weekdays = "", string Weather = "");
+    int? NpcId = null, int? Appears = null, int? Leaves = null, IReadOnlyList<(int? On, int? Off)>? Hidden = null,
+    IReadOnlyList<string>? Slots = null, string Weekdays = "", string Weather = "", bool Spawns = true);
 
 /// <summary>Reads the quest NPC table, <c>COMMON/init/data/QuestNpcLayout.bin</c>, which names the quest people's
 /// scripts, the numbered <c>npc_QUEST_*</c> ones no field's <c>.npctbl</c> names among them (#1870). The game's loader
@@ -23,10 +24,10 @@ public sealed record QuestNpc(int Quest, int? Map, string Npc, string Script, IR
 /// holds the NpcID index as the <c>u16</c> at <c>+0x2</c> and the map id at <c>+0x4</c> (<c>0xffff</c> for none), the
 /// NPC, script and message names (<see cref="NameSize"/> bytes each) from <c>+0xec</c>, and 15 talk slots of
 /// <see cref="SlotSize"/> bytes from <c>+0x14c</c>, each empty, <c>-</c> or a function name
-/// (docs/findings/quest-npcs-from-quest-npc-layout-static.md). The <c>u16</c> flags at <c>+0x1c</c> and <c>+0x1e</c>
-/// and the list from <c>+0x20</c> are read as appear, leave and phase flags by their values only
-/// (docs/findings/quests-and-bounties-static.md, <c>[NEEDS VERIFICATION]</c>). On game build 548ddc95… (Steam build
-/// 18330018).</summary>
+/// (docs/findings/quest-npcs-from-quest-npc-layout-static.md). The loader copies the <c>u16</c> at <c>+0x0</c>, the
+/// pairs at <c>+0x10</c> to <c>+0x1a</c>, the appear and leave flags at <c>+0x1c</c> and <c>+0x1e</c> and ten hiding
+/// pairs from <c>+0x20</c>, and <c>0x55ce20</c> tests them (docs/findings/people-placements-static.md, "Quest givers",
+/// #2249). On game build 548ddc95… (Steam build 18330018).</summary>
 public static class QuestNpcLayout
 {
     /// <summary>Where the table is in the archive.</summary>
@@ -43,12 +44,17 @@ public static class QuestNpcLayout
 
     private const int HeaderSize = 0x10;
     private const int GroupHeaderSize = 12;
+    private const int ModeAt = 0x0;
     private const int NpcIdAt = 0x2;
     private const int MapAt = 0x4;
     private const int AppearsAt = 0x1c;
     private const int LeavesAt = 0x1e;
-    private const int PhasesAt = 0x20;
-    private const int PhaseCount = 12;
+    private const int WeekdaySkipAt = 0x14;
+    private const int HiddenAt = 0x20;
+    private const int HiddenPairs = 10;
+    private const int Spawning = 2;
+    private const int StateBitsFrom = 14;
+    private const uint StateBits = 0x1ffff;
     private const int GatesAt = 0xc;
     private const int NpcAt = 0xec;
     private const int ScriptAt = 0x10c;
@@ -98,26 +104,37 @@ public static class QuestNpcLayout
     private static QuestNpc Row(int quest, ReadOnlySpan<byte> row)
     {
         var talks = new List<string>();
+        var open = false;
         for (var s = 0; s < Slots; s++)
         {
             var name = Name(row.Slice(SlotsAt + (s * SlotSize), SlotSize));
+            open |= name != "-";
             if (name.Length > 0 && name != "-" && !talks.Contains(name))
             {
                 talks.Add(name);
             }
         }
-        var phases = new List<int>();
-        for (var p = 0; p < PhaseCount; p++)
+        var hidden = new List<(int?, int?)>();
+        for (var p = 0; p < HiddenPairs; p++)
         {
-            if (U16(row, PhasesAt + (p * 2)) is { } flag)
+            var (on, off) = (U16(row, HiddenAt + (p * 4)), U16(row, HiddenAt + (p * 4) + 2));
+            if (on is not null || off is not null)
             {
-                phases.Add(flag);
+                hidden.Add((on, off));
             }
         }
         var gates = BinaryPrimitives.ReadUInt32LittleEndian(row[GatesAt..]);
         var slots = SlotNames.Where((_, i) => (gates >> (i is >= 1 and <= 4 ? 1 : 2) & 1) != 0).ToList();
+        var weekdays = Bits(gates, 3, 5);
+        // 0x55ce20 fails a row whose +0x0 isn't 2 before any other test; one whose weekday list is empty unless the pair
+        // at +0x14 skips that list; one with none of the 17 gate bits from bit 14 (the list at +0xf0); and one whose 15
+        // talk slots are all "-" (the list at +0x118, false only for "-"). The time and weather lists can be skipped.
+        var spawns = BinaryPrimitives.ReadUInt16LittleEndian(row[ModeAt..]) == Spawning &&
+            (weekdays.Contains('1', StringComparison.Ordinal) || U16(row, WeekdaySkipAt) is not null ||
+                U16(row, WeekdaySkipAt + 2) is not null) &&
+            (gates >> StateBitsFrom & StateBits) != 0 && open;
         return new(quest, U16(row, MapAt), Name(row.Slice(NpcAt, NameSize)), Name(row.Slice(ScriptAt, NameSize)), talks,
-            U16(row, NpcIdAt), U16(row, AppearsAt), U16(row, LeavesAt), phases, slots, Bits(gates, 3, 5), Bits(gates, 8, 4));
+            U16(row, NpcIdAt), U16(row, AppearsAt), U16(row, LeavesAt), hidden, slots, weekdays, Bits(gates, 8, 4), spawns);
     }
 
     private static string Bits(uint gates, int from, int count) =>

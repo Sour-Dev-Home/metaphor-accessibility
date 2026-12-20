@@ -232,7 +232,7 @@ public sealed class QuestsTests
     {
         QuestNpc[] people =
         [
-            new(20, 2, "npc_0184_002_A_01", "npc_QUEST_020_001", ["talk01"], 28, 0x1d0b, 0x1d9d, [0x1174, 0x117e]),
+            new(20, 2, "npc_0184_002_A_01", "npc_QUEST_020_001", ["talk01"], 28, 0x1d0b, 0x1d9d, [(0x1174, 0x117e)]),
             new(20, 9, "npc_away", "npc_QUEST_020_002", ["talk01"], 29, 0x11c7, null, []),
         ];
         QuestNpc[] unmatched =
@@ -250,8 +250,8 @@ public sealed class QuestsTests
         var giver = quests[0].People.Single(p => p.Giver);
         Assert.Equal(("f_0184_002", "npc_0184_002_A_01"), (giver.Field, giver.Name));
         Assert.Equal([new Vector3(4, 5, 6)], giver.At);
-        // The appear flag 0x1d0b starts no chapter, so the first phase flag gives it.
-        Assert.Equal((0x1d0b, 0x1d9d, 2, "phases"), (quests[0].Appears, quests[0].Leaves, quests[0].Chapter, quests[0].ChapterFrom));
+        // The appear flag 0x1d0b starts no chapter, so the first hiding pair's flag gives it.
+        Assert.Equal((0x1d0b, 0x1d9d, 2, "hidden"), (quests[0].Appears, quests[0].Leaves, quests[0].Chapter, quests[0].ChapterFrom));
         // A person away from the giver proves the target; with no site, person or destination it stays guessed.
         Assert.Equal(("proven", null), (quests[0].Proof, quests[0].Destination));
         Assert.Equal(("guessed", null, null), (quests[1].Proof, quests[1].Chapter, quests[1].ChapterFrom));
@@ -297,6 +297,31 @@ public sealed class QuestsTests
         Assert.Equal("0x419a", quest.GetProperty("rewards").GetProperty("items")[0].GetProperty("id").GetString());
         Assert.Equal(10, quest.GetProperty("rewards").GetProperty("virtue").GetProperty("points").GetInt32());
         Assert.EndsWith("]\n}\n", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheJsonWritesTheGiversHidingPairsAndWhetherTheTableCanSpawnThem()
+    {
+        QuestNpc[] people =
+        [
+            new(20, 2, "npc_a", "npc_QUEST_020_001", ["talk01"], 28, 0x1d0b, 0x1d9d, [(0x1174, 0x117e), (null, 0x1186)],
+                ["asa"], "10000", "1000"),
+            new(20, 2, "npc_b", "npc_QUEST_020_002", ["talk01"], 28, null, null, [], [], "00000", "0000", Spawns: false),
+        ];
+        var records = QuestTable.Parse(QuestBytes(new Row(0), new Row(20) { Npc = 28 }))!;
+
+        var json = Quests.Write(Quests.Build(records, [], people, [], Joins()), Joins());
+
+        using var doc = JsonDocument.Parse(json);
+        // 0x55ce20 tests the appear and leave flags (0x55d300) and the hiding pairs, so neither is unverified (#2249).
+        var unverified = doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.DoesNotContain("appears", unverified);
+        Assert.DoesNotContain("leaves", unverified);
+        var quest = Assert.Single(doc.RootElement.GetProperty("quests").EnumerateArray());
+        var hidden = quest.GetProperty("opens").GetProperty("hidden");
+        Assert.Equal("[[\"0x1174\", \"0x117e\"], [null, \"0x1186\"]]", hidden.GetRawText());
+        var givers = quest.GetProperty("giver").GetProperty("people").EnumerateArray().ToList();
+        Assert.Equal([true, false], givers.Select(g => g.GetProperty("spawns").GetBoolean()));
     }
 
     [Fact]

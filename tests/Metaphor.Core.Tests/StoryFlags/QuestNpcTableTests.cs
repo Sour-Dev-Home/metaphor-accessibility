@@ -17,6 +17,10 @@ public sealed class QuestNpcTableTests
         public int[] Flags { get; init; } = [];
 
         public uint? Gates { get; init; }
+
+        public int Mode { get; init; } = 0xffff;
+
+        public int WeekdaySkip { get; init; } = 0xffff;
     }
 
     [Fact]
@@ -54,16 +58,35 @@ public sealed class QuestNpcTableTests
     }
 
     [Fact]
-    public void ARowGivesItsNpcIdAppearAndLeaveFlagsAndPhases()
+    public void ARowGivesItsNpcIdAppearAndLeaveFlagsAndHidingPairs()
     {
+        // From +0x20, ten pairs that hide the row while the first flag is on and the second off (0x55d5e0, 0x55ce20).
         var rows = QuestNpcLayout.Parse(Table(
-            (3, [new Row(1, "npc_001", "npc_QUEST_003_001", "talk01") { NpcId = 28, Flags = [0x1d0b, 0x1d9d, 0x1174, 0xffff, 0x117e] },
+            (3, [new Row(1, "npc_001", "npc_QUEST_003_001", "talk01") { NpcId = 28, Flags = [0x1d0b, 0x1d9d, 0x1174, 0xffff, 0xffff, 0x117e, 0x1186, 0x1199] },
                 new Row(1, "npc_002", "") ])))!;
 
         Assert.Equal((28, 0x1d0b, 0x1d9d), (rows[0].NpcId, rows[0].Appears, rows[0].Leaves));
-        Assert.Equal([0x1174, 0x117e], rows[0].Phases!);
+        Assert.Equal([(0x1174, null), (null, 0x117e), (0x1186, 0x1199)], rows[0].Hidden!);
         Assert.Equal((null, null, null), (rows[1].NpcId, rows[1].Appears, rows[1].Leaves));
-        Assert.Empty(rows[1].Phases!);
+        Assert.Empty(rows[1].Hidden!);
+    }
+
+    [Fact]
+    public void ARowSpawnsOnlyWhenNoListTheGameTestsIsShutForGood()
+    {
+        // 0x55ce20 fails a row whose +0x0 isn't 2; one with no weekday bit unless the +0x14 pair skips the list; one
+        // with none of the gate bits 14 to 30; and one whose talk slots are all "-".
+        const uint open = 0x4000 | 0b1111_11111_110;
+        var rows = QuestNpcLayout.Parse(Table(
+            (4, [new Row(1, "a", "s") { Mode = 2, Gates = open },
+                new Row(1, "b", "s") { Gates = open },
+                new Row(1, "c", "s") { Mode = 1, Gates = open },
+                new Row(1, "d", "s") { Mode = 2, Gates = open & ~0b11111_000u },
+                new Row(1, "e", "s") { Mode = 2, Gates = open & ~0b11111_000u, WeekdaySkip = 0x1174 },
+                new Row(1, "f", "s") { Mode = 2, Gates = 0b1111_11111_110 },
+                new Row(1, "g", "s", [.. Enumerable.Repeat("-", 15)]) { Mode = 2, Gates = open }])))!;
+
+        Assert.Equal([true, false, false, false, true, false, false], rows.Select(r => r.Spawns));
     }
 
     [Fact]
@@ -126,7 +149,7 @@ public sealed class QuestNpcTableTests
         new($"COMMON/field/source/script/npc/{script}.cnut", function, [], [], [0x10], [], [], null);
 
     // QNPCL, the group count at +0x8, then per group the quest, a u16 kind (0xffff), the row count and 0x1d4-byte rows:
-    // the NpcID at +0x2, the map id at +0x4, flags from +0x1c, the NPC, script and message names at +0xec, +0x10c and +0x12c, 15 8-byte talk slots at +0x14c.
+    // the mode at +0x0, the NpcID at +0x2, the map id at +0x4, the weekday skip pair's first flag at +0x14, flags from +0x1c, the NPC, script and message names at +0xec, +0x10c and +0x12c, 15 8-byte talk slots at +0x14c.
     private static byte[] Table(params (int Quest, Row[] Rows)[] groups)
     {
         var header = new byte[0x10];
@@ -144,7 +167,9 @@ public sealed class QuestNpcTableTests
             {
                 var entry = new byte[0x1d4];
                 entry.AsSpan().Fill(0xff);
+                BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0), (ushort)row.Mode);
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(2), (ushort)row.NpcId);
+                BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(0x14), (ushort)row.WeekdaySkip);
                 BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(4), (ushort)row.Map);
                 for (var f = 0; f < row.Flags.Length; f++)
                 {

@@ -144,6 +144,22 @@ public sealed class PeoplePlacementsTests
     }
 
     [Fact]
+    public void AHolidayModeIsProvenAsTheHolidayTestIsRead()
+    {
+        // 0x5a3450 tests +0x41 against 0x72ac80, the call IsCalendarHoliday (0x90b050) returns (#2249).
+        var row = Row("npc_a_01", "npc_a", "talk01");
+        row.AsSpan(0x7e, 11).Fill(1);
+        row[0x41] = 2;
+        var person = Assert.Single(PeopleTable.Rows("f_0001_001", Table(row))!);
+
+        var placed = Assert.Single(PeopleRun.Place([person], [], World(), [0x1166]).People);
+
+        Assert.Equal(2, placed.Row.Holiday);
+        Assert.Contains("holiday", placed.Proven);
+        Assert.DoesNotContain("holiday", placed.Guessed);
+    }
+
+    [Fact]
     public void APersonTheWorldModelDoesntPlaceHasNoPosition()
     {
         var person = Assert.Single(PeopleTable.Rows("f_0009_009", Table(Row("npc_z", "npc_z", "talk01")))!);

@@ -22,9 +22,9 @@ public sealed record PersonPlacement(
     bool Shop = false);
 
 /// <summary>A spot's gates, as <c>docs/findings/people-placements-static.md</c> reads them on game build 548ddc95…
-/// (Steam build 18330018). A people-table row's slot, weekday, weather, hiding-flag and day windows are proven from the
-/// engine's own test (<c>0x5a3450</c>); its <see cref="From"/>, <see cref="Until"/> and <see cref="Holiday"/>, and every
-/// gate of a Follower, are guessed [NEEDS VERIFICATION].</summary>
+/// (Steam build 18330018). A people-table row's slot, weekday, weather, hiding-flag and day windows and its
+/// <see cref="Holiday"/> mode are proven from the engine's own test (<c>0x5a3450</c>); its <see cref="From"/> and
+/// <see cref="Until"/>, and every gate of a Follower, are guessed [NEEDS VERIFICATION].</summary>
 /// <param name="Slots">The times of day, 0 (<c>yoake</c>) to 6 (<c>shinya</c>), one bit each.</param>
 /// <param name="Weekdays">The weekdays 0 to 4, one bit each.</param>
 /// <param name="Weather">The four weather groups, one bit each; what each weather value is isn't known.</param>

@@ -18,6 +18,11 @@
   - unnamed, at 0x5a29f0 | 0x5a29f0 | .ecode | Field | known only | Returns a people table's row by index (`index × 0x194 + 0x10`). | finding
   - unnamed, at 0x599210 | 0x599210 | .ecode | Field | known only | Whether the day count is inside a pair's `[from, until)`, `0xffffffff` being open. | finding
   - unnamed, at 0x72ab70 | 0x72ab70 | .ecode | Field | known only | Copies a day's `0x260`-byte calendar record and returns its first eight bytes shifted right by 16. | finding
+  - unnamed, at 0x72ac80 | 0x72ac80 | .ecode | Field | known only | Today's holiday byte: `0x72ab70` for the day count, read as a byte; the people test's holiday mode reads it. | finding
+  - IsCalendarHoliday | 0x90b050 | .ecode | Field | known only | Script function: returns `0x72ac80`'s byte. | finding
+  - unnamed, at 0x55ce20 | 0x55ce20 | .ecode | Field | known only | Tests a quest person's row: mode, map, time, weekday and weather lists, appear and leave flags, hiding pairs and day windows. | finding
+  - unnamed, at 0x55d300 | 0x55d300 | .ecode | Field | known only | A flag pair passes while its first flag is on (or `0xffff`) and its second off (or `0xffff`). | finding
+  - unnamed, at 0x6955f0 | 0x6955f0 | .ecode | Field | known only | Makes a unit for every row of quests 0 to `0x86` that `0x55ce20` passes with the map check. | finding
 
 For #2191 (the oracle, #1869), and #2209. Who stands where comes from two tables:
 
@@ -65,15 +70,20 @@ So the eleven bytes at `+0x7e` are:
 
 `data/calendar/people-hours.json` (format 2) now writes them as `dayNight`, `weekdays` and `weather`.
 
+**`holiday`** (`+0x41`), proven (2026-12-20, #2249): `0x5a3450` tests the mode against `0x72ac80`, the byte at `+0x2`
+of today's calendar record (through `0x72ab70`). The script function `IsCalendarHoliday`
+([registered at `0x90b050`](../raw-sources/squirrel-script-functions-all-2026-11-16.md)) returns that same call's byte,
+so the mode reads "1: on a holiday skip the weekday test; 2: only on a holiday; 3: never on one". 19 rows use it. Which
+days are holidays is the calendar file's, not read here.
+
 Guessed, and marked so in the data:
 
 - **`from`, `until`** (`+0x12`, `+0x14`): the engine passes the pair's address to `0x594ae0`, a jump to `0x659e9c0`
   in `.text1`, which isn't followed. The inline flag tests beside it pass when the first flag is on and the second
   off, so this pair reads as "placed from the first flag until the second" `[NEEDS VERIFICATION]`. The weekday and
   weather pairs go through the same jump; no row sets them, so the lists alone decide, which is why `weekdays` and
-  `weather` count as proven.
-- **`holiday`** (`+0x41`): `0x72ab70` reads bits from `+0x2` of the day's calendar record. That those bits mark a
-  holiday is `[NEEDS VERIFICATION]`. 19 rows use it.
+  `weather` count as proven. `0x5a3450` reads the pair itself only to compare each flag with `0xffff` before the call
+  (2026-12-20, #2249), and the stub's target isn't followed, so the pair stays guessed.
 - **`chapters`**: the story flags `0x1166` on are numbered in story order. A row's chapters run from the chapter of
   its `from` flag to that of its `until` flag, using the chapters' first flags ([chapters](chapters-whole-game-static.md)).
   Both ends are inclusive: a person whose `until` flag is a chapter's first flag is still listed in that chapter.
@@ -93,7 +103,7 @@ and the field table that picks `0x72a980` over `0x72a8d0`.
 | day-count window, hiding day window | 9, 1 | proven |
 | `from`, `until` | 544, 449 | guessed |
 | a chapter | 313 | guessed |
-| holiday mode | 19 | guessed |
+| holiday mode | 19 | proven |
 
 Rows with no slot, weekday or weather left never pass the test, so a script must place them, if anything does
 `[NEEDS VERIFICATION]`. The calendar finding's 51 and 294 count only rows with some but not all of a group.
@@ -129,6 +139,58 @@ calendar gates are the people table's: `0x55d5e0` fills the time list (`+0xa0`) 
 bit 2, bit 1 ×4, bit 2 ×2 (bit 1 day, bit 2 night); the weekday list (`+0xb8`) from bits 3 to 7; and the weather list
 (`+0xd0`) from bits 8 to 11, in the same order as `+0x85` to `+0x88`. `0x55ce20` tests those lists with the same
 getters, so these are proven too. `data/quests/quests.json` carries them as each person's `slots`, `weekdays` and `weather` (#2248).
+
+The rest of the row (2026-12-20, #2249). `0x55d5e0` copies, into the `0x660`-byte entry `0x55ce20` tests:
+
+| Record | Entry | Test in `0x55ce20` |
+|---|---|---|
+| `u16` `+0x0` | `+0x8` | fails unless it is 2 (`0xffff` reads as -1) |
+| `u16` `+0x4` | `+0xc` | the map: fails when `0xffff`, and, when the caller asks, unless it is the map given (or `0x71b610`'s) |
+| `+0x10`/`+0x12`, `+0x14`/`+0x16`, `+0x18`/`+0x1a` | `+0x88` to `+0x9c` | a pair per list that skips the time, weekday or weather list while it passes `0x55d300` |
+| `+0x1c`, `+0x1e` | `+0x140`, `+0x144` | placed only while `0x55d300` passes: the first flag on and the second off, `0xffff` passing either |
+| ten pairs from `+0x20` (`+0x20`/`+0x22`, `+0x24`/`+0x26`, ...) | `+0x150` | hidden while the first flag is on and the second off |
+| `+0x48`, `+0x4a` | `+0x148`, `+0x14c` | placed only while the day count is in `[from, until)` (`0x55d2b0`) |
+| ten day pairs from `+0x4c` | `+0x1b0` | hidden while the day count is in `[from, until)` |
+| `+0xc` bit 12 | `+0x138` | with `0x3b07e0(3)` (not read), lets the next two tests run; with neither, the row fails |
+| `+0xc` bits 14 to 30 | 17-entry list `+0xf0` | the entry at a value from a `.text1` call must be set |
+| the 15 talk slots from `+0x14c` | 15-entry list `+0x118` | an entry is false only for a slot that is `-`; indexed by the quest's state |
+
+The time and weather lists are also skipped for a quest in state 3 when a value read through `+0x610` is 0 or `0x23`;
+the weekday list never is. `0x6955f0` and `0x692ad0` call `0x55ce20` for every row of quests 0 to `0x86`, asking for the
+map check with the map left to `0x71b610` (not read), and allocate a unit (`UnitList.h`) for each row that passes, so
+the test is what places a quest person.
+
+So the appear and leave flags are proven, and the flags the data file called phases are hiding pairs. A row never passes
+when its `+0x0` isn't 2, its weekday list is empty with no skip pair, bits 14 to 30 are all clear, or every talk slot
+is `-`. In the data, every row with no gate bit set is one of these: the givers of quests 4 (`+0x0` 1), 35 and 131
+(`0xffff`), and the target people of quests 27 (`+0x0` 2, but no bit and every slot `-`) and 32. No row sets a skip pair or a
+day window. The givers of quests 4 and 131 have people-table rows of the same name on the same fields (`f_0001_003`
+rows 34 and 35, `f_0013_010` rows 3, 4, 5 and 11), so the people table may place them; quest 35's has none, so what places that
+giver, if anything, is `[NEEDS VERIFICATION]`. `data/quests/quests.json` writes the pairs as `hidden` and the outcome
+as each person's `spawns`.
+
+### Follower flags against the Followers' scripts (2026-12-20, #2249)
+
+Same build; scripts and data only. The engine's record test is in `.text1`, so this checks only whether the "from"
+flags are ones the scripts set. Over every `.cnut` in `COMMON/` (story-flags' graph, constant flags only):
+
+- **Each Follower's own bond script sets one of their "from" flags.** `NN_<name>.cnut`'s `fNN_RankUp_CallEV` sets
+  `0x113` plus the group for groups 2 to 5, 7, 8, 10, 11, 13 and 14 (`0x115` to `0x120`), and each group has records
+  whose "from" holds that flag (2 to 10 records each). Group 12's sets `0x11e`, `0x1ac` and `0x1dc`, and `f12_009_001`
+  sets `0x122`, all in group 12's records; group 9's `rank00_QuestClear` sets `0x1c9`. Group 9's `0x11b` is set only by
+  `ARRIVE_GAISENSHA`, a shared function.
+- **The commonest "from" flags are display flags.** `0x162` plus the group (`0x164` to `0x16d`; 12 to 14 use `0x16e`
+  to `0x175`), `0x187` to `0x18e`, `0x193` and `0x1d2` to `0x1da` are set only by `FollowerChar_disp`, a function
+  copied into many scripts that turns every one of them off, then reads each Follower's rank (`FollowerGetRank` 2 to
+  14), the calendar day, a special day and story flags, and turns some back on (`common_yoru`/`common_hiru` set a few
+  too). That a record whose "from" is a display flag is placed while that flag is on fits the reading, but the test is
+  unread.
+- **First meetings don't gate a record.** The two first-meeting talks, `f11_FirstTime_Talk` (sets `0x19d`) and
+  `f13_FirstTime_Talk` (`0x1a7`), set no flag any record's "from" holds.
+- **Unset:** `0x3fc`, `0x414` and `0x42c` (one record each in groups 12 to 14, each beside `0x1208`) are set by no
+  constant-flag call; the 28,495 calls with a variable flag may set them. Group 15's three records have no "from".
+
+So the data is consistent with "from" being flags the scripts turn on, but every Follower gate stays `guessed`.
 
 ### Followers by follower ID (2026-12-19, #2246)
 
@@ -202,3 +264,15 @@ loaded person isn't tied to their row; that the nearest is that row's person is 
    `grep -rlaw` for each `FclShop*` and `MsgRequestSelect_Shop` over the extracted scripts; then
    `dotnet run --project tools/Metaphor.StoryFlags -c Release -- --people extracted/people`: `people rows 1663, 1649
    placed; follower records 525, 525 placed; shop scripts 47, shopkeeper rows 62`.
+8. Gates (2026-12-20, #2249): `pwsh scripts/dev/ghidra.ps1 batch` with `decompile 0x55ce20`, `callers 0x55ce20`,
+   `decompile 0x55d5e0`, `decompile 0x55d300`, `decompile 0x55d2b0`, `decompile 0x5a3450`, `disasm 0x594ae0`,
+   `callers 0x594ae0`, `decompile 0x594900`, `decompile 0x72ab70`, `callers 0x72ab70`, `decompile 0x72ac80`,
+   `decompile 0x72ac40`, `callers 0x72ac80`, `decompile 0x90b050`, `decompile 0x5d4670`, `decompile 0x5d4840`,
+   `decompile 0x6d26b0`, `decompile 0x692ad0`, `decompile 0x6955f0`; the sections from the exe's section table with
+   Python. Python over the extracted `QuestNpcLayout.bin`: each row's `+0x0`, `+0xc`, pairs and slots.
+   `dotnet run --project tools/Metaphor.StoryFlags -c Release -- extracted/people/COMMON --from 0x0 --to 0x3fff --out
+   <scratch>`, then Python over its `story-graph.json` and `data/people/placements.json`: which functions set each
+   group's "from" flags. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk
+   npc/11_Cathelina FollowerChar_disp` for the display flags. Then `story-flags --people extracted/people` (19 rows'
+   holiday moved to proven) and `field-geometry --quests base.cpk` (`57 quests, 10 bounties, 40 targets proven, 28 with
+   a chapter`).

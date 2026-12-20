@@ -6,9 +6,10 @@ using static Metaphor.FieldGeometry.GeometryJson;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>A quest person (a <c>QuestNpcLayout.bin</c> row): the field its map names, its name, script and talks,
-/// whether it is the giver (its NpcID is the quest's), and where the world model places that name on that field.</summary>
+/// whether it is the giver (its NpcID is the quest's), where the world model places that name on that field, its
+/// calendar gates, and whether the game's test can ever place it (<see cref="QuestNpc.Spawns"/>).</summary>
 public sealed record QuestPerson(int? Map, string? Field, string Name, string Script, IReadOnlyList<string> Talks,
-    bool Giver, IReadOnlyList<Vector3> At, IReadOnlyList<string> Slots, string Weekdays, string Weather);
+    bool Giver, IReadOnlyList<Vector3> At, IReadOnlyList<string> Slots, string Weekdays, string Weather, bool Spawns = true);
 
 /// <summary>A target to defeat: its <c>EnemyID</c> row, how many, and the <c>Encount.TBL</c> rows naming it.</summary>
 public sealed record QuestEnemy(int Id, int Count, IReadOnlyList<int> Encounters);
@@ -18,7 +19,7 @@ public sealed record QuestTravel(string Region, int Id, string Script);
 
 /// <summary>One quest as the data file holds it.</summary>
 public sealed record Quest(QuestRecord Record, string Kind, string Objective, int? Chapter, string? ChapterFrom,
-    BountyRow? Counter, int? Appears, int? Leaves, IReadOnlyList<int> Phases, IReadOnlyList<QuestPerson> People,
+    BountyRow? Counter, int? Appears, int? Leaves, IReadOnlyList<(int? On, int? Off)> Hidden, IReadOnlyList<QuestPerson> People,
     string? Destination, IReadOnlyList<QuestTravel> Travel, string Proof, IReadOnlyList<QuestSite> Sites,
     IReadOnlyList<QuestEnemy> Enemies);
 
@@ -41,9 +42,10 @@ public static class Quests
     /// <summary>What wrote it.</summary>
     public const string Source = "tools/Metaphor.FieldGeometry --quests, docs/findings/quests-and-bounties-static.md";
 
-    /// <summary>Values read from the data only, not from the game's code or a session.</summary>
+    /// <summary>Values read from the data only, not from the game's code or a session. The appear and leave flags, the
+    /// hiding pairs, the calendar gates and <c>spawns</c> are proven from <c>0x55d5e0</c> and <c>0x55ce20</c> (#2249).</summary>
     public static IReadOnlyList<string> Unverified { get; } =
-        ["chapter", "appears", "leaves", "phases", "giver", "virtue", "enemies", "at"];
+        ["chapter", "giver", "virtue", "enemies", "at"];
 
     private const int BountyType = 4;
 
@@ -68,11 +70,11 @@ public static class Quests
             var from = givers.Count > 0 ? givers : rows;
             var appears = from.Select(p => p.Appears).FirstOrDefault(a => a is not null);
             var leaves = from.Select(p => p.Leaves).FirstOrDefault(a => a is not null);
-            var phases = from.Select(p => p.Phases ?? []).FirstOrDefault(p => p.Count > 0) ?? [];
+            var hidden = from.Select(p => p.Hidden ?? []).FirstOrDefault(p => p.Count > 0) ?? [];
             var (chapter, chapterFrom) =
                 row?.Flag is { } listed && joins.ChapterOf(listed) is { } c ? (c, "counter")
                 : appears is { } a && joins.ChapterOf(a) is { } ca ? (ca, "appears")
-                : phases.Count > 0 && joins.ChapterOf(phases[0]) is { } cp ? (cp, "phases")
+                : hidden.Count > 0 && (hidden[0].On ?? hidden[0].Off) is { } first && joins.ChapterOf(first) is { } cp ? (cp, "hidden")
                 : ((int?)null, (string?)null);
             var destination = r.Map is { } map ? joins.FieldOf(map) : null;
             var travel = joins.Destinations.Where(d => d.Map == r.Map && d.Travel.Script.Contains("_GoTo_", StringComparison.Ordinal))
@@ -86,7 +88,7 @@ public static class Quests
                 (givers.Count > 0 && persons.Any(p => !p.Giver && p.Field is not null && !giverFields.Contains(p.Field))) ||
                 mine.Any(s => TravelTo(s, joins) is { } to && to == destination);
             quests.Add(new(r, r.Type == BountyType ? "bounty" : "quest", Objective(r), chapter, chapterFrom, row, appears,
-                leaves, phases, persons, destination, travel, proven ? "proven" : "guessed", mine,
+                leaves, hidden, persons, destination, travel, proven ? "proven" : "guessed", mine,
                 [.. r.Targets.Select(t => new QuestEnemy(t.Id, t.Count, joins.EncountersOf(t.Id)))]));
         }
         return quests;
@@ -120,7 +122,7 @@ public static class Quests
                 .Select(o => QuestSites.Vec(o.GetProperty("at")))]
             : [];
         return new(row.Map, field, row.Npc, row.Script, row.Talks, npc is { } n && row.NpcId == n, at,
-            row.Slots ?? [], row.Weekdays, row.Weather);
+            row.Slots ?? [], row.Weekdays, row.Weather, row.Spawns);
     }
 
     /// <summary>The field a travel-map site's destination script leads to: the site's function less <c>_Inner</c>
@@ -160,8 +162,8 @@ public static class Quests
             .Append(", \"chapter\": ").Append(Opt(q.Chapter)).Append(", \"chapterFrom\": ").Append(OptStr(q.ChapterFrom))
             .Append(", \"opens\": {\"counter\": ").Append(q.Counter is { } c ? Int(c.Row) : "null")
             .Append(", \"listedBy\": ").Append(Flag(q.Counter?.Flag)).Append(", \"appears\": ").Append(Flag(q.Appears))
-            .Append(", \"leaves\": ").Append(Flag(q.Leaves)).Append(", \"phases\": [")
-            .AppendJoin(", ", q.Phases.Select(p => Flag(p))).Append("]}")
+            .Append(", \"leaves\": ").Append(Flag(q.Leaves)).Append(", \"hidden\": [")
+            .AppendJoin(", ", q.Hidden.Select(p => $"[{Flag(p.On)}, {Flag(p.Off)}]")).Append("]}")
             .Append(", \"deadline\": ").Append(r.Month is { } m && r.Day is { } d ? $"{{\"month\": {Int(m)}, \"day\": {Int(d)}}}" : "null")
             .Append(", \"limitDays\": ").Append(Opt(r.LimitDays))
             .Append(", \"giver\": {\"npc\": ").Append(Opt(r.Npc)).Append(", \"follower\": ").Append(Opt(r.Follower))
@@ -185,7 +187,8 @@ public static class Quests
     private static string Person(QuestPerson p) =>
         $"{{\"map\": {Opt(p.Map)}, \"field\": {OptStr(p.Field)}, \"name\": {Str(p.Name)}, \"script\": {Str(p.Script)}, " +
         $"\"talks\": [{string.Join(", ", p.Talks.Select(Str))}], \"at\": [{string.Join(", ", p.At.Select(Vec))}], " +
-        $"\"slots\": [{string.Join(", ", p.Slots.Select(Str))}], \"weekdays\": {Str(p.Weekdays)}, \"weather\": {Str(p.Weather)}}}";
+        $"\"slots\": [{string.Join(", ", p.Slots.Select(Str))}], \"weekdays\": {Str(p.Weekdays)}, \"weather\": {Str(p.Weather)}, " +
+        $"\"spawns\": {(p.Spawns ? "true" : "false")}}}";
 
     private static string Site(QuestSite s, QuestJoins joins) =>
         $"{{\"field\": {Str(s.Field)}, \"script\": {Str(s.Script)}, \"function\": {Str(s.Function)}, " +

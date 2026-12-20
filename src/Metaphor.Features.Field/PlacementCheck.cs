@@ -30,7 +30,8 @@ public readonly record struct PlacementCheck(PlacementState State, bool WrongSlo
     /// (0 to 9, null when unread), as the engine's test <c>0x5a3450</c> applies them on game build 548ddc95… (Steam build
     /// 18330018; docs/findings/people-placements-static.md). A definite failure of a flag, day-count or weather gate
     /// wins over a gate that can't be read; the time of day and the weekday only count when every other gate passes.
-    /// A holiday mode (#2191, guessed) can't be read, so it makes the weekday unknown.</summary>
+    /// A holiday mode (#2191; the test's holiday is IsCalendarHoliday's, #2249) isn't read by the mod, so it makes the
+    /// weekday unknown.</summary>
     public static PlacementCheck Of(PlacementGates gates, GameDate? date, Func<int, bool?> flag, int? weather = null)
     {
         ArgumentNullException.ThrowIfNull(gates);
