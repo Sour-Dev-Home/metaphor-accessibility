@@ -82,7 +82,7 @@ public static class CoverageTable
         var ways = maps.Sum(map => map.Ways);
         var waysReached = maps.Sum(map => map.Reached);
         text.AppendLine().AppendLine("## Maps").AppendLine()
-            .AppendLine(CultureInfo.InvariantCulture, $"{loaded} of {maps.Count} maps load with ground; routes from each one's first arrival, and from where the ways on so reached lead, reach {waysReached} of its {ways} ways on ({Percent(waysReached, ways)}).").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{loaded} of {maps.Count} maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach {waysReached} of its {ways} ways on ({Percent(waysReached, ways)}).").AppendLine()
             .AppendLine("| Reason | Maps |").AppendLine("| --- | --- |");
         foreach (var group in maps.Where(map => map.Reason.Length > 0).GroupBy(map => map.Reason).OrderByDescending(group => group.Count()))
         {

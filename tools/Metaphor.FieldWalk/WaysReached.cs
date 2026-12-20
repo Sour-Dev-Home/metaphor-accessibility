@@ -9,7 +9,7 @@ public static class WaysReached
     /// maps a walk can stand on, each with its first arrival; <paramref name="puts"/> gives where arriving at a way on's
     /// lead sets the player down (itself, or where its entry script loads them); <paramref name="joins"/> the things of a
     /// map that move the player within it, no ways on, each with where (an action spot's landing, a volume's move);
-    /// <paramref name="reaches"/> whether a player at an arrival sets off a thing (<see cref="RealWalks.ReachesThing"/>
+    /// <paramref name="reaches"/> whether a player at an arrival sets off a thing (<see cref="RealWalks.ReachesThing(WorldMap, Arrival, PlacedThing)"/>
     /// over real maps).</summary>
     public static IReadOnlyDictionary<int, IReadOnlySet<PlacedThing>> Of(
         IReadOnlyList<(WorldMap Map, Arrival Start)> starts, Func<Arrival, IEnumerable<Arrival>> puts,

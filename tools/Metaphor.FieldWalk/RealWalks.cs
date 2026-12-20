@@ -196,8 +196,9 @@ public sealed class RealWalks
                 var start = StartFor(map, x, y, z);
                 if (start is null && thing is { Kind: ThingKind.Person or ThingKind.Door } &&
                     GroundsEnd(map, first, thing.X, thing.Y, thing.Z) is { } end &&
-                    Flat(end.X - thing.X, end.Z - thing.Z) <= (thing.Kind == ThingKind.Person ? FakeFieldGame.TalkReach : FakeFieldGame.DoorReach) &&
-                    thing.OnFloor(end.Y))
+                    (thing.Kind == ThingKind.Person
+                        ? Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.TalkReach
+                        : Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.DoorReach && thing.OnFloor(end.Y)))
                 {
                     // Behind a counter (#1871 row 23): the end of the first arrival's ground, within talk reach. A door on
                     // its own step past the floor's edge (#2349, as ReachesThing): within the reach the fake game opens it.
@@ -337,13 +338,9 @@ public sealed class RealWalks
         {
             return false;
         }
-        // The target may stand in a wall or on a ledge: any of the cells near it will do. A cell of another area has no
-        // path (AreaLabels, as the mod's routes skip it), so only one of the same area is searched: a failed search
-        // walks its whole area, which made the sweep's map reach too slow (#2349).
-        var areas = AreaLabels.For(graph);
-        var area = areas.Of(from);
+        // The target may stand in a wall or on a ledge: any of the cells near it will do.
         return graph.CellsNear(new System.Numerics.Vector3(toX, toY, toZ), 200, 10).Take(8)
-            .Any(to => areas.Of(to) == area && graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
+            .Any(to => graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
     }
 
     /// <summary>Whether a player on the ground joined to <paramref name="from"/> can set off <paramref name="thing"/>:
@@ -351,12 +348,17 @@ public sealed class RealWalks
     /// (<see cref="FakeFieldGame.DoorReach"/>) or sets off a volume (its box, a player's body further) (#2349: a door
     /// placed on its own step past the floor's edge: map 21's <c>INN02_KING01</c> stands at z -774 and the floor's area 0
     /// ends at z -695, a 69-cell area 24 between, by data/fields/maps/f_0011_002.json, build 548ddc95).</summary>
-    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing)
+    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing) => ReachesThing(map, from, thing, Reaches);
+
+    /// <summary>As <see cref="ReachesThing(WorldMap, Arrival, PlacedThing)"/>, with <paramref name="reaches"/> for
+    /// <see cref="Reaches"/>, such as <see cref="FloodReach.Reaches"/>'s same answer kept between asks.</summary>
+    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing, WayCauses.Reach reaches)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(thing);
-        return Reaches(map, from.X, from.Y, from.Z, thing.X, thing.Y, thing.Z) ||
+        ArgumentNullException.ThrowIfNull(reaches);
+        return reaches(map, from.X, from.Y, from.Z, thing.X, thing.Y, thing.Z) ||
             (GroundsEnd(map, from, thing.X, thing.Y, thing.Z) is { } end &&
                 (thing.Kind == ThingKind.Door
                     ? Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.DoorReach

@@ -62,14 +62,16 @@ public sealed class FieldFilesWorld : IWorldModel
 
     /// <summary>Map <paramref name="id"/>'s volumes whose script moves the player to one of its own arrivals
     /// (<c>moves</c>, <c>FldPlayerSetPos(n)</c> with a constant, docs/findings/chapter3-story-steps-static.md: map 114's
-    /// <c>collision_011</c> to arrival 6), each with that arrival. They are no ways on, so the walk's things leave them
-    /// out: many are death planes, push-back stops or one-off scenes, which the same finding names.</summary>
+    /// <c>collision_011</c> to arrival 6, game build 548ddc95), each with that arrival. The volume stays among the map's
+    /// things as a trigger, and the walk doesn't move the player by it: many are death planes, push-back stops or one-off
+    /// scenes, which the same finding names. Each still sets the player down there, so the map table's reach takes it.
+    /// </summary>
     public IReadOnlyList<(PlacedThing Volume, Arrival To)> Moves(int id) => moves.GetValueOrDefault(id) ?? [];
 
     /// <summary>Map <paramref name="id"/>'s crossable gaps (<c>gaps</c> with <c>"crossable": true</c>): a stair or ramp
     /// between two areas of the <c>.NAV</c> cells that the triangle mesh holds and the cells leave out, walked both ways,
-    /// as the mod's routes take them (<c>FieldLinks</c>, #652; docs/findings/field-geometry-chapter1-static.md). Each
-    /// is the two cells' centres either side.</summary>
+    /// as the mod's routes take them (<c>FieldLinks</c>, #652; docs/findings/field-geometry-chapter1-static.md, game build
+    /// 548ddc95). Each is the two cells' centres either side; an end on no walkable cell reaches nothing.</summary>
     public IReadOnlyList<(Arrival Start, Arrival End)> Links(int id) => links.GetValueOrDefault(id) ?? [];
 
     /// <summary>The field of map <paramref name="id"/>, such as <c>f_0001_001</c>, or null.</summary>

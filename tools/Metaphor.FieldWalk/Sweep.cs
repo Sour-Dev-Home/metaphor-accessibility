@@ -253,10 +253,12 @@ public static partial class Sweep
     {
         ArgumentNullException.ThrowIfNull(walks);
         var results = new List<MapCoverage>();
-        // Where each map's ways on lead, by the map they lead to, for WayCauses: those no reached way on leads to.
+        // Where each map's ways on lead, by the map they lead to, for WayCauses. A part a reached way on leads into is
+        // reached already, so only those no reached way on leads to can still name a cause.
         var entries = walks.World.Index.Select(entry => walks.World.Map(entry.Map)).OfType<WorldMap>()
             .SelectMany(from => from.Things.Where(thing => thing.Leads is { } leads && leads.Map != from.Id))
             .ToLookup(thing => thing.Leads!.Map, thing => thing.Leads!);
+        var flood = new FloodReach();
         var reachedWays = WaysReached.Of(
             [.. walks.World.Index.Select(entry => walks.World.Map(entry.Map)).OfType<WorldMap>()
                 .Where(map => map.Surface is not NavSurface nav || nav.Graph is not null)
@@ -265,7 +267,7 @@ public static partial class Sweep
                 .Select(start => (start.Map, start.Start!))],
             lead => PutsOnArrival(walks, lead),
             map => Joins(walks.World, map),
-            RealWalks.ReachesThing);
+            (map, from, thing) => RealWalks.ReachesThing(map, from, thing, flood.Reaches));
         foreach (var entry in walks.World.Index)
         {
             var reason = entry.Reasons.Count > 0 ? string.Join("; ", entry.Reasons) : "";
@@ -306,7 +308,10 @@ public static partial class Sweep
 
     /// <summary>The things of <paramref name="map"/> that move a player within it, for <see cref="WaysReached"/>, each with
     /// where: its volumes' moves (<see cref="FieldFilesWorld.Moves"/>), its action spots' landings (#2054, as the walks
-    /// take them) and each end of its crossable gaps to the other (<see cref="FieldFilesWorld.Links"/>).</summary>
+    /// take them) and each end of its crossable gaps to the other (<see cref="FieldFilesWorld.Links"/>), all on game
+    /// build 548ddc95. A gap's end is a point of its own floor only: no reach past the ground's end, no other floor.
+    /// Flags are left out, as the map table leaves them out everywhere: a move or a spot counts if it acts in some
+    /// story state.</summary>
     public static IEnumerable<(PlacedThing Thing, Arrival To)> Joins(FieldFilesWorld world, WorldMap map)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -315,12 +320,14 @@ public static partial class Sweep
             .Concat(map.Things.Where(thing => thing is { Kind: ThingKind.Crossing, Lands: not null })
                 .Select(thing => (thing, thing.Lands! with { Map = map.Id })))
             .Concat(world.Links(map.Id).SelectMany(link => new[] { (link.Start, link.End), (link.End, link.Start) })
-                .Select(ends => (new PlacedThing("gap", ThingKind.Trigger, ends.Item1.X, ends.Item1.Y, ends.Item1.Z), ends.Item2)));
+                .Select(ends => (new PlacedThing("gap", ThingKind.Trigger, ends.Item1.X, ends.Item1.Y, ends.Item1.Z, Radius: 0, Rise: 0),
+                    ends.Item2)));
     }
 
-    /// <summary>Where arriving at <paramref name="lead"/> sets the player down: there, and where its map's entry script
-    /// loads them in some story state (#2377: map 568's <c>post_fadein_init</c> loads map 566's position 0) or puts them
-    /// (<see cref="EntryPlacement"/>).</summary>
+    /// <summary>Where arriving at <paramref name="lead"/> sets the player down, in any story state: there, and where an
+    /// entry script of its map loads them (#2377: map 568's <c>post_fadein_init</c> loads map 566's position 0) or puts
+    /// them (<see cref="EntryPlacement"/>), whatever flags those need, on game build 548ddc95. The walks take only the load
+    /// the flags allow (<see cref="StoryFlagGraph.MovedOnEntry"/>); the map table asks what any state reaches.</summary>
     public static IEnumerable<Arrival> PutsOnArrival(RealWalks walks, Arrival lead)
     {
         ArgumentNullException.ThrowIfNull(walks);
