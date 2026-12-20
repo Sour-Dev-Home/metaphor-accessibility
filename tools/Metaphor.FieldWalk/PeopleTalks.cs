@@ -4,8 +4,8 @@ using System.Text.Json;
 namespace Metaphor.FieldWalk;
 
 /// <summary>A person's spot of <c>data/people/placements.json</c> as a walk needs it (#1871): the field, the
-/// <c>.npc</c> record's name, the script and function the table gives it, the flags it is placed between, and where it
-/// stands on the ground plane.</summary>
+/// <c>.npc</c> record's name, the talk script and function the table gives it, the flags it is placed between, and
+/// where it stands on the ground plane.</summary>
 public sealed record PersonSpot(
     string Field, string Name, string Script, string Function, IReadOnlyList<int> From, IReadOnlyList<int> Until, float X = 0,
     float Z = 0);
@@ -28,7 +28,10 @@ public sealed class PeopleTalks
         ["call_e07_011_002m"] = "npc_0002_001_CLIFF_04",
     };
 
-    private static readonly string[] Lists = ["people", "followers"];
+    // Each list and the key that names its spot's talk script: a people-table row's +0xcc .cnut name, not its +0xec
+    // message file (#2358; fldNpcLayout::vf5 at 0x5a37f0, game build 548ddc95, docs/findings/people-placements-static.md
+    // "Shopkeepers from the scripts"), and a Follower's script file.
+    private static readonly (string List, string Script)[] Lists = [("people", "talkScript"), ("followers", "script")];
 
     private readonly IReadOnlyList<PersonSpot> spots;
     private readonly int firstStory;
@@ -45,17 +48,16 @@ public sealed class PeopleTalks
     }
 
     /// <summary>The spots of <paramref name="json"/> (<c>placements.json</c>, format 1): <c>people</c>, each a
-    /// people-table row's script and mostly <c>-</c> for its function, then <c>followers</c>, each a Follower's script file
-    /// and function.</summary>
+    /// people-table row's talk script (<c>talkScript</c>, not its <c>messages</c> file) and mostly <c>-</c> for its
+    /// function, then <c>followers</c>, each a Follower's script file and function.</summary>
     public static IReadOnlyList<PersonSpot> Spots(string json)
     {
         using var file = JsonDocument.Parse(json);
         return [.. Lists
-            .Where(list => file.RootElement.TryGetProperty(list, out _))
-            .SelectMany(list => file.RootElement.GetProperty(list).EnumerateArray())
-            .Select(spot => new PersonSpot(
-                Text(spot, "field"), Text(spot, "name"), Text(spot, "script"), Text(spot, "function"),
-                Flags(spot, "from"), Flags(spot, "until"), At(spot, 0), At(spot, 2)))];
+            .Where(list => file.RootElement.TryGetProperty(list.List, out _))
+            .SelectMany(list => file.RootElement.GetProperty(list.List).EnumerateArray().Select(spot => new PersonSpot(
+                Text(spot, "field"), Text(spot, "name"), Text(spot, list.Script), Text(spot, "function"),
+                Flags(spot, "from"), Flags(spot, "until"), At(spot, 0), At(spot, 2))))];
     }
 
     /// <summary><paramref name="row"/> with a talk setter for each of its calls a placed person's script holds, and each
