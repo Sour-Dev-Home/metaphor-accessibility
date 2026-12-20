@@ -6,10 +6,10 @@ namespace Metaphor.FieldGeometry;
 
 /// <summary>A placed object of a field: its kind (one of <see cref="PlacedObjects.Kinds"/>), the layout file it came
 /// from, its record id (null for a volume, which the file names only) and name, where it stands, the walkable area
-/// there (null off the navmesh), the raw type a chest or a <c>.obj</c> or <c>.gmk</c> record carries, and its script
-/// link (file and function), when known.</summary>
+/// there (null off the navmesh), the raw type a chest or a <c>.obj</c> or <c>.gmk</c> record carries, its script link
+/// (file and function), when known, and a person's message file (the <c>.npctbl</c>'s <c>.msg</c>; #2339).</summary>
 public readonly record struct PlacedObject(string Kind, string Source, int? Id, string Name, Vector3 At, int? Area,
-    string? Raw, string? Script, string? Function);
+    string? Raw, string? Script, string? Function, string? Messages = null);
 
 /// <summary>Every placed object of a field (#1869 item 2), from its layout files, read with
 /// <see cref="LayoutRecords"/>: people (<c>.npc</c>, with the <c>.npctbl</c> talk script), enemy spawns (<c>.enm</c>),
@@ -127,7 +127,7 @@ public static class PlacedObjects
                 var script = kind == Npc && scripts is not null && scripts.TryGetValue(r.Name, out var s) &&
                     s.Function is not null ? s : default;
                 return new PlacedObject(kind, label, r.Id, r.Name, r.Position, areaAt(r.Position),
-                    raw ? RawType(r.Raw) : null, script.Script, script.Function);
+                    raw ? RawType(r.Raw) : null, script.Script, script.Function, script.Messages);
             }));
         }
 

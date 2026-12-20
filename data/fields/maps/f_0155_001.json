@@ -37,10 +37,10 @@
       ],
       "doors": [],
       "objects": [
-        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [127.2, 200.0, 2547.8], "area": 0, "raw": null, "script": "dng_npc_D06_entrance_Stroll", "function": "talk01"},
-        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-514.5, 179.5, 1792.3], "area": 0, "raw": null, "script": "dng_npc_D06_entrance_Hulkenberg", "function": "talk01"},
-        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [346.4, 180.8, 1779.2], "area": 0, "raw": null, "script": "dng_npc_D06_entrance_Haizame", "function": "talk01"},
-        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-1351.2, 275.8, 1966.8], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"}
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [127.2, 200.0, 2547.8], "area": 0, "raw": null, "script": "npc_D06_01_Stroll_04", "messages": "dng_npc_D06_entrance_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-514.5, 179.5, 1792.3], "area": 0, "raw": null, "script": "npc_D06_01_Hulkenberg_04", "messages": "dng_npc_D06_entrance_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [346.4, 180.8, 1779.2], "area": 0, "raw": null, "script": "npc_D06_01_Haizame_04", "messages": "dng_npc_D06_entrance_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-1351.2, 275.8, 1966.8], "area": 0, "raw": null, "script": "npc_MOR", "messages": "fld_MOR", "function": "talk01"}
       ]
     }
   ]

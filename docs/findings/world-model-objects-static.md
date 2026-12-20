@@ -39,13 +39,14 @@ records is kept as the raw type (`"raw": "0x01640006"`); read as two `u16`s it l
 used: a name is no evidence of what the game does with the record.
 
 **People's scripts: `.npctbl`.** `NPCTBL` and two zero bytes (all 150 files), the count at `+0x8`, then `0x194`-byte rows from `+0x10`; all 150 files are
-exactly `0x10 + count × 0x194` bytes. Each row holds 32-byte strings: at `+0xac` the `.npc` record name, at `+0xcc` a
-second name, at `+0xec` a script file and at `+0x10c` a function. (Corrected 2026-12-20: the loader makes `+0xcc` the
-`.cnut` and `+0xec` the `.msg`, [people placements](people-placements-static.md#shopkeepers-from-the-scripts-2026-12-20-2169).) In `f_0150_002.npctbl` row 0 is `npc_000`,
+exactly `0x10 + count × 0x194` bytes. Each row holds 32-byte strings: at `+0xac` the `.npc` record name, at `+0xcc`
+the talk script, at `+0xec` the message file and at `+0x10c` a function. (Corrected 2026-12-20: this note first called
+`+0xcc` a second name and `+0xec` the script; the loader makes `+0xcc` the `.cnut` and `+0xec` the `.msg`, [people placements](people-placements-static.md#shopkeepers-from-the-scripts-2026-12-20-2169).) In `f_0150_002.npctbl` row 0 is `npc_000`,
 `npc_D01_01_01`, `dng_npc_D01_01_npc01`, `talk01`. Over every field, 1,224 `.npc` records find a row of their name
 (922 don't, mostly `mob_` people; 111 rows name no record). The function is `-` in 594 of the 1,224 (no script link),
 `talk01` in 382, `#` in 136, `Talk01` 37. The world model links a person only when the function is neither `-` nor
-empty (then with the row's script file too), and keeps the rest as written. These scan numbers count every row of a
+empty (then with the row's script file too), and keeps the rest as written. Since 2026-12-20 (#2339) its `script` is
+the `+0xcc` `.cnut` name and its `messages` the `+0xec` `.msg` name; before, `script` held the `+0xec` one. These scan numbers count every row of a
 name; the world model takes a name's first row only, so its count of linked people differs a little. That a `talk*` function is what talking to the person runs is `[NEEDS VERIFICATION]` in game.
 
 **Volumes.** A `.hit` volume whose map call the geometry tool resolved (it has a `to`) is an exit and stays in

@@ -21,9 +21,9 @@ public sealed class PlacedObjectsTests
         FieldGeometryTests.Layout(magic,
             [.. records.Select(r => (r.Name, r.At, 0f, new Vector3(BitConverter.Int32BitsToSingle(r.Raw), 0, 0)))]);
 
-    // An .npctbl: NPCTBL, the count at +0x8, then 0x194-byte rows with the name at +0xac, the script at +0xec and the
-    // function at +0x10c.
-    internal static byte[] NpcTable(params (string Name, string Script, string Function)[] rows)
+    // An .npctbl: NPCTBL, the count at +0x8, then 0x194-byte rows with the name at +0xac, the talk script (.cnut) at
+    // +0xcc, the message file (.msg) at +0xec and the function at +0x10c.
+    internal static byte[] NpcTable(params (string Name, string Script, string Messages, string Function)[] rows)
     {
         var bytes = new byte[0x10 + (rows.Length * NpcTableRow)];
         "NPCTBL"u8.ToArray().CopyTo(bytes, 0);
@@ -32,7 +32,8 @@ public sealed class PlacedObjectsTests
         {
             var at = 0x10 + (i * NpcTableRow);
             Encoding.ASCII.GetBytes(rows[i].Name).CopyTo(bytes, at + 0xac);
-            Encoding.ASCII.GetBytes(rows[i].Script).CopyTo(bytes, at + 0xec);
+            Encoding.ASCII.GetBytes(rows[i].Script).CopyTo(bytes, at + 0xcc);
+            Encoding.ASCII.GetBytes(rows[i].Messages).CopyTo(bytes, at + 0xec);
             Encoding.ASCII.GetBytes(rows[i].Function).CopyTo(bytes, at + 0x10c);
         }
         return bytes;
@@ -79,7 +80,7 @@ public sealed class PlacedObjectsTests
     public void GimmickTableRefusesAnotherMagicOrACountPastTheEnd()
     {
         var bytes = GimmickRows((150, 2, "s_1", null));
-        Assert.Null(GimmickTable.Parse(NpcTable(("npc_000", "s", "f"))));
+        Assert.Null(GimmickTable.Parse(NpcTable(("npc_000", "s", "m", "f"))));
         Assert.Null(GimmickTable.Parse(bytes.AsSpan(0, 0xc)));
         BitConverter.GetBytes(2).CopyTo(bytes, 8);
         Assert.Null(GimmickTable.Parse(bytes));
@@ -137,21 +138,23 @@ public sealed class PlacedObjectsTests
         new(name, function, null, null, null, new(1, 2, 3), Vector3.One, 0, 7, to);
 
     [Fact]
-    public void NpcTableGivesEachNameItsScriptAndFunctionAndADashIsNone()
+    public void NpcTableGivesEachNameItsTalkScriptMessagesAndFunctionAndADashIsNone()
     {
-        var rows = Metaphor.FieldGeometry.NpcTable.Parse(NpcTable(("npc_000", "dng_npc_01", "talk01"),
-            ("npc_001", "-", "-"), ("npc_000", "other", "talk02")));
+        // The talk script is +0xcc (%s.cnut) and the message file +0xec (%s.msg), fldNpcLayout::vf5 at 0x5a37f0 on
+        // build 548ddc95 (docs/findings/people-placements-static.md, #2339).
+        var rows = Metaphor.FieldGeometry.NpcTable.Parse(NpcTable(("npc_000", "dng_npc_01", "dng_msg_01", "talk01"),
+            ("npc_001", "-", "-", "-"), ("npc_000", "other", "other_msg", "talk02")));
 
         Assert.NotNull(rows);
-        Assert.Equal(new NpcScript("dng_npc_01", "talk01"), rows["npc_000"]);
-        Assert.Equal(new NpcScript(null, null), rows["npc_001"]);
+        Assert.Equal(new NpcScript("dng_npc_01", "dng_msg_01", "talk01"), rows["npc_000"]);
+        Assert.Equal(new NpcScript(null, null, null), rows["npc_001"]);
         Assert.Equal(2, rows.Count);
     }
 
     [Fact]
     public void NpcTableRefusesAnotherMagicOrACountPastTheEnd()
     {
-        var bytes = NpcTable(("npc_000", "s", "f"));
+        var bytes = NpcTable(("npc_000", "s", "m", "f"));
         Assert.Null(Metaphor.FieldGeometry.NpcTable.Parse(Layout("NPC", ("npc_000", Vector3.Zero, 0))));
         BitConverter.GetBytes(2).CopyTo(bytes, 8);
         Assert.Null(Metaphor.FieldGeometry.NpcTable.Parse(bytes));
@@ -163,7 +166,8 @@ public sealed class PlacedObjectsTests
         var files = new Dictionary<string, byte[]>
         {
             [PlacedObjects.NpcPath(150, 2)] = Layout("NPC", ("npc_000", new(1, 0, 0), -1), ("mob_000", new(2, 0, 0), -1)),
-            [Metaphor.FieldGeometry.NpcTable.Path(150, 2)] = NpcTable(("npc_000", "dng_npc_01", "talk01"), ("mob_000", "dng_npc_02", "-")),
+            [Metaphor.FieldGeometry.NpcTable.Path(150, 2)] = NpcTable(("npc_000", "dng_npc_01", "dng_msg_01", "talk01"),
+                ("mob_000", "dng_npc_02", "dng_msg_02", "-")),
             [PlacedObjects.EnemyPath(150, 2)] = Layout("ENM", ("enemy_000", new(3, 0, 0), -1)),
             [InteractablesBuilder.ChestPath(150, 2)] = Layout("TBX", ("tbox_000", new(4, 0, 0), 0x00010006)),
             [InteractablesBuilder.GatherPath(150, 2)] = Layout("GPS", ("gps_000", new(5, 0, 0), 0)),
@@ -176,7 +180,7 @@ public sealed class PlacedObjectsTests
 
         Assert.Equal(
         [
-            new("npc", ".npc", 0, "npc_000", new(1, 0, 0), 1, null, "dng_npc_01", "talk01"),
+            new("npc", ".npc", 0, "npc_000", new(1, 0, 0), 1, null, "dng_npc_01", "talk01", "dng_msg_01"),
             new("npc", ".npc", 1, "mob_000", new(2, 0, 0), 2, null, null, null),
             new("enemy", ".enm", 0, "enemy_000", new(3, 0, 0), 3, null, null, null),
             new("chest", ".tbx", 0, "tbox_000", new(4, 0, 0), 4, "0x00010006", null, null),
