@@ -15,7 +15,9 @@ public sealed record PersonSpot(
 /// tables and follower layout (<c>data/people/placements.json</c>, <c>tools/Metaphor.StoryFlags --people</c>, game build
 /// 548ddc95…, docs/findings/people-placements-static.md) name each spot's script and, for a Follower, its function, so a
 /// call in that script becomes a talk to the spot placed while the row is current. That talking to the spot runs that
-/// function is the tables' reading; their from and until flags are guessed there [NEEDS VERIFICATION].</summary>
+/// function is the tables' reading; their from and until flags are guessed there [NEEDS VERIFICATION]. A spot's time of
+/// day, weekday and hiding flags aren't checked: that the person stands there in the slot the walk talks to them in is
+/// [NEEDS VERIFICATION] too.</summary>
 public sealed class PeopleTalks
 {
     // Calls row-setters.json names with no script ("*:function"), with the person's script whose talk calls them, read
@@ -97,11 +99,13 @@ public sealed class PeopleTalks
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
     // A people-table row's "from" and "until" are one flag or null; a Follower's are lists.
-    private static IReadOnlyList<int> Flags(JsonElement element, string name) =>
+    private static int[] Flags(JsonElement element, string name) =>
         !element.TryGetProperty(name, out var value) ? []
-        : value.ValueKind == JsonValueKind.String ? [Flag(value.GetString()!)]
-        : value.ValueKind == JsonValueKind.Array ? [.. value.EnumerateArray().Select(flag => Flag(flag.GetString()!))]
+        : value.ValueKind == JsonValueKind.String ? Flag(value.GetString())
+        : value.ValueKind == JsonValueKind.Array ? [.. value.EnumerateArray().SelectMany(flag => Flag(flag.ValueKind == JsonValueKind.String ? flag.GetString() : null))]
         : [];
 
-    private static int Flag(string hex) => int.Parse(hex.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+    // One flag, "0x1195"; none for anything else.
+    private static int[] Flag(string? hex) =>
+        hex is ['0', 'x', .. var digits] && int.TryParse(digits, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var flag) ? [flag] : [];
 }

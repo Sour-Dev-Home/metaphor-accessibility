@@ -118,9 +118,16 @@ public sealed class LaterChapterRowsTests
         ];
 
         var row = Sweep.Simulate(rows, walks, Time(walks), [])[2];
+        // Had e_2 called the calendar (story-events.json's calendar mark), time would have moved on from its slot.
+        var calling = new RealWalks(
+            RealMapsTests.DataFolder(), walks.World, archive: null,
+            [new("f_0155_002", "collision", "e_2", [], [0x2d01], [0x2d01, 0x11a3, 0x11a4], Calendar: true)]);
+        var moved = Sweep.Simulate(rows, calling, Time(walks), [])[2];
 
         Assert.True(row.Simulated);
         Assert.True(row.Reached, row.Reason);
+        Assert.False(moved.Reached);
+        Assert.Contains("(map 7)", moved.Reason, StringComparison.Ordinal);
     }
 
     [Fact]
