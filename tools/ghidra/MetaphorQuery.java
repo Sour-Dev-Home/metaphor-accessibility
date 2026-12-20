@@ -21,6 +21,15 @@
 //                               holding a pointer to a function
 //   vtable <target>             a vtable's class and slots; the target is the vtable or a class name
 //
+// Protected code (#2329, ADR 0010): the protection's sections are never analysed. scripts/dev/ghidra.ps1 reads them from
+// the exe's section table and passes them in the file METAPHOR_PROTECTED_MAP names ("imagebase\t<hex>", then one
+// "<name>\t<start rva>\t<end rva>" line each, end exclusive); without a usable map every query is refused. A function
+// target in one, or a function whose body reaches one, is refused with a "# refused:" line and nothing else. A
+// decompile of an allowed function that jumps into one (an .ecode jump stub) stops there, printing "protected, not
+// followed", since Ghidra's decompiler follows a jump to code that isn't a function start; after any decompile, the
+// p-code's own addresses are checked too. Each decompile and disasm ends with a "# covers" line, the RVA ranges its
+// output came from, which ghidra.ps1 checks again before printing.
+//
 // RTTI layout (x64 MSVC): the qword before a vtable points to a CompleteObjectLocator whose dword at +0 is the
 // signature (1), at +12 the TypeDescriptor's RVA and at +20 its own RVA; the TypeDescriptor's name starts at +0x10.
 // Source: Ghidra 12.2's Rtti4Model.java and TypeDescriptorModel.java (MicrosoftCodeAnalyzer-src.zip in the install).
@@ -36,6 +45,9 @@ import java.util.List;
 import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
+import ghidra.program.model.address.AddressRange;
+import ghidra.program.model.address.AddressSetView;
+import ghidra.program.model.pcode.PcodeOpAST;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressSet;
@@ -58,6 +70,19 @@ public class MetaphorQuery extends GhidraScript {
 	private PrintWriter out;
 	private long imageBase;
 
+	private record Section(String name, long start, long end) {}
+
+	private final List<Section> protectedSections = new ArrayList<>();
+	private final AddressSet protectedSet = new AddressSet();
+	private String protectedError;
+
+	// A query that would analyse protected code: its message is written as a "# refused:" line.
+	private static final class Refused extends RuntimeException {
+		Refused(String message) {
+			super(message);
+		}
+	}
+
 	@Override
 	protected void run() throws Exception {
 		String[] args = getScriptArgs();
@@ -65,6 +90,7 @@ public class MetaphorQuery extends GhidraScript {
 			throw new IllegalArgumentException("usage: MetaphorQuery.java <output file> <command> <target> [<extra>]");
 		}
 		imageBase = currentProgram.getImageBase().getOffset();
+		loadProtected();
 		if (args.length == 2 && args[1].equals("batch")) {
 			batch(args[0]);
 			return;
@@ -73,6 +99,9 @@ public class MetaphorQuery extends GhidraScript {
 			out = writer;
 			try {
 				answer(args[1], args[2], args.length > 3 ? args[3] : null);
+			}
+			catch (Refused e) {
+				out.println("# refused: " + e.getMessage());
 			}
 			catch (IllegalArgumentException e) {
 				// A bad target: scripts/dev/ghidra.ps1 prints this line and exits 1.
@@ -95,6 +124,9 @@ public class MetaphorQuery extends GhidraScript {
 				try {
 					answer(fields[1], fields[2], fields.length > 3 && !fields[3].isEmpty() ? fields[3] : null);
 				}
+				catch (Refused e) {
+					out.println("# refused: " + e.getMessage());
+				}
 				catch (Exception e) {
 					out.println("# error: " + e.getMessage());
 				}
@@ -103,6 +135,9 @@ public class MetaphorQuery extends GhidraScript {
 	}
 
 	private void answer(String command, String target, String extra) throws Exception {
+		if (protectedError != null) {
+			throw new Refused(protectedError);
+		}
 		switch (command) {
 			case "decompile" -> decompile(function(target));
 			case "disasm" -> disasm(function(target));
@@ -118,6 +153,128 @@ public class MetaphorQuery extends GhidraScript {
 			}
 			default -> throw new IllegalArgumentException("unknown command " + command);
 		}
+	}
+
+	// --- Protected code ---
+
+	// Reads the map ghidra.ps1 wrote. It must name this project's image base and a .text1, and each section it names must
+	// be the block Ghidra loaded at that address, so a map of another build is never used; otherwise every query is
+	// refused.
+	private void loadProtected() {
+		String path = System.getenv("METAPHOR_PROTECTED_MAP");
+		if (path == null || path.isEmpty()) {
+			protectedError = "no protected-section map (METAPHOR_PROTECTED_MAP): run queries through scripts/dev/ghidra.ps1";
+			return;
+		}
+		try {
+			boolean base = false;
+			for (String line : Files.readAllLines(Path.of(path), StandardCharsets.UTF_8)) {
+				String[] fields = line.split("\t", -1);
+				if (fields.length == 2 && fields[0].equals("imagebase")) {
+					if (parseNumber(fields[1]) != imageBase) {
+						throw new IllegalArgumentException("its image base " + fields[1] + " isn't this project's");
+					}
+					base = true;
+				}
+				else if (fields.length == 3) {
+					Section section = new Section(fields[0], parseNumber(fields[1]), parseNumber(fields[2]));
+					if (section.end() <= section.start()) {
+						throw new IllegalArgumentException(section.name() + " is empty");
+					}
+					MemoryBlock block = currentProgram.getMemory().getBlock(toAddr(imageBase + section.start()));
+					if (block != null && !block.getName().equals(section.name())) {
+						throw new IllegalArgumentException("it names " + section.name() + " at " + hex(section.start()) +
+							", where this project has " + block.getName());
+					}
+					protectedSections.add(section);
+					protectedSet.add(toAddr(imageBase + section.start()), toAddr(imageBase + section.end() - 1));
+				}
+				else if (!line.isBlank()) {
+					throw new IllegalArgumentException("a line isn't <name> <start> <end>");
+				}
+			}
+			if (!base || protectedSections.stream().noneMatch(s -> s.name().equals(".text1"))) {
+				throw new IllegalArgumentException("it names no image base or no .text1");
+			}
+		}
+		catch (Exception e) {
+			protectedSections.clear();
+			protectedSet.clear();
+			protectedError = "the protected-section map can't be used (" + e.getMessage() + "), so no query runs";
+		}
+	}
+
+	// The protected section holding an address, or null.
+	private String protectedSection(Address address) {
+		long rva = address.getOffset() - imageBase;
+		for (Section section : protectedSections) {
+			if (rva >= section.start() && rva < section.end()) {
+				return section.name();
+			}
+		}
+		return null;
+	}
+
+	private void refuseIfProtected(Address address, String what) {
+		String section = protectedSection(address);
+		if (section != null) {
+			throw new Refused(what + " " + rva(address) + " is in " + section +
+				", protected code the queries don't analyse (ADR 0010)");
+		}
+	}
+
+	// Refuses a function whose entry or body is in protected code.
+	private void refuseIfProtected(Function function) {
+		refuseIfProtected(function.getEntryPoint(), "the function at");
+		AddressSetView inside = function.getBody().intersect(protectedSet);
+		if (!inside.isEmpty()) {
+			refuseIfProtected(inside.getMinAddress(), "the function " + describe(function) + " reaches");
+		}
+	}
+
+	// The jumps and calls out of a function into protected code, one "<from> jumps to|calls <to> in <section>:
+	// protected, not followed" line each (a thunk's jump once), and whether any is a jump (the decompiler would follow
+	// that). A thunk counts as a jump to the function it stands for.
+	private boolean protectedExits(Function function, List<String> lines) {
+		boolean jumps = false;
+		if (function.isThunk()) {
+			Function thunked = function.getThunkedFunction(true);
+			String section = thunked == null ? null : protectedSection(thunked.getEntryPoint());
+			if (section != null) {
+				lines.add("# " + rva(function.getEntryPoint()) + " jumps to " + rva(thunked.getEntryPoint()) + " in " +
+					section + ": protected, not followed");
+				jumps = true;
+			}
+		}
+		for (Instruction instruction : currentProgram.getListing().getInstructions(function.getBody(), true)) {
+			for (Address flow : instruction.getFlows()) {
+				String section = protectedSection(flow);
+				if (section == null) {
+					continue;
+				}
+				boolean call = instruction.getFlowType().isCall();
+				jumps |= !call;
+				String line = "# " + rva(instruction.getAddress()) + (call ? " calls " : " jumps to ") + rva(flow) + " in " +
+					section + ": protected, not followed";
+				if (!lines.contains(line)) {
+					lines.add(line);
+				}
+			}
+		}
+		return jumps;
+	}
+
+	// "# covers <rva>-<rva> ...": the address ranges an answer's output came from, for ghidra.ps1's own check.
+	private void covers(AddressSetView addresses) {
+		StringBuilder line = new StringBuilder("# covers");
+		for (AddressRange range : addresses) {
+			line.append(' ').append(rva(range.getMinAddress())).append('-').append(rva(range.getMaxAddress()));
+		}
+		out.println(line);
+	}
+
+	private static String hex(long value) {
+		return String.format("0x%x", value);
 	}
 
 	// --- Targets ---
@@ -147,11 +304,13 @@ public class MetaphorQuery extends GhidraScript {
 	}
 
 	// The function at or containing the target, disassembled and created on demand (read-only, so not saved) when
-	// auto-analysis didn't reach it, e.g. in .text1.
+	// auto-analysis didn't reach it. Refused, before anything is disassembled, in protected code.
 	private Function function(String target) throws Exception {
 		Address address = address(target);
+		refuseIfProtected(address, target.matches("(?i)0x[0-9a-f]+|[0-9]+") ? "the target" : target + " at");
 		Function function = getFunctionContaining(address);
 		if (function != null) {
+			refuseIfProtected(function);
 			return function;
 		}
 		if (getInstructionAt(address) == null) {
@@ -166,6 +325,7 @@ public class MetaphorQuery extends GhidraScript {
 		if (function == null) {
 			throw new IllegalArgumentException("no function at " + rva(address));
 		}
+		refuseIfProtected(function);
 		out.println("# " + rva(address) + ": function created for this query only (not in the saved project)");
 		return function;
 	}
@@ -186,6 +346,14 @@ public class MetaphorQuery extends GhidraScript {
 
 	private void decompile(Function function) {
 		header("decompile", function);
+		List<String> exits = new ArrayList<>();
+		boolean jumps = protectedExits(function, exits);
+		exits.forEach(out::println);
+		if (jumps) {
+			// The decompiler would follow the jump into protected code: stop before it starts.
+			out.println("# refused: " + describe(function) + " jumps into protected code, so it isn't decompiled (ADR 0010)");
+			return;
+		}
 		DecompInterface decompiler = new DecompInterface();
 		try {
 			decompiler.openProgram(currentProgram);
@@ -194,7 +362,22 @@ public class MetaphorQuery extends GhidraScript {
 				out.println("# decompiler failed: " + results.getErrorMessage());
 				return;
 			}
+			// Whatever the decompiler reached, by its own flow: refuse the output if any of it is protected code.
+			AddressSet reached = new AddressSet(function.getBody());
+			var ops = results.getHighFunction().getPcodeOps();
+			while (ops.hasNext()) {
+				PcodeOpAST op = ops.next();
+				Address at = op.getSeqnum().getTarget();
+				String section = protectedSection(at);
+				if (section != null) {
+					out.println("# refused: decompiling " + describe(function) + " reached " + rva(at) + " in " + section +
+						": protected, not followed; none of it is printed (ADR 0010)");
+					return;
+				}
+				reached.add(at);
+			}
 			out.print(results.getDecompiledFunction().getC());
+			covers(reached);
 		}
 		finally {
 			decompiler.dispose();
@@ -203,6 +386,9 @@ public class MetaphorQuery extends GhidraScript {
 
 	private void disasm(Function function) {
 		header("disasm", function);
+		List<String> exits = new ArrayList<>();
+		protectedExits(function, exits);
+		exits.forEach(out::println);
 		int lines = 0;
 		for (Instruction instruction : currentProgram.getListing().getInstructions(function.getBody(), true)) {
 			if (++lines > MAX_LINES * 4) {
@@ -215,6 +401,7 @@ public class MetaphorQuery extends GhidraScript {
 			}
 			out.printf("  %s  %s%n", rva(instruction.getAddress()), instruction);
 		}
+		covers(function.getBody());
 	}
 
 	private void callers(Function function) {
@@ -226,8 +413,10 @@ public class MetaphorQuery extends GhidraScript {
 				break;
 			}
 			Function caller = getFunctionContaining(reference.getFromAddress());
+			String section = protectedSection(reference.getFromAddress());
 			out.printf("%s  %-14s %s%n", rva(reference.getFromAddress()), reference.getReferenceType(),
-				caller == null ? "(no function: data or unanalysed code)" : describe(caller));
+				section != null ? "in " + section + ": protected, not followed"
+						: caller == null ? "(no function: data or unanalysed code)" : describe(caller));
 		}
 	}
 
@@ -241,7 +430,9 @@ public class MetaphorQuery extends GhidraScript {
 			String target = "(indirect) " + instruction;
 			if (flows.length > 0) {
 				Function callee = getFunctionAt(flows[0]);
-				target = callee == null ? rva(flows[0]) : describe(callee);
+				String section = protectedSection(flows[0]);
+				target = section != null ? rva(flows[0]) + " in " + section + ": protected, not followed"
+						: callee == null ? rva(flows[0]) : describe(callee);
 			}
 			out.printf("%s  %s%n", rva(instruction.getAddress()), target);
 		}
@@ -256,6 +447,9 @@ public class MetaphorQuery extends GhidraScript {
 		for (Instruction instruction : instructions) {
 			if (monitor.isCancelled()) {
 				break;
+			}
+			if (protectedSet.contains(instruction.getAddress())) {
+				continue;
 			}
 			for (int i = 0; i < instruction.getNumOperands(); i++) {
 				if (!hasDisplacement(instruction, i, displacement)) {
@@ -306,6 +500,9 @@ public class MetaphorQuery extends GhidraScript {
 		for (Instruction instruction : currentProgram.getListing().getInstructions(true)) {
 			if (monitor.isCancelled()) {
 				break;
+			}
+			if (protectedSet.contains(instruction.getAddress())) {
+				continue;
 			}
 			for (int i = 0; i < instruction.getNumOperands(); i++) {
 				if (!addresses(instruction, i, target)) {
@@ -444,7 +641,9 @@ public class MetaphorQuery extends GhidraScript {
 				break;
 			}
 			Function function = getFunctionAt(target);
-			out.printf("%3d  +0x%03x  %s%n", i, 8 * i, function == null ? rva(target) : describe(function));
+			String section = protectedSection(target);
+			out.printf("%3d  +0x%03x  %s%n", i, 8 * i, section != null ? rva(target) + " in " + section +
+				": protected, not followed" : function == null ? rva(target) : describe(function));
 		}
 	}
 

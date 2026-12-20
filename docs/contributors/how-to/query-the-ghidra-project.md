@@ -73,8 +73,11 @@ addresses are RVAs.
 | `rtti` | the class of a vtable, of an object holding a vtable pointer, or of each vtable holding a pointer to a function |
 | `vtable` | the vtable's class and each slot's function |
 
-A target in a section the build skipped is disassembled for that query only; the project opens read-only, so nothing a
-query does is saved. The answer is also kept in `out/ghidra/out/`, and Ghidra's logs in `out/ghidra/logs/`.
+The tooling refuses protected code (#2329): a `decompile`, `disasm`, `callers`, `callees` or `offset` whose function
+is in `.text1`, `.xcode`, `.xtext` or a code section after `.text1` (read from the exe's section table) prints
+`# refused:` and nothing of it, and a jump into one, such as an `.ecode` stub's, prints its target and
+`protected, not followed` instead of being decompiled. Other code the build skipped is disassembled for that query
+only; the project opens read-only, so nothing a query does is saved. The answer is also kept in `out/ghidra/out/`, and Ghidra's logs in `out/ghidra/logs/`.
 
 ## Run queries in parallel
 
