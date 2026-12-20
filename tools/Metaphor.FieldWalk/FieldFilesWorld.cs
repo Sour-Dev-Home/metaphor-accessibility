@@ -44,6 +44,8 @@ public sealed class FieldFilesWorld : IWorldModel
     private readonly Dictionary<int, WorldMap> maps = [];
     private readonly Dictionary<int, IReadOnlyList<Arrival>> arrivals = [];
     private readonly Dictionary<(string Field, string Volume), string> functions = [];
+    private readonly Dictionary<int, IReadOnlyList<(PlacedThing Volume, Arrival To)>> moves = [];
+    private readonly Dictionary<int, IReadOnlyList<(Arrival Start, Arrival End)>> links = [];
 
     private FieldFilesWorld(IReadOnlyList<FieldIndexEntry> index) => Index = index;
 
@@ -57,6 +59,20 @@ public sealed class FieldFilesWorld : IWorldModel
     /// <summary>Map <paramref name="id"/>'s arrival points (the field's <c>arrivals</c>, in index order), each
     /// arriving on that map.</summary>
     public IReadOnlyList<Arrival> Arrivals(int id) => arrivals.GetValueOrDefault(id) ?? [];
+
+    /// <summary>Map <paramref name="id"/>'s volumes whose script moves the player to one of its own arrivals
+    /// (<c>moves</c>, <c>FldPlayerSetPos(n)</c> with a constant, docs/findings/chapter3-story-steps-static.md: map 114's
+    /// <c>collision_011</c> to arrival 6, game build 548ddc95), each with that arrival. The volume stays among the map's
+    /// things as a trigger, and the walk doesn't move the player by it: many are death planes, push-back stops or one-off
+    /// scenes, which the same finding names. Each still sets the player down there, so the map table's reach takes it.
+    /// </summary>
+    public IReadOnlyList<(PlacedThing Volume, Arrival To)> Moves(int id) => moves.GetValueOrDefault(id) ?? [];
+
+    /// <summary>Map <paramref name="id"/>'s crossable gaps (<c>gaps</c> with <c>"crossable": true</c>): a stair or ramp
+    /// between two areas of the <c>.NAV</c> cells that the triangle mesh holds and the cells leave out, walked both ways,
+    /// as the mod's routes take them (<c>FieldLinks</c>, #652; docs/findings/field-geometry-chapter1-static.md, game build
+    /// 548ddc95). Each is the two cells' centres either side; an end on no walkable cell reaches nothing.</summary>
+    public IReadOnlyList<(Arrival Start, Arrival End)> Links(int id) => links.GetValueOrDefault(id) ?? [];
 
     /// <summary>The field of map <paramref name="id"/>, such as <c>f_0001_001</c>, or null.</summary>
     public string? FieldOf(int id) => Index.FirstOrDefault(entry => entry.Map == id)?.Field;
@@ -168,6 +184,17 @@ public sealed class FieldFilesWorld : IWorldModel
                 maps[id] = new WorldMap(id, name, numbers.A, numbers.B, [], things, Surface: surface) { Holes = holes };
                 arrivals[id] = [.. Array(field, "arrivals").Select(arrival => At(arrival, "at") is { } at
                     ? new Arrival(id, at.X, at.Y, at.Z) : null).OfType<Arrival>()];
+                links[id] = [.. Array(field, "gaps")
+                    .Where(gap => gap.TryGetProperty("crossable", out var crossable) && crossable.ValueKind == JsonValueKind.True)
+                    .Select(gap => (At(gap, "start"), At(gap, "end")))
+                    .Where(ends => ends is (not null, not null))
+                    .Select(ends => (Place(id, ends.Item1!.Value), Place(id, ends.Item2!.Value)))];
+                moves[id] = [.. Array(field, "volumes")
+                    .Where(volume => Leads(volume) is null && volume.TryGetProperty("moves", out var to) &&
+                        to.ValueKind == JsonValueKind.Number && to.GetInt32() >= 0 && to.GetInt32() < arrivals[id].Count)
+                    .Select(volume => (Volume(volume), arrivals[id][volume.GetProperty("moves").GetInt32()]))
+                    .Where(move => move.Item1 is not null)
+                    .Select(move => (move.Item1!, move.Item2))];
             }
         }
     }
@@ -233,6 +260,8 @@ public sealed class FieldFilesWorld : IWorldModel
 
     private static string? Text(JsonElement owner, string name) =>
         owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static Arrival Place(int map, Vector3 at) => new(map, at.X, at.Y, at.Z);
 
     private static Vector3? At(JsonElement owner, string name) =>
         owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 3 &&

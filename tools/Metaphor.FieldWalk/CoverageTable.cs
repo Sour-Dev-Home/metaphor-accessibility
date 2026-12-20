@@ -82,7 +82,7 @@ public static class CoverageTable
         var ways = maps.Sum(map => map.Ways);
         var waysReached = maps.Sum(map => map.Reached);
         text.AppendLine().AppendLine("## Maps").AppendLine()
-            .AppendLine(CultureInfo.InvariantCulture, $"{loaded} of {maps.Count} maps load with ground; routes from each one's first arrival reach {waysReached} of its {ways} ways on ({Percent(waysReached, ways)}).").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{loaded} of {maps.Count} maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach {waysReached} of its {ways} ways on ({Percent(waysReached, ways)}).").AppendLine()
             .AppendLine("| Reason | Maps |").AppendLine("| --- | --- |");
         foreach (var group in maps.Where(map => map.Reason.Length > 0).GroupBy(map => map.Reason).OrderByDescending(group => group.Count()))
         {
@@ -99,7 +99,7 @@ public static class CoverageTable
         return text.ToString();
     }
 
-    // The ways on no route reaches from the first arrival, by what joins them (#2349, WayCauses), most maps first.
+    // The ways on no route reaches, by what joins them (#2349, WayCauses), most maps first.
     private static void Causes(StringBuilder text, IReadOnlyList<MapCoverage> maps)
     {
         var found = maps.SelectMany(map => map.Causes.Select(cause => (map.Map, cause.Way, cause.Cause))).ToList();
@@ -108,7 +108,7 @@ public static class CoverageTable
             return;
         }
         text.AppendLine().AppendLine(CultureInfo.InvariantCulture,
-                $"What a walk would take to reach the {found.Count} ways on no route from the first arrival reaches (#2349), by the world model: an action spot that lands at least {WayCauses.Floor:0} higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only another map's way on leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.").AppendLine()
+                $"What a walk would take to reach the {found.Count} ways on no route reaches (#2349), by the world model: an action spot that lands at least {WayCauses.Floor:0} higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only a way on not itself reached leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.").AppendLine()
             .AppendLine("| Cause | Maps | Ways on | Maps' ids |").AppendLine("| --- | --- | --- | --- |");
         foreach (var group in found.GroupBy(way => way.Cause)
             .OrderByDescending(group => group.Select(way => way.Map).Distinct().Count()).ThenBy(group => group.Key, StringComparer.Ordinal))

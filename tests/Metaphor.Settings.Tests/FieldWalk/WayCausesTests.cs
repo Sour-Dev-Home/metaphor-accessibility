@@ -57,7 +57,7 @@ public sealed class WayCausesTests
     [Fact]
     public void TheCoverageTableCountsEachCauseByMapsAndWays()
     {
-        const string Some = "some ways on not reached from the first arrival";
+        const string Some = "some ways on not reached";
         MapCoverage[] maps =
         [
             new(9, "f_0003_002", "parsed", true, 3, 2, Some) { Causes = [("door-1", WayCauses.Drop)] },
@@ -74,7 +74,53 @@ public sealed class WayCausesTests
     [Fact]
     public void ADoorOnItsOwnStepPastTheFloorsEdgeIsReachedFromTheFloorWithinItsReach()
     {
-        // Rows 8 to 12 of 20-unit cells are wall: the floor ends at z 160, the door's step starts at z 260 (#2349, map 21).
+        var door = new PlacedThing("door", ThingKind.Door, 160, 0, 270, Leads: new Arrival(2, 0, 0, 0), Rise: 100);
+        var far = door with { Id = "far", Z = 315 };
+        var map = new WorldMap(1, "test", 0, 0, [], [door, far],
+            Surface: new NavSurface(() => new WalkGraph(NavMeshFile.Parse(StepNav())!), null));
+        var start = new Arrival(1, 160, 0, 50);
+
+        Assert.False(RealWalks.Reaches(map, start.X, start.Y, start.Z, door.X, door.Y, door.Z));
+        Assert.True(RealWalks.ReachesThing(map, start, door));
+        Assert.False(RealWalks.ReachesThing(map, start, far));
+    }
+
+    [Fact]
+    public void ARowWhoseDoorStandsOnItsOwnStepIsPlannedToTheGroundsEndWithinTheDoorsReach()
+    {
+        // Row 52's setter, f_0001_001's KING01_CHURCH01, placed on the step of StepNav: as ReachesThing calls such a door
+        // reached, the row's plan aims for where the floor ends, which the fake game opens it from (#2349).
+        var folder = Directory.CreateTempSubdirectory("metaphor-door-step-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "index.json"), """
+                {"maps": [{"map": 1, "field": "f_0001_001", "status": "parsed", "reasons": []}]}
+                """);
+            File.WriteAllText(Path.Combine(folder, "f_0001_001.json"), """
+                {"format": 2, "fields": [{"field": "f_0001_001", "maps": [1],
+                  "doors": [{"name": "KING01_CHURCH01", "at": [160, 0, 270], "to": null}],
+                  "arrivals": [{"index": 0, "at": [160, 0, 50]}]}]}
+                """);
+            var bytes = StepNav();
+            var world = FieldFilesWorld.Load(folder, (_, _) => new WalkGraph(NavMeshFile.Parse(bytes)!));
+            var walks = new RealWalks(RealMapsTests.DataFolder(), world, archive: null);
+
+            var plan = walks.Plan(walks.Rows.Single(row => row.Row == 52));
+
+            Assert.True(plan.Goal is not null, plan.Problem);
+            Assert.Equal(1, plan.Goal.Map);
+            Assert.InRange(270 - plan.Goal.Z, 0, FakeFieldGame.DoorReach);
+            Assert.True(plan.Goal.Z < 170);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // Rows 8 to 12 of 20-unit cells are wall: the floor ends at z 160, a door's step starts at z 260 (#2349, map 21).
+    private static byte[] StepNav()
+    {
         var layer = NavBytes.Layer.Open(0, 0, 16, 20);
         for (var y = 8; y <= 12; y++)
         {
@@ -83,16 +129,7 @@ public sealed class WayCausesTests
                 layer = layer.Blocked(x, y);
             }
         }
-        var bytes = NavBytes.File([layer.Entry()], cellSize: 20, tileCells: 16, climb: 50);
-        var door = new PlacedThing("door", ThingKind.Door, 160, 0, 270, Leads: new Arrival(2, 0, 0, 0), Rise: 100);
-        var far = door with { Id = "far", Z = 315 };
-        var map = new WorldMap(1, "test", 0, 0, [], [door, far],
-            Surface: new NavSurface(() => new WalkGraph(NavMeshFile.Parse(bytes)!), null));
-        var start = new Arrival(1, 160, 0, 50);
-
-        Assert.False(RealWalks.Reaches(map, start.X, start.Y, start.Z, door.X, door.Y, door.Z));
-        Assert.True(RealWalks.ReachesThing(map, start, door));
-        Assert.False(RealWalks.ReachesThing(map, start, far));
+        return NavBytes.File([layer.Entry()], cellSize: 20, tileCells: 16, climb: 50);
     }
 
     [Fact]

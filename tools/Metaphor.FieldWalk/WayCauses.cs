@@ -9,8 +9,8 @@ public static class WayCauses
     /// <summary>The way on stands where no ground lies within reach of it: a door or volume placed off the floor.</summary>
     public const string OffTheGround = "off the ground";
 
-    /// <summary>Only a place another map's way on leads to reaches it: a part of the map entered from elsewhere, which
-    /// nothing within the map joins to the first arrival's.</summary>
+    /// <summary>Only a place another map's way on leads to reaches it, and no way on that leads there is reached itself
+    /// (<see cref="WaysReached"/>): a part of the map entered from elsewhere, which nothing reached joins.</summary>
     public const string EnteredElsewhere = "entered from another map";
 
     /// <summary>Only another of the map's arrivals reaches it, one no way on of any map leads to: a part entered by a

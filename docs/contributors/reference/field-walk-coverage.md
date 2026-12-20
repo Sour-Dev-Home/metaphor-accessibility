@@ -208,7 +208,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 
 ## Maps
 
-354 of 606 maps load with ground; routes from each one's first arrival reach 252 of its 314 ways on (80%).
+354 of 606 maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach 294 of its 314 ways on (94%).
 
 | Reason | Maps |
 | --- | --- |
@@ -216,21 +216,18 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | no arrival points in its file | 116 |
 | no .NAV or layout files, only a scene .layout | 113 |
 | no ways on | 59 |
-| some ways on not reached from the first arrival | 33 |
 | no arrival on the ground | 25 |
 | no .NAV | 21 |
+| some ways on not reached | 12 |
 | MapData.bin names no field | 1 |
 
-What a walk would take to reach the 58 ways on no route from the first arrival reaches (#2349), by the world model: an action spot that lands at least 150 higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only another map's way on leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.
+What a walk would take to reach the 16 ways on no route reaches (#2349), by the world model: an action spot that lands at least 150 higher (climb), lower (drop) or level (jump), a volume or door that moves the player within the map (move); else a part of the map only a way on not itself reached leads into, a part only an arrival no way on uses, the way standing off the ground, or none found.
 
 | Cause | Maps | Ways on | Maps' ids |
 | --- | --- | --- | --- |
-| entered from another map | 14 | 26 | 12, 14, 29, 141, 143, 144, 169, 187, 189, 206, 208, 211, 215, 217 |
-| none found | 9 | 10 | 12, 50, 118, 139, 199, 204, 205, 208, 223 |
-| an arrival no way on uses | 7 | 12 | 10, 114, 138, 158, 159, 181, 210 |
+| none found | 5 | 6 | 12, 118, 199, 208, 223 |
 | off the ground | 4 | 6 | 214, 219, 220, 363 |
-| drop+climb | 1 | 2 | 167 |
-| jump | 1 | 2 | 144 |
+| an arrival no way on uses | 3 | 4 | 10, 181, 210 |
 
 | Map | Field | Status | Ground | Ways on | Reached | Reason |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -244,11 +241,11 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 7 | f_0002_003 | parsed | yes | 3 | 3 |  |
 | 8 | f_0003_001 | parsed | yes | 2 | 2 |  |
 | 9 | f_0003_002 | parsed | yes | 3 | 3 |  |
-| 10 | f_0003_003 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 10 | f_0003_003 | parsed | yes | 1 | 0 | some ways on not reached |
 | 11 | f_0003_004 | parsed | yes | 1 | 1 |  |
-| 12 | f_0004_001 | parsed | yes | 5 | 1 | some ways on not reached from the first arrival |
+| 12 | f_0004_001 | parsed | yes | 5 | 4 | some ways on not reached |
 | 13 | f_0004_002 | failed | no | 0 | 0 | no files |
-| 14 | f_0005_001 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
+| 14 | f_0005_001 | parsed | yes | 3 | 3 |  |
 | 15 | f_0005_002 | parsed | yes | 6 | 6 |  |
 | 16 | f_0005_003 | parsed | yes | 3 | 3 |  |
 | 17 | f_0005_004 | parsed | yes | 1 | 1 |  |
@@ -263,7 +260,7 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 26 | f_0011_007 | parsed | yes | 1 | 1 |  |
 | 27 | f_0011_008 | parsed | yes | 1 | 1 |  |
 | 28 | f_0011_010 | parsed | yes | 1 | 1 |  |
-| 29 | f_0012_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
+| 29 | f_0012_002 | parsed | yes | 2 | 2 |  |
 | 30 | f_0012_003 | parsed | yes | 1 | 1 |  |
 | 31 | f_0012_004 | parsed | yes | 1 | 1 |  |
 | 32 | f_0012_005 | parsed | yes | 1 | 1 |  |
@@ -284,7 +281,7 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 47 | f_0014_005 | parsed | yes | 1 | 1 |  |
 | 48 | f_0014_008 | failed | no | 0 | 0 | no files |
 | 49 | f_0015_001 | parsed | yes | 1 | 1 |  |
-| 50 | f_0015_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
+| 50 | f_0015_002 | parsed | yes | 2 | 2 |  |
 | 51 | f_0015_003 | parsed | yes | 1 | 1 |  |
 | 52 | f_0015_004 | parsed | yes | 1 | 1 |  |
 | 53 | f_0015_005 | parsed | yes | 1 | 1 |  |
@@ -348,11 +345,11 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 111 | f_0020_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 112 | f_0020_004 | failed | no | 0 | 0 | no files |
 | 113 | f_0020_005 | failed | no | 0 | 0 | no files |
-| 114 | f_0030_001 | parsed | yes | 3 | 2 | some ways on not reached from the first arrival |
+| 114 | f_0030_001 | parsed | yes | 3 | 3 |  |
 | 115 | f_0030_002 | failed | no | 0 | 0 | no files |
 | 116 | f_0030_003 | failed | no | 0 | 0 | no files |
 | 117 | f_0030_004 | partial | no | 0 | 0 | no .NAV |
-| 118 | f_0031_001 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 118 | f_0031_001 | parsed | yes | 1 | 0 | some ways on not reached |
 | 119 | f_0032_001 | partial | no | 0 | 0 | no .NAV |
 | 120 | f_0033_001 | partial | no | 0 | 0 | no .NAV |
 | 121 | f_0034_001 | partial | no | 0 | 0 | no .NAV |
@@ -372,13 +369,13 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 135 | f_0000_135 | failed | no | 0 | 0 | no files |
 | 136 | f_0000_136 | failed | no | 0 | 0 | no files |
 | 137 | f_0150_001 | parsed | yes | 1 | 1 |  |
-| 138 | f_0150_002 | parsed | yes | 3 | 0 | some ways on not reached from the first arrival |
-| 139 | f_0151_001 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 138 | f_0150_002 | parsed | yes | 3 | 3 |  |
+| 139 | f_0151_001 | parsed | yes | 1 | 1 |  |
 | 140 | f_0151_002 | parsed | yes | 1 | 1 |  |
-| 141 | f_0151_003 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
+| 141 | f_0151_003 | parsed | yes | 2 | 2 |  |
 | 142 | f_0151_004 | parsed | yes | 2 | 2 |  |
-| 143 | f_0151_005 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
-| 144 | f_0151_006 | parsed | yes | 4 | 1 | some ways on not reached from the first arrival |
+| 143 | f_0151_005 | parsed | yes | 2 | 2 |  |
+| 144 | f_0151_006 | parsed | yes | 4 | 4 |  |
 | 145 | f_0151_007 | parsed | yes | 3 | 3 |  |
 | 146 | f_0151_008 | parsed | yes | 2 | 2 |  |
 | 147 | f_0151_009 | parsed | yes | 0 | 0 | no ways on |
@@ -392,8 +389,8 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 155 | f_0152_001 | parsed | yes | 0 | 0 | no ways on |
 | 156 | f_0153_001 | parsed | yes | 1 | 1 |  |
 | 157 | f_0153_002 | parsed | yes | 2 | 2 |  |
-| 158 | f_0153_003 | parsed | yes | 5 | 3 | some ways on not reached from the first arrival |
-| 159 | f_0153_004 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 158 | f_0153_003 | parsed | yes | 5 | 5 |  |
+| 159 | f_0153_004 | parsed | yes | 1 | 1 |  |
 | 160 | f_0153_005 | parsed | yes | 0 | 0 | no ways on |
 | 161 | f_0153_006 | parsed | yes | 0 | 0 | no ways on |
 | 162 | f_0153_007 | parsed | yes | 0 | 0 | no ways on |
@@ -401,9 +398,9 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 164 | f_0153_009 | parsed | yes | 3 | 3 |  |
 | 165 | f_0153_010 | parsed | yes | 3 | 3 |  |
 | 166 | f_0153_011 | parsed | yes | 0 | 0 | no ways on |
-| 167 | f_0153_012 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
+| 167 | f_0153_012 | parsed | yes | 3 | 3 |  |
 | 168 | f_0153_013 | parsed | yes | 3 | 3 |  |
-| 169 | f_0153_014 | parsed | yes | 2 | 0 | some ways on not reached from the first arrival |
+| 169 | f_0153_014 | parsed | yes | 2 | 2 |  |
 | 170 | f_0153_015 | parsed | yes | 0 | 0 | no arrival on the ground |
 | 171 | f_0153_016 | parsed | yes | 2 | 2 |  |
 | 172 | f_0153_017 | parsed | yes | 0 | 0 | no ways on |
@@ -415,15 +412,15 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 178 | f_0154_002 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 179 | f_0154_003 | failed | no | 0 | 0 | no files |
 | 180 | f_0154_004 | failed | no | 0 | 0 | no files |
-| 181 | f_0154_005 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
+| 181 | f_0154_005 | parsed | yes | 3 | 1 | some ways on not reached |
 | 182 | f_0154_006 | parsed | yes | 0 | 0 | no ways on |
 | 183 | f_0155_001 | parsed | yes | 2 | 2 |  |
 | 184 | f_0155_002 | parsed | yes | 3 | 3 |  |
 | 185 | f_0155_003 | parsed | yes | 2 | 2 |  |
 | 186 | f_0155_004 | parsed | yes | 0 | 0 | no ways on |
-| 187 | f_0155_005 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
+| 187 | f_0155_005 | parsed | yes | 3 | 3 |  |
 | 188 | f_0155_006 | parsed | yes | 4 | 4 |  |
-| 189 | f_0155_007 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 189 | f_0155_007 | parsed | yes | 1 | 1 |  |
 | 190 | f_0155_008 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 191 | f_0154_009 | parsed | yes | 0 | 0 | no ways on |
 | 192 | f_0154_010 | parsed | yes | 1 | 1 |  |
@@ -433,31 +430,31 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 196 | f_0157_009 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 197 | f_0157_010 | parsed | yes | 2 | 2 |  |
 | 198 | f_0158_001 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 199 | f_0158_002 | parsed | yes | 2 | 0 | some ways on not reached from the first arrival |
+| 199 | f_0158_002 | parsed | yes | 2 | 0 | some ways on not reached |
 | 200 | f_0158_003 | parsed | yes | 1 | 1 |  |
 | 201 | f_0158_004 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 202 | f_0158_005 | failed | no | 0 | 0 | no files |
 | 203 | f_0157_001 | parsed | yes | 1 | 1 |  |
-| 204 | f_0157_002 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
-| 205 | f_0157_003 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
-| 206 | f_0157_004 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
+| 204 | f_0157_002 | parsed | yes | 2 | 2 |  |
+| 205 | f_0157_003 | parsed | yes | 2 | 2 |  |
+| 206 | f_0157_004 | parsed | yes | 2 | 2 |  |
 | 207 | f_0157_005 | parsed | yes | 8 | 8 |  |
-| 208 | f_0157_006 | parsed | yes | 7 | 1 | some ways on not reached from the first arrival |
+| 208 | f_0157_006 | parsed | yes | 7 | 6 | some ways on not reached |
 | 209 | f_0157_007 | parsed | yes | 0 | 0 | no ways on |
-| 210 | f_0157_008 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
-| 211 | f_0156_001 | parsed | yes | 2 | 0 | some ways on not reached from the first arrival |
+| 210 | f_0157_008 | parsed | yes | 3 | 2 | some ways on not reached |
+| 211 | f_0156_001 | parsed | yes | 2 | 2 |  |
 | 212 | f_0156_002 | parsed | yes | 3 | 3 |  |
 | 213 | f_0156_003 | parsed | yes | 1 | 1 |  |
-| 214 | f_0156_004 | parsed | yes | 7 | 5 | some ways on not reached from the first arrival |
-| 215 | f_0156_005 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
+| 214 | f_0156_004 | parsed | yes | 7 | 5 | some ways on not reached |
+| 215 | f_0156_005 | parsed | yes | 3 | 3 |  |
 | 216 | f_0156_006 | parsed | yes | 1 | 1 |  |
-| 217 | f_0156_007 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
+| 217 | f_0156_007 | parsed | yes | 3 | 3 |  |
 | 218 | f_0156_008 | parsed | yes | 1 | 1 |  |
-| 219 | f_0156_009 | parsed | yes | 7 | 5 | some ways on not reached from the first arrival |
-| 220 | f_0156_010 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
+| 219 | f_0156_009 | parsed | yes | 7 | 5 | some ways on not reached |
+| 220 | f_0156_010 | parsed | yes | 2 | 1 | some ways on not reached |
 | 221 | f_0156_011 | parsed | yes | 1 | 1 |  |
 | 222 | f_0156_012 | parsed | yes | 0 | 0 | no ways on |
-| 223 | f_0156_013 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 223 | f_0156_013 | parsed | yes | 1 | 0 | some ways on not reached |
 | 224 | f_0156_014 | parsed | yes | 0 | 0 | no arrival on the ground |
 | 225 | f_0156_015 | parsed | yes | 5 | 5 |  |
 | 226 | f_0006_003 | parsed | yes | 3 | 3 |  |
@@ -597,7 +594,7 @@ What a walk would take to reach the 58 ways on no route from the first arrival r
 | 360 | f_0177_002 | parsed | yes | 1 | 1 |  |
 | 361 | f_0177_003 | parsed | yes | 0 | 0 | no ways on |
 | 362 | f_0178_011 | parsed | yes | 0 | 0 | no ways on |
-| 363 | f_0178_012 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
+| 363 | f_0178_012 | parsed | yes | 1 | 0 | some ways on not reached |
 | 364 | f_0178_013 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 365 | f_0000_365 | failed | no | 0 | 0 | no files |
 | 366 | f_0000_366 | failed | no | 0 | 0 | no files |

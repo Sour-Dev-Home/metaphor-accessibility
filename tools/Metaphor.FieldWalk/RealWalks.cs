@@ -194,11 +194,14 @@ public sealed class RealWalks
                 }
                 var (x, y, z) = thing is null ? (first.X, first.Y, first.Z) : Approach(map, thing);
                 var start = StartFor(map, x, y, z);
-                if (start is null && thing is { Kind: ThingKind.Person } &&
+                if (start is null && thing is { Kind: ThingKind.Person or ThingKind.Door } &&
                     GroundsEnd(map, first, thing.X, thing.Y, thing.Z) is { } end &&
-                    Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.TalkReach)
+                    (thing.Kind == ThingKind.Person
+                        ? Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.TalkReach
+                        : Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.DoorReach && thing.OnFloor(end.Y)))
                 {
-                    // Behind a counter (#1871 row 23): the end of the first arrival's ground, within talk reach.
+                    // Behind a counter (#1871 row 23): the end of the first arrival's ground, within talk reach. A door on
+                    // its own step past the floor's edge (#2349, as ReachesThing): within the reach the fake game opens it.
                     ((x, y, z), start) = (end, first);
                 }
                 if (start is null)
@@ -345,12 +348,17 @@ public sealed class RealWalks
     /// (<see cref="FakeFieldGame.DoorReach"/>) or sets off a volume (its box, a player's body further) (#2349: a door
     /// placed on its own step past the floor's edge: map 21's <c>INN02_KING01</c> stands at z -774 and the floor's area 0
     /// ends at z -695, a 69-cell area 24 between, by data/fields/maps/f_0011_002.json, build 548ddc95).</summary>
-    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing)
+    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing) => ReachesThing(map, from, thing, Reaches);
+
+    /// <summary>As <see cref="ReachesThing(WorldMap, Arrival, PlacedThing)"/>, with <paramref name="reaches"/> for
+    /// <see cref="Reaches"/>, such as <see cref="FloodReach.Reaches"/>'s same answer kept between asks.</summary>
+    public static bool ReachesThing(WorldMap map, Arrival from, PlacedThing thing, WayCauses.Reach reaches)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(thing);
-        return Reaches(map, from.X, from.Y, from.Z, thing.X, thing.Y, thing.Z) ||
+        ArgumentNullException.ThrowIfNull(reaches);
+        return reaches(map, from.X, from.Y, from.Z, thing.X, thing.Y, thing.Z) ||
             (GroundsEnd(map, from, thing.X, thing.Y, thing.Z) is { } end &&
                 (thing.Kind == ThingKind.Door
                     ? Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.DoorReach
