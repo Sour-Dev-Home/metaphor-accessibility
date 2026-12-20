@@ -22,7 +22,7 @@ public sealed class SweepCommandTests
 
     [Fact]
     public void TheTableSaysWhichSettingsItsWalksHad() =>
-        Assert.Contains("settings `{\"field\":{}}`", Sweep.Table([], [], "548ddc95", "route", settings: Sweep.SettingsWith("")),
+        Assert.Contains("settings `{\"field\":{}}`", CoverageTable.Of([], [], "548ddc95", "route", settings: Sweep.SettingsWith("")),
             StringComparison.Ordinal);
 
     [Fact]

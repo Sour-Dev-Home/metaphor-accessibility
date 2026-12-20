@@ -83,6 +83,7 @@ public sealed class RealWalks
     private readonly IReadOnlyList<StoryTriggerRecord> events;
     private readonly string dataFolder;
     private readonly Func<Stream>? archive;
+    private readonly PeopleTalks talks;
 
     /// <summary>Walks over the repository's <paramref name="dataFolder"/> (<c>data</c>) and its world model
     /// <paramref name="world"/>; the mod reads <paramref name="archive"/> when given. <paramref name="events"/> are #1870's
@@ -98,6 +99,9 @@ public sealed class RealWalks
         this.events = events ?? [];
         rows = StoryData.Rows(System.IO.Path.Combine(dataFolder, "objectives", "row-setters.json"));
         triggers = StoryData.Triggers(System.IO.Path.Combine(dataFolder, "objectives", "story-triggers.json"));
+        var people = System.IO.Path.Combine(dataFolder, "people", "placements.json");
+        talks = new(File.Exists(people) ? PeopleTalks.Spots(File.ReadAllText(people)) : [],
+            rows.Min(row => row.Starts), rows.Max(row => row.EndedBy));
     }
 
     /// <summary>Over the repository's data and the game's archive, when there is one, and the story events of
@@ -122,11 +126,12 @@ public sealed class RealWalks
 
     /// <summary>The plan for <paramref name="row"/>: its first setter a walk can set off whose thing the world model
     /// places, and that map's first arrival on ground. A row only the calendar ends is walked to the field event that
-    /// calls the calendar while it is current (<see cref="CalendarCalls"/>).</summary>
+    /// calls the calendar while it is current (<see cref="CalendarCalls"/>); a call a placed person's script holds is
+    /// walked as a talk to them (<see cref="PeopleTalks"/>).</summary>
     public RowPlan Plan(StoryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        row = CalendarCalls(row);
+        row = talks.With(CalendarCalls(row));
         var walkable = row.Setters.Where(setter => setter.Walk is not null).ToList();
         if (walkable.Count == 0)
         {
