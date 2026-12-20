@@ -334,7 +334,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - With `battleRewardExp` on (the default): as the results close, the money line starts with what the battle gave, such as
   "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money".
 - With `battleAnalyse` on (the default): the Analyse screen says the enemy's name, level and HP, and its skills as you
-  move. With `battleAffinities` on it adds the affinities you have found. The enemy's race isn't read yet. `[NEEDS VERIFICATION]` By ear.
+  move. With `battleAffinities` on it adds the affinities you have found. The enemy's race isn't read yet. `F3` there
+  says the focused skill's description and the enemy's spoils, not the enemy's look; `I` still says the look. `[NEEDS VERIFICATION]` By ear.
 - As the target cursor moves, the mod says the name of the enemy it is on. Not
   yet its HP or its place in the line.
 - With `battleEnemyList` on (the default): the keys know every enemy in the battle from its start, hit or not, and a step
