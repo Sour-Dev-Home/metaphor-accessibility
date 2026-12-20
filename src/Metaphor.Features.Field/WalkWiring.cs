@@ -20,7 +20,7 @@ internal static class WalkWiring
         w.BumpLog = store;
         w.BumpRecorder = new BumpRecorder(
             store, w.NavFiles, w.NavMeshes.Load, PropFootprints.For, () => devMode.IsOn,
-            () => context.Time.GetUtcNow().ToUnixTimeSeconds());
+            () => context.Time.GetUtcNow().ToUnixTimeSeconds(), w.Field.Read);
         return store.SpotsWhen(() => settings.Current.IsOn(WalkFeature.RouteAroundBumps));
     }
 
