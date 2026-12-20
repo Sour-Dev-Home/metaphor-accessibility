@@ -85,7 +85,8 @@ public static class GeometryJson
         {
             List(text, "objects", objects, o => $"{{\"kind\": {Str(o.Kind)}, \"source\": {Str(o.Source)}, " +
                 $"\"id\": {Opt(o.Id)}, \"name\": {Str(o.Name)}, \"at\": {Vec(o.At)}, \"area\": {Opt(o.Area)}, " +
-                $"\"raw\": {OptStr(o.Raw)}, \"script\": {OptStr(o.Script)}, \"function\": {OptStr(o.Function)}}}",
+                $"\"raw\": {OptStr(o.Raw)}, \"script\": {OptStr(o.Script)}, \"messages\": {OptStr(o.Messages)}, " +
+                $"\"function\": {OptStr(o.Function)}}}",
                 last: true);
         }
         text.Append("    }");

@@ -22,7 +22,7 @@
         {"id": 1, "name": "door1", "label": "4595472E5934F9CBCCA969EEAAF2FC03", "at": [-155.8, 0.0, -250.0], "to": {"map": 215, "position": 2, "field": "f_0156_005", "at": [10817.6, -382.7, -2995.3]}}
       ],
       "objects": [
-        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [740.0, 0.0, -420.8], "area": 0, "raw": null, "script": null, "function": "#"}
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [740.0, 0.0, -420.8], "area": 0, "raw": null, "script": null, "messages": null, "function": "#"}
       ]
     }
   ]

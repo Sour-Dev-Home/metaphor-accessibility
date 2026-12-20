@@ -49,7 +49,7 @@
       ],
       "doors": [],
       "objects": [
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [-1962.0, 267.6, 279.2], "area": 0, "raw": null, "script": "collision/f_0153_008", "function": "w_1"}
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [-1962.0, 267.6, 279.2], "area": 0, "raw": null, "script": "collision/f_0153_008", "messages": null, "function": "w_1"}
       ]
     }
   ]

@@ -144,6 +144,21 @@ public sealed class PeoplePlacementsTests
     }
 
     [Fact]
+    public void APlacementKeepsItsMessageFileAsScriptAndAddsItsTalkScript()
+    {
+        // fldNpcLayout::vf5 (0x5a37f0, build 548ddc95) formats +0xcc as %s.cnut and +0xec as %s.msg (#2339).
+        var row = Row("npc_a_01", "npc_a_msg", "talk01");
+        Encoding.ASCII.GetBytes("npc_a_talk").CopyTo(row, 0xcc);
+        var person = Assert.Single(PeopleTable.Rows("f_0001_001", Table(row))!);
+
+        var json = PeopleRun.Json(PeopleRun.Place([person], [], World(), [0x1166]));
+
+        using var d = JsonDocument.Parse(json);
+        var p = Assert.Single(d.RootElement.GetProperty("people").EnumerateArray().ToList());
+        Assert.Equal(("npc_a_msg", "npc_a_talk"), (p.GetProperty("script").GetString(), p.GetProperty("talkScript").GetString()));
+    }
+
+    [Fact]
     public void AHolidayModeIsProvenAsTheHolidayTestIsRead()
     {
         // 0x5a3450 tests +0x41 against 0x72ac80, the call IsCalendarHoliday (0x90b050) returns (#2249).

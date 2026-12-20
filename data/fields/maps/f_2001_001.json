@@ -152,7 +152,7 @@
       ],
       "doors": [],
       "objects": [
-        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [2429.8, 0.0, 23478.1], "area": 0, "raw": null, "script": null, "function": null}
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [2429.8, 0.0, 23478.1], "area": 0, "raw": null, "script": null, "messages": null, "function": null}
       ]
     }
   ]

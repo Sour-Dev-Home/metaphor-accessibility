@@ -45,7 +45,8 @@ second name, at `+0xec` a script file and at `+0x10c` a function. (Corrected 202
 `npc_D01_01_01`, `dng_npc_D01_01_npc01`, `talk01`. Over every field, 1,224 `.npc` records find a row of their name
 (922 don't, mostly `mob_` people; 111 rows name no record). The function is `-` in 594 of the 1,224 (no script link),
 `talk01` in 382, `#` in 136, `Talk01` 37. The world model links a person only when the function is neither `-` nor
-empty (then with the row's script file too), and keeps the rest as written. These scan numbers count every row of a
+empty (then with the row's script file too), and keeps the rest as written. Since 2026-12-20 (#2339) its `script` is
+the `+0xcc` `.cnut` name and its `messages` the `+0xec` `.msg` name; before, `script` held the `+0xec` one. These scan numbers count every row of a
 name; the world model takes a name's first row only, so its count of linked people differs a little. That a `talk*` function is what talking to the person runs is `[NEEDS VERIFICATION]` in game.
 
 **Volumes.** A `.hit` volume whose map call the geometry tool resolved (it has a `to`) is an exit and stays in

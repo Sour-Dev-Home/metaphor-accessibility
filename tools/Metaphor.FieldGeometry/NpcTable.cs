@@ -3,15 +3,16 @@ using System.Text;
 
 namespace Metaphor.FieldGeometry;
 
-/// <summary>A person's script link from the field's <c>.npctbl</c>: the script file and the function a talk runs, each
-/// null where the row holds <c>-</c> or nothing.</summary>
-public readonly record struct NpcScript(string? Script, string? Function);
+/// <summary>A person's script link from the field's <c>.npctbl</c>: the talk script (the <c>.cnut</c>), the message file
+/// (the <c>.msg</c>) and the function a talk runs, each null where the row holds <c>-</c> or nothing.</summary>
+public readonly record struct NpcScript(string? Script, string? Messages, string? Function);
 
 /// <summary>A field's <c>COMMON/field/source/layout/npc/f_&lt;a&gt;_&lt;b&gt;.npctbl</c>: <c>NPCTBL</c>, the count at
 /// <c>+0x8</c>, then <see cref="RowSize"/>-byte rows from <c>+0x10</c>, each with the <c>.npc</c> record's name at
-/// <c>+0xac</c>, the script file at <c>+0xec</c> and the function at <c>+0x10c</c> (32 bytes each). All 150 files in the
-/// archive are exactly that long, on game build 548ddc95… (Steam build 18330018;
-/// docs/findings/world-model-objects-static.md).</summary>
+/// <c>+0xac</c>, the talk script at <c>+0xcc</c>, the message file at <c>+0xec</c> and the function at <c>+0x10c</c> (32
+/// bytes each). All 150 files in the archive are exactly that long, on game build 548ddc95… (Steam build 18330018;
+/// docs/findings/world-model-objects-static.md). <c>fldNpcLayout::vf5</c> (<c>0x5a37f0</c>) formats <c>+0xcc</c> as
+/// <c>%s.cnut</c> and <c>+0xec</c> as <c>%s.msg</c> (docs/findings/people-placements-static.md, #2339).</summary>
 public static class NpcTable
 {
     /// <summary>A row's size.</summary>
@@ -20,7 +21,8 @@ public static class NpcTable
     private const int First = 0x10;
     private const int CountAt = 0x8;
     private const int NameAt = 0xac;
-    private const int ScriptAt = 0xec;
+    private const int ScriptAt = 0xcc;
+    private const int MessagesAt = 0xec;
     private const int FunctionAt = 0x10c;
     private const int TextSize = 0x20;
 
@@ -45,7 +47,7 @@ public static class NpcTable
         for (var i = 0; i < (int)count; i++)
         {
             var row = bytes.Slice(First + (i * RowSize), RowSize);
-            rows.TryAdd(Text(row, NameAt) ?? "", new(Text(row, ScriptAt), Text(row, FunctionAt)));
+            rows.TryAdd(Text(row, NameAt) ?? "", new(Text(row, ScriptAt), Text(row, MessagesAt), Text(row, FunctionAt)));
         }
         rows.Remove("");
         return rows;

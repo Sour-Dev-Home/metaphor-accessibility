@@ -17,8 +17,8 @@
       "arrivals": [],
       "doors": [],
       "objects": [
-        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-1116.5, 0.0, 2672.8], "area": null, "raw": null, "script": "npc_0001_001_KING_01", "function": "talk01"},
-        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [-600.0, 0.0, 2100.0], "area": null, "raw": null, "script": null, "function": null}
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-1116.5, 0.0, 2672.8], "area": null, "raw": null, "script": "npc_0001_001_KING_01", "messages": "npc_0001_001_KING_01", "function": "talk01"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [-600.0, 0.0, 2100.0], "area": null, "raw": null, "script": null, "messages": null, "function": null}
       ]
     }
   ]
