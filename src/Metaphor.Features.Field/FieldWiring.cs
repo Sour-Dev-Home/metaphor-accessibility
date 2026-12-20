@@ -225,9 +225,21 @@ internal sealed class FieldWiring
         // when the margin changes the way.
         LedgeGraphs Ledges(Func<int, int, Task<WalkGraph?>?> load) =>
             new(load, FieldLedges.For, (a, b) => FieldLedges.Intended(FieldLinks.ForCrossings(a, b)));
-        w.Routes = new LedgeRoutePlanner(
-            AroundProps(Ledges(props.Load).Load, Ledges(navMeshes.Load).Load), AroundProps(props.Load, navMeshes.Load),
+        var ledgedProps = Ledges(props.Load);
+        var ledged = Ledges(navMeshes.Load);
+        var walked = new LedgeRoutePlanner(
+            AroundProps(ledgedProps.Load, ledged.Load), AroundProps(props.Load, navMeshes.Load),
             () => settings.Current.IsOn(WalkFeature.RouteAroundLedges));
+        // A target none of those reaches is aimed at from inside its prompt box (#2368): round the props and off the
+        // ledges as the settings say, and over the cells alone when that reaches no cell of the box.
+        Task<WalkGraph?>? Chosen(int a, int b)
+        {
+            var round = settings.Current.IsOn(WalkFeature.RouteAroundProps);
+            return settings.Current.IsOn(WalkFeature.RouteAroundLedges)
+                ? (round ? ledgedProps.Load(a, b) : ledged.Load(a, b))
+                : round ? props.Load(a, b) : navMeshes.Load(a, b);
+        }
+        w.Routes = new PromptBoxRoutePlanner(walked, [Planner(Chosen), Planner(navMeshes.Load)], PromptBoxes.ForMap);
         return w;
     }
 }

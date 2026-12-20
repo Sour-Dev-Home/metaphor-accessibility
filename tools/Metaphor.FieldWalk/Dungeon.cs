@@ -30,6 +30,15 @@ public sealed record Dungeon(
         ],
         "f_0153_021", "e_2", "common_D4_clear");
 
+    /// <summary>The waterway past map 184, maps 185 and 187 to 189: dungeon flags 0x3c2e (map 185's
+    /// <c>post_fadein_init</c>) to 0x3c3e (map 188's <c>post_fadein_init</c> on the way back, with 0x2d03 from map 189's
+    /// <c>e_end</c>), then map 188's <c>door_0006</c>, which sets 0x11a8 and calls the calendar; with it on,
+    /// <c>common_D6_clear_yugata</c> sets row 41's 0x11a9 the next <c>yugata</c>
+    /// (docs/findings/chapter5-story-steps-static.md, steps 3 to 8). Row 41 is current throughout.</summary>
+    public static readonly Dungeon Waterway = new(
+        "the waterway", 0x3c2e, 0x3c3e, [.. Enumerable.Repeat(41, 0x3c3e - 0x3c2e + 1)], "f_0155_006", "door_0006",
+        "common_D6_clear");
+
     /// <summary>The warship, maps 211 to 225 and 232: dungeon flags 0x3c3f (map 211) to 0x3c48 (map 220's <c>e_1</c>),
     /// then map 219's <c>door10</c> (needs 0x2e06, which <c>e_1</c> sets with 0x3c48), which sets 0x2e08; with it on,
     /// <c>common_D7_clear_yoru</c> sets row 49's 0x11b5 that night (docs/findings/chapter7-story-steps-static.md). The
@@ -39,11 +48,29 @@ public sealed record Dungeon(
     public static readonly Dungeon Warship = new(
         "the warship", 0x3c3f, 0x3c48, [47, 49, 49, 49, 49, 49, 49, 49, 49, 49], "f_0156_009", "door10", "common_D7_clear");
 
+    /// <summary>The temple, maps 203 to 210, 197 and 194: dungeon flags 0x3c4c (map 203's <c>init</c>) to 0x3c51 (map
+    /// 207's <c>gimmick_0157_005</c> <c>s_1</c>, story-events.json, build 548ddc95), then map 209's <c>e_1</c>, which sets
+    /// 0x2f0a and 0x11cb and calls the calendar; with 0x2f0a on, <c>common_D8_clear_yoru</c> sets row 63's end, 0x11cc, that
+    /// night and <c>common_D8_clear_shinya</c> row 64's, 0x11cd, after it (docs/findings/chapter8-story-steps-static.md,
+    /// steps 2 and 3). Row 63 is current throughout.</summary>
+    public static readonly Dungeon Temple = new(
+        "the temple", 0x3c4c, 0x3c51, [63, 63, 63, 63, 63, 63], "f_0157_007", "e_1", "common_D8_clear");
+
     /// <summary>The dungeons the sweep walks, in story order.</summary>
-    public static readonly IReadOnlyList<Dungeon> Walked = [ChapterOne, Warship];
+    public static readonly IReadOnlyList<Dungeon> Walked = [ChapterOne, Waterway, Warship, Temple];
 
     /// <summary>The row current in <paramref name="flag"/>'s stage.</summary>
     public int Row(int flag) => RowOf[flag - FirstFlag];
+
+    /// <summary>Whether this dungeon's clear script ends <paramref name="row"/>: one of its setters is a copy of
+    /// <see cref="Clear"/>, and the row is not before the one current in the last stage. Row 41's setters are copies of
+    /// both <c>common_D6_clear_yugata</c> and <c>common_D7_clear_yoru</c> (row-setters.json, build 548ddc95): the
+    /// waterway clears it, not the warship, whose stages hold rows 47 and 49.</summary>
+    public bool Clears(StoryRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Row >= Row(LastFlag) && row.Setters.Any(setter => setter.Id.Contains(Clear, StringComparison.Ordinal));
+    }
 
     /// <summary>Whether <paramref name="flag"/> is one of this dungeon's walked flags.</summary>
     public bool Holds(int flag) => flag >= FirstFlag && flag <= LastFlag;

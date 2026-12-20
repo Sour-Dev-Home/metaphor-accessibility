@@ -10,7 +10,7 @@ A story call in a person's script, which row-setters.json lists with no field, i
 
 ## Rows
 
-29 of 94 rows reached by a walk (31%); 29 of the 29 with a field walk (100%). 53 of the 59 that time ends are reached in simulation (90%).
+29 of 94 rows reached by a walk (31%); 29 of the 29 with a field walk (100%). 56 of the 59 that time ends are reached in simulation (95%).
 Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
 
 Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with earlier sweeps. By chapter (a main mission, data/objectives/chapters.json; "chapter" is our word):
@@ -19,10 +19,10 @@ Rows 1 to 28 are the old chapter 1 range (#546), kept so the count compares with
 - Chapter 2, rows 9 to 18: 6 reached by a walk, 4 in simulation, 0 not reached.
 - Chapter 3, rows 19 to 32: 5 reached by a walk, 9 in simulation, 0 not reached.
 - Chapter 4, rows 33 to 40: 2 reached by a walk, 5 in simulation, 1 not reached.
-- Chapter 5, rows 41 to 41: 0 reached by a walk, 0 in simulation, 1 not reached.
+- Chapter 5, rows 41 to 41: 0 reached by a walk, 1 in simulation, 0 not reached.
 - Chapter 6, rows 42 to 48: 2 reached by a walk, 5 in simulation, 0 not reached.
 - Chapter 7, rows 49 to 61: 4 reached by a walk, 7 in simulation, 2 not reached.
-- Chapter 8, rows 62 to 77: 5 reached by a walk, 8 in simulation, 3 not reached.
+- Chapter 8, rows 62 to 77: 5 reached by a walk, 10 in simulation, 1 not reached.
 - Chapter 9, rows 78 to 88: 3 reached by a walk, 6 in simulation, 2 not reached.
 - Chapter 10, rows 89 to 89: 0 reached by a walk, 0 in simulation, 1 not reached.
 - Chapter 11, rows 90 to 95: 0 reached by a walk, 3 in simulation, 2 not reached.
@@ -71,7 +71,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 38 | 0x11a3 | walk-in | 184 | reached | 43.6 | 1 | 0 |  |  |
 | 39 | 0x11a4 | walk-in | 184 | reached | 43.6 | 1 | 0 |  | row 38's walk: one event sets both flags |
 | 40 | 0x11a5 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed |
-| 41 | 0x11a9 | call/gem/gimmick/obj/tbox | - | not reached in simulation | - | 0 | 0 |  | its dungeon's stages aren't walked: the sweep walks chapter 1's (dungeon flags 0x3c0c to 0x3c25) and the warship's (dungeon flags 0x3c3f to 0x3c48) only |
+| 41 | 0x11a9 | call/gem/gimmick/obj/tbox | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
 | 42 | 0x11aa | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×13, rest at map 452 collision_bed ×12 |
 | 43 | 0x11ae | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×4, rest at map 114 collision_025 ×3 |
 | 44 | 0x11af | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
@@ -93,8 +93,8 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 60 | 0x11c5 | call/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, menu) |
 | 61 | 0x11c7 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
 | 62 | 0x11c8 | talk | 12 | reached | 54.1 | 1 | 0 |  |  |
-| 63 | 0x11cc | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | its dungeon's stages aren't walked: the sweep walks chapter 1's (dungeon flags 0x3c0c to 0x3c25) and the warship's (dungeon flags 0x3c3f to 0x3c48) only |
-| 64 | 0x11cd | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | its dungeon's stages aren't walked: the sweep walks chapter 1's (dungeon flags 0x3c0c to 0x3c25) and the warship's (dungeon flags 0x3c3f to 0x3c48) only |
+| 63 | 0x11cc | call/entry/gather/gem/gimmick/obj/tbox/menu | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
+| 64 | 0x11cd | call/entry/gather/gem/gimmick/obj/tbox/menu | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
 | 65 | 0x11d2 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time ×17, rest at map 43 collision_001 ×16 |
 | 66 | 0x11d3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 43 collision_001, pass time |
 | 67 | 0x11d4 | interact | 12 | reached | 88.2 | 2 | 0 |  |  |
@@ -130,7 +130,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-23 of 36 flags reached (64%); 23 of the 25 with a field walk (92%).
+36 of 59 flags reached (61%); 36 of the 42 with a field walk (86%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -160,6 +160,23 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c23 | 17 | walk-in | 171 | 171 | reached | 171 | 57.2 | 2 |  |  |
 | 0x3c24 | 17 | entry | - | - | no walk | - | - | 0 |  | no way on the world model places leads from map 171 to map 176 |
 | 0x3c25 | 17 | walk-in | 176 | 176 | reached | 176 | 42.1 | 2 |  |  |
+| 0x3c2e | 41 | walk-in | 185 | 185 | reached | 185 | 44.7 | 2 |  |  |
+| 0x3c2f | 41 | walk-in | 185 | 185 | reached | 185 | 55.8 | 2 |  |  |
+| 0x3c30 | 41 | walk-in | 185 | 185 | reached | 185 | 62.3 | 2 |  |  |
+| 0x3c31 | 41 | walk-in | 185 | 187 | reached | 187 | 40.7 | 2 |  |  |
+| 0x3c32 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
+| 0x3c33 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
+| 0x3c34 | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c35 | 41 | walk-in | 187 | 187 | failed | 187 | 600.0 | 2 |  | the time budget ran out |
+| 0x3c36 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
+| 0x3c37 | 41 | walk-in | 187 | 187 | failed | 187 | 37.9 | 40 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
+| 0x3c38 | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c39 | 41 | entry | 187 | 188 | reached | 188 | 29.9 | 2 |  |  |
+| 0x3c3a | 41 | entry | 188 | 189 | reached | 189 | 28.5 | 2 |  |  |
+| 0x3c3b | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c3c | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c3d | 41 | entry | 189 | 188 | reached | 188 | 192.4 | 4 |  |  |
+| 0x3c3e | 41 | interact | 188 | 188 | reached | 188 | 63.8 | 2 |  |  |
 | 0x3c3f | 47 | walk-in | 225 | 225 | reached | 34 | 16.3 | 2 |  |  |
 | 0x3c40 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c41 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
@@ -170,6 +187,12 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 380.9 | 40 |  | pressed O 40 times without arriving |
 | 0x3c47 | 49 | interact | 216 | 220 | failed | 215 | 193.7 | 40 |  | pressed O 40 times without arriving |
 | 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
+| 0x3c4c | 63 | entry | 203 | 206 | reached | 206 | 219.4 | 6 |  |  |
+| 0x3c4d | 63 | walk-in | 206 | 207 | failed | 207 | 478.5 | 40 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
+| 0x3c4e | 63 | interact | 207 | 207 | failed | 207 | 273.1 | 40 |  | pressed O 40 times without arriving |
+| 0x3c4f | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c50 | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c51 | 63 | walk-in | 209 | 209 | reached | 209 | 55.7 | 2 |  |  |
 
 ## Maps
 
