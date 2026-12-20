@@ -14,9 +14,6 @@ public readonly record struct GameTime(int Month, int Day, int Slot) : IComparab
     /// <summary>The evening slot, from which a night's rest starts.</summary>
     public const int Yoru = 5;
 
-    /// <summary>The morning slot a night's rest ends at.</summary>
-    public const int Asa = 1;
-
     /// <summary>The days a month's scheduler script holds (30 days × 7 slots each).</summary>
     public const int DaysInScript = 30;
 
@@ -55,10 +52,15 @@ public readonly record struct GameTime(int Month, int Day, int Slot) : IComparab
 }
 
 /// <summary>One played slot of the scheduler (<c>data/calendar/schedule.json</c>, format 2): the flags it sets and clears,
-/// the map it places the player on, if any, and the functions it calls.</summary>
+/// the map it places the player on, if any, the functions it calls, and whether it loads a field.</summary>
 public sealed record ScheduleSlot(
-    GameTime At, IReadOnlyList<int> On, IReadOnlyList<int> Off, int? Places, IReadOnlyList<string> Calls)
+    GameTime At, IReadOnlyList<int> On, IReadOnlyList<int> Off, int? Places, IReadOnlyList<string> Calls, bool LoadsField = false)
 {
+    /// <summary>Whether the scheduler's run of slots stops here, with the player in a field: the slot loads one and
+    /// doesn't call <c>SeqCallCalendar()</c> itself, as the runner's long-trip mornings do. The scheduler plays the next
+    /// slot as each ends, unless the slot asked for a field (docs/findings/calendar-time-movers-static.md).</summary>
+    public bool Stops => LoadsField && !Calls.Contains("SeqCallCalendar");
+
     /// <summary>Whether it starts a scripted trip on the travel map (<c>startSpecialTravel</c>).</summary>
     public bool StartsTravel => Calls.Contains("startSpecialTravel");
 
@@ -93,7 +95,8 @@ public sealed class GameSchedule
                 new(int.Parse(slot.GetProperty("script").GetString()!.AsSpan("schedule_01_".Length), CultureInfo.InvariantCulture),
                     slot.GetProperty("day").GetInt32(), GameTime.SlotNames.ToList().IndexOf(slot.GetProperty("slot").GetString()!)),
                 Flags(slot, "on"), Flags(slot, "off"), Places(slot),
-                [.. slot.GetProperty("calls").EnumerateArray().Select(call => call.GetString() ?? "")])));
+                [.. slot.GetProperty("calls").EnumerateArray().Select(call => call.GetString() ?? "")],
+                slot.TryGetProperty("loadsField", out var loads) && loads.GetBoolean())));
     }
 
     /// <summary>The slot played at <paramref name="at"/>, or null when it plays nothing.</summary>

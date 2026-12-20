@@ -2,17 +2,20 @@ using System.Globalization;
 
 namespace Metaphor.FieldWalk;
 
-/// <summary>How time moves on in a simulated row (#1871).</summary>
+/// <summary>How time moves on in a simulated row (#1871). Every action the player takes calls <c>SeqCallCalendar()</c>
+/// once; the scheduler then plays slot after slot until one loads a field (<see cref="ScheduleSlot.Stops"/>,
+/// docs/findings/calendar-time-movers-static.md).</summary>
 public enum TimeAction
 {
-    /// <summary>The row's field event that calls the calendar, walked by the follow-the-mod player.</summary>
+    /// <summary>The row's field event that calls the calendar, walked by the follow-the-mod player, or the event that
+    /// started the row and called it (rows 10 and 21).</summary>
     CalendarCall,
 
-    /// <summary>An activity that passes one slot.</summary>
+    /// <summary>By day, something that calls the calendar once: an activity, a bed's "take a break", or leaving a
+    /// dungeon (<c>DNG_G_Return</c>).</summary>
     PassTime,
 
-    /// <summary>A night's rest at a bed or camp the world model places, from <c>yoru</c> or <c>shinya</c> to the next
-    /// morning.</summary>
+    /// <summary>A night's rest at a bed or camp the world model places, from <c>yoru</c>.</summary>
     Rest,
 
     /// <summary>A scripted trip on the travel map, from <c>startSpecialTravel</c> to <c>endSpecialTravel</c>.</summary>
@@ -20,6 +23,9 @@ public enum TimeAction
 
     /// <summary>The dungeon's clear script, once its last stage is walked.</summary>
     DungeonClear,
+
+    /// <summary>No player action: the row starts in a slot that loads no field, so the scheduler plays on.</summary>
+    PlaysOn,
 }
 
 /// <summary>One step of a simulated row: what moves time on, the slot it ends at, and what it used.</summary>
@@ -36,7 +42,8 @@ public sealed record TimePlan(StoryRow Row, IReadOnlyList<TimeStep> Steps, bool 
             TimeAction.Rest => $"rest at {step.Note}",
             TimeAction.Travel => $"travel {step.Note}",
             TimeAction.PassTime => "pass time",
-            TimeAction.CalendarCall => $"walk to {step.Note}",
+            TimeAction.CalendarCall => step.Note.StartsWith("the ", StringComparison.Ordinal) ? step.Note : $"walk to {step.Note}",
+            TimeAction.PlaysOn => "the scheduler plays on",
             _ => step.Note,
         })
         .GroupBy(text => text)
@@ -46,13 +53,16 @@ public sealed record TimePlan(StoryRow Row, IReadOnlyList<TimeStep> Steps, bool 
 /// <summary>A bed or camp the player can rest at: a prompt volume whose function sleeps or camps.</summary>
 public sealed record RestSpot(int Map, string Field, PlacedThing Thing, string Function)
 {
-    /// <summary>The prompt functions that pass the night: the inns' and the runner's <c>Col_Bed</c>
-    /// (docs/findings/objective-free-days-and-night-static.md), the mine's rest area's <c>GoingtoBed</c> and the fort's
-    /// <c>CampFire</c>, both of which ask, then call <c>SeqCallCalendar()</c>
-    /// (docs/findings/objective-draft-waypoints-chapter-1-static.md). That one rest passes the night to the next
-    /// morning, as the inn's bed goes on to <c>shinya</c> and then the next day's <c>asa</c>, is [NEEDS VERIFICATION]
-    /// for the camps; the bed's "days left" question is not modelled.</summary>
-    public static readonly IReadOnlyList<string> Functions = ["Col_Bed", "GoingtoBed", "CampFire"];
+    /// <summary>The prompt functions that pass the night, by field, each read to call <c>SeqCallCalendar()</c> once
+    /// (docs/findings/calendar-time-movers-static.md): the inns' <c>Col_Bed</c> through <c>Select_Sleep</c>, the runner's
+    /// through <c>playspot_bed</c> and <c>hour_playspot</c>, the fort's <c>CampFire</c> and the mine's rest area's
+    /// <c>GoingtoBed</c>. Martira's bed (<c>f_0006_005</c>'s <c>Col_Bed</c>) only shows text. The inns' last-day question
+    /// is a warning whose answers both sleep once, not a count of days.</summary>
+    public static readonly IReadOnlySet<string> Proven = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "f_0011_001:Col_Bed", "f_0012_001:Col_Bed", "f_0013_001:Col_Bed", "f_0014_001:Col_Bed", "f_0015_001:Col_Bed",
+        "f_0030_001:Col_Bed", "f_0150_006:CampFire", "f_0151_009:GoingtoBed",
+    };
 
     /// <summary>Every rest spot of <paramref name="world"/> that waits for no flag.</summary>
     public static IReadOnlyList<RestSpot> Of(FieldFilesWorld world)
@@ -64,7 +74,7 @@ public sealed record RestSpot(int Map, string Field, PlacedThing Thing, string F
             .SelectMany(pair => pair.Map!.Things
                 .Where(thing => thing is { Kind: ThingKind.Trigger, Prompt: true, Requires: null })
                 .Select(thing => (Thing: thing, Function: world.FunctionOf(pair.Map.Id, thing.Id)))
-                .Where(found => found.Function is not null && Functions.Contains(found.Function))
+                .Where(found => found.Function is not null && Proven.Contains($"{pair.Entry.Field}:{found.Function}"))
                 .Select(found => new RestSpot(pair.Map.Id, pair.Entry.Field!, found.Thing, found.Function!)))];
     }
 }
@@ -73,8 +83,9 @@ public sealed record RestSpot(int Map, string Field, PlacedThing Thing, string F
 /// (<c>data/calendar/schedule.json</c>), the travel map's paths (<c>data/travel/</c>), and the beds and camps the world
 /// model places. From the slot the row starts in, each step moves time on the way the game offers there (a walked
 /// calendar call, a night's rest, a scripted trip, an activity), applying every slot's flags it passes, until the slot
-/// that sets the row's end flag plays. A row reached so is "reached in simulation": that the game's bed, camp, trip or
-/// activity moves time as modelled is [NEEDS VERIFICATION] by ear.</summary>
+/// that sets the row's end flag plays. Each step calls the calendar once and the scheduler plays on to the next slot
+/// that loads a field (docs/findings/calendar-time-movers-static.md). A row reached so is "reached in simulation": that
+/// the game offers the activity where the walk takes one is [NEEDS VERIFICATION] by ear.</summary>
 public sealed class TimeWalks
 {
     // Fields of a place whose rest spot is on another field: the capital (f_0001) sleeps at its inn (f_0011_001, map 20,
@@ -145,8 +156,10 @@ public sealed class TimeWalks
     /// <summary>The simulation of <paramref name="row"/>. <paramref name="walk"/>: when the row is walked to its calendar
     /// call (<see cref="RealWalks.CalendarCalls"/>), that walk's map and whether it got there; <paramref name="cleared"/>:
     /// whether the dungeon's last stage was walked to its end; <paramref name="from"/>: the map the row before left the
-    /// player on, when the row's first slot places them nowhere.</summary>
-    public TimePlan Plan(StoryRow row, (int Map, bool Reached)? walk = null, bool cleared = false, int? from = null)
+    /// player on, when the row's first slot places them nowhere; <paramref name="started"/>: when the event that set the
+    /// row's start flag called the calendar (<see cref="RealWalks.StartedByCall"/>), whether the row before got to it.
+    /// </summary>
+    public TimePlan Plan(StoryRow row, (int Map, bool Reached)? walk = null, bool cleared = false, int? from = null, bool? started = null)
     {
         ArgumentNullException.ThrowIfNull(row);
         if (row.Setters.FirstOrDefault(setter => setter.When is not null) is not { When: { } when })
@@ -179,8 +192,22 @@ public sealed class TimeWalks
                 return new(row, steps, false, "the walk to its calendar call didn't get there");
             }
             map = walked.Map;
-            now = Advance(now, flags, ref map);
+            now = Call(now, target, flags, ref map);
             steps.Add(new(TimeAction.CalendarCall, now, $"map {walked.Map}'s calendar call"));
+        }
+        else if (started is { } got)
+        {
+            if (!got)
+            {
+                return new(row, steps, false, "the row before, whose event calls the calendar, wasn't reached");
+            }
+            now = Call(now, target, flags, ref map);
+            steps.Add(new(TimeAction.CalendarCall, now, "the calendar call of the event that started it"));
+        }
+        else if (now < target && schedule.At(now) is not ({ Stops: true } or { StartsTravel: true }))
+        {
+            now = PlayOn(now, target, flags, ref map);
+            steps.Add(new(TimeAction.PlaysOn, now, ""));
         }
         while (now < target)
         {
@@ -191,8 +218,8 @@ public sealed class TimeWalks
                 {
                     return new(row, steps, false, $"no open way on the travel map from {now} (map {map})");
                 }
-                now = trip.To!.Value;
-                steps.Add(trip);
+                now = PlayOn(trip.To!.Value, target, flags, ref map);
+                steps.Add(trip with { To = now });
             }
             else if (now.Night)
             {
@@ -201,16 +228,12 @@ public sealed class TimeWalks
                     return new(row, steps, false, $"no bed or camp the world model places reaches the player at {now} (map {map})");
                 }
                 map = spot.Map;
-                do
-                {
-                    now = Advance(now, flags, ref map);
-                }
-                while (now < target && now.Slot != GameTime.Asa);
+                now = Call(now, target, flags, ref map);
                 steps.Add(new(TimeAction.Rest, now, string.Create(CultureInfo.InvariantCulture, $"map {spot.Map} {spot.Thing.Id}")));
             }
             else
             {
-                now = Advance(now, flags, ref map);
+                now = Call(now, target, flags, ref map);
                 steps.Add(new(TimeAction.PassTime, now, ""));
             }
         }
@@ -234,6 +257,22 @@ public sealed class TimeWalks
         }
         var rowFlags = rows.SelectMany(any => new[] { any.Starts, any.EndedBy, any.Target }).ToHashSet();
         return schedule.Before(target).FirstOrDefault(slot => slot.Places is not null || slot.On.Any(rowFlags.Contains));
+    }
+
+    // One SeqCallCalendar(): the next slot, then on while the slot played loads no field, stopping at the row's end.
+    private GameTime Call(GameTime now, GameTime target, HashSet<int> flags, ref int? map) =>
+        PlayOn(Advance(now, flags, ref map), target, flags, ref map);
+
+    // The scheduler plays the next slot as each ends, until one loads a field (0x72b630 and FldMapRequestFile,
+    // docs/findings/calendar-time-movers-static.md) or the row's end plays. A slot that starts a scripted trip stops it
+    // here too, for Travel: the player picks the way on the travel map while it plays.
+    private GameTime PlayOn(GameTime now, GameTime target, HashSet<int> flags, ref int? map)
+    {
+        while (now < target && schedule.At(now) is not ({ Stops: true } or { StartsTravel: true }))
+        {
+            now = Advance(now, flags, ref map);
+        }
+        return now;
     }
 
     // The next slot, its flags applied.

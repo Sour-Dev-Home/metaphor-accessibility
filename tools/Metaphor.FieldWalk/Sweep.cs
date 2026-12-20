@@ -103,6 +103,7 @@ public static partial class Sweep
         var cleared = stages?.Any(stage => stage.Flag == StageWalks.LastFlag && stage.Reached) == true;
         var simulated = new List<RowWalk>();
         int? left = null;
+        var before = false;
         foreach (var walk in rows.OrderBy(walk => walk.Row))
         {
             if (walks.Rows.FirstOrDefault(row => row.Row == walk.Row) is not { } row ||
@@ -110,6 +111,7 @@ public static partial class Sweep
             {
                 // A walked row leaves the player where it ended; the next simulated row starts there.
                 left = walk.Reached ? walk.Map : null;
+                before = walk.Reached;
                 simulated.Add(walk);
                 continue;
             }
@@ -117,9 +119,12 @@ public static partial class Sweep
             (int Map, bool Reached)? called = calls.Setters.Any(setter => setter.CallsCalendar)
                 ? (walk.Map ?? 0, walk.Walked && walk.Reached)
                 : null;
+            // A row whose start the row before's event set and called the calendar for moves on only if that row got there.
             var plan = time.Plan(
-                calls, called, cleared && calls.Setters.All(setter => setter.Id.Contains("common_D4_clear", StringComparison.Ordinal)), left);
+                calls, called, cleared && calls.Setters.All(setter => setter.Id.Contains("common_D4_clear", StringComparison.Ordinal)), left,
+                called is null && walks.StartedByCall(calls) ? before : null);
             left = plan.Reached ? plan.EndMap : null;
+            before = plan.Reached;
             simulated.Add(walk with
             {
                 Reached = plan.Reached,

@@ -205,6 +205,22 @@ public sealed class RealWalks
         return calls.Count == 0 ? row : row with { Setters = [.. row.Setters, .. calls] };
     }
 
+    // Events read to set a row's start flag and then call the calendar in the same run of their function
+    // (docs/findings/calendar-time-movers-static.md): map 3's Col_e05_002_001m sets 0x1187, plays e05_002_002m and
+    // calls SeqCallCalendar() (row 21). story-events.json marks others too, such as the inn's door KING02_INN01, whose
+    // call is on another branch than the one that sets 0x1176, so its mark alone isn't taken.
+    private static readonly HashSet<string> StartingCalls = new(StringComparer.Ordinal) { "f_0001_003:Col_e05_002_001m" };
+
+    /// <summary>Whether the field event that sets <paramref name="row"/>'s start flag calls the calendar as it does, so
+    /// time moves on from there with no other step: one of the events read so, and marked <c>calendar</c> in
+    /// <c>story-events.json</c>.</summary>
+    public bool StartedByCall(StoryRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return events.Any(record => record.Calendar && record.Sets.Contains(row.Starts) &&
+            StartingCalls.Contains($"{record.Field}:{record.Function}"));
+    }
+
     /// <summary>The fixture for <paramref name="plan"/>, which has a goal.</summary>
     public FieldFixture Fixture(RowPlan plan)
     {
