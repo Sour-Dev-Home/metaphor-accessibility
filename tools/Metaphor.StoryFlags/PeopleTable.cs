@@ -8,13 +8,20 @@ namespace Metaphor.StoryFlags;
 /// pair, the five weekdays and four weather groups (<c>+0x7e</c> to <c>+0x88</c>), up to ten flag windows that hide the
 /// person (<c>+0x16</c>), a day-count window (<c>+0x68</c>), day windows that hide them (<c>+0x6a</c>) and a holiday mode
 /// (<c>+0x41</c>). <c>fldNpcLayout::vf5</c> (<c>0x5a37f0</c>) loads them and <c>0x5a3450</c> tests them, on game build
-/// 548ddc95… (Steam build 18330018; docs/findings/people-placements-static.md).</summary>
+/// 548ddc95… (Steam build 18330018; docs/findings/people-placements-static.md). <see cref="Script"/> (<c>+0xec</c>) is the
+/// file the loader formats as <c>%s.msg</c>, the person's messages; <see cref="Code"/> (<c>+0xcc</c>) the one it formats
+/// as <c>%s.cnut</c>, their script; <see cref="Talks"/> the functions named in the 17 eight-byte slots from
+/// <c>+0x10c</c>, of which <see cref="Function"/> is the first.</summary>
 public sealed record PersonRow(
     string Field, int Row, string Name, string Script, string Function, int? From, int? Until,
     string DayNight, string Weekdays, string Weather,
     IReadOnlyList<(int? On, int? Off)> Hidden, (int? From, int? Until)? Days, IReadOnlyList<(int? From, int? Until)> HiddenDays,
-    int Holiday)
+    int Holiday, string Code = "-", IReadOnlyList<string>? Talks = null)
 {
+    /// <summary>The functions the row's slots name, without the <c>-</c>, <c>#</c> and <c>$</c> markers or empty slots,
+    /// in slot order, each once; which slot runs when isn't read.</summary>
+    public IReadOnlyList<string> Talks { get; } = Talks ?? [];
+
     /// <summary>The time slots the day or night bytes allow: the day byte <c>+0x7e</c> fills the time list's entries 1
     /// to 4 (<c>asa</c> to <c>yugata</c>), the night byte <c>+0x7f</c> entries 0, 5 and 6.</summary>
     public IReadOnlyList<string> Slots => PeopleTable.DaySlots(DayNight[0] == '1', DayNight[1] == '1');
@@ -40,7 +47,8 @@ public static class PeopleTable
 
     private const int ShowFrom = 0x12, ShowUntil = 0x14, HiddenAt = 0x16, Windows = 10, HolidayAt = 0x41;
     private const int DaysAt = 0x68, HiddenDaysAt = 0x6a, DayAt = 0x7e, WeekdaysAt = 0x80, WeatherAt = 0x85;
-    private const int NameAt = 0xac, ScriptAt = 0xec, FunctionAt = 0x10c, NameSize = 0x20;
+    private const int NameAt = 0xac, CodeAt = 0xcc, ScriptAt = 0xec, FunctionAt = 0x10c, NameSize = 0x20;
+    private const int TalkSlots = 17, TalkSize = 8;
 
     /// <summary>The time slots for the day and night bytes, in time index order.</summary>
     public static IReadOnlyList<string> DaySlots(bool day, bool night) =>
@@ -82,7 +90,8 @@ public static class PeopleTable
             }
             rows.Add(new(field, i, name, Text(row.Slice(ScriptAt, NameSize)), Text(row.Slice(FunctionAt, NameSize)),
                 Flag(row, ShowFrom), Flag(row, ShowUntil), Bits(row.Slice(DayAt, 2)), Bits(row.Slice(WeekdaysAt, 5)),
-                Bits(row.Slice(WeatherAt, 4)), hidden, Pair(Day(row[DaysAt]), Day(row[DaysAt + 1])), hiddenDays, row[HolidayAt]));
+                Bits(row.Slice(WeatherAt, 4)), hidden, Pair(Day(row[DaysAt]), Day(row[DaysAt + 1])), hiddenDays, row[HolidayAt],
+                Text(row.Slice(CodeAt, NameSize)), TalkNames(row)));
         }
         return rows;
     }
@@ -148,6 +157,21 @@ public static class PeopleTable
             s.Append(b != 0 ? '1' : '0');
         }
         return s.ToString();
+    }
+
+    // The 17 eight-byte function slots from +0x10c that fldNpcLayout::vf5 walks, skipping "-", "#", "$" and empty ones.
+    private static List<string> TalkNames(ReadOnlySpan<byte> row)
+    {
+        var names = new List<string>();
+        for (var k = 0; k < TalkSlots; k++)
+        {
+            var name = Text(row.Slice(FunctionAt + k * TalkSize, TalkSize));
+            if (name is not ("" or "-" or "#" or "$") && !names.Contains(name))
+            {
+                names.Add(name);
+            }
+        }
+        return names;
     }
 
     private static string Text(ReadOnlySpan<byte> bytes)

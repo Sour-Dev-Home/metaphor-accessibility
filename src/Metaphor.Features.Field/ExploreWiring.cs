@@ -79,7 +79,7 @@ internal static class ExploreWiring
             () => settings.Current.IsOn(FieldFeature.AreaArrival), descriptions.Of,
             context.Output(FieldFeature.AreaArrival).Now, context.Clock));
         // The area overview (#2169), testing: the whole map's doors, chests and people (and shopkeepers, by the people
-        // table's shop spots), and the doors gone through.
+        // table's rows whose talk opens a shop), and the doors gone through.
         w.OverviewKeys = settings.Live(OverviewBindings.From);
         var overview = AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys, map =>
             w.FieldTables.FileOf(map) is { } file ? w.Placements.Value.On(MapIconPoints.FieldName(file.A, file.B)) : []);
