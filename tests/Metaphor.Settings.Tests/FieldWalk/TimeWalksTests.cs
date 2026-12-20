@@ -119,6 +119,16 @@ public sealed class TimeWalksTests
 
         Assert.False(plan.Reached);
         Assert.Contains("no bed or camp", plan.Problem, StringComparison.Ordinal);
+        Assert.DoesNotContain("no schedule script", plan.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithNoBedInReachAndAnEndNoLoadedScriptHoldsTheNightSaysSo()
+    {
+        var plan = Time([Slot("06-02 yoru", on: [Starts], places: 5)], reachable: false).Plan(Row("06-05 asa"));
+
+        Assert.False(plan.Reached);
+        Assert.Contains("its end, 06-05 asa, is in no schedule script the walk loads", plan.Problem, StringComparison.Ordinal);
     }
 
     [Fact]
