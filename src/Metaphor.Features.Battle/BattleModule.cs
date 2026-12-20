@@ -4,7 +4,6 @@ using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
-using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -53,8 +52,6 @@ public sealed class BattleModule : IFeatureModule
                 context.Output(BattleFeature.BattleHits).Cues,
                 cue => SampledSounds.For(cue, hitSamples, SampledSounds.On(settings.Current))).Play,
         };
-        // Each line the battle's speech rules drop unsaid goes to the speech timing log (#1462), as the policy's do.
-        void Dropped(Announcement line, string why) => context.Stoppable.Timing.Dropped(line, why);
         // The first action lines say "damage" after the number, and a tip explains the line once ever (#1577).
         hitLines.Actions.DamageWords = ActionLines.DamageWordLimit;
         // The action's most notable hit result as a sound after its hit sounds, words, or both (#2284, testing).
@@ -145,121 +142,8 @@ public sealed class BattleModule : IFeatureModule
                 encounter is null ? hitLines : new BattleEnemyFanOut(hitLines, encounter));
             context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities));
         }
-        // The skill tables come from the player's own archive, read-only, off the game's thread, on the first input
-        // read with the costs or the move names on, so a game the hooks didn't load into never reads it.
-        var costSource = new SkillCostSource(
-            context.OpenArchive, line => log?.Requested("SkillCosts", line), context.Background);
-        var costLoad = new SkillCostLoad(costSource);
-        context.AddControls(settings.Input(BattleFeature.BattleMoveNames, costLoad));
-        // The move banner's skill by name (#954), testing, queued behind the hit lines.
-        var moveNames = new MoveNames(
-            costSource.LabelHashOf, serials, context.Cleaner, context.Output(BattleFeature.BattleMoveNames).Reader)
-        {
-            InAction = name => settings.Current.IsOn(BattleFeature.BattleMoveNames) && hitLines.Actions.Named(name),
-        };
-        // Auto Battle's start with its tactic and stop (#257) and a retry's turn (#262), each testing, from the round.
-        context.Provide<IBattleRoundObserver>(new BattleRoundFanOut(
-            new AutoBattleLine(context.Output(BattleFeature.BattleAutoBattle).Reader)
-            {
-                On = () => settings.Current.IsOn(BattleFeature.BattleAutoBattle),
-                Tactic = AutoBattleLine.TacticOf(context.BattleParty, serials, context.Cleaner),
-            },
-            new RetryLine(context.Output(BattleFeature.BattleRetry).Reader, context.Clock)
-            {
-                On = () => settings.Current.IsOn(BattleFeature.BattleRetry),
-                Log = log is null ? null : text => log.Requested("RetryLine", text),
-            }));
-        // The in-turn situation banner, queued behind the hit lines (#692), behind `speech.battleBanners` (#661).
-        // The banner's subject (#739), testing: a party member's or enemy's name serial, or a name's text.
-        context.Provide(new BattleBanners(
-            context.FilePositions, context.Output(BattleFeature.BattleBanners).Reader, context.Cleaner,
-            context.Clock)
-        {
-            SerialName = serial =>
-                serials.InFile(serial, MessageSerials.CharacterNames) || serials.InFile(serial, MessageSerials.EnemyNames)
-                    ? serials.TextOf(serial, context.Cleaner)
-                    : null,
-            NamesOn = () => settings.Current.IsOn(BattleFeature.BattleBannerNames),
-            // #1385: each action's hits are one hit set, so a new action's replace the last one's still waiting.
-            ActionStarted = attack =>
-            {
-                // The last action's line, then who its boosts landed on; a basic attack's is named at its hit (#2146).
-                hitLines.ActionStarted(attack);
-                statChanges?.ActionStarted();
-            },
-            // #1449: an action that hits no number after a situation line ("…is powering up!") leaves its name unsaid.
-            SituationSaid = () => hitLines.Actions.BannerSaid(settings.Current.IsOn(BattleFeature.BattleBanners)),
-            Moved = skill =>
-            {
-                affinities.Move(skill);
-                moveNames.Moved(skill);
-            },
-            Item = new ItemBanners(
-                id => context.Find<BattleItemNames>()?.NameOf(id), context.Output(BattleFeature.BattleItemBanners).Reader,
-                context.Clock).Used,
-            Subject = affinities.Named,
-            // The stun-skip banner's short line (#772), by the enemy's place among the hit lines' enemies.
-            StunLine = serial => affinities.StunLine(serial, hitLines.AllEnemies()),
-            WearOff = (label, said) => wearOffs?.Banner(label, said) == true,
-            StatChange = (label, said) => statChanges?.Banner(label, said) == true,
-        });
-        // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
-        // (#626) and the battle's end (#166) from the layouts' animations, each its own testing setting.
-        TurnLine? turnLine = null;
-        if (context.Find<IBattleTurnIcons>() is { } turnIcons)
-        {
-            turnLine = new TurnLine(turnIcons, context.BattleScene, context.Output(BattleFeature.BattleTurnLine).Reader,
-                context.Time)
-            {
-                // Dev mode logs each icon change read, for #254's unsaid mid-turn gain.
-                Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
-                GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
-                // #1449: a turn's start ends the last action, whose line it waits behind; an ambush's first enemy
-                // turn is left to "Ambushed", and said if no wipe comes.
-                TurnStarting = hitLines.Actions.TurnStarted, // #1486: or keeps one awaiting its hits, its line behind.
-                WaitsForActions = hitLines.ActionsOn,
-                HeldByActions = hitLines.Actions.HoldBehind,
-                AmbushSaysIt = () => hitLines.ActionsOn() && settings.Current.IsOn(BattleFeature.BattleStart),
-                Dropped = Dropped,
-            };
-            context.AddControls(settings.Input(BattleFeature.BattleTurnLine, turnLine));
-            // Each member's turn (#252), testing, as the command panel hook sees the panel open for them.
-            if (units is not null)
-            {
-                var memberTurn = new MemberTurnLine(context.BattleParty, units, turnIcons, context.Names.Character,
-                    context.Output(BattleFeature.BattleMemberTurn).Reader, context.Time)
-                {
-                    Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
-                    Name = new ConditionNames(context.FilePositions).Name,
-                    PanelShown = hitLines.Actions.MemberTurn, // #1709: and forgets a target aimed before it.
-                    PanelReturned = hitLines.Actions.Ended, // #1486: said before the player's menu.
-                    CommandRan = hitLines.Actions.CommandRan, // #2131: an attack with no banner is this member's.
-                };
-                // Its panels are polled only while it's on, so its guess of the guest is too.
-                hitLines.Actions.Unpanelled = () =>
-                    settings.Current.IsOn(BattleFeature.BattleMemberTurn) ? memberTurn.Unpanelled() : null;
-                context.Provide<IBattleCommandPanelObserver>(memberTurn);
-                context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
-            }
-        }
-        // The battle's own objective (#2024), testing: after the turn line, and again at the end of the status key's line.
-        var objective = new BattleObjective(context.MissionKind, context.StoryFlag, context.Library, context.Cleaner);
-        if (context.Find<IBattleTurnIcons>() is { } objectiveIcons)
-        {
-            context.AddControls(settings.Input(BattleFeature.BattleObjective, new BattleObjectiveLine(
-                objective, objectiveIcons, context.BattleScene, context.Output(BattleFeature.BattleObjective).Reader,
-                context.Time)
-            {
-                HeldByActions = hitLines.Actions.HoldBehind,
-                Log = log is null ? null : text => log.Requested("BattleObjective", text),
-            }));
-        }
-        var startSpeech = context.Output(BattleFeature.BattleStart).Reader;
-        context.Layouts.Observe(new BattleStartLine(startSpeech) { AmbushPlayed = () => turnLine?.Ambushed() });
-        // The end layout ends the last action (#1449), observed first so its line comes before "Victory".
-        context.Layouts.Observe(hitLines.Actions);
-        context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
-        BattleResultsWiring.Register(context, hitLines, encounter);
+        var (costSource, costLoad) = BattleBannersWiring.Register(context, hitLines, affinities, wearOffs, statChanges);
+        var objective = BattleTurnWiring.Register(context, hitLines, units, encounter);
         var battleBindings = settings.Live(BattleBindings.From);
         // The status key acts only in a battle (#631); dev mode logs the scene each press read.
         var status = new BattleStatus(
