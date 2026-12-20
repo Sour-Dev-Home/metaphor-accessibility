@@ -64,7 +64,7 @@ BeforeAll {
     }
 
     # A stand-in analyzeHeadless. It locks the project it's given as Ghidra does (metaphor.lock, held exclusively), so
-    # a second run on the same project fails; adds the project to FAKE_LOG.started, then holds it FAKE_HOLD seconds;
+    # a second run on the same project fails; adds the project to FAKE_LOG.started, then holds it until the file FAKE_RELEASE names exists (when set; 120 s at most);
     # appends one line per run to FAKE_LOG ("<start ticks> <end ticks> <arguments>"); and for MetaphorQuery.java writes each answer file as the real script does
     # ("# error: ..." for a target named bad). A target named logerror writes a script error into that run's log.
     $script:fakeScript = @'
@@ -91,7 +91,11 @@ if ($i -ge 0 -and $all[$i + 2] -eq 'batch') {
 }
 elseif ($i -ge 0) { Answer $all[$i + 1] $all[$i + 2] $all[$i + 3] }
 Write-Line "$env:FAKE_LOG.started" $all[0]
-if ($env:FAKE_HOLD) { Start-Sleep -Milliseconds ([int]$env:FAKE_HOLD * 1000) }
+# Held until the test releases it, never for a set time: under load a test's other run can start late (#2320).
+if ($env:FAKE_RELEASE) {
+    $giveUp = [DateTime]::UtcNow.AddSeconds(120)
+    while (-not (Test-Path -LiteralPath $env:FAKE_RELEASE) -and [DateTime]::UtcNow -lt $giveUp) { Start-Sleep -Milliseconds 50 }
+}
 Write-Line $env:FAKE_LOG "$started $([DateTime]::UtcNow.Ticks) $($all -join ' ')"
 exit 0
 '@
@@ -120,27 +124,54 @@ exit 0
         Set-Content -LiteralPath (Join-Path $project 'metaphor.rep/data.txt') -Value 'built'
         Set-Content -LiteralPath (Join-Path $project 'ready.txt') -Value 'ready'
         $script:fakeLog = Join-Path $root 'fake.log'
+        $script:releaseFile = Join-Path $root 'release.flag'
     }
 
     # Starts ghidra.ps1 with the stand-in, in its own process with its own environment, so several can run at once.
-    function Start-Query([string[]] $Arguments, [int] $Hold = 0) {
+    function Start-Query([string[]] $Arguments, [switch] $Hold) {
         $info = [Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'))
         foreach ($argument in @('-NoProfile', '-NonInteractive', '-File', (Join-Path $clone 'scripts/dev/ghidra.ps1')) +
             $Arguments + @('-GameExe', $exe, '-KnownBuilds', $known)) { $info.ArgumentList.Add($argument) }
         foreach ($name in 'GHIDRA_INSTALL_DIR', 'JAVA_HOME', 'METAPHOR_CHECK_SLOTS') { $info.Environment.Remove($name) | Out-Null }
         $info.Environment['LOCALAPPDATA'] = Join-Path $root 'Local'
         $info.Environment['FAKE_LOG'] = $fakeLog
-        $info.Environment['FAKE_HOLD'] = "$Hold"
+        if ($Hold) { $info.Environment['FAKE_RELEASE'] = $releaseFile }
         $info.WorkingDirectory = (Get-Location).ProviderPath
         $info.UseShellExecute = $false
         $info.RedirectStandardOutput = $info.RedirectStandardError = $true
         $process = [Diagnostics.Process]::Start($info)
-        [pscustomobject]@{ Process = $process; Out = $process.StandardOutput.ReadToEndAsync(); Err = $process.StandardError.ReadToEndAsync() }
+        [pscustomobject]@{ Process = $process; Lines = [Collections.Generic.List[string]]::new(); Next = $process.StandardOutput.ReadLineAsync(); Err = $process.StandardError.ReadToEndAsync() }
     }
+
+    # Moves the lines the run has printed so far into its Lines, without waiting for more.
+    function Read-Lines($Run) {
+        while ($Run.Next -and $Run.Next.IsCompleted) {
+            if ($null -eq $Run.Next.Result) { $Run.Next = $null; return }
+            $Run.Lines.Add($Run.Next.Result)
+            $Run.Next = $Run.Process.StandardOutput.ReadLineAsync()
+        }
+    }
+
+    # Waits until the run has printed a line matching PATTERN: how a test knows the run reached the point it needs,
+    # instead of guessing from the clock how long a start takes.
+    function Wait-Output($Run, [string] $Pattern) {
+        $deadline = (Get-Date).AddSeconds(120)
+        while ((Get-Date) -lt $deadline) {
+            Read-Lines $Run
+            if ($Run.Lines -match $Pattern) { return }
+            if (-not $Run.Next) { break }
+            Start-Sleep -Milliseconds 50
+        }
+        throw "no output line matched '$Pattern' within 120 s: $($Run.Lines -join ' / ')"
+    }
+
+    # Lets every held run finish.
+    function Send-Release { Set-Content -LiteralPath $releaseFile -Value 'go' }
 
     function Wait-Query($Run) {
         $Run.Process.WaitForExit()
-        [pscustomobject]@{ ExitCode = $Run.Process.ExitCode; Output = ($Run.Out.Result + $Run.Err.Result).Trim() }
+        while ($Run.Next) { Read-Lines $Run; if ($Run.Next) { $Run.Next.Wait() } }
+        [pscustomobject]@{ ExitCode = $Run.Process.ExitCode; Output = (($Run.Lines -join "`n") + $Run.Err.Result).Trim() }
     }
 
     function Invoke-Query([string[]] $Arguments) { Wait-Query (Start-Query $Arguments) }
@@ -347,11 +378,13 @@ Describe 'the pool of project copies' {
                 [pscustomobject]@{ Copy = $copy; Start = [long]$start; End = [long]$end; Line = $rest }
             }
         }
-        # Waits until the stand-in has a project open.
-        function Wait-Started {
-            $deadline = (Get-Date).AddSeconds(60)
-            while (-not (Test-Path -LiteralPath "$fakeLog.started") -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 100 }
+        # Waits until COUNT stand-ins have a project open.
+        function Wait-Started([int] $Count = 1) {
+            $deadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $deadline -and
+                @(if (Test-Path -LiteralPath "$fakeLog.started") { Get-Content -LiteralPath "$fakeLog.started" }).Count -lt $Count) { Start-Sleep -Milliseconds 50 }
             "$fakeLog.started" | Should -Exist
+            @(Get-Content -LiteralPath "$fakeLog.started").Count | Should -BeGreaterOrEqual $Count
         }
         function Get-Copy([int] $Number) { "$project-$Number" }
     }
@@ -363,8 +396,10 @@ Describe 'the pool of project copies' {
     }
 
     It 'runs two queries at once, each on its own copy, never on the main project' {
-        $first = Start-Query 'disasm', '0x1000' -Hold 6
-        $second = Start-Query 'disasm', '0x2000' -Hold 6
+        $first = Start-Query 'disasm', '0x1000' -Hold
+        $second = Start-Query 'disasm', '0x2000' -Hold
+        Wait-Started 2
+        Send-Release
         $one, $two = (Wait-Query $first), (Wait-Query $second)
 
         $one.ExitCode | Should -Be 0 -Because $one.Output
@@ -380,8 +415,10 @@ Describe 'the pool of project copies' {
     }
 
     It 'runs the same query twice at once, each with its own answer, and keeps one' {
-        $first = Start-Query 'disasm', '0x1000' -Hold 6
-        $second = Start-Query 'disasm', '0x1000' -Hold 6
+        $first = Start-Query 'disasm', '0x1000' -Hold
+        $second = Start-Query 'disasm', '0x1000' -Hold
+        Wait-Started 2
+        Send-Release
         $one, $two = (Wait-Query $first), (Wait-Query $second)
 
         $one.ExitCode | Should -Be 0 -Because $one.Output
@@ -392,9 +429,11 @@ Describe 'the pool of project copies' {
     }
 
     It 'waits for a copy when every one is busy, says so in one line, and logs the wait' {
-        $first = Start-Query 'disasm', '0x1000', '-Copies', '1' -Hold 8
+        $first = Start-Query 'disasm', '0x1000', '-Copies', '1' -Hold
         Wait-Started
         $second = Start-Query 'disasm', '0x2000', '-Copies', '1'
+        Wait-Output $second 'waiting'
+        Send-Release
         $one, $two = (Wait-Query $first), (Wait-Query $second)
 
         $one.ExitCode | Should -Be 0 -Because $one.Output
@@ -405,7 +444,7 @@ Describe 'the pool of project copies' {
         $runs = @(Get-Runs | Sort-Object Start)
         $runs.Copy | Should -Be 1, 1
         $runs[1].Start | Should -BeGreaterOrEqual $runs[0].End
-        Get-Content -LiteralPath (Join-Path $clone 'out/ghidra/logs/pool.log') -Raw | Should -Match 'disasm 0x2000: copy 1 after waiting [1-9]'
+        Get-Content -LiteralPath (Join-Path $clone 'out/ghidra/logs/pool.log') -Raw | Should -Match 'disasm 0x2000: copy 1 after waiting (?!0 s)\d'
     }
 
     It 'remakes a copy after a rebuild, and keeps one that is current' {
@@ -434,8 +473,10 @@ Describe 'the pool of project copies' {
     }
 
     It 'fails only the run whose own log names an error' {
-        $bad = Start-Query 'disasm', 'logerror' -Hold 5
-        $good = Start-Query 'disasm', '0x1000' -Hold 5
+        $bad = Start-Query 'disasm', 'logerror' -Hold
+        $good = Start-Query 'disasm', '0x1000' -Hold
+        Wait-Started 2
+        Send-Release
         $badResult, $goodResult = (Wait-Query $bad), (Wait-Query $good)
 
         $badResult.ExitCode | Should -Be 1 -Because $badResult.Output
@@ -446,7 +487,7 @@ Describe 'the pool of project copies' {
     }
 
     It 'gives back the copy of a run that died' {
-        $dead = Start-Query 'disasm', '0x1000', '-Copies', '1' -Hold 60
+        $dead = Start-Query 'disasm', '0x1000', '-Copies', '1' -Hold
         Wait-Started
         $dead.Process.Kill($true)
         $dead.Process.WaitForExit()
@@ -458,12 +499,15 @@ Describe 'the pool of project copies' {
 
     # The lock handles pass to analyzeHeadless, so a copy Ghidra still has open isn't given out when only pwsh dies.
     It 'keeps the copy of a run whose script died while its Ghidra still runs' {
-        $orphan = Start-Query 'disasm', '0x1000', '-Copies', '1' -Hold 8
+        $orphan = Start-Query 'disasm', '0x1000', '-Copies', '1' -Hold
         Wait-Started
         $orphan.Process.Kill($false)
         $orphan.Process.WaitForExit()
 
-        $result = Invoke-Query 'disasm', '0x2000', '-Copies', '1'
+        $second = Start-Query 'disasm', '0x2000', '-Copies', '1'
+        Wait-Output $second 'waiting'
+        Send-Release
+        $result = Wait-Query $second
         $result.ExitCode | Should -Be 0 -Because $result.Output
         $result.Output | Should -Match 'waiting'
         $runs = @(Get-Runs | Sort-Object Start)
@@ -472,9 +516,11 @@ Describe 'the pool of project copies' {
     }
 
     It 'waits for a rebuild instead of failing for want of a project' {
-        $build = Start-Query 'build', '-Rebuild', '-Signatures', $signatures -Hold 8
+        $build = Start-Query 'build', '-Rebuild', '-Signatures', $signatures -Hold
         Wait-Started
         $query = Start-Query 'disasm', '0x1000'
+        Wait-Output $query 'a Ghidra build is running: waiting'
+        Send-Release
         $buildResult, $queryResult = (Wait-Query $build), (Wait-Query $query)
 
         $buildResult.ExitCode | Should -Be 0 -Because $buildResult.Output
@@ -483,9 +529,11 @@ Describe 'the pool of project copies' {
     }
 
     It 'starts no query during a build' {
-        $build = Start-Query 'build', '-Signatures', $signatures -Hold 8
+        $build = Start-Query 'build', '-Signatures', $signatures -Hold
         Wait-Started
         $query = Start-Query 'disasm', '0x1000'
+        Wait-Output $query 'waiting'
+        Send-Release
         $buildResult, $queryResult = (Wait-Query $build), (Wait-Query $query)
 
         $buildResult.ExitCode | Should -Be 0 -Because $buildResult.Output
@@ -497,9 +545,11 @@ Describe 'the pool of project copies' {
     }
 
     It 'starts a build only once the running queries are done' {
-        $query = Start-Query 'disasm', '0x1000' -Hold 8
+        $query = Start-Query 'disasm', '0x1000' -Hold
         Wait-Started
         $build = Start-Query 'build', '-Signatures', $signatures
+        Wait-Output $build 'waiting'
+        Send-Release
         $queryResult, $buildResult = (Wait-Query $query), (Wait-Query $build)
 
         $queryResult.ExitCode | Should -Be 0 -Because $queryResult.Output
