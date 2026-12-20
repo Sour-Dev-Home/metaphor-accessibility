@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --stealth, docs/findings/stealth-section-discover-script-static.md",
+  "sections": [
+    {"field": "f_0151_007", "maps": [145], "starts": "e_1", "ends": ["e_2"], "on": ["0x2a16", "0x3c13"], "off": ["0x2a04", "0x3c14"]}
+  ]
+}

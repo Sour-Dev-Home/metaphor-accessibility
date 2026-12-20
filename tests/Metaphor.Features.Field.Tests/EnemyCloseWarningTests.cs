@@ -6,7 +6,7 @@ namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The enemy-close warning (#2144): a line with the enemy's side when an awake, live field enemy comes within
 /// the range or its sight is about to reach the player, once per approach, "Clear" once every one has gone; auto-walk
-/// pauses while it lasts and walks on after.</summary>
+/// pauses while it lasts and walks on after; only inside a stealth section.</summary>
 [Trait("Category", "Unit")]
 public sealed class EnemyCloseWarningTests
 {
@@ -21,10 +21,12 @@ public sealed class EnemyCloseWarningTests
     private bool walking;
     private double range = EnemyCloseWarning.RangeSlider.Default;
     private long now = 1000;
+    private bool inSection = true;
     private readonly EnemyCloseWarning warning;
 
     public EnemyCloseWarningTests() => warning = new EnemyCloseWarning(
-        field, said, () => now, () => on, () => walking, () => range, note: notes.Add);
+        field, said, () => now, () => on, () => walking, map => inSection && map == field.Map, () => range,
+        note: notes.Add);
 
     private string[] Said() => [.. said.Said.Select(line => line.Text)];
 
@@ -61,6 +63,45 @@ public sealed class EnemyCloseWarningTests
 
         Assert.Equal(["Enemy close, ahead", "Clear", "Enemy close, ahead"], Said());
         Assert.True(warning.Close);
+    }
+
+    // #2144: the maintainer limited the warning to the stealth section; on any other field an enemy close says nothing.
+    [Fact]
+    public void OutsideAStealthSectionAnEnemyCloseSaysNothingAndHoldsNoWalk()
+    {
+        inSection = false;
+        walking = true;
+
+        Read(Enemy(0, 300));
+
+        Assert.Empty(Said());
+        Assert.False(warning.Close);
+        Assert.Empty(notes);
+    }
+
+    // The section's end flag set while an enemy is close lets go silently, so auto-walk isn't held past it.
+    [Fact]
+    public void TheSectionEndingWhileAnEnemyIsCloseLetsGoSilently()
+    {
+        Read(Enemy(0, 300));
+        inSection = false;
+        Read(Enemy(0, 300));
+        inSection = true;
+        Read(Enemy(0, 300));
+
+        Assert.Equal(["Enemy close, ahead", "Enemy close, ahead"], Said());
+        Assert.True(warning.Close);
+    }
+
+    [Fact]
+    public void AFieldWithoutAMapIdSaysNothing()
+    {
+        field.Map = null;
+
+        Read(Enemy(0, 300));
+
+        Assert.Empty(Said());
+        Assert.False(warning.Close);
     }
 
     [Fact]
@@ -183,7 +224,7 @@ public sealed class EnemyCloseWarningTests
         var walk = new AutoWalk(
             field, () => 0, said, () => true, () => new WalkBindings(KeyH, LB, Y), () => now,
             hold: () => paired?.Close == true);
-        paired = new EnemyCloseWarning(field, said, () => now, () => true, () => walk.Walking, () => range);
+        paired = new EnemyCloseWarning(field, said, () => now, () => true, () => walk.Walking, _ => true, () => range);
         walk.Pad(0, 0, made: true);
         walk.Keys([KeyH]);
         walk.Keys([]);
