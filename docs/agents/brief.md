@@ -57,7 +57,8 @@ shuffled code).
    A feature that needs a by-ear check merges as testing (default off), not as a held PR
    ([workflow](workflow.md#a-feature-that-needs-a-by-ear-check)).
 8. **Deliver**: open a PR whose body says `Closes #<issue>`, then `bash scripts/dev/pr-auto.sh`: it pushes, waits
-   until GitHub shows your new head, then runs `gh pr merge --auto` ([Deliver](workflow.md#deliver)).
+   until GitHub shows your new head, then runs `gh pr merge --auto` ([Deliver](workflow.md#deliver)). Bringing an
+   existing PR up to date from a local branch with another name: `bash scripts/dev/pr-auto.sh --pr <number>`.
 9. **Report** in the length the brief gives, or 150 words ([Report](workflow.md#report)). Send one hand-back, when
    the PR is open or you're blocked; no interim reports.
 

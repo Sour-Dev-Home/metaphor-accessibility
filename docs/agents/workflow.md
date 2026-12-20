@@ -101,8 +101,13 @@ holds one. Passing by ear means a flip PR that removes `Testing = true` and rege
   the ticket `merged into <branch> at <sha>`, so the next agent finds the ticket done.
 - **Anywhere else**: open a PR with the `pr` skill's template, then `bash scripts/dev/pr-auto.sh [timeout]`. It
   pushes (never forces), waits until the PR's `headRefOid` equals your `HEAD`, then runs `gh pr merge --auto`; enabling
-  auto-merge before GitHub shows the new head let the queue take the old one (#1912). The merge queue refuses
-  `--squash` and `--delete-branch`.
+  auto-merge before GitHub shows the new head let the queue take the old one (#1912). It pushes only to an open PR's
+  own head branch, and with no PR for your branch it stops and pushes nothing. The merge queue refuses `--squash` and
+  `--delete-branch`.
+- **Bringing an existing PR up to date** whose branch is checked out in another worktree (git refuses a second
+  checkout, so you work on a local branch with another name): `bash scripts/dev/pr-auto.sh --pr <number> [timeout]`
+  pushes your `HEAD` to that PR's head branch, then waits and turns auto-merge on as above. A plain run would find no
+  PR and stop (#2323).
 - Run `bash scripts/check.sh full`, then push: the pre-push hook reuses the recorded pass
   ([why](../contributors/reference/checks.md#recorded-pass)).
 - Check every push's own exit code (`git push ...; echo $?`), never a pipe's or an echo after it: a pre-push hook that
