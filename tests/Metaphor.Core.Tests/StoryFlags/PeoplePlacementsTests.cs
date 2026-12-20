@@ -144,9 +144,10 @@ public sealed class PeoplePlacementsTests
     }
 
     [Fact]
-    public void APlacementKeepsItsMessageFileAsScriptAndAddsItsTalkScript()
+    public void APlacementNamesItsMessageFileAndItsTalkScript()
     {
-        // fldNpcLayout::vf5 (0x5a37f0, build 548ddc95) formats +0xcc as %s.cnut and +0xec as %s.msg (#2339).
+        // fldNpcLayout::vf5 (0x5a37f0, build 548ddc95) formats +0xcc as %s.cnut and +0xec as %s.msg (#2339);
+        // the .msg one is "messages" since #2358, and no "script" key is left.
         var row = Row("npc_a_01", "npc_a_msg", "talk01");
         Encoding.ASCII.GetBytes("npc_a_talk").CopyTo(row, 0xcc);
         var person = Assert.Single(PeopleTable.Rows("f_0001_001", Table(row))!);
@@ -155,7 +156,8 @@ public sealed class PeoplePlacementsTests
 
         using var d = JsonDocument.Parse(json);
         var p = Assert.Single(d.RootElement.GetProperty("people").EnumerateArray().ToList());
-        Assert.Equal(("npc_a_msg", "npc_a_talk"), (p.GetProperty("script").GetString(), p.GetProperty("talkScript").GetString()));
+        Assert.Equal(("npc_a_msg", "npc_a_talk"), (p.GetProperty("messages").GetString(), p.GetProperty("talkScript").GetString()));
+        Assert.False(p.TryGetProperty("script", out _));
     }
 
     [Fact]

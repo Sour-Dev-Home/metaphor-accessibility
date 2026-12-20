@@ -27,7 +27,7 @@ public sealed class ObjectivePeopleTests
 
     private static string Spot(string slots, string weekdays = "11111", string weather = "1111", string from = "null",
         string hidden = "[]", string days = "null") => $$"""
-        {"field": "f_0001_002", "row": 3, "name": "npc_test", "script": "-", "function": "#",
+        {"field": "f_0001_002", "row": 3, "name": "npc_test", "messages": "-", "talkScript": "-", "function": "#",
          "at": [1100.0, 40.0, 1000.0], "area": 0, "from": {{from}}, "until": null, "chapters": null, "slots": {{slots}},
          "weekdays": "{{weekdays}}", "weather": "{{weather}}", "hidden": {{hidden}}, "days": {{days}}, "hiddenDays": [],
          "holiday": 0, "proven": ["at"], "guessed": []}
