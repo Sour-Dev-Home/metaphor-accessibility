@@ -107,6 +107,30 @@ public sealed class CalendarRowWalksTests
     }
 
     [Fact]
+    public void TheStoryEventsSayWhichMapsAnEventLoads()
+    {
+        // #2377: map 568's post_fadein_init loads map 566's position 0 (story-events.json's `loads`, build 548ddc95).
+        var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, """
+            {"events": [
+              {"id": "COMMON/field/source/script/init/fini_0161_004.cnut:post_fadein_init", "trigger": "call", "field": "f_0161_004", "needs": [], "needsOff": ["0x3130"], "sets": ["0x3130"], "loads": [{"map": 566, "position": 0}]},
+              {"trigger": "walk-in", "field": "f_0153_004", "object": "volume", "key": "e_2", "needs": [], "needsOff": [], "sets": ["0x3c17"], "loads": []}
+            ]}
+            """);
+        try
+        {
+            var events = StoryData.Events(file);
+
+            Assert.Equal([new Metaphor.Features.Field.MapCall(566, 0)], events[0].Loads);
+            Assert.Null(events[1].Loads);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void TheStoryEventsSayWhichEventsCallTheCalendar()
     {
         var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");

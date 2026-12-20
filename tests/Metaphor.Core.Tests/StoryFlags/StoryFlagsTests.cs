@@ -54,6 +54,11 @@ public sealed class StoryFlagsTests
         public Code Scene(string id) =>
             Op(ScriptSteps.PrepCallK, Constant("SeqCallEvent"), 1).Op(ScriptSteps.Load, Constant(id), 2).Op(ScriptSteps.Call, 1, 1);
 
+        // A map load with two constants, as map 568's entry script calls DNG_G_callfield_areachange_eventend (#2377).
+        public Code Load(int map, int position) =>
+            Op(ScriptSteps.PrepCallK, Constant("DNG_G_callfield_areachange_eventend"), 1)
+                .Op(ScriptSteps.LoadInt, map, 2).Op(ScriptSteps.LoadInt, position, 3).Op(ScriptSteps.Call, 1, 1);
+
         public SquirrelFunction Build(string name) => new(name, constants, code);
 
         private Code Call(string name, int flag) =>
@@ -267,6 +272,29 @@ public sealed class StoryFlagsTests
         Assert.Empty(node.Branches[1].Sets);
         Assert.True(node.Branches[1].Calendar);
         Assert.False(node.CalendarAlways);
+    }
+
+    [Fact]
+    public void AMapLoadUnderTheBlocksOwnGuardRunsWithIt()
+    {
+        // if (BitGet(A) == 0) { BitOn(A); load(566, 0); }: map 568's post_fadein_init (#2377).
+        var code = new Code().Get(0xa, "== 0").IfFalseSkip(7).On(0xa).Load(566, 0);
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.Equal([0xa], node.NeedsOff);
+        Assert.Equal([new MapCall(566, 0)], node.Loads);
+    }
+
+    [Fact]
+    public void AMapLoadOnOneBranchOfTheBlockIsNotTakenAsEveryRuns()
+    {
+        // BitOn(A); if (x) { load(566, 0); }: x is no flag, so the load may not run.
+        var code = new Code().On(0xa).Op(ScriptSteps.Jz, 4, 9).Load(566, 0);
+
+        var node = Assert.Single(Nodes(code));
+
+        Assert.Empty(node.Loads);
     }
 
     [Fact]

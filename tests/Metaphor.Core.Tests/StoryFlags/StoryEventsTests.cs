@@ -41,6 +41,11 @@ public sealed class StoryEventsTests
             return Op(ScriptSteps.Call, Closure, result, Closure + 1, (byte)(arguments.Length + 1));
         }
 
+        // name(map, position) with both loaded as integer constants, as an entry script loads a map (#2377).
+        public Asm Load(string name, int map, int position) =>
+            Op(ScriptSteps.PrepCallK, Constant(name), Closure, 0, Closure + 1).Int(Closure + 2, map).Int(Closure + 3, position)
+                .Op(ScriptSteps.Call, Closure, 0xff, Closure + 1, 3);
+
         public Asm IfFalseSkip(byte register, int skip) => Op(ScriptSteps.Jz, skip, register);
 
         public Asm Jump(int skip) => Op(ScriptSteps.Jmp, skip);
@@ -434,6 +439,20 @@ public sealed class StoryEventsTests
 
         Assert.Contains("\"0x10\": \"USED\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("UNUSED", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheEventsJsonListsTheMapsABlockLoads()
+    {
+        // BitOn(0x10); DNG_G_callfield_areachange_eventend(566, 0): map 568's entry moves the player on (#2377).
+        var f = new Asm().Int(3, 0x10).Call("BitOn", 0xff, 3).Load("DNG_G_callfield_areachange_eventend", 566, 0).Build("f");
+        var result = EventFolder.Build([("a.cnut", new[] { f })], new TriggerTables());
+
+        using var doc = System.Text.Json.JsonDocument.Parse(EventWriter.Json(result, new Dictionary<int, string>()));
+
+        var load = Assert.Single(Assert.Single(doc.RootElement.GetProperty("events").EnumerateArray()).GetProperty("loads")
+            .EnumerateArray());
+        Assert.Equal((566, 0), (load.GetProperty("map").GetInt32(), load.GetProperty("position").GetInt32()));
     }
 
     [Fact]

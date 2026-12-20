@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Metaphor.Features.Field;
 
 namespace Metaphor.FieldWalk;
 
@@ -44,10 +45,13 @@ public sealed record StoryRow(int Row, int Starts, int EndedBy, int? Later, IRea
 /// it sets flags. <paramref name="Step"/> is the story step flag it fires before, or null. <paramref name="Calendar"/>:
 /// its block calls <c>SeqCallCalendar()</c> (<c>story-events.json</c>'s <c>calendar</c>). <paramref name="CalledWith"/>:
 /// when that call is on one branch of the block, the flags set on that same branch (<c>branches</c>, #2326); null when
-/// it runs every time the block does. <paramref name="Id"/>: the event's id in <c>story-events.json</c>, or null.</summary>
+/// it runs every time the block does. <paramref name="Id"/>: the event's id in <c>story-events.json</c>, or null.
+/// <paramref name="Loads"/>: the maps and arrival positions its block loads every time it runs (<c>loads</c>, #2377), as
+/// map 568's <c>post_fadein_init</c> loads map 566's position 0; null for none.</summary>
 public sealed record StoryTriggerRecord(
     string Field, string Kind, string? Function, IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff,
-    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false, IReadOnlyList<int>? CalledWith = null, string? Id = null)
+    IReadOnlyList<int> Sets, int? Step = null, bool Calendar = false, IReadOnlyList<int>? CalledWith = null, string? Id = null,
+    IReadOnlyList<MapCall>? Loads = null)
 {
     /// <summary>Whether the run of the event that sets <paramref name="flag"/> calls the calendar too.</summary>
     public bool CallsCalendarWith(int flag) => Calendar && (CalledWith ?? Sets).Contains(flag);
@@ -115,8 +119,14 @@ public static class StoryData
                     field, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
                     Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
                     Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
-                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"))))];
+                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"), Loads: Loads(pair.Story))))];
     }
+
+    // The maps an event's block loads with constants (story-events.json's `loads`, #2377), or null for none.
+    private static MapCall[]? Loads(JsonElement story) =>
+        story.TryGetProperty("loads", out var loads) && loads.ValueKind == JsonValueKind.Array && loads.GetArrayLength() > 0
+            ? [.. loads.EnumerateArray().Select(load => new MapCall(load.GetProperty("map").GetInt32(), load.GetProperty("position").GetInt32()))]
+            : null;
 
     // The flags an event sets on the branches its calendar call runs with (story-events.json's `branches`, #2326), or null
     // when the call runs every time the block does (`calendarAlways`). A calendar event without `calendarAlways` is from
@@ -256,6 +266,17 @@ public sealed class StoryFlagGraph : IFlagGraph
         fieldOf(map) is { } field && EntryPlacement.Known.FirstOrDefault(known => known.Field == field && known.Applies(flags)) is { } placed
             ? new Arrival(map, placed.X, placed.Y, placed.Z)
             : null;
+
+    /// <summary>The first load of an entry event of map <paramref name="map"/>'s field whose flags allow it: the entry
+    /// script moves the player on (#2377, map 568's <c>post_fadein_init</c> to map 566).</summary>
+    public MapCall? MovedOnEntry(int map, Func<int, bool> flags)
+    {
+        ArgumentNullException.ThrowIfNull(flags);
+        return fieldOf(map) is { } field
+            ? triggers.FirstOrDefault(record => record.Field == field && record.Loads is { Count: > 0 } &&
+                Kind(record) == TriggerKind.Entry && Allowed(record.Needs, record.NeedsOff, flags))?.Loads![0]
+            : null;
+    }
 
     public IReadOnlyList<FlagChange> Effects(int map, string thing, TriggerKind trigger, Func<int, bool> flags)
     {

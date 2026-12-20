@@ -36,6 +36,10 @@ public enum StepKind
 
     /// <summary>A call that asks the player to choose (<see cref="ScriptSteps.ChoiceCalls"/>); not an effect.</summary>
     Choice,
+
+    /// <summary>A map load (<see cref="ScriptSteps.IsMapLoad"/>) with two integer constants, the map and the arrival
+    /// position, in <see cref="ScriptStep.Load"/> (#2377); not an effect of its own.</summary>
+    MapLoad,
 }
 
 /// <summary>A flag call whose flag a static read can't name: the call (<c>BitOn</c>, <c>BitOff</c>, <c>BitGet</c>),
@@ -55,6 +59,9 @@ public readonly record struct ScriptStep(
     /// <c>_OP_AND</c> and <c>_OP_MOVE</c>: the other side may be no flag test, so the test alone isn't the whole
     /// condition (#2326).</summary>
     public bool Joined { get; init; }
+
+    /// <summary>For a <see cref="StepKind.MapLoad"/>, the map and arrival position it loads (#2377).</summary>
+    public MapCall? Load { get; init; }
 }
 
 /// <summary>Turns a function's instructions into the steps the story order needs, using Squirrel 3's opcode numbers
@@ -82,6 +89,13 @@ public static partial class ScriptSteps
     {
         "MsgRequestSelect_Ex", "MsgGetSelectedID",
     };
+
+    /// <summary>Whether <paramref name="name"/> loads a map: the names <see cref="HelperMapCalls.Loaders"/> lists and any
+    /// starting <c>DNG_G_callfield</c>, the wrappers' family, as <c>HelperMapCalls</c> reads them
+    /// (docs/findings/field-geometry-script-exits-static.md). Map 568's entry script loads map 566 with
+    /// <c>DNG_G_callfield_areachange_eventend(566, 0)</c> (game build 548ddc95, #2377).</summary>
+    public static bool IsMapLoad(string name) =>
+        HelperMapCalls.Loaders.Contains(name) || name.StartsWith("DNG_G_callfield", StringComparison.Ordinal);
 
     /// <summary>The function's steps in instruction order. Flag calls whose flag isn't an integer constant (a
     /// variable) are counted in <paramref name="unresolved"/> and left out.</summary>
@@ -178,6 +192,13 @@ public static partial class ScriptSteps
                         }
                     }
                     steps.AddRange(Scenes(function, i, call));
+                    break;
+                case var loader when IsMapLoad(loader):
+                    // loader(map, position) with both integer constants, as SquirrelMapCalls reads a map call.
+                    if (call - i == 3 && code[i + 1].Op == LoadInt && code[i + 2].Op == LoadInt)
+                    {
+                        steps.Add(new(i, StepKind.MapLoad) { Load = new(code[i + 1].Arg1, code[i + 2].Arg1) });
+                    }
                     break;
                 default:
                     steps.AddRange(Scenes(function, i, call));

@@ -59,8 +59,9 @@ public sealed record Dungeon(
     /// <summary>Chapter 10's dungeon, maps 565 to 572 and 574: dungeon flags 0x3c54 (map 565's <c>init</c>) to 0x3c5f (map
     /// 574's <c>door_0003</c>), then map 574's <c>door_0002</c>, which sets 0x3104 and calls the calendar; with it on,
     /// <c>D11_clear_yoru</c> sets row 89's 0x1202 that night (docs/findings/chapter10-story-steps-static.md, steps 3 to 13).
-    /// The west wing's 0x3c5c and the east wing's 0x3c5d may come in either order; the walk takes the flags' order. Row 89
-    /// is current throughout.</summary>
+    /// The west wing's 0x3c5c and the east wing's 0x3c5d may come in either order: map 569's icon points hold a #79 marker
+    /// by each wing's door, and neither wing's event needs the other's flags. The walk takes the east wing first, one
+    /// crossing away, as the guidance leads (<see cref="StageWalks"/>, #2377). Row 89 is current throughout.</summary>
     public static readonly Dungeon CapitalDungeon = new(
         "the capital's dungeon", 0x3c54, 0x3c5f, [.. Enumerable.Repeat(89, 0x3c5f - 0x3c54 + 1)], "f_0161_010", "door_0002",
         "D11_clear");

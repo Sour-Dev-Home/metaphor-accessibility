@@ -1,3 +1,5 @@
+using Metaphor.Features.Field;
+
 namespace Metaphor.FieldWalk;
 
 /// <summary>How the player sets off a thing's story effects.</summary>
@@ -35,6 +37,10 @@ public interface IFlagGraph
     /// <summary>Where map <paramref name="map"/>'s entry script sets the player down on arrival while the flags read as
     /// <paramref name="flags"/> says (<see cref="EntryPlacement"/>), or null to stay at the arrival.</summary>
     Arrival? PlacedOnEntry(int map, Func<int, bool> flags) => null;
+
+    /// <summary>The map and arrival position map <paramref name="map"/>'s entry script loads on arrival while the flags
+    /// read as <paramref name="flags"/> says (#2377: map 568's moves the player to map 566), or null to stay.</summary>
+    MapCall? MovedOnEntry(int map, Func<int, bool> flags) => null;
 }
 
 /// <summary>One event's record: on <paramref name="Map"/>'s <paramref name="Thing"/>, by <paramref name="Trigger"/>,

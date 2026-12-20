@@ -125,14 +125,87 @@ public sealed class DungeonClearRowsTests
         Assert.Equal((0x3c5f, "interact", 574, (string?)null), (last.Flag, last.Trigger, last.Goal?.Map, last.Problem));
     }
 
+    // story-events.json's events of chapter 10's middle stages, with the maps their blocks load (#2377, build 548ddc95):
+    // map 569's door_0008, the wings (map 570's door_0004, map 572's entry), and map 569's entry once both are done.
+    private static readonly StoryTriggerRecord[] Wings =
+    [
+        .. Events,
+        new("f_0161_005", "door", "door_0008", [], [0x3131], [0x3c5b, 0x3131]),
+        new("f_0161_006", "door", "door_0004", [0x313a], [0x313b], [0x313b, 0x30fd, 0x3c5d]),
+        new("f_0161_008", "entry", "init", [], [0x3142], [0x3142, 0x30fe]),
+        new("f_0161_008", "entry", "post_fadein_init", [], [0x314b], [0x314b, 0x3c5c], Loads: [new(569, 0)]),
+        new("f_0161_005", "entry", "post_fadein_init", [0x313b, 0x3142], [0x3133], [0x3133, 0x3c5e, 0x3103, 0x11ff]),
+    ];
+
+    [Fact]
+    public void Map568sEntryScriptMovesThePlayerToMap566WhoseEntrySetsTheNextFlag()
+    {
+        // Map 568's init sets 0x312f; its post_fadein_init sets 0x3130 and loads map 566's position 0, whose
+        // post_fadein_init with 0x312f on sets 0x3c5a (chapter 10, steps 6 and 7; story-events.json, build 548ddc95).
+        // Before #2377 the walk stayed on map 568 and went back through its door to map 567.
+        var walks = Committed.Value;
+        StoryTriggerRecord[] events =
+        [
+            new("f_0161_004", "entry", "init", [], [0x312f], [0x312f, 0x30fc]),
+            new("f_0161_004", "entry", "post_fadein_init", [], [0x3130], [0x3130], Loads: [new(566, 0)]),
+            new("f_0161_002", "entry", "post_fadein_init", [0x312f], [0x310b], [0x310b, 0x3c5a, 0x3102, 0x11fe]),
+        ];
+        var graph = new StoryFlagGraph(walks.Rows, events, [], walks.World.FieldOf, walks.World.FunctionOf);
+
+        var game = new FakeFieldGame(walks.World, graph, walks.World.Arrivals(568)[0]);
+        var back = new FakeFieldGame(walks.World,
+            new StoryFlagGraph(walks.Rows, events, [0x3130], walks.World.FieldOf, walks.World.FunctionOf), walks.World.Arrivals(568)[0]);
+
+        Assert.Equal(566, game.Map.Id);
+        Assert.Equal((walks.World.Arrivals(566)[0].X, walks.World.Arrivals(566)[0].Z), (game.X, game.Z));
+        Assert.True(game.Has(0x3c5a));
+        Assert.Equal(568, back.Map.Id);
+    }
+
+    [Fact]
+    public void TheCapitalDungeonsEastWingComesFirstAndTheWestWingsMoveEndsTheStageAfter()
+    {
+        // Neither wing's event needs the other's flags, and map 569's 0x3c5e needs both: the east wing (map 570, one
+        // crossing from map 569) comes before the west (map 572, two), as the guidance leads. Map 572's entry then moves
+        // the player to map 569, whose entry sets 0x3c5e at once: 0x3c5c's stage has nothing to walk.
+        var plans = Stages(Dungeon.CapitalDungeon, Wings).Plans;
+
+        Assert.Equal([0x3c5b, 0x3c5d, 0x3c5c, 0x3c5e], plans.Select(plan => plan.Flag).Where(flag => flag is >= 0x3c5b and <= 0x3c5e));
+        var east = plans.Single(plan => plan.Flag == 0x3c5b);
+        var west = plans.Single(plan => plan.Flag == 0x3c5d);
+        var back = plans.Single(plan => plan.Flag == 0x3c5c);
+        Assert.Equal((0x3c5d, 570), (east.Goal?.Flag, east.Goal?.Map));
+        Assert.Equal((0x3c5c, 572), (west.Goal?.Flag, west.Goal?.Map));
+        Assert.True(back.OnArrival);
+        Assert.Equal("the script that sets it loads map 569, whose entry ends it", back.Problem);
+        Assert.Equal(0x3c5f, plans[^1].Flag);
+    }
+
+    [Fact]
+    public void OfTwoIndependentStagesTheFartherOneKeepsItsPlaceInFlagOrder()
+    {
+        // Made-up setters: 0x3c5c on map 570 (one crossing from map 569), 0x3c5d on map 572 (two): no swap.
+        StoryTriggerRecord[] events =
+        [
+            .. Events,
+            new("f_0161_005", "door", "door_0008", [], [0x3131], [0x3c5b, 0x3131]),
+            new("f_0161_006", "entry", "post_fadein_init", [], [], [0x3c5c]),
+            new("f_0161_008", "entry", "post_fadein_init", [], [], [0x3c5d]),
+        ];
+
+        var plans = Stages(Dungeon.CapitalDungeon, events).Plans;
+
+        Assert.Equal([0x3c5b, 0x3c5c, 0x3c5d], plans.Select(plan => plan.Flag).Where(flag => flag is >= 0x3c5b and <= 0x3c5d));
+    }
+
     private static StageWalk Last(Dungeon dungeon, int map, bool reached) =>
         new(dungeon.LastFlag, dungeon.Row(dungeon.LastFlag), "walk-in", map, map, map, reached, 1, 1, "");
 
-    private static StageWalks Stages(Dungeon dungeon)
+    private static StageWalks Stages(Dungeon dungeon, IReadOnlyList<StoryTriggerRecord>? events = null)
     {
         var data = RealMapsTests.DataFolder();
         var world = FieldFilesWorld.Load(Path.Combine(data, "fields", "maps"), (_, _) => null, (_, _) => null);
-        return new(new RealWalks(data, world, archive: null, Events), dungeon);
+        return new(new RealWalks(data, world, archive: null, events ?? Events), dungeon);
     }
 
     // No ground without the game's archive: every bed is taken as reachable, as in TimeWalksTests.
