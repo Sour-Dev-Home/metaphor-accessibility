@@ -11,6 +11,7 @@ sounds.hitNulled | Nulled hit sound | on | done
 sounds.hitResist | Resisted hit sound | on | done
 sounds.hitWeak | Weak hit sound | on | done
 sounds.mark | Mark sound | on | done
+sounds.newArchetype | New archetype sound | on | done
 sounds.sidePath | Side path sound | on | done
 sounds.squadBattleInReach | Squad Battle cue sound | on | done
 sounds.strikeInReach | Strike in reach sound | on | done

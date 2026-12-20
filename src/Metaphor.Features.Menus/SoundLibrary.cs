@@ -137,6 +137,12 @@ public sealed class SoundLibrary
             "An action missed, after any hit sound, with hit results set to sounds or both. A quick swoop down, " +
             "with no note to hold on to.",
             Cue: Cue.HitMissed),
+        Cue.NewArchetype => new(
+            "New archetype",
+            "a party member gained an archetype",
+            "A party member gained an archetype, as the line that names it is queued, with new archetypes on. A " +
+            "major chord climbed quickly, a breath, then the top note: a small fanfare.",
+            Cue: Cue.NewArchetype),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 
