@@ -42,10 +42,11 @@ public sealed class RowSettersDataTests
             .SelectMany(s => Strings(s.GetProperty("needs")).Concat(Strings(s.GetProperty("needsOff"))));
 
         // The tool builds these lists so they agree; this guards a hand edit. The pins below catch a regenerated file
-        // that drifts: the counts the finding reports (docs/findings/story-events-from-scripts-static.md).
+        // that drifts: the counts the findings report (docs/findings/story-events-from-scripts-static.md; 34 since the
+        // reader reads compiled `&&` guards, docs/findings/story-event-branches-static.md).
         Assert.All(flags, f => Assert.True(set.Contains(f) ^ unset.Contains(f), f));
         Assert.Subset(tested, unset);
-        Assert.Equal(26, tested.Count);
+        Assert.Equal(34, tested.Count);
         Assert.Equal(["0x118b"], unset);
     }
 
