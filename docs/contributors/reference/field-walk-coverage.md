@@ -130,7 +130,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-36 of 59 flags reached (61%); 36 of the 42 with a field walk (86%).
+39 of 59 flags reached (66%); 39 of the 42 with a field walk (93%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -163,13 +163,13 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c2e | 41 | walk-in | 185 | 185 | reached | 185 | 44.7 | 2 |  |  |
 | 0x3c2f | 41 | walk-in | 185 | 185 | reached | 185 | 55.8 | 2 |  |  |
 | 0x3c30 | 41 | walk-in | 185 | 185 | reached | 185 | 62.3 | 2 |  |  |
-| 0x3c31 | 41 | walk-in | 185 | 187 | reached | 187 | 40.7 | 2 |  |  |
+| 0x3c31 | 41 | walk-in | 185 | 187 | reached | 187 | 41.3 | 2 |  |  |
 | 0x3c32 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
 | 0x3c33 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
 | 0x3c34 | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
-| 0x3c35 | 41 | walk-in | 187 | 187 | failed | 187 | 600.0 | 2 |  | the time budget ran out |
+| 0x3c35 | 41 | walk-in | 187 | 187 | failed | 187 | 600.0 | 1 |  | the time budget ran out |
 | 0x3c36 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
-| 0x3c37 | 41 | walk-in | 187 | 187 | failed | 187 | 37.9 | 40 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
+| 0x3c37 | 41 | walk-in | 187 | 187 | reached | 187 | 28.2 | 1 |  |  |
 | 0x3c38 | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c39 | 41 | entry | 187 | 188 | reached | 188 | 29.9 | 2 |  |  |
 | 0x3c3a | 41 | entry | 188 | 189 | reached | 189 | 28.5 | 2 |  |  |
@@ -188,8 +188,8 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c47 | 49 | interact | 216 | 220 | failed | 215 | 193.7 | 40 |  | pressed O 40 times without arriving |
 | 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
 | 0x3c4c | 63 | entry | 203 | 206 | reached | 206 | 219.4 | 6 |  |  |
-| 0x3c4d | 63 | walk-in | 206 | 207 | failed | 207 | 478.5 | 40 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
-| 0x3c4e | 63 | interact | 207 | 207 | failed | 207 | 273.1 | 40 |  | pressed O 40 times without arriving |
+| 0x3c4d | 63 | walk-in | 206 | 207 | reached | 207 | 564.6 | 2 |  |  |
+| 0x3c4e | 63 | interact | 207 | 207 | reached | 207 | 94.4 | 1 |  |  |
 | 0x3c4f | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c50 | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
 | 0x3c51 | 63 | walk-in | 209 | 209 | reached | 209 | 55.7 | 2 |  |  |

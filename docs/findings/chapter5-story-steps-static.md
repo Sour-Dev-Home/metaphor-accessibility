@@ -58,7 +58,7 @@ From the story graph over `0x11a5` to `0x11a9` (91 nodes, 18 edges), the named f
 | 1 | `0x11a5` | proven | 07-05 `yoake`; `asa` places map 29 position 1 (the tavern) | `day_05_yoake` sets `0x11a5`, `set_day_limit(12)` | |
 | 2 | none | guess | maps 29, 5, 7, 183, 184 | walking to the waterway; no field marker for row 41 exists | drafts at each exit on the way |
 | 3 | `0x3c2e`–`0x3c31` | proven | map 185 | `post_fadein_init` (first visit, `0x2d11` off) sets `0x3c2e`; `e_2`, `e_3`, `e_4` set `0x3c2f`–`0x3c31`; `door_0001` leads to map 187 | the game's markers #34 to #38 |
-| 4 | `0x3c32`–`0x3c38` | proven | map 187 | `e_1` sets `0x3c32`–`0x3c34`; the six switches, then `suimencheck` sets `0x3c35`; `e_2` sets `0x3c36`, `0x3c37`; `e_3` sets `0x3c38`; `e_4` plays `e07_029_104m` and moves to map 188 position 0 | drafts at the six switches before `0x3c35`, then markers #41 to #45 |
+| 4 | `0x3c32`–`0x3c38` | proven | map 187 | `e_1` sets `0x3c32`–`0x3c34`; the six switches, then `suimencheck` sets `0x3c35`; `e_2` sets `0x3c36`, `0x3c37`; `e_3` sets `0x3c38`; `e_4` plays `e07_029_104m` and moves to map 188 position 0 | drafts at the six switches before `0x3c35`, then at `e_2` and `e_3`, then markers from `0x3c38` ([#2369](dungeon-markers-short-of-triggers-static.md)) |
 | 5 | `0x3c3a` | proven | map 188 | `post_fadein_init` sets `0x3c3a`; `door_0001` (once) plays `e07_030_001m`, `e07_029_106m` and moves to map 189 position 0 | marker #46 |
 | 6 | `0x3c3b`–`0x3c3d`, `0x11a6`, `0x11a7` | proven | map 189 | `pre_fadein_init` leaves the hero alone with member 11; the three cell switches free members 4, 2 and 3; `e_end` sets `0x2d03`, `0x3c3d`, `0x11a6`, `0x11a7` | drafts at the three switches before `0x3c3d`, then marker #49 to the way back |
 | 7 | `0x3c3e`, `0x11a8` | proven | map 188 | `post_fadein_init` with `0x2d03` sets `0x3c3e`; `door_0006` plays `e07_032_003m`, `e07_032_001`, battle `0x262`, `e07_033_001`, sets `0x11a8`, calls `SeqCallCalendar()` | marker #50, 1,517 units past `door_0006` |
@@ -181,8 +181,9 @@ Left, each with why:
 ending at map 188's `door_0006` (sets `0x11a8`, calls the calendar). A row whose setters name a dungeon's clear script
 and isn't before its last stage's row is that dungeon's clear (`Dungeon.Clears`): row 41's setters copy both
 `common_D6_clear_yugata` and `common_D7_clear_yoru`, and the waterway, not the warship, clears it. The sweep reaches the
-last stage, so row 41 is reached in simulation. `0x3c35` (no join from the switch floor up to area 1) and `0x3c37`
-(#43 stands 1,061 units short of `e_3`) fail: #2369. `0x3c34`, `0x3c38`, `0x3c3b` and `0x3c3c` have no walk: a
+last stage, so row 41 is reached in simulation. `0x3c35` fails: no join from the switch floor up to area 1
+(#2369). `0x3c37` is reached since a draft leads to `e_3`, which #43 stands 1,061 units short of
+([the note](dungeon-markers-short-of-triggers-static.md)). `0x3c34`, `0x3c38`, `0x3c3b` and `0x3c3c` have no walk: a
 gimmick, a scene's move to map 188 and map 189's entry enemies set the next flag.
 
 ## Steps

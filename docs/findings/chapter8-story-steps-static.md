@@ -96,7 +96,8 @@ middle leads to 206; 206's `door_0003` at its bottom to 207, a hall whose lifts 
 (9 of 9 arrivals), 209, 197 and 194; on 205 (#64 over three levels), 207 (#66 to #69) and 208 (#68) it reaches none:
 #67 and #69 on map 207 and #68 on 208 stand in the lift cars (areas of 210 to 231 cells, walled off), #66 and #68 on
 207 on a part no route joins. A draft there would not help: the game's marker wins over a draft while it has ground
-of its own (`MarkerFloors`), so these are left for a by-ear run.
+of its own (`MarkerFloors`), so these are left for a by-ear run. Map 207's markers are since shut until `0x3c4f`, with
+drafts at `e_2` and `door_0014` ([the note](dungeon-markers-short-of-triggers-static.md)).
 
 **Step 13, the runner's bed.** The game's #74 on map 114 stands at (-312, -2026), 172 units from `Col_Bed`
 (`collision_025`, (-140, 446, -2026)), whose script (`fini_0030_001`'s `Bed_Object`) reads `0x11dd` and `0x11de`; map
@@ -248,8 +249,9 @@ set `0x3c51` with `0x2fb4` and `0x2f28`, so the temple's flags run `0x3c4c` to `
 `tools/Metaphor.FieldWalk/Dungeon.cs` walks them, all row 63, the last ending at map 209's `e_1` (sets `0x2f0a`).
 Copies of `common_D8_clear_yoru` and `_shinya` are rows 63 and 64's setters, so the temple clears both, reached in
 simulation. No way on the world model
-leads to map 209, so its stage starts at map 209's first arrival, as the stage walks do there. `0x3c4d` (the east copy
-of #65, far from `e_2`) and `0x3c4e` (#66 on an area no route joins) fail: #2370. `0x3c4f` and `0x3c50` have no walk:
+leads to map 209, so its stage starts at map 209's first arrival, as the stage walks do there. `0x3c4d` and `0x3c4e` are
+reached since drafts lead to `e_2` and `door_0014`, not to the east copy of #65 and to #66 on an area no route joins
+(#2370, [the note](dungeon-markers-short-of-triggers-static.md)). `0x3c4f` and `0x3c50` have no walk:
 map 208's entry enemies and the gimmick set the next flag.
 
 ## Steps
