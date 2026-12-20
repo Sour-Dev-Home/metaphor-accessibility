@@ -89,7 +89,7 @@ page type goes in which docs folder.
 | Pester | PowerShell script tests | [`onboard.ps1`](../../scripts/setup/onboard.ps1) (PowerShell Gallery pin, which CI installs); [`run-pester.sh`](../../scripts/check/run-pester.sh) takes 5.0 or later and warns off the pin |
 | Stryker.NET | weekly mutation testing | [`.config/dotnet-tools.json`](../../.config/dotnet-tools.json) |
 | lychee, Vale | `check.sh docs` | [`install-docs-tools.sh`](../../scripts/setup/install-docs-tools.sh) |
-| markdownlint, Node.js | `check.sh docs` | [`tools/docs/package.json`](../../tools/docs/package.json); Node.js LTS from `onboard.ps1` |
+| markdownlint, Node.js | `check.sh docs` and `full` | [`tools/docs/package.json`](../../tools/docs/package.json); Node.js LTS from `onboard.ps1` |
 | Visual C++ Redistributable | lychee on Windows | [`onboard.ps1`](../../scripts/setup/onboard.ps1) (winget pin) |
 | OSV-Scanner | CI's vulnerability audit | [`vuln-audit.sh`](../../scripts/ci/vuln-audit.sh) |
 | GitHub CLI (`gh`) | issues and pull requests | [`onboard.ps1`](../../scripts/setup/onboard.ps1) (winget pin) |
@@ -104,6 +104,7 @@ page type goes in which docs folder.
 | `METAPHOR_RELOADED_EXE` | Reloaded-II's launcher for the dev scripts, when it isn't in Reloaded-II's config |
 | `METAPHOR_GAME_DATA` | your extracted game files for the `RoundTrip` tests (default: `extracted/`) |
 | `METAPHOR_CHECK_SLOTS` | how many check runs may build at once on this machine (default 2) |
+| `METAPHOR_BUILD_NODES` | the MSBuild nodes each local check build or test may use, `-maxCpuCount` (default 4; CI is uncapped). Builds also run with `-nodeReuse:false` ([`dotnet-cap.sh`](../../scripts/check/dotnet-cap.sh)) |
 | `METAPHOR_TEST_JOBS` | parallel jobs for the test pools (`1` runs one at a time) |
 | `METAPHOR_PESTER_BATCH` | Pester tests per process in `run-pester.sh` (default 4) |
 | `METAPHOR_NO_WSL` | `1` runs the check-script suites in Git Bash even with WSL set up |

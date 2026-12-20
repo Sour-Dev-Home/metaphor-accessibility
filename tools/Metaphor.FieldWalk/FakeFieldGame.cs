@@ -299,7 +299,8 @@ public sealed class FakeFieldGame
         next < ClosedDoor && next < Ground(thing.X, thing.Z) + (step / 2));
 
     // Sets off each trigger the player has just walked into, once until they leave it; an exit the player steps on
-    // leads on, its arrival returned.
+    // leads on, its arrival returned. A prompt volume's story waits for a confirm (ConfirmOnDoor); one that leads to
+    // another map still leads on when walked into, as before (#1871 review: the runner's cabin and deck).
     private Arrival? Entered()
     {
         Arrival? leads = null;
@@ -309,7 +310,10 @@ public sealed class FakeFieldGame
             var near = thing.Holds(X, Z, BodyRadius) && thing.OnFloor(Y);
             if (near && inside.Add(key) && thing.Active(flags.Contains))
             {
-                Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));
+                if (!thing.Prompt)
+                {
+                    Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));
+                }
                 leads ??= thing.Leads;
             }
             else if (!near)
@@ -326,8 +330,13 @@ public sealed class FakeFieldGame
     {
         // A volume the player confirms in, such as the camp's bed (docs/findings/field-prompt-volumes-are-kind-2-rows.md).
         // That the game takes it before someone within reach is [NEEDS VERIFICATION].
+        // A prompt's script runs on the confirm whatever kind its story trigger lists: story-triggers.json lists every
+        // volume as a walk-in collision, row 3's prompt Col_e02_003_001 too (#1871).
         if (Map.Things.Where(thing => thing.Kind == ThingKind.Trigger && thing.Holds(X, Z) && thing.OnFloor(Y) && thing.Active(flags.Contains))
-            .Select(thing => (Thing: thing, Changes: graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)))
+            .Select(thing => (Thing: thing, Changes: thing.Prompt
+                ? graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)
+                    .Concat(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains)).ToList()
+                : [.. graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)]))
             .FirstOrDefault(prompt => prompt.Changes.Count > 0) is { Thing: { } prompted } prompt)
         {
             crossed.Add((Map.Id, prompted));

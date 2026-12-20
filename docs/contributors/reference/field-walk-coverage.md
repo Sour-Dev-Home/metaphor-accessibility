@@ -8,38 +8,107 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 
 ## Rows
 
-11 of 28 rows reached (39%); 11 of the 11 with a field walk (100%).
+22 of 94 rows reached by a walk (23%); 22 of the 25 with a field walk (88%). 44 of the 59 that time ends are reached in simulation (75%).
+Rows 1 to 28: 11 reached by a walk, 17 in simulation, 0 not reached.
+
+Reached in simulation: time ends the row, and the walk moved time on from static data (#1871): the scheduler's slots (data/calendar/schedule.json), a night's rest at a bed or camp the world model places and an arrival reaches, a scripted trip over the travel map's open paths (data/travel/, whose days are unverified), an activity passing one slot, or the dungeon's clear script once its last stage is walked. Each slot passed sets its flags. That the game's bed, camp, trip or activity moves time so is unverified by ear.
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 0x1168 | walk-in | 151 | reached | 72.0 | 1 | 0 |  |  |
 | 2 | 0x116a | walk-in | 3 | reached | 13.6 | 2 | 0 |  |  |
-| 3 | 0x116c | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 4 | 0x116e | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 5 | 0x116f | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 6 | 0x1170 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 7 | 0x1173 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 8 | 0x1174 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
+| 3 | 0x116c | calendar, by interact | 26 | reached in simulation | 0.4 | 1 | 0 | 26 collision_004 (-121, 0) | walk to map 26's calendar call, pass time, rest at map 20 collision_003 |
+| 4 | 0x116e | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0001_001 to f_0150_002 (3 paths, 4 days by the travel data, 2 by the schedule), pass time |
+| 5 | 0x116f | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 374 collision_000 |
+| 6 | 0x1170 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 374 collision_000 |
+| 7 | 0x1173 | calendar | - | reached in simulation | - | 0 | 0 |  | travel f_0150_002 to f_0151_001 (2 paths, 2 days by the travel data, 0 by the schedule), pass time ×2, rest at map 147 collision_002 |
+| 8 | 0x1174 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 147 collision_002, travel f_0151_001 to f_0001_001 (1 paths, 1 days by the travel data, 3 by the schedule) |
 | 9 | 0x1176 | interact | 2 | reached | 59.0 | 2 | 0 |  |  |
-| 10 | 0x1177 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 11 | 0x117a | interact | 159 | reached | 121.5 | 4 | 0 |  |  |
-| 12 | 0x117b | interact | 159 | reached | 121.5 | 4 | 0 |  |  |
-| 13 | 0x117c | interact | 159 | reached | 121.5 | 4 | 0 |  |  |
-| 14 | 0x117d | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 15 | 0x117e | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 16 | 0x1183 | walk-in | 169 | reached | 27.8 | 2 | 0 |  |  |
+| 10 | 0x1177 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 11 | 0x117a | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
+| 12 | 0x117b | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
+| 13 | 0x117c | interact | 159 | reached | 136.4 | 5 | 0 |  |  |
+| 14 | 0x117d | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 15 | 0x117e | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 16 | 0x1183 | walk-in | 169 | reached | 27.9 | 2 | 0 |  |  |
 | 17 | 0x1184 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
-| 18 | 0x1185 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
-| 19 | 0x1186 | menu/calendar | - | no walk | - | 0 | 0 |  | no field event ends it (menu, calendar) |
+| 18 | 0x1185 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | reached in simulation | - | 0 | 0 |  | dungeon clear |
+| 19 | 0x1186 | menu/calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×39, rest at map 20 collision_003 ×10 |
 | 20 | 0x1187 | walk-in | 3 | reached | 16.7 | 2 | 0 |  |  |
-| 21 | 0x1188 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 22 | 0x1189 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 23 | 0x118a | talk | 5 | reached | 37.4 | 1 | 0 |  |  |
-| 24 | 0x118c | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 25 | 0x118c | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 26 | 0x118f | walk-in | 114 | reached | 6.7 | 2 | 0 |  |  |
-| 27 | 0x1193 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
-| 28 | 0x1194 | calendar | - | no walk | - | 0 | 0 |  | no field event ends it (calendar) |
+| 21 | 0x1188 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2, rest at map 20 collision_003 |
+| 22 | 0x1189 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 23 | 0x118a | talk | 5 | reached | 37.0 | 1 | 0 |  |  |
+| 24 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time ×2 |
+| 25 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003, pass time ×2 |
+| 26 | 0x118f | walk-in | 114 | reached | 2.4 | 1 | 0 |  |  |
+| 27 | 0x1193 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 ×2, pass time ×7 |
+| 28 | 0x1194 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×3, rest at map 452 collision_bed |
+| 29 | 0x1195 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
+| 30 | 0x1196 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
+| 31 | 0x1197 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 06-28 yoru (map 5) |
+| 32 | 0x1199 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 33 | 0x119a | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×10, rest at map 114 collision_025 ×3 |
+| 34 | 0x119b | call/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, menu) |
+| 35 | 0x11a0 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time ×4 |
+| 36 | 0x11a1 | call/gem/gimmick/obj/tbox/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed, pass time ×4 |
+| 37 | 0x11a2 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 452 collision_bed, pass time ×4 |
+| 38 | 0x11a3 | walk-in | 184 | reached | 43.6 | 1 | 0 |  |  |
+| 39 | 0x11a4 | walk-in | 184 | failed | 2.1 | 3 | 2 |  | the mod gave no guidance: "…" |
+| 40 | 0x11a5 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 07-04 yoru (map 7) |
+| 41 | 0x11a9 | call/gem/gimmick/obj/tbox | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
+| 42 | 0x11aa | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×48, rest at map 452 collision_bed ×12 |
+| 43 | 0x11ae | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×14, rest at map 114 collision_025 ×3 |
+| 44 | 0x11af | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 45 | 0x11b1 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 34 collision_001 ×2, pass time ×6 |
+| 46 | 0x11b2 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
+| 47 | 0x11b3 | walk-in | 225 | reached | 16.3 | 2 | 0 |  |  |
+| 48 | 0x11b4 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 07-22 yoru (map 10) |
+| 49 | 0x11b5 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
+| 50 | 0x11b6 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 07-23 yoru (map 10) |
+| 51 | 0x11b8 | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
+| 52 | 0x11b9 | interact | 1 | reached | 62.3 | 1 | 0 |  |  |
+| 53 | 0x11ba | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 08-13 yoru (map 219) |
+| 54 | 0x11bc | walk-in | 9 | reached | 56.8 | 2 | 0 |  |  |
+| 55 | 0x11bd | call/gimmick/tbox | - | no walk | - | 0 | 0 |  | no field event ends it (call, gimmick, tbox) |
+| 56 | 0x11c0 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 57 | 0x11c1 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time ×2 |
+| 58 | 0x11c2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×4, rest at map 114 collision_025 |
+| 59 | 0x11c4 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×4, rest at map 114 collision_025 |
+| 60 | 0x11c5 | call/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, menu) |
+| 61 | 0x11c7 | entry | 389 | reached | 0.0 | 0 | 0 |  |  |
+| 62 | 0x11c8 | talk | 12 | reached | 54.1 | 1 | 0 |  |  |
+| 63 | 0x11cc | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
+| 64 | 0x11cd | call/entry/gather/gem/gimmick/obj/tbox/menu | - | not reached in simulation | - | 0 | 0 |  | the dungeon's last stage wasn't walked to its end |
+| 65 | 0x11d2 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 08-19 yoru (map 12) |
+| 66 | 0x11d3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 43 collision_001, pass time ×2 |
+| 67 | 0x11d4 | interact | 12 | failed | 96.8 | 5 | 2 |  | the mod gave no guidance: "…" |
+| 68 | 0x11d8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 69 | 0x11d9 | interact | 16 | reached | 58.0 | 1 | 0 |  |  |
+| 70 | 0x11da | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 09-09 yoru (map 14) |
+| 71 | 0x11db | walk-in | 200 | reached | 10.9 | 2 | 0 |  |  |
+| 72 | 0x11dc | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 09-10 yoru (map 198) |
+| 73 | 0x11dd | entry | - | no walk | - | 0 | 0 |  | no field event ends it (entry) |
+| 74 | 0x11de | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025, pass time ×2 |
+| 75 | 0x11df | entry | - | no walk | - | 0 | 0 |  | f_0159_001 has no arrival on its ground |
+| 76 | 0x11e2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 77 | 0x11e3 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 49 collision_Bed |
+| 78 | 0x11f0 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×42, rest at map 49 collision_Bed ×10 |
+| 79 | 0x11f1 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 80 | 0x11f2 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×3, rest at map 20 collision_003 |
+| 81 | 0x11f3 | walk-in | 3 | reached | 13.9 | 2 | 0 |  |  |
+| 82 | 0x11f6 | walk-in | 226 | reached | 53.1 | 2 | 0 |  |  |
+| 83 | 0x11f8 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 84 | 0x11f9 | talk | 229 | failed | 50.5 | 8 | 0 |  | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 8 times without arriving) |
+| 85 | 0x11fa | call | - | no walk | - | 0 | 0 |  | no field event ends it (call) |
+| 86 | 0x11fb | calendar | - | not reached in simulation | - | 0 | 0 |  | no open way on the travel map from 09-25 asa (map 2) |
+| 87 | 0x11fc | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×2 |
+| 88 | 0x11fd | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 89 | 0x1202 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
+| 90 | 0x1203 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×121, rest at map 20 collision_003 ×29 |
+| 91 | 0x1204 | call/menu/calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 92 | 0x1205 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 93 | 0x1208 | calendar | - | not reached in simulation | - | 0 | 0 |  | no bed or camp the world model places reaches the player at 10-26 yoru (map 58) |
+| 94 | 0x1209 | call/menu/calendar | - | not reached in simulation | - | 0 | 0 |  | no played slot before 01-01 yoake to start from |
 
 ## Dungeon flags
 
@@ -51,30 +120,30 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0x3c0c | 1 | entry | 137 | 151 | reached | 151 | 64.0 | 2 |  |  |
 | 0x3c0d | 1 | entry | - | - | no walk | - | - | 0 |  | row 3, which no field event ends, comes before map 138, whose entry ends it |
-| 0x3c0e | 4 | interact | 138 | 138 | reached | 138 | 22.1 | 3 |  |  |
-| 0x3c0f | 5 | interact | 138 | 138 | reached | 138 | 73.9 | 2 |  |  |
+| 0x3c0e | 4 | interact | 138 | 138 | reached | 138 | 22.2 | 3 |  |  |
+| 0x3c0f | 5 | interact | 138 | 138 | reached | 138 | 74.1 | 2 |  |  |
 | 0x3c10 | 5 | entry | - | - | no walk | - | - | 0 |  | row 5, which no field event ends, comes before map 139, whose entry ends it |
 | 0x3c11 | 7 | entry | 139 | 140 | reached | 140 | 136.1 | 1 |  |  |
-| 0x3c12 | 7 | walk-in | 140 | 145 | reached | 145 | 381.8 | 13 | 143 in_1 (-19600, -796), 143 in_5 (-23701, -1605), 144 in_1 (-11605, -3194), 144 in_6 (-15750, -1185), 499 rest menu (555, 0), 144 door_0001 (-22200, 4000) |  |
+| 0x3c12 | 7 | walk-in | 140 | 145 | reached | 145 | 378.4 | 8 | 143 in_1 (-19600, -796), 143 in_5 (-23701, -1605), 144 in_1 (-11605, -3194), 144 in_6 (-15750, -1185), 499 rest menu (555, 0), 144 door_0001 (-22200, 4000) |  |
 | 0x3c13 | 7 | walk-in | 145 | 145 | reached | 146 | 52.7 | 2 |  |  |
 | 0x3c14 | 7 | entry | - | - | no walk | - | - | 0 |  | the way on that sets it leads into map 146, whose entry ends it |
 | 0x3c15 | 7 | entry | - | - | no walk | - | - | 0 |  | row 7, which no field event ends, comes before map 156, whose entry ends it |
-| 0x3c16 | 11 | walk-in | 156 | 159 | reached | 159 | 84.5 | 4 |  |  |
+| 0x3c16 | 11 | walk-in | 156 | 159 | reached | 159 | 84.5 | 3 |  |  |
 | 0x3c17 | 11 | walk-in | 159 | 159 | reached | 159 | 77.2 | 2 | 159 in_1 (1388, 6693) |  |
 | 0x3c18 | 11 | interact | 159 | 159 | reached | 159 | 40.8 | 2 | 159 in_2 (1384, 6434) |  |
 | 0x3c19 | 14 | entry | - | - | no walk | - | - | 0 |  | row 14, which no field event ends, comes before map 157, whose entry ends it |
-| 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 105.0 | 6 |  |  |
+| 0x3c1a | 16 | entry | 157 | 164 | reached | 164 | 106.0 | 4 |  |  |
 | 0x3c1b | 16 | interact | 164 | 164 | reached | 164 | 47.9 | 2 |  |  |
 | 0x3c1c | 16 | interact | 164 | 164 | reached | 164 | 18.3 | 2 |  |  |
-| 0x3c1d | 16 | entry | 164 | 168 | reached | 168 | 516.4 | 4 | 167 down_12 (14605, -11404), 167 down_003 (11597, -7641), 167 down_001 (14530, -5017), 167 up_011 (14818, -3603) |  |
+| 0x3c1d | 16 | entry | 164 | 168 | reached | 168 | 516.4 | 3 | 167 down_12 (14605, -11404), 167 down_003 (11597, -7641), 167 down_001 (14530, -5017), 167 up_011 (14818, -3603) |  |
 | 0x3c1e | 16 | walk-in | 168 | 168 | reached | 168 | 83.0 | 2 |  |  |
-| 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 121.2 | 3 |  |  |
-| 0x3c20 | 16 | walk-in | 168 | 168 | reached | 168 | 93.1 | 3 |  | walked on 1 times from where the mod said it was there |
+| 0x3c1f | 16 | interact | 168 | 168 | reached | 168 | 121.5 | 3 |  |  |
+| 0x3c20 | 16 | walk-in | 168 | 168 | reached | 168 | 93.1 | 2 |  |  |
 | 0x3c21 | 16 | walk-in | 169 | 169 | reached | 169 | 32.8 | 2 |  |  |
 | 0x3c22 | 17 | entry | 169 | 171 | reached | 171 | 176.0 | 2 | 169 hole (1953, 5528) |  |
 | 0x3c23 | 17 | walk-in | 171 | 171 | reached | 171 | 57.2 | 2 |  |  |
 | 0x3c24 | 17 | entry | - | - | no walk | - | - | 0 |  | no way on the world model places leads from map 171 to map 176 |
-| 0x3c25 | 17 | walk-in | 176 | 176 | reached | 176 | 42.0 | 2 |  |  |
+| 0x3c25 | 17 | walk-in | 176 | 176 | reached | 176 | 42.1 | 2 |  |  |
 
 ## Maps
 
@@ -152,59 +221,59 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 56 | f_0015_008 | failed | no | 0 | 0 | no files |
 | 57 | f_0015_009 | failed | no | 0 | 0 | no files |
 | 58 | f_0016_001 | parsed | yes | 1 | 1 |  |
-| 59 | f_0017_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 60 | f_0017_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 59 | f_0017_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 60 | f_0017_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 61 | f_0017_003 | failed | no | 0 | 0 | no files |
-| 62 | f_0017_004 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 63 | f_0017_005 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 64 | f_0017_006 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 65 | f_0017_007 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 62 | f_0017_004 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 63 | f_0017_005 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 64 | f_0017_006 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 65 | f_0017_007 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 66 | f_0017_008 | failed | no | 0 | 0 | no files |
-| 67 | f_0017_009 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 68 | f_0017_010 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 69 | f_0017_011 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 67 | f_0017_009 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 68 | f_0017_010 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 69 | f_0017_011 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 70 | f_0017_012 | failed | no | 0 | 0 | no files |
-| 71 | f_0017_013 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 72 | f_0017_014 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 71 | f_0017_013 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 72 | f_0017_014 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 73 | f_0017_015 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 74 | f_0017_016 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 75 | f_0017_017 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 76 | f_0017_018 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 77 | f_0017_019 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 78 | f_0017_020 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 79 | f_0017_021 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 80 | f_0017_022 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 81 | f_0017_023 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 82 | f_0017_024 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 83 | f_0017_025 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 84 | f_0017_026 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 85 | f_0017_027 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 86 | f_0017_028 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 87 | f_0017_029 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 88 | f_0017_030 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 89 | f_0017_031 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 90 | f_0017_032 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 74 | f_0017_016 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 75 | f_0017_017 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 76 | f_0017_018 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 77 | f_0017_019 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 78 | f_0017_020 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 79 | f_0017_021 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 80 | f_0017_022 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 81 | f_0017_023 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 82 | f_0017_024 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 83 | f_0017_025 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 84 | f_0017_026 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 85 | f_0017_027 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 86 | f_0017_028 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 87 | f_0017_029 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 88 | f_0017_030 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 89 | f_0017_031 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 90 | f_0017_032 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 91 | f_0017_033 | failed | no | 0 | 0 | no files |
 | 92 | f_0017_034 | failed | no | 0 | 0 | no files |
 | 93 | f_0017_035 | failed | no | 0 | 0 | no files |
 | 94 | f_0018_001 | failed | no | 0 | 0 | no files |
 | 95 | f_0018_002 | failed | no | 0 | 0 | no files |
 | 96 | f_0018_003 | failed | no | 0 | 0 | no files |
-| 97 | f_0018_004 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 97 | f_0018_004 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 98 | f_0018_005 | failed | no | 0 | 0 | no files |
-| 99 | f_0019_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 100 | f_0019_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 101 | f_0019_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 102 | f_0019_004 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 103 | f_0019_005 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 104 | f_0019_006 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 105 | f_0019_007 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 99 | f_0019_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 100 | f_0019_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 101 | f_0019_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 102 | f_0019_004 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 103 | f_0019_005 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 104 | f_0019_006 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 105 | f_0019_007 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 106 | f_0019_008 | failed | no | 0 | 0 | no files |
 | 107 | f_0019_009 | failed | no | 0 | 0 | no files |
 | 108 | f_0019_010 | failed | no | 0 | 0 | no files |
-| 109 | f_0020_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 109 | f_0020_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 110 | f_0020_002 | failed | no | 0 | 0 | no files |
-| 111 | f_0020_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 111 | f_0020_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 112 | f_0020_004 | failed | no | 0 | 0 | no files |
 | 113 | f_0020_005 | failed | no | 0 | 0 | no files |
 | 114 | f_0030_001 | parsed | yes | 3 | 2 | some ways on not reached from the first arrival |
@@ -487,64 +556,64 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 391 | f_0195_021 | failed | no | 0 | 0 | no files |
 | 392 | f_0250_002 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 393 | f_0250_010 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 394 | f_0251_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 395 | f_0253_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 396 | f_0253_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 397 | f_0253_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 398 | f_0253_005 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 399 | f_0253_006 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 400 | f_0253_011 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 401 | f_0254_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 402 | f_0254_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 403 | f_0254_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 404 | f_0255_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 405 | f_0255_012 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 406 | f_0256_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 407 | f_0256_010 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 408 | f_0257_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 409 | f_0257_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 410 | f_0257_010 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 411 | f_0257_011 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 412 | f_0258_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 413 | f_0258_010 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 414 | f_0259_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 415 | f_0253_012 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 394 | f_0251_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 395 | f_0253_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 396 | f_0253_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 397 | f_0253_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 398 | f_0253_005 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 399 | f_0253_006 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 400 | f_0253_011 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 401 | f_0254_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 402 | f_0254_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 403 | f_0254_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 404 | f_0255_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 405 | f_0255_012 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 406 | f_0256_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 407 | f_0256_010 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 408 | f_0257_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 409 | f_0257_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 410 | f_0257_010 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 411 | f_0257_011 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 412 | f_0258_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 413 | f_0258_010 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 414 | f_0259_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 415 | f_0253_012 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 416 | f_0290_002 | failed | no | 0 | 0 | no files |
-| 417 | f_0261_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 418 | f_0261_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 419 | f_0261_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 420 | f_0262_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 421 | f_0262_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 422 | f_0262_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 423 | f_0262_004 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 424 | f_0262_005 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 425 | f_0262_006 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 426 | f_0262_007 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 417 | f_0261_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 418 | f_0261_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 419 | f_0261_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 420 | f_0262_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 421 | f_0262_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 422 | f_0262_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 423 | f_0262_004 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 424 | f_0262_005 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 425 | f_0262_006 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 426 | f_0262_007 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 427 | f_0290_003 | failed | no | 0 | 0 | no files |
-| 428 | f_0262_021 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 429 | f_0262_008 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 430 | f_0270_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 431 | f_0271_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 432 | f_0272_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 433 | f_0276_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 434 | f_0273_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 435 | f_0280_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 436 | f_0281_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 437 | f_0274_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 438 | f_0282_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 439 | f_0283_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 440 | f_0275_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 441 | f_0284_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 442 | f_0285_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 443 | f_0286_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 444 | f_0277_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 445 | f_0277_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 446 | f_0278_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 447 | f_0278_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 428 | f_0262_021 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 429 | f_0262_008 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 430 | f_0270_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 431 | f_0271_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 432 | f_0272_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 433 | f_0276_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 434 | f_0273_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 435 | f_0280_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 436 | f_0281_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 437 | f_0274_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 438 | f_0282_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 439 | f_0283_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 440 | f_0275_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 441 | f_0284_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 442 | f_0285_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 443 | f_0286_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 444 | f_0277_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 445 | f_0277_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 446 | f_0278_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 447 | f_0278_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 448 | f_0295_001 | failed | no | 0 | 0 | no files |
 | 449 | f_0290_005 | failed | no | 0 | 0 | no files |
-| 450 | f_0255_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 451 | f_0003_011 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 450 | f_0255_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 451 | f_0003_011 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 452 | f_0012_001 | parsed | yes | 1 | 1 |  |
 | 453 | f_0999_001 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 454 | f_0999_002 | parsed | yes | 0 | 0 | no arrival points in its file |
@@ -593,25 +662,25 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 497 | f_3060_003 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 498 | f_3060_004 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 499 | f_3020_001 | parsed | yes | 1 | 0 | no arrival on the ground |
-| 500 | f_0050_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 501 | f_0050_002 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 502 | f_0050_003 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 503 | f_0050_004 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 504 | f_0050_005 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 505 | f_0050_006 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 506 | f_0050_007 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 507 | f_0050_008 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 508 | f_0050_009 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 509 | f_0050_010 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 510 | f_0050_011 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 511 | f_0050_012 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 512 | f_0050_013 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 513 | f_0050_014 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 514 | f_0050_015 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 515 | f_0050_016 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 516 | f_0050_017 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 517 | f_0050_018 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 518 | f_0050_019 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 500 | f_0050_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 501 | f_0050_002 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 502 | f_0050_003 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 503 | f_0050_004 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 504 | f_0050_005 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 505 | f_0050_006 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 506 | f_0050_007 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 507 | f_0050_008 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 508 | f_0050_009 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 509 | f_0050_010 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 510 | f_0050_011 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 511 | f_0050_012 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 512 | f_0050_013 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 513 | f_0050_014 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 514 | f_0050_015 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 515 | f_0050_016 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 516 | f_0050_017 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 517 | f_0050_018 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 518 | f_0050_019 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 519 | f_0050_020 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 520 | f_0050_021 | failed | no | 0 | 0 | no files |
 | 521 | f_0050_022 | failed | no | 0 | 0 | no files |
@@ -695,7 +764,7 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 599 | f_3070_002 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 600 | f_3080_001 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 601 | f_3080_002 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 602 | f_0231_001 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
-| 603 | f_0261_004 | failed | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 602 | f_0231_001 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
+| 603 | f_0261_004 | scene-stage | no | 0 | 0 | no .NAV or layout files, only a scene .layout |
 | 604 | f_0278_011 | failed | no | 0 | 0 | no files |
 | 605 | f_0278_012 | failed | no | 0 | 0 | no files |

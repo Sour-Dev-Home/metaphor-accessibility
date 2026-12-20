@@ -158,6 +158,15 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
         return null;
     }
 
+    // The party's Auto Battle tactic (#257): the 16-bit word every unit record holds at +0x163c, read from unit 1's, which
+    // a joining member copies (docs/findings/battle-auto-battle-tactic-is-a-unit-word-static.md, build 548ddc95…).
+    // Read only.
+    public int? Tactic() =>
+        data.UnitAddress(AutoBattleTactic.LeaderUnit) is { } address &&
+        ModuleMemoryReader.ReadInt32(address + AutoBattleTactic.Offset) is { } word
+            ? AutoBattleTactic.Of(word)
+            : null;
+
     /// <summary>Keeps the max HP a hit showed for the unit at <paramref name="record"/>.</summary>
     public void Saw(long record, int max) => maxByUnit[record] = max;
 }

@@ -5,7 +5,8 @@ namespace Metaphor.Features.Battle;
 /// <summary>The battle feature's keys, each 0 when unbound: the status key and buttons (#631) and the enemy HP keys
 /// (#767): the next, previous and all-enemies keys, and on the pad <see cref="EnemyHoldButtons"/> held with the next,
 /// previous and all-enemies buttons; the HP and MP key (#692); the enemy look key (#699); and the command wheel's key,
-/// chord button and hold button (#252, #1094). The settings file can
+/// chord button and hold button (#252, #1094); and the "tell me more" key, F3, which says the enemy's look as the look
+/// key does (#1037). The settings file can
 /// rebind each under <c>keys.battle</c> (#661, <see cref="From"/>).</summary>
 public sealed record BattleBindings(
     int StatusButtons,
@@ -23,8 +24,17 @@ public sealed record BattleBindings(
     int CommandWheelButton = BattleBindings.DpadLeft,
     int CommandWheelHoldButton = BattleBindings.RightThumb,
     int HpMpButtons = BattleBindings.TriggersRight,
-    int EnemyLookButton = BattleBindings.ButtonY)
+    int EnemyLookButton = BattleBindings.ButtonY,
+    int DetailsKey = BattleBindings.KeyF3)
 {
+    /// <summary>The F3 key, code <c>0x72</c> (VK_F3): the "tell me more" key (#1037, the maintainer's decision of
+    /// 2026-12-19), as in the menus, dialogue and the field. The game's default keyboard map gives no action F3
+    /// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, game build 548ddc95…, Steam build 18330018; action 94
+    /// is missing from it, so that it isn't F3 is [NEEDS VERIFICATION]), and no other mod battle key is F3. The pad has
+    /// no R3 for it here: a tap of R3 is the game's Auto Battle and a hold the command wheel's (#1094), so the pad's is
+    /// the look's chord, LB with Y (<see cref="ButtonY"/>).</summary>
+    public const int KeyF3 = 0x72;
+
     /// <summary>The HP and MP key's pad chord (#1787): LT and RT held, then D-pad Right (<c>0x0100</c>, <c>0x0200</c>,
     /// <c>0x0020</c>, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95). The battle's LB layer has
     /// only Y free and L3 and R3 are single-button mod bindings here, so it takes the mod's trigger layer, held back from
@@ -120,6 +130,7 @@ public sealed record BattleBindings(
             settings.Binding("battle", "commandWheelButton", Default.CommandWheelButton),
             settings.Binding("battle", "commandWheelHoldButton", Default.CommandWheelHoldButton),
             settings.Binding("battle", "hpMpButtons", Default.HpMpButtons),
-            settings.Binding("battle", "enemyLookButton", Default.EnemyLookButton));
+            settings.Binding("battle", "enemyLookButton", Default.EnemyLookButton),
+            settings.Binding("battle", "detailsKey", Default.DetailsKey));
     }
 }

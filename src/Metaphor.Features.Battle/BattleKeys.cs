@@ -31,9 +31,20 @@ public static class BattleKeys
             "Enemy before", new("battle", "enemyPreviousKey", Defaults.EnemyPreviousKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
             "Every enemy's HP", new("battle", "enemyHpKey", Defaults.EnemyHpKey))),
+        // #1037: F3 is "tell me more" as in the menus, dialogue and field; on the pad it is the look's own chord, so the
+        // look's entry says both keys and the chord once (#2319).
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
             "What the enemy looks like", new("battle", "enemyLookKey", Defaults.EnemyLookKey),
-            new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)),
+            new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)
+        {
+            KeySaidFirst = new("battle", "detailsKey", Defaults.DetailsKey),
+        }),
+        new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
+            "Tell me more: what the enemy looks like", new("battle", "detailsKey", Defaults.DetailsKey),
+            new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)
+        {
+            SaidElsewhere = true,
+        }),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
             NextEnemy, Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(

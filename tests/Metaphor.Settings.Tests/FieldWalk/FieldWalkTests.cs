@@ -77,7 +77,8 @@ public sealed class FieldWalkTests
         walk.Press(Keys.PlaceKey);
 
         Assert.Equal(2, walk.Game.Map.Id);
-        Assert.Contains("East Road", walk.SaidSince(from));
+        // The line ends with a full stop before the date or the tilt that follows it (#192).
+        Assert.Contains("East Road.", walk.SaidSince(from));
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public sealed class FieldWalkTests
         walk.Press(Keys.PlaceKey);
 
         Assert.Equal(4, walk.Game.Map.Id);
-        Assert.Contains("Wayfarer Inn", walk.SaidSince(from));
+        Assert.Contains("Wayfarer Inn.", walk.SaidSince(from));
     }
 
     // #2098: the mod says the shut door its route leads through (#2056) from the state the fake game gives.

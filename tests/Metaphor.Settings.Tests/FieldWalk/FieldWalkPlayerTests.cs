@@ -386,6 +386,68 @@ public sealed class FieldWalkPlayerTests
         public void GiveUp(string why) => heard = 7;
     }
 
+    // #1871 row 3: the mod says "Reached" up to 150 units short of a row's waypoint, and the prompt volume around it is
+    // narrower than one step on. One confirm before and one after the step crossed the volume without ever being in it.
+    [Fact]
+    public void AfterReachedThePlayerConfirmsAsItStepsOnNotOnlyAtTheEnd()
+    {
+        var seat = new ReachedSeat();
+
+        new FollowTheModPlayer().Follow(seat);
+
+        Assert.Equal(
+            ["confirm", .. Enumerable.Range(0, FollowTheModPlayer.StepOnConfirms * 2).Select(at => at % 2 == 0 ? "walk" : "confirm")],
+            seat.Steps);
+        Assert.Equal(FollowTheModPlayer.StepOnMilliseconds, seat.Walked);
+        Assert.InRange(FollowTheModPlayer.StepOnConfirms, 3, int.MaxValue);
+    }
+
+    // Says "Reached the objective" at the first listen, then nothing; ends at the next press of the objective key.
+    private sealed class ReachedSeat : IWalkSeat
+    {
+        private int heard;
+        private int asked;
+
+        public List<string> Steps { get; } = [];
+
+        public int Walked { get; private set; }
+
+        public long Elapsed { get; private set; }
+
+        public bool Finished => asked > 1;
+
+        public (IReadOnlyList<string> Lines, IReadOnlyList<CueCall> Cues) Hear() =>
+            (++heard == 2 ? ["Reached the objective"] : [], []);
+
+        public void Hold(int milliseconds, params int[] keys)
+        {
+            Elapsed += milliseconds;
+            if (keys.Length > 0 && asked == 1)
+            {
+                Steps.Add("walk");
+                Walked += milliseconds;
+            }
+        }
+
+        public void Press(int key)
+        {
+            if (key == WalkKeys.Confirm)
+            {
+                Steps.Add("confirm");
+            }
+            else
+            {
+                asked++;
+            }
+        }
+
+        public void Act(string text)
+        {
+        }
+
+        public void GiveUp(string why) => asked = 2;
+    }
+
     // #2098: the mod says a door is in reach a little before the game's own reach, so one confirm can come too soon.
     [Fact]
     public void ADoorSaidInReachIsTriedAgainAtTheNextBumps()

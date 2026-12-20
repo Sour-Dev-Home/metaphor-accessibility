@@ -42,6 +42,7 @@ public sealed class KeyListPages(
         var order = KeyListOrder.Of(context);
         var rows = keys
             .Where(entry => (entry.Places & where) != 0 && !entry.Key.Hidden && !entry.Key.ForDevelopers
+                && !entry.Key.SaidElsewhere
                 && now.IsOn(entry.Feature)
                 && (!OneScreen.TryGetValue(entry.Feature, out var only) || only == context))
             .OrderBy(entry => Rank(order, entry.Key))

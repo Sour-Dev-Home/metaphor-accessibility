@@ -28,11 +28,12 @@ internal static class BattleBannersWiring
         {
             InAction = name => settings.Current.IsOn(BattleFeature.BattleMoveNames) && hitLines.Actions.Named(name),
         };
-        // Auto Battle's start and stop (#257) and a retry's turn (#262), each testing, from the package's round.
+        // Auto Battle's start with its tactic and stop (#257) and a retry's turn (#262), each testing, from the round.
         context.Provide<IBattleRoundObserver>(new BattleRoundFanOut(
             new AutoBattleLine(context.Output(BattleFeature.BattleAutoBattle).Reader)
             {
                 On = () => settings.Current.IsOn(BattleFeature.BattleAutoBattle),
+                Tactic = AutoBattleLine.TacticOf(context.BattleParty, serials, context.Cleaner),
             },
             new RetryLine(context.Output(BattleFeature.BattleRetry).Reader, context.Clock)
             {

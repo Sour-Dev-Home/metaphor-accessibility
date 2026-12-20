@@ -231,7 +231,10 @@ public sealed class BattleEnemyHp
         Say(enemies.Count == 0 ? NoEnemy : string.Join(". ", enemies.Select(Hp)));
     }
 
-    private void LookAt()
+    /// <summary>Says the look (#699): what <see cref="Looks"/> gives for the enemy the next and previous keys are on,
+    /// else the targeted one, else the first, without moving them; then its <see cref="Conditions"/>. The look key and
+    /// the battle's "tell me more" key (<see cref="BattleMoreKey"/>, #1037) both call it.</summary>
+    public void LookAt()
     {
         if (Looks is not { } looks)
         {

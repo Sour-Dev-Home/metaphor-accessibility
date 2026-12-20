@@ -1,0 +1,183 @@
+namespace Metaphor.Settings.Tests.FieldWalk;
+
+/// <summary>Rows only the calendar ends (#1871): one walks to the field event that calls the calendar while the row is
+/// current. Row 3's is <c>f_0011_007</c>'s <c>Col_e02_003_001</c>, a prompt volume that needs <c>0x116a</c> and calls
+/// <c>SeqCallCalendar()</c> (<c>story-events.json</c>, docs/findings/story-events-from-scripts-static.md steps 1 and 2,
+/// game build 548ddc95).</summary>
+[Trait("Category", "Unit")]
+public sealed class CalendarRowWalksTests
+{
+    private static readonly StoryTriggerRecord RowThreesCall =
+        new("f_0011_007", "prompt", "Col_e02_003_001", [0x116a], [0x116b], [0x116b], Calendar: true);
+
+    [Fact]
+    public void ARowOnlyTheCalendarEndsTakesTheEventThatCallsItWhileTheRowIsCurrentAsASetter()
+    {
+        var walks = Walks([RowThreesCall]);
+
+        var row = walks.CalendarCalls(walks.Rows.Single(any => any.Row == 3));
+
+        var call = Assert.Single(row.Setters, setter => setter.CallsCalendar);
+        Assert.Equal(("f_0011_007", "Col_e02_003_001", TriggerKind.Interact), (call.Field, call.Key, call.Walk));
+        Assert.Equal([0x116a], call.Needs);
+        Assert.Equal([0x116b], call.NeedsOff);
+        Assert.Contains(row.Setters, setter => setter.Trigger == "calendar");
+    }
+
+    [Fact]
+    public void AnEventThatDoesNotCallTheCalendarOrNeedTheRowsFlagGivesNoWalk()
+    {
+        var walks = Walks([
+            RowThreesCall with { Calendar = false },
+            RowThreesCall with { Needs = [0x1168] },
+        ]);
+        var three = walks.Rows.Single(row => row.Row == 3);
+
+        var plan = walks.Plan(three);
+
+        Assert.Same(three, walks.CalendarCalls(three));
+        Assert.Null(plan.Goal);
+        Assert.Contains("calendar", plan.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARowAFieldEventEndsTakesNoCalendarCall()
+    {
+        // Row 2 ends by f_0001_003's walk-in; an event that needs its flag and calls the calendar doesn't join it.
+        var walks = Walks([RowThreesCall with { Needs = [0x1168] }]);
+        var two = walks.Rows.Single(row => row.Row == 2);
+
+        Assert.Same(two, walks.CalendarCalls(two));
+    }
+
+    [Fact]
+    public void TheSweepNamesARowWalkedToItsCalendarCall()
+    {
+        var walks = Walks([RowThreesCall]);
+        var row = walks.CalendarCalls(walks.Rows.Single(any => any.Row == 3));
+        var call = row.Setters.Single(setter => setter.CallsCalendar);
+
+        Assert.Equal("calendar, by interact", Sweep.Trigger(new(row, call, new(row.Target, 26, 0, 0), null, null)));
+        Assert.Equal("calendar", Sweep.Trigger(new(walks.Rows.Single(any => any.Row == 3), null, null, null, "no walk")));
+    }
+
+    // On the game's own ground: the plan aims for collision_004 on f_0011_007's map, the walk's flag graph sets row 3's
+    // end there, and the player who follows the mod's guidance reaches it.
+    [GameArchiveFact]
+    public void RowThreeIsWalkedToItsCalendarCallAndReached()
+    {
+        var game = GameArchive.Find(Environment.GetEnvironmentVariable)!;
+        var data = RealMapsTests.DataFolder();
+        var world = FieldFilesWorld.Load(
+            Path.Combine(data, "fields", "maps"), (a, b) => game.Nav(a, b), (a, b) => game.Mesh(a, b));
+        var walks = new RealWalks(data, world, game.Open, [RowThreesCall]);
+
+        var plan = walks.Plan(walks.Rows.Single(row => row.Row == 3));
+
+        Assert.True(plan.Goal is not null, plan.Problem);
+        Assert.Equal(walks.World.MapsOf("f_0011_007").Single(), plan.Goal.Map);
+        Assert.True(plan.Goal.Confirm);
+        Assert.Equal(0x116c, plan.Goal.Flag);
+        var fixture = walks.Fixture(plan);
+        var set = fixture.Flags.Start.ToHashSet();
+        Assert.DoesNotContain(0x116b, set);
+        Assert.Contains(
+            new FlagChange(0x116c, true), fixture.Flags.Effects(plan.Goal.Map, "collision_004", TriggerKind.Interact, set.Contains));
+        using var field = VirtualField.Start(fixture, Sweep.Settings);
+        var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+
+        new FollowTheModPlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+    }
+
+    [Fact]
+    public void AStageBeforeAMapWhoseRowOnlyTheCalendarEndsStillWaitsOnThatRow()
+    {
+        // The calendar step after row 3's event lies between map 151 and map 138, as before the row had a walk.
+        var stage = new StageWalks(Walks([
+            new("f_0150_001", "entry", "init", [], [], [0x3c0c]),
+            new("f_0150_004", "entry", "post_fadein_init", [], [0x292c], [0x292c, 0x3c0d]),
+            new("f_0150_002", "entry", "pre_fadein_init", [], [], [0x3c0e]),
+            RowThreesCall,
+        ])).Plans.Single(plan => plan.Flag == 0x3c0d);
+
+        Assert.Null(stage.Goal);
+        Assert.Contains("row 3", stage.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheStoryEventsSayWhichEventsCallTheCalendar()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"story-events-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, """
+            {"events": [
+              {"trigger": "interact", "field": "f_0011_007", "object": "volume", "key": "Col_e02_003_001", "needs": ["0x116a"], "needsOff": ["0x116b"], "sets": ["0x116b"], "calendar": true},
+              {"trigger": "walk-in", "field": "f_0001_003", "object": "volume", "key": "Col_e02_002_002m", "needs": ["0x1168"], "needsOff": ["0x116a"], "sets": ["0x116a"], "calendar": false},
+              {"trigger": "walk-in", "field": "f_0153_004", "object": "volume", "key": "e_2", "needs": [], "needsOff": [], "sets": ["0x3c17"]}
+            ]}
+            """);
+        try
+        {
+            Assert.Equal([true, false, false], StoryData.Events(file).Select(record => record.Calendar));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    // #1871 row 3: story-triggers.json lists the prompt Col_e02_003_001 as a walk-in collision, so the fake game set
+    // 0x116b as the player's body brushed its box, and the prompt was spent before they could confirm in it.
+    [Fact]
+    public void APromptVolumesStoryTriggerWaitsForAConfirmInItsBox()
+    {
+        const int Done = 0x116b;
+        var world = new InMemoryWorldModel(new WorldMap(1, "Inn", 9001, 1, [new Ground(-500, -500, 500, 500, 0)],
+            [new("collision_004", ThingKind.Trigger, 0, 0, 0, Box: new Box(75, 75), Done: Done, Prompt: true)]));
+        var graph = new InMemoryFlagGraph([], new FlagEvent(1, "collision_004", TriggerKind.WalkIn, [new FlagChange(Done, true)]));
+        var game = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, 0));
+
+        game.Frame([], 20);
+        Assert.False(game.Has(Done));
+
+        game.Frame([WalkKeys.Confirm], 20);
+        Assert.True(game.Has(Done));
+    }
+
+    [Fact]
+    public void TheWorldModelMarksAKindTwoVolumeAsAPrompt()
+    {
+        var walks = Walks([]);
+        var map = walks.World.Map(walks.World.MapsOf("f_0011_007").Single())!;
+
+        Assert.True(map.Things.Single(thing => thing.Id == "collision_004").Prompt);
+        Assert.Contains(map.Things, thing => thing is { Kind: ThingKind.Trigger, Prompt: false });
+    }
+
+    // The review of #1871: the runner's cabin and deck are prompts with a way on (f_0030_001's testCol_CabinToDeck); the
+    // player still goes through when walking in.
+    [Fact]
+    public void APromptWithAWayOnStillLeadsOnWhenWalkedInto()
+    {
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Cabin", 9001, 1, [new Ground(-500, -500, 500, 500, 0)],
+                [new("collision_010", ThingKind.Trigger, 0, 0, 0, Leads: new Arrival(2, 0, 0, 0), Box: new Box(75, 75), Prompt: true)]),
+            new WorldMap(2, "Deck", 9002, 1, [new Ground(-500, -500, 500, 500, 0)], []));
+        var game = new FakeFieldGame(world, new InMemoryFlagGraph([]), new Arrival(1, 0, 0, -300));
+
+        for (var frame = 0; frame < 200 && game.Map.Id == 1; frame++)
+        {
+            game.Frame([0x57], 20);
+        }
+
+        Assert.Equal(2, game.Map.Id);
+    }
+
+    private static RealWalks Walks(IReadOnlyList<StoryTriggerRecord> events)
+    {
+        var data = RealMapsTests.DataFolder();
+        var world = FieldFilesWorld.Load(Path.Combine(data, "fields", "maps"), (_, _) => null);
+        return new(data, world, archive: null, events);
+    }
+}

@@ -43,6 +43,13 @@ public static class Replayer
             // Asked on every input read, so a recording with none was made before they were written (#1991).
             WorkedOut = entries.Any(entry => entry.Name == RecordedReads.CursorCalledRead) ? null : RecordedReads.CursorCalledRead,
             Asks = new RecordedAsks(entries),
+            // Another build's recording may lack a read this one added: one named nowhere in it, since the reads that
+            // leave the window are kept, is taken as unread (#2309). This build's own is held to every read (#1983).
+            Recorded = entries.LastOrDefault(entry => entry is { Kind: RecordKind.Header, Name: "mod" })
+                .Value is { } header && RecordJson.Read<string>(header) is { Length: > 0 } made && made != options.Build
+                ? entries.Where(entry => entry.Kind is RecordKind.Read or RecordKind.Unrecordable)
+                    .Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal)
+                : null,
         };
         var speech = new Speech(boundary);
         var pressTime = new RecordedTime();

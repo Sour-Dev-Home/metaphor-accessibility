@@ -67,6 +67,8 @@ source "$check_dir/check/run.sh" || exit 2
 source "$check_dir/check/docs.sh" || exit 2
 # shellcheck source=check/build.sh
 source "$check_dir/check/build.sh" || exit 2
+# shellcheck source=check/dotnet-cap.sh
+source "$check_dir/check/dotnet-cap.sh" || exit 2
 # shellcheck source=check/message.sh
 source "$check_dir/check/message.sh" || exit 2
 # shellcheck source=check/review.sh
@@ -190,6 +192,8 @@ main() {
     [ -f "$solution" ] || die "full stage needs $(basename "$solution") at the repository root"
     [ -n "$merge_note" ] && [ -z "$merge_dotnet" ] || command -v dotnet > /dev/null ||
       die "full stage needs the .NET SDK (dotnet) on PATH"
+    # Before anything runs, so a bad value stops the run here rather than failing each build (#2316).
+    [ "${GITHUB_ACTIONS:-}" = true ] || dotnet_cap_check || die "set METAPHOR_BUILD_NODES to a whole number, or unset it"
     # The docs tools, which the check-script suites and a pre-commit's docs checks run. The clone shares one install
     # per pin (#353), so this fetches only on a clone's first full, or after a pin changes. CI installs its own.
     if [ "${GITHUB_ACTIONS:-}" != true ] && { [ -z "$merge_note" ] || [ -n "$merge_check" ]; }; then

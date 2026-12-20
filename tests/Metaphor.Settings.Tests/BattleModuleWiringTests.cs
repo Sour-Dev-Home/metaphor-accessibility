@@ -204,6 +204,34 @@ public sealed class BattleModuleWiringTests
             announcer.Said.Where(said => said.Kind == SpeechKind.BattleEvent).Select(said => said.Text));
     }
 
+    // #257: the module names the party's tactic on Auto Battle's start, by the System_Message serial 1536 + n.
+    [Fact]
+    public void AutoBattlesStartNamesThePartysTactic()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(announcer, party: new Tactician(1),
+            settingsFile: """{"speech":{"battleAutoBattle":true}}""");
+        // System_Message.msg starts at serial 1142 on this build, so tactic 1's serial, 1537, is its entry 395.
+        var entries = Enumerable.Range(0, 790).Select(at => at == 395
+            ? "@System_Battle_Tactics_02\n{\nLet them decide\n}"
+            : $"@System_Test_{at}\n{{\nTest {at}\n}}");
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/message/system/System_Message.msg", 790, string.Join("\n\n", entries)));
+        var rounds = composed.Context.Find<IBattleRoundObserver>()!;
+
+        rounds.Round(0x5000, new BattleRound(0, 2, false));
+        rounds.Round(0x5000, new BattleRound(0, 2, true));
+
+        Assert.Contains("Auto battle on, Let them decide", announcer.Said.Select(said => said.Text));
+    }
+
+    private sealed class Tactician(int tactic) : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members() => [];
+
+        public int? Tactic() => tactic;
+    }
+
     // Both lines are testing, so off in a normal install: the same rounds say nothing.
     [Fact]
     public void TheRoundSaysNothingWithTheTestingSettingsOff()
@@ -304,6 +332,38 @@ public sealed class BattleModuleWiringTests
         }
 
         Assert.Contains(expected, announcer.Said.Select(said => said.Text));
+    }
+
+    // #1037: the module wires F3, the "tell me more" key, to the enemy's look, as I.
+    [Fact]
+    public void FThreeInABattleSaysTheEnemysLookAsIDoes()
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{\"speech\":{\"battleActionLines\":false}}");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(scene: new BattleOn()) with { BattleUnits = new PoisonedEnemy() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        composed.Context.Find<IBattleHitObserver>()!.Observe(
+            new BattleHit(PoisonedEnemy.Record, -10, 50, 1, BattleSide.Enemy, HpMax: 60));
+
+        List<string> Press(int key)
+        {
+            var before = announcer.Said.Count;
+            foreach (var controls in composed.Context.Controls)
+            {
+                controls.Keys([key]);
+                controls.Keys([]);
+            }
+            return [.. announcer.Said.Skip(before).Select(said => said.Text)];
+        }
+
+        // The first press may bring the battle's first-time tip after the look; the look comes first.
+        var look = Press(BattleBindings.KeyI)[0];
+        Assert.Equal("Enemy, name not known yet", look);
+        Assert.Equal(look, Press(BattleBindings.KeyF3)[0]);
     }
 
     // #164: the module hands the banners' wear-off lines to WearOffLines, so with battleWearOffs on the game's nameless

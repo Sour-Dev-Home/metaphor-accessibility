@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
@@ -10,8 +11,9 @@ namespace Metaphor.Features.Battle;
 /// <remarks>Build 548ddc95… (Steam build 18330018), read statically
 /// (docs/findings/battle-auto-battle-and-retry-state-static.md): the Gui's start sets the byte and its stop clears it,
 /// and the stop also runs as a battle is won, lost or interrupted. That the byte follows the R key's start and B's stop
-/// in play is <c>[NEEDS VERIFICATION]</c> by ear. The tactic isn't said: where Auto Battle keeps it isn't traced; the
-/// Tactics list says it (#771).</remarks>
+/// in play is <c>[NEEDS VERIFICATION]</c> by ear. The start names the party's tactic ("Auto battle on, Let them decide"),
+/// read as it starts (<see cref="AutoBattleTactic"/>, docs/findings/battle-auto-battle-tactic-is-a-unit-word-static.md);
+/// that the word follows the Tactics list's choice in play is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleAutoBattle)]
 public sealed class AutoBattleLine(IAnnouncer announcer) : IBattleRoundObserver
 {
@@ -24,6 +26,19 @@ public sealed class AutoBattleLine(IAnnouncer announcer) : IBattleRoundObserver
     private readonly IAnnouncer announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private long package;
     private bool? auto;
+
+    /// <summary>The party's tactic by name now, said after the start; null, the default, says the start alone.</summary>
+    public Func<string?> Tactic { get; init; } = () => null;
+
+    /// <summary>The party's tactic as <paramref name="party"/> reads it, named by the Tactics list's own serial
+    /// (<see cref="AutoBattleTactic.SerialOf"/>) through <paramref name="serials"/>; null when either is unknown.</summary>
+    public static Func<string?> TacticOf(IBattleParty party, MessageSerials serials, TextCleaner cleaner)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(serials);
+        ArgumentNullException.ThrowIfNull(cleaner);
+        return () => party.Tactic() is { } tactic ? serials.TextOf(AutoBattleTactic.SerialOf(tactic), cleaner) : null;
+    }
 
     /// <summary>Whether its setting is on, so the package's frames read the round for it; on when unset.</summary>
     public Func<bool> On { get; init; } = () => true;
@@ -48,7 +63,8 @@ public sealed class AutoBattleLine(IAnnouncer announcer) : IBattleRoundObserver
         auto = now;
         if (before is { } was && was != now)
         {
-            announcer.Announce(new Announcement(now ? OnText : OffText, Interrupt: false) { Kind = SpeechKind.BattleEvent });
+            var said = now ? Tactic() is { Length: > 0 } tactic ? $"{OnText}, {tactic}" : OnText : OffText;
+            announcer.Announce(new Announcement(said, Interrupt: false) { Kind = SpeechKind.BattleEvent });
         }
     }
 }

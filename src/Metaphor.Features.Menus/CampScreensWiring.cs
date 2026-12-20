@@ -112,6 +112,17 @@ internal static class CampScreensWiring
         };
         screens.Observe(itemFocus);
         events.ObserveSerials(itemFocus);
+        // A refused use's reason and a use's result from the UI sounds and the party's units, with the target values
+        // while tested (#158); after the focus, which finds the target's unit.
+        bool ItemUseOn() => settings.Current.IsOn(CampMenusFeature.ItemMenu)
+            && settings.Current.IsOn(CampMenusFeature.ItemTargetVitals);
+        var itemUse = new ItemUseSpeech(Repeated(CampMenusFeature.ItemTargetVitals), context.BattleParty,
+            () => itemFocus.TargetUnit, unit => unit == MemberRanks.ProtagonistUnit ? Protagonist() : context.Names.Character(unit))
+        {
+            On = ItemUseOn,
+        };
+        screens.Observe(itemUse);
+        context.GameCues.Observe(itemUse, ItemUseOn);
         // The quick menu's help lines, on the details key, or after each row with the on-focus setting (#907).
         var quickHelp = new QuickMenuHelp(serials, context.Output(MenusFeature.QuickMenuHelp).Through(reader), cleaner)
         {

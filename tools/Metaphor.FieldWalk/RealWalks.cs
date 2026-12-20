@@ -121,10 +121,12 @@ public sealed class RealWalks
     public IReadOnlyList<StoryTriggerRecord> Events => events;
 
     /// <summary>The plan for <paramref name="row"/>: its first setter a walk can set off whose thing the world model
-    /// places, and that map's first arrival on ground.</summary>
+    /// places, and that map's first arrival on ground. A row only the calendar ends is walked to the field event that
+    /// calls the calendar while it is current (<see cref="CalendarCalls"/>).</summary>
     public RowPlan Plan(StoryRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
+        row = CalendarCalls(row);
         var walkable = row.Setters.Where(setter => setter.Walk is not null).ToList();
         if (walkable.Count == 0)
         {
@@ -177,6 +179,32 @@ public sealed class RealWalks
         return new(row, null, null, null, problem);
     }
 
+    /// <summary><paramref name="row"/>, when only calendar steps end it, with the story events that call the calendar
+    /// while it is current as setters (#1871 row 3): a volume or door of a field, whose block calls
+    /// <c>SeqCallCalendar()</c> (<c>story-events.json</c>'s <c>calendar</c>, docs/findings/story-events-from-scripts-static.md),
+    /// that needs the row's own flag. Row 3's is <c>f_0011_007</c>'s <c>Col_e02_003_001</c>
+    /// (needs <c>0x116a</c>, sets <c>0x116b</c>); the next slot whose scheduler sets a row flag is <c>day_03_asa</c>, which
+    /// sets <c>0x116c</c> (<c>data/calendar/schedule.json</c>). That the call moves time on to that slot, with nothing
+    /// else for the player to do between, is [NEEDS VERIFICATION]. A row an event both starts and ends by its calendar
+    /// call (rows 10 and 21) has no such event: its call needs the row before's flag.</summary>
+    public StoryRow CalendarCalls(StoryRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.Setters.Count == 0 || row.Setters.Any(setter => setter.Trigger != "calendar"))
+        {
+            return row;
+        }
+        var calls = events
+            .Where(record => record.Calendar && record.Function is not null && record.Needs.Contains(row.Starts) &&
+                StoryFlagGraph.Kind(record) is TriggerKind.WalkIn or TriggerKind.Interact)
+            .Select(record => new RowSetter(
+                $"{record.Field}:{record.Function}", StoryFlagGraph.Kind(record) == TriggerKind.WalkIn ? "walk-in" : "interact",
+                record.Field, record.Kind == "door" ? "door" : "volume", record.Function, [], record.Needs, record.NeedsOff,
+                CallsCalendar: true))
+            .ToList();
+        return calls.Count == 0 ? row : row with { Setters = [.. row.Setters, .. calls] };
+    }
+
     /// <summary>The fixture for <paramref name="plan"/>, which has a goal.</summary>
     public FieldFixture Fixture(RowPlan plan)
     {
@@ -186,7 +214,10 @@ public sealed class RealWalks
             throw new ArgumentException($"row {plan.Row.Row} has no walk: {plan.Problem}", nameof(plan));
         }
         return Fixture(
-            new StoryFlagGraph(rows, triggers, plan.Row, plan.Setter, world.FieldOf, world.FunctionOf, Passed(plan)), start, goal);
+            new StoryFlagGraph(
+                [.. rows.Select(row => row.Row == plan.Row.Row ? plan.Row : row)], triggers, plan.Row, plan.Setter,
+                world.FieldOf, world.FunctionOf, Passed(plan)),
+            start, goal);
     }
 
     /// <summary>The fixture for a walk from <paramref name="start"/> to <paramref name="goal"/> with the story of

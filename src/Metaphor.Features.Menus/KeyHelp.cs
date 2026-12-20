@@ -121,7 +121,7 @@ public sealed class KeyHelp : IWindowInputControls
         var now = settings();
         var here = where & ~KeyPlaces.Anywhere;
         IEnumerable<KeyEntry> Listed(Func<KeyEntry, bool> wanted) =>
-            keys.Where(entry => wanted(entry) && !entry.Key.Hidden && now.IsOn(entry.Feature)
+            keys.Where(entry => wanted(entry) && !entry.Key.Hidden && !entry.Key.SaidElsewhere && now.IsOn(entry.Feature)
                 && !(general && ScreenOnly.Contains(entry.Feature)));
         var said = Listed(entry => (entry.Places & here) != 0)
             .Concat(where.HasFlag(KeyPlaces.Anywhere)
