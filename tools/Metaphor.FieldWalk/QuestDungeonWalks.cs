@@ -75,14 +75,18 @@ public sealed class QuestDungeonWalks
 {
     private readonly RealWalks walks;
     private readonly IReadOnlyList<ChapterRows> chapters;
+    private readonly IReadOnlyDictionary<string, int> bossQuests;
 
-    /// <summary>The loops over <paramref name="walks"/>, with the chapters' first rows <paramref name="chapters"/>.</summary>
-    public QuestDungeonWalks(RealWalks walks, IReadOnlyList<ChapterRows> chapters)
+    /// <summary>The loops over <paramref name="walks"/>, with the chapters' first rows <paramref name="chapters"/> and
+    /// each floor's boss-door quest <paramref name="bossQuests"/> (<see cref="SideDungeonGuide.ShippedBossQuests"/> by
+    /// default).</summary>
+    public QuestDungeonWalks(RealWalks walks, IReadOnlyList<ChapterRows> chapters, IReadOnlyDictionary<string, int>? bossQuests = null)
     {
         ArgumentNullException.ThrowIfNull(walks);
         ArgumentNullException.ThrowIfNull(chapters);
         this.walks = walks;
         this.chapters = chapters;
+        this.bossQuests = bossQuests ?? SideDungeonGuide.ShippedBossQuests;
     }
 
     /// <summary>The legs of <paramref name="quest"/>'s loop, in order.</summary>
@@ -91,8 +95,11 @@ public sealed class QuestDungeonWalks
         ArgumentNullException.ThrowIfNull(quest);
         var world = walks.World;
         var entrance = world.MapsOf(quest.Entrance).Select(world.Map).OfType<WorldMap>().FirstOrDefault();
-        var way = entrance?.Things.Where(thing => thing.Leads is { } leads && leads.Map != entrance.Id &&
-                world.FieldOf(leads.Map) is { } field && FieldFilesWorld.FileNumbers(field)?.A == quest.Group && world.Map(leads.Map) is not null)
+        // Into another field of the same dungeon, as the guide's way in: same group, same tens (f_0178 holds two).
+        var inside = FieldFilesWorld.FileNumbers(quest.Entrance)!.Value;
+        var way = entrance?.Things.Where(thing => thing.Leads is { } leads && leads.Map != entrance.Id && world.Map(leads.Map) is not null &&
+                world.FieldOf(leads.Map) is { } field && field != quest.Entrance &&
+                FieldFilesWorld.FileNumbers(field) is { } next && next.A == inside.A && next.B / 10 == inside.B / 10)
             .OrderBy(thing => thing.Id, StringComparer.Ordinal).FirstOrDefault();
         var floor = way is { Leads: { } into } ? world.Map(into.Map)
             : world.MapsOf(Floor(quest.Entrance)).Select(world.Map).OfType<WorldMap>().FirstOrDefault();
@@ -210,6 +217,7 @@ public sealed class QuestDungeonWalks
         quest.TravelMap is not { } point ? new(QuestLeg.Gate, null, null, null, "its data names no travel point")
         : !quest.TravelOpen ? new(QuestLeg.Gate, null, null, null, Text($"the travel point to map {point} isn't released"))
         : entrance is null ? new(QuestLeg.Gate, null, null, null, $"{quest.Entrance} isn't in the world model")
+        : point != entrance.Id ? new(QuestLeg.Gate, null, null, null, Text($"the travel point loads map {point}, not the entrance, map {entrance.Id}"))
         : walks.StartOn(entrance) is not { } start ? new(QuestLeg.Gate, null, null, null, Text($"map {entrance.Id} has no arrival on its ground"))
         : new(QuestLeg.Gate, null, start, null, Text($"released; taken as arriving at map {entrance.Id}'s first arrival")) { Given = true };
 
@@ -229,7 +237,8 @@ public sealed class QuestDungeonWalks
     }
 
     // The floor's end: its placed door that loads no map, the first by name (door_0002 of map 315's two), from where
-    // the way in leads, or the floor's first arrival when no placed way does.
+    // the way in leads, or the floor's first arrival when no placed way does. None when the floor's boss door asks about
+    // another quest (97, 98, 99, 120): it doesn't end this one.
     private QuestLegPlan End(QuestDungeon quest, WorldMap? floor, Arrival? into)
     {
         if (floor is null)
@@ -240,7 +249,11 @@ public sealed class QuestDungeonWalks
             .OrderBy(thing => thing.Id, StringComparer.Ordinal).FirstOrDefault();
         if (end is null)
         {
-            return new(QuestLeg.End, null, null, null, Text($"map {floor.Id} places no door that loads no map, and its end battle isn't placed"));
+            return new(QuestLeg.End, null, null, null, Text($"map {floor.Id} places no door that loads no map; where the quest ends on it isn't walked (#2434)"));
+        }
+        if (walks.World.FieldOf(floor.Id) is { } field && bossQuests.TryGetValue(field, out var boss) && boss != quest.Quest)
+        {
+            return new(QuestLeg.End, null, null, null, Text($"map {floor.Id}'s boss door fights quest {boss}'s battle; where this one ends isn't walked (#2434)"));
         }
         var (x, y, z) = RealWalks.Approach(floor, end);
         return (into is { } arrival && arrival.Map == floor.Id ? arrival : walks.StartOn(floor)) is { } start

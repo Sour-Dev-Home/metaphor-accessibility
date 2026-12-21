@@ -23,11 +23,19 @@ public sealed class QuestDungeonsTests
              {"map": 3, "field": "f_0003_002", "name": "npc_000", "script": "npc_QUEST_040_001"}]},
            "target": {"field": "f_0170_021", "travel": [{"region": "made", "id": 2}],
              "sites": [{"field": "f_0170_022", "function": "door_0003"}]},
-           "ends": {"turnIn": [{"script": "npc/npc_QUEST_040_001", "function": "talk03"}]}}]}
+           "ends": {"turnIn": [{"script": "npc/npc_QUEST_040_001", "function": "talk03"}]}},
+          {"id": 99, "kind": "quest", "chapter": null, "giver": {"follower": null, "people": [
+             {"map": 3, "field": "f_0003_002", "name": "npc_000", "script": "npc_QUEST_099_001"}]},
+           "target": {"field": "f_0170_021", "travel": [{"region": "made", "id": 2}], "sites": []},
+           "ends": {"turnIn": [{"script": "npc/npc_QUEST_099_002", "function": "talk03"}]}},
+          {"id": 112, "kind": "bounty", "chapter": null, "giver": {"follower": null, "people": []},
+           "target": {"field": "f_0170_021", "travel": [{"region": "made", "id": 4}], "sites": []},
+           "ends": {"turnIn": [{"script": "npc/npc_other", "function": "talk01"}]}}]}
         """;
 
     private const string Travel = """
-        {"destinations": [{"id": 2, "map": 1, "released": true}, {"id": 3, "map": 1, "released": false}]}
+        {"destinations": [{"id": 2, "map": 1, "released": true}, {"id": 3, "map": 1, "released": false},
+          {"id": 4, "map": 2, "released": true}]}
         """;
 
     [Fact]
@@ -35,7 +43,9 @@ public sealed class QuestDungeonsTests
     {
         var quests = QuestDungeon.Parse(Quests, region => region == "made" ? Travel : null);
 
-        Assert.Equal([8, 16, 40], quests.Select(quest => quest.Quest));
+        Assert.Equal([8, 16, 40, 99, 112], quests.Select(quest => quest.Quest));
+        // A turn-in whose script no giver has, a bounty's that isn't the clerk's: none.
+        Assert.Equal([null, null], quests.Skip(3).Select(quest => quest.TurnIn));
         var (follower, bounty, quest) = (quests[0], quests[1], quests[2]);
         Assert.Equal((null, 14, 1, false, null), (follower.Giver, follower.Follower, follower.TravelMap, follower.TravelOpen, follower.TurnIn));
         Assert.Equal((QuestDungeon.BountyClerk, QuestDungeon.BountyClerk, true), (bounty.Giver, bounty.TurnIn, bounty.TravelOpen));
@@ -86,7 +96,28 @@ public sealed class QuestDungeonsTests
         var end = loops.Plan(Quest(40))[3];
 
         Assert.Null(end.Goal);
-        Assert.Equal("map 2 places no door that loads no map, and its end battle isn't placed", end.Why);
+        Assert.Equal("map 2 places no door that loads no map; where the quest ends on it isn't walked (#2434)", end.Why);
+    }
+
+    [Fact]
+    public void AFloorWhoseBossDoorAsksAboutAnotherQuestHasNoEndWalkForThisOne()
+    {
+        using var folder = new Folder();
+        var loops = new QuestDungeonWalks(Walks(folder.Path, wayIn: true, endDoors: true), [], new Dictionary<string, int> { ["f_0170_022"] = 16 });
+
+        Assert.Equal("map 2's boss door fights quest 16's battle; where this one ends isn't walked (#2434)", loops.Plan(Quest(40))[3].Why);
+        Assert.Equal("door_0002", loops.Plan(Quest(16))[3].Thing);
+    }
+
+    [Fact]
+    public void ATravelPointThatLoadsAnotherMapThanTheEntranceIsNoWayThere()
+    {
+        using var folder = new Folder();
+
+        var gate = Loops(folder.Path, wayIn: true).Plan(Quest(112))[1];
+
+        Assert.False(gate.Given);
+        Assert.Equal("the travel point loads map 2, not the entrance, map 1", gate.Why);
     }
 
     [Fact]
@@ -178,6 +209,7 @@ public sealed class QuestDungeonsTests
         var table = CoverageTable.Of([], [], "test", "follow-the-mod", quests: [new QuestDungeonWalk(quest, legs)]);
 
         Assert.Contains("0 of 1 loops go round; 2 of 4 legs reached (50%), 1 of the 2 with a walk.", table, StringComparison.Ordinal);
+        Assert.Contains("| f_0170 | 8 | 3 | 2 |", table, StringComparison.Ordinal);
         Assert.Contains("| quest 8 | f_0170 | - | - | released | failed | reached | no walk | way in | the mod gave no guidance |", table, StringComparison.Ordinal);
         Assert.Contains("| quest 8 | way in | 1 | 1 | failed | 1 | 2.1 | 3 |  | the mod gave no guidance |", table, StringComparison.Ordinal);
     }
@@ -225,13 +257,20 @@ public sealed class QuestDungeonsTests
         File.WriteAllText(Path.Combine(folder, "index.json"), """
             {"maps": [{"map": 1, "field": "f_0170_021", "status": "parsed", "reasons": []},
                       {"map": 2, "field": "f_0170_022", "status": "parsed", "reasons": []},
-                      {"map": 3, "field": "f_0003_002", "status": "parsed", "reasons": []}]}
+                      {"map": 3, "field": "f_0003_002", "status": "parsed", "reasons": []},
+                      {"map": 4, "field": "f_0170_032", "status": "parsed", "reasons": []}]}
             """);
         var volumes = wayIn
             ? """[{"name": "w_2", "function": "w_2", "at": [260, 0, 260], "size": [60, 60, 100], "turn": 0, "to": {"map": 2, "position": 0, "at": [40, 0, 200]}}]"""
             : "[]";
-        File.WriteAllText(Path.Combine(folder, "f_0170_021.json"), $$"""
-            {"format": 2, "fields": [{"field": "f_0170_021", "maps": [1], "doors": [], "volumes": {{volumes}}, "objects": [],
+        // door_0001, first by name, leads into another dungeon of the group (f_0170_032): never the way in.
+        File.WriteAllText(Path.Combine(folder, "f_0170_021.json"), $$$"""
+            {"format": 2, "fields": [{"field": "f_0170_021", "maps": [1], "volumes": {{{volumes}}}, "objects": [],
+              "doors": [{"name": "door_0001", "at": [200, 0, 40], "to": {"map": 4, "position": 0, "at": [40, 0, 40]}}],
+              "arrivals": [{"index": 0, "at": [40, 0, 40], "area": 0}]}]}
+            """);
+        File.WriteAllText(Path.Combine(folder, "f_0170_032.json"), """
+            {"format": 2, "fields": [{"field": "f_0170_032", "maps": [4], "doors": [], "volumes": [], "objects": [],
               "arrivals": [{"index": 0, "at": [40, 0, 40], "area": 0}]}]}
             """);
         var ends = endDoors

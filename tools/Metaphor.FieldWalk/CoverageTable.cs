@@ -152,7 +152,15 @@ public static class CoverageTable
         var round = quests.Count(quest => quest.Stop is null);
         text.AppendLine().AppendLine("## Quest dungeons").AppendLine()
             .AppendLine("One loop per quest or bounty whose target is an optional side dungeon (#2424, data/quests/quests.json), which sets no dungeon flags: its giver, the travel map's point to the entrance, the way into the floor, the floor's door that loads no map, and the turn-in. Each leg is walked from its own start (a talk's map's first arrival that reaches the person, the entrance's first arrival, where the way in leads), with every step flag up to the first row of the quest's chapter (the last chapter's when it has none), and is reached when the player sets off its thing. The way in and the floor are walked with the quest's state read as accepted, as the side dungeons' guide needs; the talks with it unread. The travel point is a menu: it counts as reached when data/travel/ marks it released. A bounty's giver and turn-in are taken as the capital barracks' clerk. `-` is a leg with nothing to do (a follower gives the quest).").AppendLine()
-            .AppendLine(CultureInfo.InvariantCulture, $"{round} of {quests.Count} loops go round; {legs.Count(leg => leg.Reached)} of {legs.Count} legs reached ({Percent(legs.Count(leg => leg.Reached), legs.Count)}), {legs.Count(leg => leg.Walked && leg.Reached)} of the {legs.Count(leg => leg.Walked)} with a walk.").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{round} of {quests.Count} loops go round; {legs.Count(leg => leg.Reached)} of {legs.Count} legs reached ({Percent(legs.Count(leg => leg.Reached), legs.Count)}), {legs.Count(leg => leg.Walked && leg.Reached)} of the {legs.Count(leg => leg.Walked)} with a walk. By group, the legs planned (a walk, or a released travel point) and reached:").AppendLine()
+            .AppendLine("| Group | Quests | Legs planned | Legs reached |").AppendLine("| --- | --- | --- | --- |");
+        foreach (var group in quests.GroupBy(quest => quest.Dungeon.Group).OrderBy(group => group.Key))
+        {
+            var its = group.SelectMany(quest => quest.Legs).Where(leg => !leg.Skipped).ToList();
+            text.AppendLine(CultureInfo.InvariantCulture,
+                $"| f_{group.Key:0000} | {string.Join(", ", group.Select(quest => quest.Dungeon.Quest).Order())} | {its.Count(leg => leg.Walked || leg.Reached)} | {its.Count(leg => leg.Reached)} |");
+        }
+        text.AppendLine()
             .AppendLine("| Quest | Group | Chapter | Giver | Travel point | Way in | Floor's end | Turn-in | Stops at | Why |")
             .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         foreach (var quest in quests.OrderBy(quest => quest.Dungeon.Group).ThenBy(quest => quest.Dungeon.Quest))

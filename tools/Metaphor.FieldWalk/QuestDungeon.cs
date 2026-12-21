@@ -82,7 +82,7 @@ public sealed record QuestDungeon(
     }
 
     // Who takes the quest in: the bounty clerk for a bounty's barracks talk, else the giver whose script holds the
-    // turn-in talk (quest 41's second giver), or null.
+    // turn-in talk (quest 41's, npc_QUEST_041_002), or null.
     private static QuestPerson? TakenInBy(JsonElement quest, string kind, List<(string? Script, QuestPerson Person)> people)
     {
         if (!quest.GetProperty("ends").TryGetProperty("turnIn", out var turnIns) || turnIns.ValueKind != JsonValueKind.Array ||
