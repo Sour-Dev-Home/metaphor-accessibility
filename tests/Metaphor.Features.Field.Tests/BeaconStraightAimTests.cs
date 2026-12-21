@@ -78,8 +78,21 @@ public sealed class BeaconStraightAimTests
         Assert.Equal(0, beacon.Bearing!.Value, 6);
     }
 
-    private sealed class Planner(Vector3[] corners, Func<Vector3, Vector3, bool>? straight) : IRoutePlanner
+    [Fact]
+    public void WithStraightAimOffTheBeepIsOnTheRoutesCornerWhateverTheTestSays()
     {
+        var beacon = Routed(new Planner(LShape, (_, _) => true, aim: false));
+
+        beacon.Start(Person(1000, 1000));
+        beacon.Tick();
+
+        Assert.Equal(0, beacon.Bearing!.Value, 6);
+    }
+
+    private sealed class Planner(Vector3[] corners, Func<Vector3, Vector3, bool>? straight, bool aim = true) : IRoutePlanner
+    {
+        public bool StraightAim => aim && straight is not null;
+
         public int Plans { get; private set; }
 
         public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target)

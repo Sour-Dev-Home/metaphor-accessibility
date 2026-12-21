@@ -22,6 +22,13 @@ public sealed class RouteFollower
     /// <summary>How near a corner counts as passed: five 20-unit cells.</summary>
     public const double AdvanceRadius = 100;
 
+    /// <summary>On a route walked corner by corner after a straight walk failed (#2457), how near a corner counts as
+    /// passed when no straight walk from the player reaches the corner after it: <see cref="AdvanceRadius"/> early, the
+    /// way on can be behind a wall's end: by <c>Metaphor.FieldWalk flag 0x3c31</c> and <c>flag 0x3c54</c> (build
+    /// 548ddc95, straight aim on) the walks stuck there. The mod's own choice: 40 and 50 kept both, 70 lost them.
+    /// </summary>
+    public const double HeldRadius = 50;
+
     /// <summary>How far from the leg being walked asks for a new route: eight 20-unit cells.</summary>
     public const double OffPathDistance = 160;
 
@@ -124,7 +131,8 @@ public sealed class RouteFollower
     /// progress toward it for <see cref="StuckMilliseconds"/> asks for a new route, as does the walk ceasing to reach
     /// any corner after it did, with no progress for <see cref="BlockedMilliseconds"/> ("blocked"). Where no corner is
     /// in a straight walk it follows the route as without, and so it does after a route asked for as blocked or stuck,
-    /// until the player is <see cref="OffPathDistance"/> from where it was planned.</summary>
+    /// until the player is <see cref="OffPathDistance"/> from where it was planned; on that route a corner no straight
+    /// walk goes on from is passed only within <see cref="HeldRadius"/>.</summary>
     public RouteStep Step(Vector3 player, long now, Func<Vector3, Vector3, bool>? straight = null)
     {
         var at = Flat(player);
@@ -166,7 +174,7 @@ public sealed class RouteFollower
         }
         var crossing = CrossingHere();
         while (index < corners.Count - 1 && (crossing is null
-            ? Vector2.Distance(at, Flat(corners[index])) <= AdvanceRadius
+            ? Passed(player, at, straight)
             : Landed(player, corners[index], corners[index + 1])))
         {
             // Over a crossing the corner walked from is its landing.
@@ -264,6 +272,15 @@ public sealed class RouteFollower
             return true;
         }
         return false;
+    }
+
+    // Whether the corner aimed at counts as passed: within AdvanceRadius, and on a route walked corner by corner after
+    // a straight walk failed, within HeldRadius too unless a straight walk from the player reaches the corner after it.
+    private bool Passed(Vector3 player, Vector2 at, Func<Vector3, Vector3, bool>? straight)
+    {
+        var distance = Vector2.Distance(at, Flat(corners[index]));
+        return distance <= AdvanceRadius &&
+            (straight is null || !straightPaused || distance <= HeldRadius || straight(player, corners[index + 1]));
     }
 
     // The crossing whose spot is the corner aimed at, or null.

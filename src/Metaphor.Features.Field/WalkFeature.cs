@@ -72,7 +72,7 @@ public enum WalkFeature
     BeaconStraightAim,
 
     /// <summary>A blocked bump while guided marks the spot ahead blocked for the area visit (#2462).</summary>
-    [SettingKey("field", "routeAroundStuck", "Routes round where you got stuck", Testing = true, Order = 2151,
+    [SettingKey("field", "routeAroundStuck", "Routes round where you got stuck", Testing = true, Order = 2152,
         Description = "While the guidance beep guides, pushing into something the walking map misses, so the blocked " +
         "bump plays, marks the spot just ahead as blocked until you leave the area, and the route goes round it. " +
         "Pushing into a wall the map knows marks nothing.")]

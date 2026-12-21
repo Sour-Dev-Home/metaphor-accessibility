@@ -354,6 +354,36 @@ public sealed class RouteFollowerTests
     }
 
     [Fact]
+    public void AfterAStuckRouteACornerNoStraightWalkGoesOnFromIsHeldUntilReached()
+    {
+        // North of z 100 is walled off from everywhere: no straight walk reaches the L's end.
+        static bool Walled(Vector3 from, Vector3 to) => to.Z <= 100;
+        Following();
+        follower.Step(new(900, 0, 100), 0, Walled);
+        Assert.Equal("stuck", follower.Step(new(900, 0, 100), RouteFollower.StuckMilliseconds, Walled).Replan);
+        var at = RouteFollower.StuckMilliseconds + 100;
+        follower.Accept(LShape, new(900, 0, 100), at);
+
+        // 80 from the bend: inside AdvanceRadius, outside HeldRadius.
+        Assert.Equal(new Vector3(1000, 0, 0), follower.Step(new(930, 0, 40), at + 100, Walled).Aim);
+        Assert.Equal(new Vector3(1000, 0, 1000), follower.Step(new(970, 0, 20), at + 200, Walled).Aim);
+    }
+
+    [Fact]
+    public void AfterAStuckRouteACornerAStraightWalkGoesOnFromIsPassedAtAdvanceRadius()
+    {
+        // The bend itself is walled from the stuck spot, so that route is stuck; the L's end is in a walk from x 900 on.
+        static bool PastTheBend(Vector3 from, Vector3 to) => to.Z > 100 && from.X >= 920;
+        Following();
+        follower.Step(new(900, 0, 100), 0, PastTheBend);
+        Assert.Equal("stuck", follower.Step(new(900, 0, 100), RouteFollower.StuckMilliseconds, PastTheBend).Replan);
+        var at = RouteFollower.StuckMilliseconds + 100;
+        follower.Accept(LShape, new(900, 0, 100), at);
+
+        Assert.Equal(new Vector3(1000, 0, 1000), follower.Step(new(930, 0, 40), at + 100, PastTheBend).Aim);
+    }
+
+    [Fact]
     public void AStraightWalkNeverAimsPastACrossingsSpot()
     {
         Cross();

@@ -68,4 +68,8 @@ public interface IRoutePlanner
     /// <see cref="StraightWalks"/>). Called on the game's thread, so it never waits. A planner that can't tell says
     /// false, and a route is followed corner by corner as before.</summary>
     bool Straight(int? mapId, Vector3 start, Vector3 goal) => false;
+
+    /// <summary>Whether <see cref="Straight"/> can say yes now: the beep's straight aim is on (#2457). While it isn't, the
+    /// beacon's route is followed with no straight walks at all, as before them.</summary>
+    bool StraightAim => false;
 }

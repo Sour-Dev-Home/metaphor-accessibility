@@ -22,11 +22,11 @@ public sealed class StraightWalksTests
 
     private static Vector3 At(int x, int y) => new((10 * x) + 5, 0, (10 * y) + 5);
 
-    // A wall down column 16 from row 0 to row 27, open above it.
+    // A wall down column 16 from row 0 to row 23, open above it.
     private static NavBytes.Layer Walled()
     {
         var layer = Open();
-        for (var y = 0; y < 28; y++)
+        for (var y = 0; y < 24; y++)
         {
             layer = layer.Blocked(16, y);
         }
@@ -50,7 +50,7 @@ public sealed class StraightWalksTests
         var walks = Walks(Graph(Walled()));
 
         Assert.False(walks.Clear(Map, At(4, 10), At(28, 10)));
-        Assert.True(walks.Clear(Map, At(4, 30), At(28, 30)));
+        Assert.True(walks.Clear(Map, At(4, 28), At(28, 28)));
     }
 
     [Theory]
@@ -72,6 +72,26 @@ public sealed class StraightWalksTests
     }
 
     [Fact]
+    public void AWayNarrowerThanTheSideLinesIsNoStraightWalkThoughItsCellsLineUp()
+    {
+        // Only row 16 walkable, one cell wide: the side lines' ends lie off the cells, within the reach the player's own
+        // point is moved to the nearest cell by (WallStart), and are not moved there (#2457: four sweep walks stuck so).
+        var layer = Open();
+        for (var y = 0; y < Size; y++)
+        {
+            for (var x = 0; x < Size; x++)
+            {
+                layer = y == 16 ? layer : layer.Blocked(x, y);
+            }
+        }
+        var walks = Walks(Graph(layer));
+
+        Assert.False(walks.Clear(Map, At(2, 16), At(29, 16)));
+        // Across it the side lines do lie on cells, and the walk itself starts from the cell beside the player.
+        Assert.True(Walks(Graph(Open())).Clear(Map, At(2, 16) + new Vector3(0, 0, 7), At(29, 16)));
+    }
+
+    [Fact]
     public void ALedgeOnTheLineBlocksIt()
     {
         // Column 16 stands 50 units up: past the climb, a drop either way.
@@ -86,6 +106,21 @@ public sealed class StraightWalksTests
     }
 
     [Fact]
+    public void OverTheLedgesGraphAWalkAlongTheLipIsNoStraightWalkButOneOffTheMarginIs()
+    {
+        // The tile's −z side (z 0) a ledge facing out −z, points 100 apart as the edges files give them, through the
+        // routes' own LedgeGraphs and FieldLedges.Margin: the walk along the lip lies inside the margin.
+        var ledge = new LedgeLine([.. Enumerable.Range(0, 4).Select(i => new Vector3(5 + (100 * i), 0, 0))], new(0, -1));
+        var plain = Task.FromResult<WalkGraph?>(Graph(Open()));
+        var ledged = new LedgeGraphs((_, _) => plain, (_, _) => [ledge], (_, _) => []);
+        var offRow = (int)Math.Ceiling(FieldLedges.Margin / 10) + StraightWalks.SideCells + 1;
+
+        Assert.True(Walks((_, _) => plain).Clear(Map, At(2, 3), At(29, 3)));
+        Assert.False(Walks(ledged.Load).Clear(Map, At(2, 3), At(29, 3)));
+        Assert.True(Walks(ledged.Load).Clear(Map, At(2, offRow), At(29, offRow)));
+    }
+
+    [Fact]
     public void OffOrWithNoGraphItSaysNo()
     {
         var walks = Walks(Graph(Open()));
@@ -94,9 +129,13 @@ public sealed class StraightWalksTests
         var loading = Walks((_, _) => new TaskCompletionSource<WalkGraph?>().Task);
         Assert.False(loading.Clear(Map, At(2, 2), At(5, 5)));
 
+        Assert.True(walks.On);
+
         on = false;
 
         Assert.False(walks.Clear(Map, At(2, 2), At(5, 5)));
+        Assert.False(walks.On);
+        Assert.False(new StraightRoutePlanner(new NoRoutes(), walks).StraightAim);
     }
 
     [Fact]
@@ -107,7 +146,9 @@ public sealed class StraightWalksTests
         var planner = new StraightRoutePlanner(plain, walks);
 
         Assert.True(planner.Straight(Map, At(2, 2), At(29, 25)));
+        Assert.True(planner.StraightAim);
         Assert.False(plain.Straight(Map, At(2, 2), At(29, 25)));
+        Assert.False(plain.StraightAim);
         Assert.Equal(RouteOutcome.NoPath, planner.Plan(Map, At(2, 2), At(29, 25), null, floorKnown: true, floor: null).Outcome);
     }
 

@@ -177,10 +177,11 @@ internal sealed class BeaconRoute(
             $"beacon route asked: avoiding ({spot.X:0.#},{spot.Z:0.#})"));
     }
 
-    // The planner's straight-walk test on the map now; made once, so a poll allocates nothing.
+    // The planner's straight-walk test on the map now, or none while straight aim is off; made once, so a poll
+    // allocates nothing.
     private Func<Vector3, Vector3, bool>? Straight()
     {
-        if (routes is not { } planner)
+        if (routes is not { StraightAim: true } planner)
         {
             return null;
         }
