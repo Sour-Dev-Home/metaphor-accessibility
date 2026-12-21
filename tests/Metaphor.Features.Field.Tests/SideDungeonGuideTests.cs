@@ -50,7 +50,7 @@ public sealed class SideDungeonGuideTests
         }, () => true),
         sideDungeons: new SideDungeonGuide(
             () => on, (a, b) => doors.GetValueOrDefault((a, b)), (a, b) => exits.GetValueOrDefault((a, b)), FileOf,
-            id => states.GetValueOrDefault(id), () => quests, new Dictionary<string, int> { ["f_0180_092"] = Quest }));
+            id => states.GetValueOrDefault(id), () => quests, () => new Dictionary<string, int> { ["f_0180_092"] = Quest }));
 
     private void Points(params (int X, int Y, int Kind, int Index)[] points) =>
         archive[MapIconPoints.ArchivePath(file.A, file.B, 0)] = MapIconPointsTests.File(points);
@@ -255,11 +255,50 @@ public sealed class SideDungeonGuideTests
     public void TheShippedBossQuestsAreTwelveFloorsEachWithItsEntrancesQuest()
     {
         var entrances = SideDungeonGuide.ShippedQuests(_ => { });
+        var bosses = SideDungeonGuide.ShippedBossQuests(problem => Assert.Fail(problem));
 
-        Assert.Equal(12, SideDungeonGuide.ShippedBossQuests.Count);
-        Assert.All(SideDungeonGuide.ShippedBossQuests, pair => Assert.Contains(entrances,
+        Assert.Equal(12, bosses.Count);
+        Assert.All(bosses, pair => Assert.Contains(entrances,
             entrance => entrance.Key[..7] == pair.Key[..7] && entrance.Key[8] == pair.Key[8] &&
                 entrance.Value.Contains(pair.Value)));
+    }
+
+    [Fact]
+    public void TheGeneratedBossQuestsEqualTheTableTheyReplace()
+    {
+        // #2428: the table PR #2433 wrote by hand, now read from the boss doors' scripts into quests.json.
+        var table = new Dictionary<string, int>
+        {
+            ["f_0173_032"] = 8,
+            ["f_0174_012"] = 63,
+            ["f_0175_012"] = 21,
+            ["f_0177_002"] = 42,
+            ["f_0178_012"] = 41,
+            ["f_0178_042"] = 40,
+            ["f_0180_002"] = 46,
+            ["f_0181_012"] = 80,
+            ["f_0183_042"] = 89,
+            ["f_0184_002"] = 14,
+            ["f_0185_002"] = 88,
+            ["f_0186_002"] = 113,
+        };
+
+        Assert.Equal(table.OrderBy(p => p.Key, StringComparer.Ordinal),
+            SideDungeonGuide.ShippedBossQuests(problem => Assert.Fail(problem)).OrderBy(p => p.Key, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void EachFloorsBossQuestIsItsBossDoorsFirstQuest()
+    {
+        const string Json = """
+            {"quests": [], "bossDoors": [
+              {"field": "f_0180_092", "door": "door_0002", "quests": [7, 9]},
+              {"field": "f_0181_092", "door": "door_0005", "quests": [8]},
+              {"field": "f_0182_092", "door": "door_0002", "quests": []}]}
+            """;
+
+        Assert.Equal([new KeyValuePair<string, int>("f_0180_092", 7)], SideDungeonGuide.BossQuestsByFloor(Json));
+        Assert.Throws<FormatException>(() => SideDungeonGuide.BossQuestsByFloor("""{"quests": []}"""));
     }
 
     [Fact]

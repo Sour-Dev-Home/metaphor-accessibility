@@ -79,7 +79,13 @@ public static class QuestsRun
             flag => chapterOf.TryGetValue(flag, out var c) ? c : null, Travel(Path.Combine(root, TravelFolder)),
             new QuestPlaceTables(WorldFields(Path.Combine(root, DungeonMechanismsRun.MapsFolder)), placements, chests));
         var quests = Quests.Build(records, counter, people, sites, joins, QuestScripts.Read(scripts, read), QuestPlaces.Read(scripts, read));
-        var json = Quests.Write(quests, joins);
+        // What joins the quests' people beyond the navmesh, and the boss doors (#2428): talk volumes for the givers'
+        // NpcIDs, rides into the fields their ends stand on.
+        var ends = quests.SelectMany(q => q.People.Select(p => p.Field).Concat((q.Places ?? []).Select(p => p.Field))
+            .Concat(q.Sites.Select(s => s.Field)).Append(q.Destination)).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var links = QuestReachLinks.Read(scripts, read, World, FieldOf,
+            quests.Select(q => q.Record.Npc).OfType<int>().ToHashSet(), ends);
+        var json = Quests.Write(quests, joins, links);
         var dataPath = Path.Combine(root, DataPath);
         if (check)
         {

@@ -1,4 +1,4 @@
-# A quest starts at its people's accept talk or a field script, ends at a report talk, the bounty clerk or a script's constant call, and 27 of 57 have both ends on our walk data
+# A quest starts at its people's accept talk or a field script, ends at a report talk, the bounty clerk or a script's constant call, and 31 of 57 have both ends on our walk data
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.FieldGeometry`
@@ -27,13 +27,14 @@ nothing here has been heard in the game. "Chapter" is our word for a main missio
 | An end found (`ends.ready` or `ends.turnIn`) | 41 (35 a report or completion, 15 a ready call) |
 | A target with a position | 53: 25 from a site or person (52's cut off); 13 placed from their scripts (#2426: 6 a person, 3 enemy spawns, 1 a door, 1 a chest, 2 several kinds) and 15 at their field's first arrival, a fallback; 4 on a field with no world model file |
 | A chapter | 28 (unchanged from [the quest note](quests-and-bounties-static.md)) |
-| Giver and target both reachable on the walk data (one target through a join) | 27 (17 before #2426; 4 of the 10 new ones by a fallback arrival) |
+| Giver and target both reachable on the walk data (one giver and one target through a join) | 31 (27 before #2428, 17 before #2426) |
 | Leads into a dungeon (`f_0150`–`f_0199`, a judgement from the numbering `[NEEDS VERIFICATION]`, or a field with a dungeon marker) | 34 (25 quests, 9 bounties; 29 before #2426's places moved 5 targets onto dungeon fields) |
 
-Giver statuses: 33 reachable, 4 on an island, 1 off the ground, 8 a script, 7 a follower, 4 none. Target statuses: 47
-reachable (14 by a fallback arrival), 1 joined, 3 on an island, 1 off the ground, 4 no file, 1 cut off; before #2426 they
-were 23 reachable, 1 joined, 27 unplaced, 4 no file, 1 cut off, 1 none. The report's `quest-reach` lines are the 14
-flagged ends (37 before; 28 without the fallback arrivals).
+Giver statuses: 36 reachable, 1 joined, 1 off the ground, 8 a script, 7 a follower, 4 none (before #2428: 33
+reachable, 4 on an island). Target statuses: 49 reachable (15 by a fallback arrival), 1 joined, 2 on an island, 1 off
+the ground, 4 no file (before #2428: 47 reachable, 3 on an island, 1 cut off). The report's `quest-reach` lines are the 8
+flagged ends on 7 fields (14 before #2428, 37 before #2426); [Joins beyond the navmesh](#joins-beyond-the-navmesh-2428)
+gives each one's reason.
 
 ## Evidence
 
@@ -119,6 +120,44 @@ Flagged:
 | 92 | target | `f_0011_010` | island: the person, area 0 (8,308 cells), no join found |
 | 120 | target | `f_0186_002` | island: the chest, areas 8, 9, 22 (27,283 cells), no join found |
 
+### Joins beyond the navmesh (#2428)
+
+`--quests` now also writes three lists after the quests (`tools/Metaphor.FieldGeometry/QuestReachLinks.cs`), and the
+`quest-reach` check uses them:
+
+- **`talks`**: a field's collision volume whose function finds one person by a constant with `FldNpcGetUidByNpcID` and
+  calls `FldNpcOnTalk`, for the quests' giver NpcIDs (`giver.npc`, `QuestID.bin`'s). A giver with such a volume on
+  their field also counts at the volume. That the call's argument is the same NpcID index as the quest row's rests on
+  the name and on the arena's match below `[NEEDS VERIFICATION]` by ear.
+- **`landings`**: a people's script (`npc/`) function whose map call (`HelperMapCalls`, helpers followed) loads a quest
+  end's field at a constant arrival, leaving out a function of a name in 3 or more people's scripts (a shared helper,
+  as for the target places). An island holding that arrival counts as joined, the line naming the ride.
+- **`bossDoors`**: each door function that builds an array and calls `QuestDungeonBossDoor`, with the integer in the
+  first of each six cells (`_OP_NEWOBJ` with `arg3` 1 makes the array, `_OP_APPENDARRAY` with `arg2` 2 appends the
+  integer `arg1`: [squirrel-3-arrays](../raw-sources/squirrel-3-arrays-2026-12-21.md)). The 12 rows are the 12 floors
+  and quests of [the side dungeon ends](side-dungeon-entrances-and-ends-static.md) note's floor end table, one quest
+  each; the mod's `SideDungeonGuide` now reads them from the built-in `quests.json` instead of a table in code.
+
+The check also follows a lift's maps (`data/fields/mechanisms.json`, `"kind": "lift"`) as it follows exits, and puts a
+place at an arrival on that arrival's own area before trying area boxes. Each flagged end before #2428:
+
+| Quest | End | Field | Now | How a player gets there |
+|---|---|---|---|---|
+| 62 | giver | `f_0003_003` | joined | `npc/npc_Watashi`'s `jump_club` calls `MAP_CHANGE_BOAT(10, 4)`, and map 10's arrival 4 stands on area 39 with the giver. That script's `talk01` offers a list of rides (`MsgRequestSelectAccessSpot_Ex`) and calls the one picked through registers our reader doesn't follow (opcode 9); the field's `Col_Watashi_02` and `_03` volumes talk to NpcIDs 958 and 964, and `talk01` branches on 937, 964, 1001 and 958, so the ride menu is those people's. `_03`'s volume (1,000 by 800 at x 9,892) comes within about 15 units of the main floor's edge at x 10,406. The chapter 6 waypoints already use the ferry landings and the club ([chapter 6](chapter6-story-steps-static.md)). Which rides each person offers is `[NEEDS VERIFICATION]` |
+| 66, 131, 132 | giver | `f_0013_010` | reachable | `Col_talk00` (`collision_001`, on area 3, the main floor, 234 units from the giver) calls `FldNpcGetUidByNpcID(1014)` then `FldNpcOnTalk`; 1014 is the giver's NpcID in 66's and 132's rows. 131's row names 1021, which `Col_talk01` (`collision_003`, at the same spot) talks to. The giver stands behind a counter (area 8, walled off) |
+| 67 | giver | `f_0012_002` | off the ground | The field's one talk volume, `Col_talk` at (-67, 217), talks to NpcID 721, not the giver's 783, and stands 30 units from another person. The inn's navmesh is 535 cells; 6 of its 11 people stand on none, so the floor between the two areas (565 across, walled) is likely missing from the navmesh, not the game `[NEEDS VERIFICATION]` |
+| 52 | target | `f_0153_014` | reachable | No exit loads map 169; its lift (and those of maps 164, 165, 168) loads it ([map 169's lift](map-169-lift-changes-maps-static.md)) |
+| 59 | target | `f_0162_001` | reachable | The fallback arrival 0 stands on area 0, the main floor; area 1's smaller box also held the point |
+| 92 | target | `f_0011_010` | island | Area 0 (8,308 cells) holds the person, their talk volume `Col_talk` (NpcID 351) and two examine points; area 1 (705 cells), inside it, holds both arrivals and the door. The four gaps between them are level and walled in a source mesh of 82 triangles. Which is the real floor is `[NEEDS VERIFICATION]` |
+| 2 | target | `f_0011_008` | off the ground | The person stands at (0, 956), beyond the aisle's end (area 4 ends at z 682). `Col_talk01` at (0, 826), 130 units in front of them and within the area check's margin of area 4, talks to NpcID 350; the world model gives placed people no NpcID, so that it is this person is `[NEEDS VERIFICATION]` |
+| 120 | target | `f_0186_002` | island | The chest stands on the top floor's group of areas 8, 9 and 22; its gaps to the other groups are level, 233 to 600 across and walled, as between the rooms of the whole floor. Left to the side dungeons' lane (#2241's split), with the floor's other islands |
+
+**The arena.** `f_0013_010` (map 42) holds 62's target person and 66, 131 and 132's giver and fallback targets, and isn't
+released. It is reached only from `f_0003_004` (map 11, not released either) by `ColioseumtoArena`
+(`MAP_CHANGE(1, 42, 0)`), and map 11 only by the ferry's `jump_coliseum` (`MAP_CHANGE_BOAT(11, 1)`); its way back is
+`Col_ArenatoColiseum`. Releasing it alone would give the route planner a field no released exit reaches, so both would
+go together, with the ferry as a route the planner doesn't have yet. They are left out here.
+
 ### Placing the targets with no position (#2426)
 
 27 targets stood on a known field with no position: quests 2, 4, 5, 29 to 31, 33, 35, 43, 54 to 56, 58, 59, 66, 67, 92,
@@ -200,8 +239,8 @@ What the mod guides today, from the player docs (`docs/players/reference/keys-an
   or a decoded variable call. The 13 others' places rest on call names read from the data, above.
 - **The 16 quests with no end found:** follower and town-script quests end through variable calls in scripts with no
   quest people row.
-- **Whether the islands and the off-ground giver are real:** the walk data may miss a stair or a counter; only the game
-  can tell once the static joins are checked.
+- **Whether the remaining islands and off-ground ends are real** (2, 67, 92, 120 above): the navmesh may miss a floor or
+  a counter; only the game can tell. The by-ear steps for these and for 62, 66's counter are #2437.
 
 ## Steps
 
@@ -212,7 +251,8 @@ this note. In Git Bash from the repository root:
    40 targets proven, 28 with a chapter, 43 with an accept, 41 with an end, 28 targets placed from their scripts (15 by
    an arrival only), 4 left unplaced` and writes `data/quests/quests.json`; then
    `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` writes the report and prints
-   `total quest-reach: 14 lines on 11 fields` among its totals (37 lines on 24 fields before #2426).
+   `total quest-reach: 8 lines on 7 fields` among its totals (14 lines on 11 fields before #2428, 37 on 24 before
+   #2426).
 2. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-calls base.cpk
    ACCEPT_QUEST,REPORT_QUEST,Quest_Clear,Bounty_Clear,Quest_SetState_Accepted,Quest_SetState_ReadyToDebrief,Quest_SetState_Completed`
    prints each call by script and function (console only; it is the game's code).
@@ -226,3 +266,11 @@ this note. In Git Bash from the repository root:
    prints the calls the places come from; the enemy rows' encounters, the chest rows and the 165-of-176 control were
    read with `EnemyPlacementTable.Parse` and `ChestTable.Parse` in a scratch program outside the repository, against
    the world model files.
+6. For #2428: the same `--quests` run writes `talks`, `landings` and `bossDoors`. `--script-calls base.cpk
+   Func_CallField_MapID,SeqCallField_MapID,MAP_CHANGE,DOOR_MAP_CHANGE,MAP_CHANGE_BOAT 10` (and `0x2a`, `0xb` for maps 42
+   and 11), `--script-calls base.cpk FldNpcGetUidByNpcID,FldNpcOnTalk` narrowed to the flagged fields' collision
+   scripts, `--script-dump base.cpk collision/f_0003_003 Col_Watashi_02 Col_Watashi_03 Col_Club` and `--script-dump
+   base.cpk npc/npc_Watashi talk01` show the rides and talk volumes above (console only). The areas, gaps, volumes and
+   arrivals were read from `data/fields/maps/<field>.json` with a few lines of Python 3.12 outside the repository:
+   the walk groups as `GuidanceIslands.Group` makes them (crossable gaps joined), each `gaps` row between two groups
+   with its `across`, `rise` and `wall`, `nav.cells` and `nav.sourceTriangles`, and each `objects` person's `area`.

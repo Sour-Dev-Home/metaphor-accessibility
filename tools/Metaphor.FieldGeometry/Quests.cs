@@ -147,7 +147,11 @@ public static class Quests
     }
 
     /// <summary>The quests as our JSON: a header, then a line per quest.</summary>
-    public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins)
+    public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins) => Write(quests, joins, ([], [], []));
+
+    /// <summary>The data file's JSON with the talk volumes, rides and boss doors (#2428) after the quests.</summary>
+    public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins,
+        (IReadOnlyList<TalkVolume> Talks, IReadOnlyList<Landing> Landings, IReadOnlyList<BossDoor> BossDoors) links)
     {
         ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(joins);
@@ -159,7 +163,7 @@ public static class Quests
         {
             text.Append(i == 0 ? "\n    " : ",\n    ").Append(Line(quests[i], joins));
         }
-        return text.Append("\n  ]\n}\n").ToString();
+        return text.Append("\n  ]").Append(QuestReachLinks.Write(links.Talks, links.Landings, links.BossDoors)).Append("\n}\n").ToString();
     }
 
     private static string Line(Quest q, QuestJoins joins)
