@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guidance demo: a made-up courtyard</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <main>
+    <h1>Guidance demo</h1>
+    <p>
+      The accessibility mod's route planner, beep and spoken lines, guiding you through a made-up courtyard.
+      Nothing here comes from the game. Use headphones: the beep pans toward where to walk.
+    </p>
+
+    <p id="status" role="status">Loading the guidance code…</p>
+
+    <form id="controls" hidden>
+      <label for="target">Guide me to</label>
+      <select id="target"></select>
+      <button type="submit" id="guide">Guide</button>
+      <button type="button" id="stop">Stop</button>
+      <label><input type="checkbox" id="speak" checked> Speak the lines with the browser's voice</label>
+    </form>
+
+    <h2 id="play-heading">Courtyard</h2>
+    <div id="play" role="application" tabindex="0" aria-labelledby="play-heading" aria-describedby="keys">
+      <canvas id="view" width="480" height="320" aria-hidden="true"></canvas>
+    </div>
+    <p id="keys">
+      Focus the courtyard, then: Up and Down arrows walk forward and back, Left and Right arrows turn.
+      G starts guiding to the chosen place, S stops, Space climbs a ladder you're standing at,
+      and W says where you are.
+    </p>
+
+    <h2 id="log-heading">Spoken lines</h2>
+    <ol id="log" role="log" aria-live="polite" aria-labelledby="log-heading"></ol>
+  </main>
+
+  <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+  <script src="demo.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+/* The guidance demo's page (#2408): readable defaults, a visible focus ring, no motion when it's not wanted. */
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  margin: 0;
+  padding: 1rem;
+  color: #111;
+  background: #fff;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+#controls[hidden] {
+  display: none;
+}
+
+#play {
+  display: inline-block;
+  border: 2px solid #555;
+}
+
+#play:focus-visible {
+  outline: 4px solid #0050c8;
+  outline-offset: 2px;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+#log {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color: #eee;
+    background: #111;
+  }
+
+  #play:focus-visible {
+    outline-color: #7ab0ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The guidance demo's browser host (#2408): its [JSInvokable] layer answers as GuidanceApi does, and the app
+       publishes. Its own project, so the Blazor packages stay out of the feature tests. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\Metaphor.GuidanceDemo.Web\Metaphor.GuidanceDemo.Web.csproj" />
+  </ItemGroup>
+
+</Project>
