@@ -79,7 +79,7 @@ public sealed class ObjectiveGuide
     private readonly ObjectivePeople? people;
     private readonly SoundLandmarks? sounds;
     private readonly StageNeeds? needs;
-    private readonly Func<bool>? sideDungeons;
+    private readonly SideDungeonGuide? sideDungeons;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -99,8 +99,10 @@ public sealed class ObjectiveGuide
     /// hasn't loaded leads to where they are placed now, or says when they stand there (#2247). With
     /// <paramref name="sounds"/>, a target by a loud looping sound is named with it (#2259). With
     /// <paramref name="needs"/>, on a map whose stage still needs things done, the nearest of them leads before any
-    /// marker or waypoint (#2410). While <paramref name="sideDungeons"/> says so, a side dungeon's field with no marker for
-    /// the row leads to its kind-6 points (<see cref="SideDungeons"/>, #2420).</summary>
+    /// marker or waypoint (#2410). While <paramref name="sideDungeons"/> is on, a side dungeon's field with no marker,
+    /// waypoint or story trigger for the row leads, with its quest accepted, into the floor from the entrance or to the
+    /// floor's boss door (#2421, #2422); else, unless its quest is read as not accepted, to its kind-6 points
+    /// (<see cref="SideDungeons"/>, #2420).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
@@ -108,7 +110,7 @@ public sealed class ObjectiveGuide
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
         Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null,
         ObjectivePeople? people = null, SoundLandmarks? sounds = null, StageNeeds? needs = null,
-        Func<bool>? sideDungeons = null)
+        SideDungeonGuide? sideDungeons = null)
     {
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -204,11 +206,20 @@ public sealed class ObjectiveGuide
             return new(null, LoadingText);
         }
         var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
-        if (markers.Count == 0 && places.Count == 0 && markerPoints.Open(field, row) && sideDungeons?.Invoke() == true)
+        if (markers.Count == 0 && places.Count == 0 && markerPoints.Open(field, row) && sideDungeons is { IsOn: true } side &&
+            SideDungeons.Holds(a) && !fallback.StoryTriggerHere(id, file))
         {
-            // A side dungeon's floor with no marker, waypoint or shut gate for the row: the game's kind-6 point by the way
-            // to its end (#2420).
-            markers = [.. SideDungeons.Goals(loaded, a)];
+            // A side dungeon's field with no marker, waypoint, shut gate or story trigger for the row: with its quest
+            // accepted, the way into the floor or the floor's boss door (#2421, #2422); else the game's kind-6 point by the
+            // way to its end (#2420), unless the quest is read as not accepted, when the main story's guess leads.
+            if (side.Target(id, file) is { } goal)
+            {
+                places.Add((goal.X, goal.Y, goal.Z, false, null));
+            }
+            else if (side.Accepted(file) != false)
+            {
+                markers = [.. SideDungeons.Goals(loaded, a)];
+            }
         }
         var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);
         string? noPath = null;

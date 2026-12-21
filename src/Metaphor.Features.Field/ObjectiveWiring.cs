@@ -38,12 +38,13 @@ internal static class ObjectiveWiring
             TravelPlaceLinks.Load(Path.Combine(context.ModFolder, "data", "objectives"),
                 problem => log?.FieldRead("objectives: " + problem)),
             () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
+        var exits = FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background);
         return new ObjectiveGuide(
             context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog, context.Background)),
             objectiveData.Waypoints, navMeshes.Get,
             // With no marker for the objective, the exit that leads on (#1215), or a lift there (#2224, testing).
-            new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background),
+            new ExitFallback(exits,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveExits),
                 new FieldLifts(mechanisms, () => settings.Current.IsOn(FieldFeature.ObjectiveLifts), mapName)),
             objectiveData.MarkerGates, targetFields,
@@ -69,7 +70,12 @@ internal static class ObjectiveWiring
             // testing: built in, read on first use.
             new StageNeeds(StageNeeds.Shipped, () => settings.Current.IsOn(FieldFeature.ObjectiveNeeds),
                 problem => log?.FieldRead("stage needs: " + problem)),
-            // A side dungeon's end, from the game's kind-6 icon points there (#2420), testing.
-            () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons));
+            // In a side dungeon (#2420, #2421, #2422), testing: with its quest accepted, the way in from the entrance or the
+            // floor's boss door, from the shipped doors, the script exits and data/quests/quests.json; else the game's
+            // kind-6 icon points there.
+            new SideDungeonGuide(
+                () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons), (a, b) => FieldLinks.For(a, b)?.Doors,
+                exits.For, fieldTables.FileOf, context.QuestState,
+                () => SideDungeonGuide.ShippedQuests(problem => log?.FieldRead("quests: " + problem))));
     }
 }

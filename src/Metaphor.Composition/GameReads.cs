@@ -97,6 +97,9 @@ public sealed record GameReads
     /// <summary>Reads one pickup's gather bit by number (#1584); null when it can't be read.</summary>
     public Func<int, bool?> PickupTaken { get; init; } = _ => null;
 
+    /// <summary>Reads one quest or bounty's state by id (#2421); null when it can't be read.</summary>
+    public Func<int, int?> QuestState { get; init; } = _ => null;
+
     /// <summary>The BGM object's cue and playback (#1615), for the cues that follow the music; null when unread.
     /// </summary>
     public Func<Core.Logging.BgmState?> Bgm { get; init; } = () => null;

@@ -149,4 +149,32 @@ public sealed class DoorPlacesTests
 
         Assert.Equal([new Vector3(3850, 184, 10430), null], field.Doors.Select(d => d.At));
     }
+
+    [Fact]
+    public void ASideDungeonMapWithNoSceneOfItsOwnTakesItsGroupsBaseScene()
+    {
+        // #2421: a side dungeon's entrance f_<a>_031 has no .layout; its door stands in f_<a>_001's.
+        var files = new Dictionary<string, byte[]>
+        {
+            [DoorPlaces.ScenePath(173, 1)] = Scene([], (9901, 1, new(0, 0, 2500))),
+        };
+
+        Assert.Equal(new Vector3(0, 0, 2500), DoorPlaces.Find(173, 31, path => files.GetValueOrDefault(path))[1]);
+        Assert.Equal(DoorPlaces.ScenePath(173, 1), DoorPlaces.SceneOf(173, 31, path => files.GetValueOrDefault(path)));
+    }
+
+    [Fact]
+    public void AMapWithASceneOfItsOwnOrOutsideTheSideDungeonsBorrowsNone()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [DoorPlaces.ScenePath(173, 1)] = Scene([], (4, 1, new(0, 0, 2500))),
+            [DoorPlaces.ScenePath(173, 32)] = Scene([], (4, 2, new(1, 1, 1))),
+            [DoorPlaces.ScenePath(153, 7)] = Scene([], (4, 1, new(2, 2, 2))),
+        };
+
+        Assert.False(DoorPlaces.Find(173, 32, path => files.GetValueOrDefault(path)).ContainsKey(1));
+        // A main dungeon's map with no scene keeps none (f_0153_017 against f_0153_007).
+        Assert.Empty(DoorPlaces.Find(153, 17, path => files.GetValueOrDefault(path)));
+    }
 }

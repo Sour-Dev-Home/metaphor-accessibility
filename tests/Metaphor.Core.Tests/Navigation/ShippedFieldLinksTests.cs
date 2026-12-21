@@ -209,11 +209,36 @@ public sealed class ShippedFieldLinksTests
     {
         Assert.All(SideDungeonMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
         // An entrance's way into its floor where the world model places it: map 359's door_0002 to 360 and map 329's
-        // door_0001 to 330. Map 302's door_0001 loads 303 but no layout places it, so it ships no door (a gap of #2420).
+        // door_0001 to 330.
         Assert.Contains(FieldLinks.ForMap(359)!.Doors, door => door.Name == "door_0002" && door.ToMap == 360);
         Assert.Contains(FieldLinks.ForMap(329)!.Doors, door => door.Name == "door_0001" && door.ToMap == 330);
-        Assert.Empty(FieldLinks.ForMap(302)!.Doors);
     }
+
+    [Theory]
+    // The 8 entrances with no scene of their own (#2421): their door stands in the group's base scene, f_<a>_001.
+    [InlineData(293, "door_0001", 294)]
+    [InlineData(302, "door_0001", 303)]
+    [InlineData(317, "door_0001", 318)]
+    [InlineData(362, "door_0002", 363)]
+    [InlineData(371, "door_0001", 372)]
+    [InlineData(332, "door_0001", 333)]
+    [InlineData(308, "door_0001", 309)]
+    [InlineData(311, "door_0001", 312)]
+    public void AnEntranceWithNoSceneOfItsOwnShipsItsDoorIn(int map, string name, int floor) =>
+        Assert.Contains(FieldLinks.ForMap(map)!.Doors, door => door.Name == name && door.ToMap == floor);
+
+    [Fact]
+    public void EachSideDungeonFloorShipsItsBossDoor()
+    {
+        // #2422: the 12 floors whose door_0002 is the quest's boss door, which loads no map.
+        int[] floors = [294, 303, 318, 360, 363, 372, 285, 333, 312, 315, 330, 345];
+
+        Assert.All(floors, map => Assert.Contains(FieldLinks.ForMap(map)!.Doors,
+            door => door.Name == SideDungeonBossDoor && door.ToMap is null));
+    }
+
+    // SideDungeonGuide.BossDoor, which Core can't see.
+    private const string SideDungeonBossDoor = "door_0002";
 
     [Fact]
     // f_0003_004 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.

@@ -42,8 +42,8 @@
         {"index": 2, "at": [-980.5, -2.2, -1163.7], "area": 0}
       ],
       "doors": [
-        {"id": 2, "name": "door_0001", "label": null, "at": null, "to": {"map": 372, "position": 0, "field": "f_0178_042", "at": [0.0, 0.0, 0.0]}},
-        {"id": 1, "name": "door_0002", "label": null, "at": null, "to": null}
+        {"id": 2, "name": "door_0001", "label": null, "at": [0.0, 200.0, 1505.1], "to": {"map": 372, "position": 0, "field": "f_0178_042", "at": [0.0, 0.0, 0.0]}},
+        {"id": 1, "name": "door_0002", "label": null, "at": [0.0, 0.0, -3587.8], "to": null}
       ],
       "objects": [
         {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_004", "at": [675.8, 0.0, -1611.9], "area": 0, "raw": null, "script": "npc_T03_N4_Junus", "messages": "dng_npc_T03_N4_Junus", "function": "talk01"},

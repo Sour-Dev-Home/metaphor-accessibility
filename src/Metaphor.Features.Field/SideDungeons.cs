@@ -8,7 +8,8 @@ namespace Metaphor.Features.Field;
 /// waypoint, which still leads); what the floors hold is kind-6 points, the nearest 2,400 to 3,000 units
 /// from the floor's door that loads no map on each of the eleven floors that have them
 /// (docs/findings/optional-side-dungeons-static.md, game build 548ddc95). That a kind-6 point marks the dungeon's end, as the guide takes it, is [NEEDS VERIFICATION: by
-/// ear]; the main dungeons' kind-6 points (<c>f_0154</c> to <c>f_0157</c>) are never read, as those fields aren't side
+/// ear], and the floor's boss door is the end (docs/findings/side-dungeon-entrances-and-ends-static.md), so
+/// <see cref="SideDungeonGuide"/> leads there first and these points are only its fallback; the main dungeons' kind-6 points (<c>f_0154</c> to <c>f_0157</c>) are never read, as those fields aren't side
 /// dungeons. Read only while <see cref="FieldFeature.ObjectiveSideDungeons"/> is on.</summary>
 [FeatureSetting<FieldFeature>(FieldFeature.ObjectiveSideDungeons)]
 public static class SideDungeons
