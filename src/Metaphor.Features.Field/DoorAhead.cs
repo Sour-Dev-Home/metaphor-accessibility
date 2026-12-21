@@ -169,7 +169,7 @@ public sealed class DoorAhead
             return null;
         }
         // Worked out before the door counts as said, so a read that throws leaves it to be said.
-        var waits = gates?.For(view, door);
+        var waits = gates?.For(view, door, shutSaid: true);
         Forget(door);
         said.Add((at, state.MarkedLocked));
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,

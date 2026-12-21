@@ -357,6 +357,7 @@ the game.
 | `doorDestinations` | With names for doors on, a door the game gives no name is named by where our map data says it leads, such as "Door to the barracks". A door the data doesn't know is still "Door". | `true` |
 | `shutDoors` | While the guidance leads you, says "Shut door ahead" when the next door on the way is shut, with "marked locked" when the game shows it as locked. With what locked doors wait for on, the same line adds it. It is said once each time guidance starts, also when the door is where it leads. The way still leads to the door, where you open it. Nothing is said about a door the mod can't read. | `true` |
 | `gateWaits` | In a dungeon, a door you step to in the nearby list, or that comes into reach, is followed by what our map data says it waits for, such as "Waits for a switch, 12 steps north", "Opens from one side only" or "Waits for a chest". Nothing is added when the data doesn't say, or once the switch or chest it waited for is used; an item, a quest or a side is said for as long as the door stays shut. Still being tested. | testing, off |
+| `doorHours` | A door the calendar keeps shut right now, that you step to in the nearby list or that comes into reach, is followed by when it opens, such as "Shut. Opens at night", "Shut. Opens in the daytime" or "Shut. Opens on the 12th". With shut doors on the way on, that line adds it too. Nothing is added when our data doesn't show the calendar shutting the door. Still being tested. | testing, off |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
 | `deadlineCountdown` | While a story deadline runs, the date (`hudDate`) ends with the days left to it, such as "8 days left", when you take control after loading, on each new day or time of day, and in "Where am I". Not yet checked by ear. Still being tested. | testing, off |
@@ -685,6 +686,7 @@ read as one list, without its group names.
   - `field.doorNames`
   - `field.doorDestinations`
   - `field.gateWaits`
+  - `field.doorHours`
   - `field.compass`
   - `field.stickScan`
   - `field.landmarks`
