@@ -13,6 +13,9 @@ This is a public repository.
 
    If neither exists, write `[NEEDS VERIFICATION]`. Never fill in engine details from memory: guessed offsets and formats
    look plausible and waste days. The checks fail a raw source or finding without its header.
+   A claim that nothing exists ("no script sets this flag", "no caller", "not found") counts only after a control
+   search: run the same search on a case that must hit (a known setter, caller or name) and record both the zero-hit
+   search and the control that hit (idea from aradix85's primer, CC BY 4.0, in [`CREDITS.md`](CREDITS.md)).
 2. **Pin everything to a game build.** Offsets, signatures and struct layouts change between patches. Every note and
    every hook names the game build it was verified on. Code checks the build or the signature before it patches, and
    does nothing if it doesn't match. The checks fail a finding without a build, and architecture rules 6 and 8
