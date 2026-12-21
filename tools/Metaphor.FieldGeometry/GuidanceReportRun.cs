@@ -90,6 +90,7 @@ public static class GuidanceReportRun
         text.Append(lines.Count == 0 ? "]" : "\n  ]");
         if (quests.Count > 0)
         {
+            text.Append(",\n  \"questTargets\": ").Append(TargetCounts(quests));
             text.Append(",\n  \"quests\": [");
             for (var i = 0; i < quests.Count; i++)
             {
@@ -160,6 +161,7 @@ public static class GuidanceReportRun
         {
             output.WriteLine(total);
         }
+        output.WriteLine("quest targets: " + TargetCounts(quests));
         return 0;
     }
 
@@ -182,6 +184,14 @@ public static class GuidanceReportRun
     private static string End(QuestEnd e) =>
         $"{{\"field\": {OptStr(e.Field)}, \"status\": {Str(e.Status)}, \"released\": {(e.Released ? "true" : "false")}" +
         (e.Evidence is { } evidence ? $", \"evidence\": {Str(evidence)}}}" : "}");
+
+    /// <summary>How many quests' targets each status holds, in the status order, as a JSON object.</summary>
+    public static string TargetCounts(IReadOnlyList<QuestReach> quests)
+    {
+        ArgumentNullException.ThrowIfNull(quests);
+        return "{" + string.Join(", ", quests.GroupBy(q => q.Target.Status).OrderBy(g => System.Array.IndexOf(GuidanceQuests.Order, g.Key))
+            .Select(g => $"{Str(g.Key)}: {Int(g.Count())}")) + "}";
+    }
 
     private static string Counts(IReadOnlyList<GuidanceLine> lines) => "{" + string.Join(", ",
         GuidanceReport.Checks.Select(c => $"{Str(c)}: {Int(lines.Count(l => l.Check == c))}")) + "}";

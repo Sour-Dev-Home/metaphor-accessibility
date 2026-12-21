@@ -294,9 +294,9 @@ player_impact() {
   if [ -f "$ROOT/$ad" ]; then
     echo "### Area descriptions: by-ear verified vs draft"
     echo
-    echo "| Chapter | Descriptions | Draft | Verified |"
+    echo "| Chapter or side | Descriptions | Draft | Verified |"
     echo "|---|--:|--:|--:|"
-    jq -r '.chapters[] | "| \(.chapter) | \(.maps | length) | \(.maps | map(select(.draft == true)) | length) | \(.maps | map(select(.draft != true)) | length) |"' "$ROOT/$ad"
+    jq -r '(.chapters[] | {c: (.chapter | tostring), maps}), (select(.side) | {c: "side", maps: .side}) | "| \(.c) | \(.maps | length) | \(.maps | map(select(.draft == true)) | length) | \(.maps | map(select(.draft != true)) | length) |"' "$ROOT/$ad"
     echo
     echo "_Source: \`$ad\` (\`draft\` flag). Chapters absent from the table have no description rows. A draft is not yet confirmed by ear._"
   else
