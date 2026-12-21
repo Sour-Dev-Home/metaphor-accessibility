@@ -286,9 +286,9 @@ public enum FieldFeature
     /// <summary>The chests and items keys (#2171, <see cref="CollectablesControl"/>), testing until a by-ear session
     /// hears them on a mine floor with a chest out of range.</summary>
     [SettingKey("field", "collectables", "Chests and items in the area", Testing = true, Order = 2027, Description =
-        "F4, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet " +
+        "F4 or comma, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet " +
         "taken anywhere in the area, however far, or says \"Nothing left to find here\". Then the auto-walk key " +
-        "walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count " +
+        "walks you there. F10 or 5, or RB with L3, says them all, nearest first, with distance and direction. Chests count " +
         "as opened only with `openedChests` on.")]
     Collectables,
 

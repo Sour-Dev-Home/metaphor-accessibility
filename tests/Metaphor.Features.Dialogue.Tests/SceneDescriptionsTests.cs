@@ -359,4 +359,17 @@ public sealed class SceneDescriptionsTests
         // The tests hash a label as itself.
         public GameMessage? FindByLabelHash(string labelHash) => byLabel.GetValueOrDefault(labelHash);
     }
+
+    // #2407: period, the details key's second key.
+    [Fact]
+    public void PeriodIsTheDetailsKeysSecondKey()
+    {
+        var presses = 0;
+        var key = new SceneDescriptionKey(() => SceneDescriptionBindings.Default, () => presses++);
+        key.WindowRead(0x1234);
+
+        Assert.Empty(key.Keys([0xBE]));
+
+        Assert.Equal(1, presses);
+    }
 }

@@ -47,7 +47,7 @@ public sealed class WelcomeMessageTests
         Welcome().Observe(On(TitleMenuFocus.Screen));
 
         var said = Assert.Single(announcer.Said);
-        Assert.Equal("Metaphor accessibility 0.1.0 is running. Press F1, or LT and RT with Y, for help.", said.Text);
+        Assert.Equal("Metaphor accessibility 0.1.0 is running. Press F1 or slash, or LT and RT with Y, for help.", said.Text);
         Assert.False(said.Interrupt);
         Assert.Equal(1, marked);
     }
@@ -65,7 +65,7 @@ public sealed class WelcomeMessageTests
 
     [Theory]
     [InlineData(InputDevice.Controller, "Metaphor accessibility 0.1.0 is running. Press LT and RT with Y for help.")]
-    [InlineData(InputDevice.Keyboard, "Metaphor accessibility 0.1.0 is running. Press F1 for help.")]
+    [InlineData(InputDevice.Keyboard, "Metaphor accessibility 0.1.0 is running. Press F1 or slash for help.")]
     public void AfterAPressItNamesThatDevicesHelpAlone(InputDevice used, string expected)
     {
         device = used;
@@ -81,7 +81,7 @@ public sealed class WelcomeMessageTests
         file = """{ "keys": { "menus": { "helpKey": "Q", "helpButton": "X" } } }""";
         Welcome().Observe(On(TitleMenuFocus.Screen));
         Assert.Equal(
-            "Metaphor accessibility 0.1.0 is running. Press Q, or LT and RT with X, for help.", announcer.Said[0].Text);
+            "Metaphor accessibility 0.1.0 is running. Press Q or slash, or LT and RT with X, for help.", announcer.Said[0].Text);
 
         file = """{ "keys": { "menus": { "helpKey": "None", "helpButton": "None" } } }""";
         device = InputDevice.Controller;

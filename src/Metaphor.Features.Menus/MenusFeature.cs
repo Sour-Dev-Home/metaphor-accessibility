@@ -330,7 +330,7 @@ public enum MenusFeature
 
     /// <summary>The mod's own spoken settings menu (#754).</summary>
     [SettingKey("speech", "settingsMenu", "Settings menu", Order = 1230, Description = "The mod's " +
-        "own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, " +
+        "own settings menu, opened with F2 or backtick, or LT and RT held then View on the pad, on any screen. Up and Down move, " +
         "Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter " +
         "or A turns a setting over, F or R3 says what it does, Delete or X puts a setting back to its default, and " +
         "Escape or B closes. " +
@@ -344,7 +344,7 @@ public enum MenusFeature
     SoundLibrary,
 
     /// <summary>The help key, which says the mod's keys for where the player is (#868).</summary>
-    [SettingKey("speech", "keyHelp", "Key help", Order = 1240, Description = "The help key, F1, or " +
+    [SettingKey("speech", "keyHelp", "Key help", Order = 1240, Description = "The help key, F1 or slash, or " +
         "LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current " +
         "bindings.")]
     KeyHelp,
@@ -360,8 +360,8 @@ public enum MenusFeature
 
     /// <summary>The screen keys key, which says the game's keys for the screen, then the mod's (#1029).</summary>
     [SettingKey("speech", "screenKeys", "Screen keys", Order = 1241, Description = "The screen keys " +
-        "key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the " +
-        "mod's keys that work there. Off leaves F11 to the game.")]
+        "key, F11 or Backspace: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the " +
+        "mod's keys that work there. Off leaves F11 and Backspace to the game.")]
     ScreenKeys,
 
     /// <summary>The screen keys line, said as each menu screen opens (#1029).</summary>
@@ -402,9 +402,9 @@ public enum MenusFeature
     DifficultyDescriptions,
 
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>
-    [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8: writes a numbered " +
+    [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8 or backslash: writes a numbered " +
         "marker with the time to the report log and plays the mark sound; on the controller, hold LT and RT, then Menu, for a " +
-        "second. Off leaves F8 and the pad chord to the game.")]
+        "second. Off leaves F8, backslash and the pad chord to the game.")]
     MarkKey,
 
     /// <summary>The report log's list of screens and focus moves the mod said nothing for (#597).</summary>

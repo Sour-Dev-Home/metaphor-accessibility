@@ -21,13 +21,13 @@ public sealed class BattleKeyHelpTests
     {
         var line = Help(ModSettings.Defaults).Line(KeyPlaces.Battle);
 
-        Assert.Contains("What the enemy looks like: F3 or I, or LB with Y on the pad.", line, StringComparison.Ordinal);
+        Assert.Contains("What the enemy looks like: F3, period or I, or LB with Y on the pad.", line, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(line, "LB with Y"));
         Assert.DoesNotContain("Tell me more", line, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData(InputDevice.Keyboard, "F3 or I")]
+    [InlineData(InputDevice.Keyboard, "F3, period or I")]
     [InlineData(InputDevice.Controller, "LB with Y")]
     public void TheKeyListHasOneRowForTheEnemysLook(InputDevice device, string keys)
     {
@@ -40,8 +40,8 @@ public sealed class BattleKeyHelpTests
     }
 
     [Theory]
-    [InlineData("""{ "keys": { "battle": { "detailsKey": "none" } } }""", "I, or LB with Y on the pad")]
-    [InlineData("""{ "keys": { "battle": { "enemyLookKey": "none" } } }""", "F3, or LB with Y on the pad")]
+    [InlineData("""{ "keys": { "battle": { "detailsKey": "none" } } }""", "period or I, or LB with Y on the pad")]
+    [InlineData("""{ "keys": { "battle": { "enemyLookKey": "none" } } }""", "F3 or period, or LB with Y on the pad")]
     public void AnUnboundKeyIsLeftOut(string json, string keys)
     {
         var line = Help(ModSettings.Parse(json, SettingCatalogue.Empty, _ => { })).Line(KeyPlaces.Battle);
@@ -55,6 +55,6 @@ public sealed class BattleKeyHelpTests
         var row = Assert.Single(
             SettingsMenu.KeyRows(BattleKeys.All), row => row.Spoken.Contains("looks like", StringComparison.Ordinal));
 
-        Assert.Equal("F3 or I, or LB with Y on the pad", row.Value(ModSettings.Defaults));
+        Assert.Equal("F3, period or I, or LB with Y on the pad", row.Value(ModSettings.Defaults));
     }
 }

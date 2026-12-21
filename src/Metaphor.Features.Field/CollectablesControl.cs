@@ -30,8 +30,18 @@ public sealed record CollectableBindings(int GuideKey, int ListKey, int GuideBut
             settings.Binding("field", "collectablesGuideKey", Default.GuideKey),
             settings.Binding("field", "collectablesListKey", Default.ListKey),
             settings.Binding("field", "collectablesGuideButtons", Default.GuideButtons),
-            settings.Binding("field", "collectablesListButtons", Default.ListButtons));
+            settings.Binding("field", "collectablesListButtons", Default.ListButtons))
+        {
+            GuideSecondKey = settings.Binding("field", "collectablesGuideSecondKey", Default.GuideSecondKey),
+            ListSecondKey = settings.Binding("field", "collectablesListSecondKey", Default.ListSecondKey),
+        };
     }
+
+    /// <summary>The guide key's second binding (#2407, <see cref="SecondKey"/>): comma.</summary>
+    public int GuideSecondKey { get; init; } = SecondKey.Comma;
+
+    /// <summary>The list key's second binding (#2407): 5, free in the field.</summary>
+    public int ListSecondKey { get; init; } = SecondKey.Five;
 }
 
 /// <summary>The chests and items keys (#2171), testing: in free roam, the list key says every unopened chest and untaken
@@ -106,8 +116,10 @@ public sealed class CollectablesControl : IInputControls
     {
         ArgumentNullException.ThrowIfNull(keys);
         var b = bindings();
-        var guide = b.GuideKey != 0 && keys.Contains(b.GuideKey);
-        var list = b.ListKey != 0 && keys.Contains(b.ListKey);
+        var guideKey = SecondKey.Of(keys, b.GuideKey, b.GuideSecondKey);
+        var listKey = SecondKey.Of(keys, b.ListKey, b.ListSecondKey);
+        var guide = guideKey != 0 && keys.Contains(guideKey);
+        var list = listKey != 0 && keys.Contains(listKey);
         bool doGuide;
         bool doList;
         lock (gate)
@@ -122,7 +134,7 @@ public sealed class CollectablesControl : IInputControls
             return keys;
         }
         Act(doGuide, doList);
-        return [.. keys.Where(k => !(guide && k == b.GuideKey) && !(list && k == b.ListKey))];
+        return [.. keys.Where(k => !(guide && k == guideKey) && !(list && k == listKey))];
     }
 
     /// <summary>What the list key says now, or that the area can't be read.</summary>

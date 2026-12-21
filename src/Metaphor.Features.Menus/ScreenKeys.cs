@@ -113,9 +113,10 @@ public sealed class ScreenKeys : IInputControls
     /// <param name="key">The key's binding, read on each read; 0 for none.</param>
     /// <param name="hold">The pad chord's held buttons, read on each read; 0 or omitted for no chord.</param>
     /// <param name="button">The chord's last button, hidden from the game while the chord is held (#1787).</param>
+    /// <param name="second">The key's second binding (#2407), read on each read; 0 or omitted for none.</param>
     public ScreenKeys(
         KeyHelp help, IReadOnlyList<ScreenKeysEntry> screens, BoundKeys bound, IAnnouncer speech, Func<int> key,
-        Func<int>? hold = null, Func<int>? button = null)
+        Func<int>? hold = null, Func<int>? button = null, Func<int>? second = null)
     {
         ArgumentNullException.ThrowIfNull(help);
         ArgumentNullException.ThrowIfNull(screens);
@@ -128,7 +129,7 @@ public sealed class ScreenKeys : IInputControls
         this.speech = speech;
         var held = hold ?? (() => 0);
         var last = button ?? (() => 0);
-        press = new ScopedKey(() => 0, key, () => true, Speak);
+        press = new ScopedKey(() => 0, key, () => true, Speak) { Second = second ?? (() => 0) };
         // The chord works outside the mod's settings menu only: there B is the menu's own close button (#1787).
         padPress = new ScopedKey(
             () => held() is var h && last() is var b && h != 0 && b != 0 ? h | b : 0, () => 0,

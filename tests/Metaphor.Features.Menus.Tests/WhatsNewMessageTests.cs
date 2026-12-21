@@ -48,7 +48,7 @@ public sealed class WhatsNewMessageTests
         Welcome().Observe(Title());
 
         var said = Assert.Single(announcer.Said);
-        Assert.Equal("Moved a button. Press F1, or LT and RT with Y for help.", said.Text);
+        Assert.Equal("Moved a button. Press F1 or slash, or LT and RT with Y for help.", said.Text);
         Assert.False(said.Interrupt);
     }
 
@@ -173,12 +173,12 @@ public sealed class WhatsNewMessageTests
     {
         var settings = ModSettings.Parse(
             """{ "keys": { "menus": { "helpKey": "Q", "helpButton": "X" } } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
-        Assert.Equal("Moved a button. Press Q, or LT and RT with X for help.", WhatsNewMessage.Render(Text, settings, null));
-        Assert.Equal("Moved a button. Press Q for help.", WhatsNewMessage.Render(Text, settings, InputDevice.Keyboard));
+        Assert.Equal("Moved a button. Press Q or slash, or LT and RT with X for help.", WhatsNewMessage.Render(Text, settings, null));
+        Assert.Equal("Moved a button. Press Q or slash for help.", WhatsNewMessage.Render(Text, settings, InputDevice.Keyboard));
         Assert.Equal("Moved a button. Press LT and RT with X for help.", WhatsNewMessage.Render(Text, settings, InputDevice.Controller));
 
         var cleared = ModSettings.Parse(
-            """{ "keys": { "menus": { "helpKey": "None", "helpButton": "None" } } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
+            """{ "keys": { "menus": { "helpKey": "None", "helpSecondKey": "None", "helpButton": "None" } } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
         Assert.Equal("Moved a button.", WhatsNewMessage.Render(Text, cleared, null));
     }
 
@@ -190,7 +190,7 @@ public sealed class WhatsNewMessageTests
 
         row.Run();
 
-        Assert.Equal("Moved a button. Press F1, or LT and RT with Y for help.", Assert.Single(announcer.Said).Text);
+        Assert.Equal("Moved a button. Press F1 or slash, or LT and RT with Y for help.", Assert.Single(announcer.Said).Text);
         Assert.Equal(SettingsLayout.WhatsNewKey, row.Key);
     }
 
