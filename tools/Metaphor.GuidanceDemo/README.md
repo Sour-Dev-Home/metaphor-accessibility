@@ -50,7 +50,7 @@ The hero levels are simplified outlines traced from real maps, with plain names 
 | --- | --- | --- | --- |
 | `cistern.json` | 187 (#2369): a long upper walkway, ladders down to the lower channel and up to a far landing | `door` (two ladders, 102 s), `chest` (one ladder, 58 s) | 27 KB |
 | `ships-deck.json` | 215 (#2384), a stealth map: the upper deck's narrow gangway, a ladder to the lower deck | `far-door` (79 s), `door` (one ladder, 106 s) | 17 KB |
-| `jump-path.json` | 223 (#2387): platforms one above the next, joined by auto-jumps, edges with jump-off spots | `exit` (nine jumps, 172 s) | 46 KB |
+| `jump-path.json` | 223 (#2387): platforms one above the next, joined by auto-jumps, edges with jump-off spots | `exit` (nine jumps, 151 s) | 46 KB |
 
 The times are a walk along the planned route at the page's pace (200 units a second). The levels are generated; change
 them only through the generator, which reads each map's `.NAV` from the game's archive (`METAPHOR_GAME_EXE`) and its
@@ -60,18 +60,21 @@ entry in `data/fields/maps/`, from the repository root:
 dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --demo-levels base.cpk
 ```
 
-What it does is in `DemoLevelExport` and the levels' choices in `DemoLevelsRun.Levels`: each kept area's cells
-coarsened to the level's cell size, the crossable gaps between areas of one floor drawn in, each floor kept to its
-largest piece, flat at its cells' median height; floors near each other across the ground are spread apart in height,
-so the planner doesn't take the step between them for missing stairs, as it would on coarse cells but not the real
-20-unit ones. Ladders and jumps between kept areas, and the jump-off spots on them (each widened by a cell, so it covers
-every cell its real box touches), are moved onto the floors, with their flags dropped. Pinned to game build 548ddc95;
-each file names the build and the generator. A check can't regenerate them without the game, so
-`HeroLevelTests` checks each file is there and pinned, and walks every route.
+What it does is in `DemoLevelExport` and the levels' choices in `DemoLevelsRun.Levels`: each kept area's cells coarsened
+to the level's cell size, the crossable gaps between areas of one floor drawn in, each floor kept to its largest piece,
+flat at its cells' median height (the map's own heights). Ladders and jumps between kept areas, and the jump-off spots
+on them (each side widened by three quarters of a cell, so it covers every cell its real box touches), are moved onto
+the floors, with their flags dropped. The level's `climb` is raised past the rise between floors near each other: the
+planner takes a rise over the climb and no steeper than 45° within 15 cells for missing stairs (#1580), a step on the
+real 20-unit cells but, on coarse ones, a false way from a walkway to the floor below it in place of the ladder. On a
+level of flat floors the climb gates nothing else. Pinned to game build 548ddc95; each file names the build and the
+generator. A check can't regenerate them without the game, so `HeroLevelTests` checks each file is there and pinned, and
+walks every route.
 
 The format:
 
 - `map`, `origin`, `cellSize`: the map id, where cell (0, 0) starts, and a cell's width in units.
+- `climb`, optional: the agent's climb in units (40 when left out).
 - `floors`: each `{"height", "rows"}`, a row per cell along +Z, a character per cell along +X, `.` walkable; a row
   shorter than the others is wall to the end. Floors join only by the world model's crossings and ladders. At most 255
   cells each way.
@@ -88,8 +91,9 @@ The floors become a `.NAV` file that the mod's own reader parses (`NavFileWriter
 `GuidanceDemoTests` (in `Metaphor.Features.Field.Tests`) build the planner and the beacon directly and check the API
 gives the same routes, beeps and lines on every tick of the example walk; they also check the floors are the walk
 graph's cells. `HeroLevelTests` plan from each hero level's start to every target and walk the route one tick at a
-time, at the page's pace and sliding along walls as the page does, until the beacon says the visitor has arrived; map
-223's walk keeps out of its jump-off spots. `DemoLevelExportTests` trace a made-up map.
+time, at the page's pace, sliding along walls, kept off jump-off spots and jumping at auto-jumps as the page does, until
+the beacon says the visitor has arrived; an auto-jump the route didn't plan fails it, and map 223's walk keeps out of
+its jump-off spots. `DemoLevelExportTests` trace a made-up map.
 
 ```sh
 dotnet test tests/Metaphor.Features.Field.Tests -c Release --filter "FullyQualifiedName~GuidanceDemoTests|FullyQualifiedName~HeroLevelTests|FullyQualifiedName~DemoLevelExportTests"

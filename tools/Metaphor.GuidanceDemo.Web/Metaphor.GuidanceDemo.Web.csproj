@@ -3,8 +3,8 @@
   <!-- The guidance demo in the browser (#2408): a standalone Blazor WebAssembly app whose page calls
        tools/Metaphor.GuidanceDemo's API through Blazor's JS interop ([JSInvokable], DotNet.invokeMethodAsync).
        Microsoft's own SDK, with no unsafe code and no partial class, unlike [JSExport]'s generated marshalling
-       (README.md). Made-up levels only. A local tool, never shipped in the mod and never deployed; README.md says how
-       to run it. -->
+       (README.md). A made-up level and the hero maps' traced outlines. A local tool, never shipped in the mod;
+       README.md says how to run it and what may be hosted. -->
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <!-- The Blazor WebAssembly SDK's own runtime, stated because the lock file has a browser-wasm target
@@ -27,9 +27,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The made-up example level, built in rather than copied, so the two can't drift apart. Not a linked wwwroot
-         file: `dotnet run`'s server serves one of those empty (README.md, Observed). -->
+    <!-- The page's levels (GuidanceInterop.Levels), built in rather than copied, so they can't drift apart. Not linked
+         wwwroot files: `dotnet run`'s server serves those empty (README.md, Observed). -->
     <EmbeddedResource Include="..\Metaphor.GuidanceDemo\levels\courtyard.json" LogicalName="courtyard.json" />
+    <EmbeddedResource Include="..\Metaphor.GuidanceDemo\levels\cistern.json" LogicalName="cistern.json" />
+    <EmbeddedResource Include="..\Metaphor.GuidanceDemo\levels\ships-deck.json" LogicalName="ships-deck.json" />
+    <EmbeddedResource Include="..\Metaphor.GuidanceDemo\levels\jump-path.json" LogicalName="jump-path.json" />
   </ItemGroup>
 
   <!-- The WebAssembly packs' versions come from the newest mono toolchain workload manifest installed beside the SDK

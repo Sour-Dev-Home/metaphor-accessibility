@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using Metaphor.Core.Navigation;
 using Metaphor.FieldGeometry;
 using Metaphor.GuidanceDemo;
 using Xunit.Abstractions;
@@ -50,13 +51,14 @@ public sealed class HeroLevelTests(ITestOutputHelper output)
         var corners = root.GetProperty("corners").EnumerateArray().Select(Point).ToList();
         var hops = root.GetProperty("crossings").EnumerateArray().Select(c => c.GetProperty("corner").GetInt32()).ToHashSet();
 
-        var floors = Floors(json);
+        var floors = Floors(json, level);
         // Every step is on a walkable cell of the floor the visitor is on, as the page lets them walk.
         var walk = Walk(start, corners, hops, floors);
         Assert.All(walk, pose => Assert.True(floors.Walkable(pose), $"off the floor at {pose}"));
-        // Map 223's jump-off spots: the route keeps out of each one's real box (the level's box less the cell it was
-        // widened by), on its floor.
-        var spots = level.Links.JumpOffs.Select(b => b with { Half = b.Half - new Vector2(floors.Size / 2) }).ToList();
+        // Map 223's jump-off spots: the route keeps out of each one's real box (the level's box less what it was
+        // widened by), on its floor; the walk keeps out of the widened one as the page does.
+        var spots = level.Links.JumpOffs
+            .Select(b => b with { Half = b.Half - new Vector2(DemoLevelExport.WidenCells * floors.Size) }).ToList();
         Assert.DoesNotContain(walk, pose =>
             spots.Exists(b => b.Covers(pose.X, pose.Z, 0) && MathF.Abs(pose.Y - b.Base) <= b.Vertical));
 
@@ -117,8 +119,10 @@ public sealed class HeroLevelTests(ITestOutputHelper output)
         }
     }
 
-    // The visitor's position every tick: along the route at the page's pace, sliding along a wall the way cuts past as
-    // the page does, and at a crossing's spot straight to its landing, as the page moves them at a ladder or a jump.
+    // The visitor's position every tick: along the route at the page's pace, sliding along a wall the way cuts past and
+    // kept out of jump-off spots as the page does, and at a crossing's spot straight to its landing, as the page moves
+    // them at a ladder. A jump that starts by itself does so as the page starts it, within its reach: it must be the
+    // route's own next one.
     private static List<Vector3> Walk(Vector3 start, List<Vector3> corners, HashSet<int> hops, PageFloors floors)
     {
         var step = (float)(WalkPerSecond * TickMs / 1000);
@@ -134,13 +138,22 @@ public sealed class HeroLevelTests(ITestOutputHelper output)
                 continue;
             }
             to = to with { Y = at.Y };
-            for (var ticks = 0; Vector3.Distance(at, to) > step; ticks++)
+            var jumped = false;
+            for (var ticks = 0; Vector3.Distance(at, to) > step && !jumped; ticks++)
             {
                 Assert.True(ticks < 10_000, $"stuck at {at} on the way to {to}");
                 at = floors.Step(at, Vector3.Normalize(to - at) * step);
                 walk.Add(at);
+                if (floors.AutoJumpAt(at) is { } spot)
+                {
+                    // The route's next crossing (a spot may be listed twice: the leg's end and the crossing's corner).
+                    var corner = hops.Where(h => h >= i - 1).DefaultIfEmpty(-1).Min();
+                    Assert.True(corner >= 0 && Vector3.Distance(corners[corner], spot.At) < 1,
+                        $"an unplanned jump at {at}, spot {spot.At}");
+                    (i, jumped) = (corner, true);
+                }
             }
-            if (floors.Walkable(to))
+            if (!jumped && floors.Walkable(to))
             {
                 at = to;
                 walk.Add(at);
@@ -149,24 +162,32 @@ public sealed class HeroLevelTests(ITestOutputHelper output)
         return walk;
     }
 
-    private static PageFloors Floors(string json)
+    private static PageFloors Floors(string json, DemoLevel level)
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         return new(Point(root.GetProperty("origin")), root.GetProperty("cellSize").GetSingle(),
             [.. root.GetProperty("floors").EnumerateArray().Select(f => (f.GetProperty("height").GetSingle(),
-                f.GetProperty("rows").EnumerateArray().Select(r => r.GetString()!).ToList()))]);
+                f.GetProperty("rows").EnumerateArray().Select(r => r.GetString()!).ToList()))],
+            [.. level.Links.JumpOffs], [.. level.Links.Crossings.Where(c => c.Kind == CrossingKind.AutoJump)]);
     }
 
-    // A level's floors as the page walks them.
-    private sealed record PageFloors(Vector3 Origin, float Size, List<(float Height, List<string> Rows)> Floors)
+    // A level's floors as the page walks them, with its jump-off spots (demo.js offTheEdge) and auto-jumps (autoJump).
+    private sealed record PageFloors(
+        Vector3 Origin, float Size, List<(float Height, List<string> Rows)> Floors, List<GroundBox> Edges,
+        List<ActionCrossing> Jumps)
     {
+        // The auto-jump whose reach the visitor at this point is within, on their floor, or null.
+        public ActionCrossing? AutoJumpAt(Vector3 at) =>
+            Jumps.Where(j => j.At.Y == at.Y && Vector2.Distance(new(j.At.X, j.At.Z), new(at.X, at.Z)) <= j.Reach)
+                .Cast<ActionCrossing?>().FirstOrDefault();
+
         // One step as the page takes it (demo.js move): straight on, or else along whichever of the two axes is open.
         public Vector3 Step(Vector3 at, Vector3 by)
         {
             foreach (var to in new[] { at + by, at + (by with { Z = 0 }), at + (by with { X = 0 }) })
             {
-                if (Walkable(to))
+                if (Walkable(to) && !Edges.Exists(b => b.Base == to.Y && b.Covers(to.X, to.Z, 0)))
                 {
                     return to;
                 }

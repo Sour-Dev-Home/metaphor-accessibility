@@ -87,7 +87,7 @@ public sealed class DemoLevelExportTests
         Assert.Equal(new Vector3(750, 0, 350), Point(jump.GetProperty("at")));
         Assert.Equal(new Vector3(310, 1000, 710), Point(jump.GetProperty("land")));
         var off = crossings.Single(c => !c.TryGetProperty("land", out _));
-        Assert.Equal(new Vector3(140, 140, 100), Point(off.GetProperty("size")));
+        Assert.Equal(new Vector3(190, 190, 100), Point(off.GetProperty("size")));
         Assert.Equal(new Vector3(410, 0, 210), Point(off.GetProperty("at")));
     }
 

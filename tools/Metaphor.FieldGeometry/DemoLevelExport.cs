@@ -135,11 +135,16 @@ public static class DemoLevelExport
         }
         foreach (var (start, end) in gaps)
         {
+            // Sampled a quarter cell apart; where a step moves both ways (a diagonal past a cell's corner), the cell
+            // beside it is drawn too, so the gap stays 4-connected.
             var steps = (int)MathF.Ceiling(Vector3.Distance(start, end) / (grid.Size / 4)) + 1;
+            var last = grid.Cell(start);
             for (var i = 0; i <= steps; i++)
             {
                 var (x, z) = grid.Cell(Vector3.Lerp(start, end, (float)i / steps));
                 cells[x, z] = true;
+                cells[x, last.Z] = true;
+                last = (x, z);
             }
         }
         var heights = points.Select(p => p.Y).Order().ToList();
@@ -340,16 +345,20 @@ public static class DemoLevelExport
                   $"\"size\": {Vec(size)}, \"area\": {Int(area)}, \"landArea\": {Int(landArea)}}}"
                 : null).OfType<string>()];
 
-    // The kind 6 spots with no landing (jump-offs) by a kept floor, at its height. Each is widened by a cell each way,
-    // so that it covers the centre of every coarse cell its real box touches: routes keep out of those cells.
+    // The kind 6 spots with no landing (jump-offs) by a kept floor, at its height. Each side is widened by WidenCells of a
+    // cell (past half a cell's diagonal), so that it covers the centre of every coarse cell its real box touches, turned
+    // or not: routes keep out of those cells.
     private static List<string> JumpOffs(Level level, JsonElement field) =>
         [.. Each(field, "crossings").Select(c =>
             Number(c, "kind") == 6 && Area(c, "landArea") is null && Point(c, "at") is { } at &&
             Point(c, "size") is { } size && level.FloorNear(at, Area(c, "area")) is { } floor
                 ? $"{{\"kind\": 6, \"flag\": null, \"at\": {Vec(at with { Y = level.Floors[floor].Height })}, " +
-                  $"\"size\": {Vec(size + new Vector3(level.Size, level.Size, 0))}, " +
-                  $"\"turn\": {Num(c.TryGetProperty("turn", out var turn) ? turn.GetSingle() : 0)}}}"
+                  $"\"size\": {Vec(size + new Vector3(2 * WidenCells * level.Size, 2 * WidenCells * level.Size, 0))}, " +
+                  $"\"turn\": {Num(c.TryGetProperty("turn", out var turn) && turn.ValueKind == JsonValueKind.Number ? turn.GetSingle() : 0)}}}"
                 : null).OfType<string>()];
+
+    /// <summary>How far each side of a jump-off's box is widened, in cells: over half a cell's diagonal (0.71).</summary>
+    public const float WidenCells = 0.75f;
 
     private static List<JsonElement> Each(JsonElement row, string name) =>
         row.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array ? [.. list.EnumerateArray()] : [];
