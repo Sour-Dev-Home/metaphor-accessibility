@@ -37,6 +37,7 @@ internal static class TravelMapWiring
             KeyNames = () => (MenuKeys.TravelMapNext.Keys(settings.Current), MenuKeys.TravelMapPrevious.Keys(settings.Current)),
             Jumped = destination.Quiet,
             Opened = destination.QueueNext,
+            QuestLine = context.Find<TravelMapQuestLine>() is { } quests ? quests.Line : null,
             // Why a list key did nothing, in the report log (#1579: by ear 2026-12-05, U and Y left no trace).
             Note = context.Report is { } report ? report.Note : null,
             Objective = () => context.Find<IObjectivePlaces>()?.Find() ?? new([], false, null),

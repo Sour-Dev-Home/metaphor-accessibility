@@ -193,6 +193,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `shopResults` | The items an appraisal gives ("Items received, Old Sword, 1 of 2"). Still being tested. | testing, off |
 | `skillInheritance` | The Akademeia's skill inheritance: who inherits, the slot, and each skill with its MAG cost ("Skill, 500 MAG, 1 of 12"), or "already on this archetype". Still being tested. | testing, off |
 | `specialExperiments` | The Akademeia's Special Experiments: the menu, each mask or vessel with the items it uses, how many to make, and the confirm. Still being tested. | testing, off |
+| `travelMapQuests` | On the travel map, after a destination's name, the quests there to hand in, under way and to take, with their names, as the mod works them out from its own quest data; not yet checked against the screen. Needs `travelMap`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
 | `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
@@ -519,6 +520,7 @@ read as one list, without its group names.
   - `speech.travelMap`
   - `speech.travelMapList`
   - `speech.travelMapTrips`
+  - `speech.travelMapQuests`
   - `speech.calendar`
   - `speech.questList`
   - `speech.questRowState`

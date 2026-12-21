@@ -364,6 +364,14 @@ public enum CampMenusFeature
         "region's map. Needs `travelMap`.")]
     TravelMapTrips,
 
+    /// <summary>The travel map's quests by state (#2242), from our own quest data and the quests' states, while tested.
+    /// </summary>
+    [SettingKey("speech", "travelMapQuests", "Travel map quests", Testing = true, Order = 1148, Description =
+        "On the travel map, after a destination's name, the quests there to hand in, under way and to take, with " +
+        "their names, as the mod works them out from its own quest data; not yet checked against the screen. Needs " +
+        "`travelMap`.")]
+    TravelMapQuests,
+
     /// <summary>The repeat binding on the screens that speak through their own output (#1761): Item, the Equipment lists,
     /// Tactics, Calendar, the save and load lists, the shop and the travel map. Testing until heard by ear.</summary>
     [SettingKey("speech", "repeatMoreScreens", "Repeat on more screens", Testing = true, Order = 1253,
