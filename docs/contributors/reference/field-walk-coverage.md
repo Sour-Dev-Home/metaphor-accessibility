@@ -8,7 +8,7 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 
 A story call in a person's script, which row-setters.json lists with no field, is walked as a talk to the person the people tables and follower layout give that script while the row is current (data/people/placements.json, whose from and until flags are guessed). A row whose walk sets off the same event as the row before's is never current in a field: it takes that walk ("row N's walk: one event sets both flags").
 
-A dungeon stage ended by a gimmick (`interact`) is walked to the gimmick's record and confirmed there, with any record whose script calls the helper that sets the flag standing for it; one ended by a `battle` is taken as fought and won on arrival at the battle's map, as which enemies start it is not pinned (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md).
+A dungeon stage ended by a gimmick (`interact`) is walked to the gimmick's record and confirmed there, with any record whose script calls the helper that sets the flag standing for it; one ended by a `battle` is taken as fought and won on arrival at the battle's map, as which enemies start it is not pinned (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md). When the ending event needs flags other things set (levers, talks, a stealth section's stuns), the walk goes to each in turn, nearest first, then to the ending event, and its time and presses are the sum; a battle a lever registers is taken as won right after it. A stealth section's enemy is stunned by a confirm near its spawn, and the stun that completes the count its start set ends the section.
 
 ## Rows
 
@@ -56,14 +56,14 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 | 21 | 0x1188 | calendar | - | reached in simulation | - | 0 | 0 |  | the calendar call of the event that started it |
 | 22 | 0x1189 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on |
 | 23 | 0x118a | talk | 5 | reached | 37.0 | 1 | 0 |  |  |
-| 24 | 0x118b | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 20 collision_003 |
+| 24 | 0x118b | calendar | - | reached in simulation | - | 0 | 0 |  | the calendar call of the event that started it |
 | 25 | 0x118c | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time |
 | 26 | 0x118f | walk-in | 114 | reached | 2.4 | 1 | 0 |  |  |
 | 27 | 0x1193 | calendar | - | reached in simulation | - | 0 | 0 |  | rest at map 114 collision_025 |
 | 28 | 0x1194 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, rest at map 452 collision_bed |
 | 29 | 0x1195 | talk | 152 | reached | 20.8 | 2 | 0 |  |  |
 | 30 | 0x1196 | talk | 5 | reached | 19.1 | 1 | 0 |  |  |
-| 31 | 0x1197 | calendar | - | reached in simulation | - | 0 | 0 |  | pass time |
+| 31 | 0x1197 | calendar | - | reached in simulation | - | 0 | 0 |  | the calendar call of the event that started it |
 | 32 | 0x1199 | calendar | - | reached in simulation | - | 0 | 0 |  | the scheduler plays on, pass time |
 | 33 | 0x119a | calendar | - | reached in simulation | - | 0 | 0 |  | pass time ×3, rest at map 114 collision_025 ×3 |
 | 34 | 0x119b | call/menu | - | no walk | - | 0 | 0 |  | no field event ends it (call, menu) |
@@ -132,7 +132,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-55 of 71 flags reached (77%), 3 on the arrival the stage before reached, with nothing to walk; 52 of the 56 with a field walk (93%).
+55 of 71 flags reached (77%), 3 on the arrival the stage before reached, with nothing to walk; 52 of the 62 with a field walk (84%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -176,18 +176,18 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c39 | 41 | entry | 187 | 188 | reached | 188 | 29.9 | 2 |  |  |
 | 0x3c3a | 41 | entry | 188 | 189 | reached | 189 | 28.5 | 2 |  |  |
 | 0x3c3b | 41 | battle | - | - | reached on arrival | - | - | 0 |  | the battle that sets it is fought on map 189, where the stage before arrives |
-| 0x3c3c | 41 | battle | - | - | no walk | - | - | 0 |  | the battle that sets it on map 189 needs 0x2d30 (s_3), 0x2d31 (s_2), 0x2d32 (s_6) first, which no stage of its own sets |
+| 0x3c3c | 41 | battle | 189 | 189 | failed | 189 | 149.8 | 40 |  | on the way to s_2 (0x2d31): the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 40 times without arriving) |
 | 0x3c3d | 41 | entry | 189 | 188 | reached | 188 | 192.4 | 4 |  |  |
 | 0x3c3e | 41 | interact | 188 | 188 | reached | 188 | 63.8 | 2 |  |  |
 | 0x3c3f | 47 | walk-in | 225 | 225 | reached | 34 | 16.3 | 2 |  |  |
-| 0x3c40 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c41: DNG_G_D7_NPC_TALKEDEVENT |
-| 0x3c41 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c42: DNG_G_D7_2_EN_END, DNG_G_EnemyBreak_Sneak |
-| 0x3c42 | 49 | entry | - | - | no walk | - | - | 0 |  | no way on the world model places leads from map 34 to map 213 |
+| 0x3c40 | 49 | interact | 212 | 212 | failed | 212 | 467.6 | 40 |  | on the way to npc_002 (0x2e45): pressed O 40 times without arriving |
+| 0x3c41 | 49 | interact | 212 | 212 | failed | 212 | 2.1 | 3 |  | on the way to enemy_003 (0x2e42): the mod gave no guidance: "…" |
+| 0x3c42 | 49 | entry | 212 | 213 | failed | 212 | 600.0 | 27 |  | the time budget ran out |
 | 0x3c43 | 49 | entry | 213 | 215 | reached | 215 | 68.6 | 3 |  |  |
-| 0x3c44 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c45: DNG_G_D7_5_EN_END, DNG_G_D7_5_H_END, DNG_G_EnemyBreak_Sneak |
-| 0x3c45 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c46: DNG_G_D7_7_EN_END, DNG_G_D7_7_H_END, DNG_G_EnemyBreak_Sneak |
-| 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 380.9 | 40 |  | pressed O 40 times without arriving |
-| 0x3c47 | 49 | interact | 216 | 220 | failed | 220 | 441.7 | 40 |  | pressed O 40 times without arriving |
+| 0x3c44 | 49 | interact | 215 | 215 | failed | 215 | 2.1 | 3 |  | on the way to enemy_002 (0x2e4a): the mod gave no guidance: "…" |
+| 0x3c45 | 49 | entry | 215 | 216 | failed | 215 | 109.8 | 40 |  | pressed O 40 times without arriving |
+| 0x3c47 | 49 | interact | 216 | 217 | failed | 220 | 442.2 | 40 |  | on the way to enemy_001 (0x2e54): pressed O 40 times without arriving |
+| 0x3c46 | 49 | interact | 217 | 220 | failed | 218 | 238.9 | 40 |  | on the way to door2 (0x2e25): pressed O 40 times without arriving |
 | 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
 | 0x3c4c | 63 | entry | 203 | 206 | reached | 206 | 219.4 | 6 |  |  |
 | 0x3c4d | 63 | walk-in | 206 | 207 | reached | 207 | 542.6 | 2 |  |  |

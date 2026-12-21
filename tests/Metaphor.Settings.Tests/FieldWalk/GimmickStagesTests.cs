@@ -114,10 +114,10 @@ public sealed class GimmickStagesTests
     }
 
     [Fact]
-    public void AStageEndsAtTheGimmickThenAtTheBattlesMapAndSaysWhyItCantGoOn()
+    public void AStageEndsAtTheGimmickThenAtTheBattlesMapThenWalksToWhatItsLastBattleNeeds()
     {
         // Map 7: c_1 sets 0x3c2f, lever s_1 0x3c30, and DOOR_B leads to map 8, where foe_hit_1 is fought (0x3c31). e_end
-        // needs 0x2fff, which s_9 sets; nothing sets 0x3c33; c_end ends the last stage.
+        // needs 0x2fff, which lever s_9 sets; nothing sets 0x3c33; c_end ends the last stage.
         var plans = Plans(
         [
             new("f_0009_001", "entry", "init", [], [], [0x3c2e]),
@@ -134,9 +134,30 @@ public sealed class GimmickStagesTests
         Assert.Equal((7, 100f), (lever.Start!.Map, lever.Start.X));
         var fight = plans.Single(plan => plan.Flag == 0x3c30);
         Assert.Equal(("battle", 0x3c31, 8, 50f), (fight.Trigger, fight.Goal!.Flag, fight.Goal.Map, fight.Goal.X));
-        Assert.Equal("the battle that sets it on map 8 needs 0x2fff (s_9) first, which no stage of its own sets",
-            plans.Single(plan => plan.Flag == 0x3c31).Problem);
+        // Since #2397's follow-ups the stage walks to s_9 first, then wins e_end on the arrival its last walk starts with.
+        var chained = plans.Single(plan => plan.Flag == 0x3c31);
+        Assert.Equal(("s_9", 0x2fff, 0x3c32), (chained.Legs!.Single().Thing, chained.Legs![0].Goal.Flag, chained.Goal!.Flag));
         Assert.Equal("no script sets 0x3c33 with a constant", plans.Single(plan => plan.Flag == 0x3c32).Problem);
+    }
+
+    [Fact]
+    public void ABattleOnAnotherMapWalksToWhatItNeedsBeforeIt()
+    {
+        // foe_hit_1 on map 8 needs 0x2fff, which lever s_9 there sets: the stage goes to s_9, not only to the map.
+        var plans = Plans(
+        [
+            new("f_0009_001", "entry", "init", [], [], [0x3c2e]),
+            new("f_0009_001", "collision", "c_1", [], [], [0x3c2f]),
+            new("f_0009_001", "gimmick", "s_1", [], [], [0x3c30]),
+            new("f_0009_002", "battle", "foe_hit_1", [0x2fff], [], [0x3c31]),
+            new("f_0009_002", "gimmick", "s_9", [], [], [0x2fff]),
+            new("f_0009_002", "collision", "c_end", [], [], [0x2f00]),
+        ]);
+
+        var fight = plans.Single(plan => plan.Flag == 0x3c30);
+
+        Assert.Equal(("s_9", 0x2fff, 8), (fight.Legs!.Single().Thing, fight.Legs![0].Goal.Flag, fight.Legs[0].Goal.Map));
+        Assert.DoesNotContain(0x2fff, fight.Flags);
     }
 
     [Fact]

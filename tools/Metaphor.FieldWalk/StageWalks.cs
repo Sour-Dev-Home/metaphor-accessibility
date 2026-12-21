@@ -14,9 +14,15 @@ namespace Metaphor.FieldWalk;
 /// <param name="Problem">Why there is no walk, or null.</param>
 /// <param name="OnArrival">Whether it ends on the arrival the stage before ends at, with nothing to walk: the entry of the
 /// map that stage's way on, or its entry script's map load, leads to sets the next flag (#2377).</param>
+/// <param name="Legs">The things walked to before <paramref name="Goal"/>, in order: the setters of the flags its ending
+/// event needs and the stage's start hasn't (#2397); none for a stage of one walk.</param>
 public sealed record StagePlan(
     int Flag, int Row, string Trigger, WalkGoal? Goal, Arrival? Start, IReadOnlyCollection<int> Flags, string? Problem,
-    bool OnArrival = false);
+    bool OnArrival = false, IReadOnlyList<StageLeg>? Legs = null);
+
+/// <summary>One thing a stage's walk goes to before its ending event (#2397): <paramref name="Goal"/> sets one of the
+/// flags that event needs, by the function <paramref name="Thing"/> names (a lever's <c>s_3</c>, an NPC's talk).</summary>
+public sealed record StageLeg(WalkGoal Goal, string Thing);
 
 /// <summary>One walk for each dungeon flag of a <see cref="Dungeon"/> (#2037), over the story events of #1870 (game build
 /// 548ddc95). Each starts where its flag was set, not at whichever arrival reaches its target, so a map no way leads
@@ -62,8 +68,13 @@ public sealed class StageWalks
         {
             throw new ArgumentException($"stage 0x{plan.Flag:x} has no walk: {plan.Problem}", nameof(plan));
         }
-        return walks.Fixture(new StoryFlagGraph(walks.Rows, events, plan.Flags, walks.World.FieldOf, walks.World.FunctionOf), start, goal);
+        return Fixture(plan.Legs is [{ } leg, ..] ? leg.Goal : goal, start, plan.Flags);
     }
+
+    /// <summary>The fixture for one leg of a stage's walk (#2397): from <paramref name="start"/>, with the flags
+    /// <paramref name="flags"/> the leg before left, to <paramref name="goal"/>.</summary>
+    public FieldFixture Fixture(WalkGoal goal, Arrival start, IReadOnlyCollection<int> flags) =>
+        walks.Fixture(new StoryFlagGraph(walks.Rows, events, flags, walks.World.FieldOf, walks.World.FunctionOf), start, goal);
 
     private List<StagePlan> Plan()
     {
@@ -103,6 +114,8 @@ public sealed class StageWalks
                 plans.Add(plan);
                 (at, moved, previous) = (after, loaded, ends);
                 Pass(flags, ends.Record, next);
+                // What the legs set stays set (map 189's levers, #2397).
+                flags.UnionWith(plan.Legs?.Select(leg => leg.Goal.Flag) ?? []);
             }
             if (!left.Remove(next))
             {
@@ -153,14 +166,25 @@ public sealed class StageWalks
             load.Position >= 0 && load.Position < arrivals.Count ? arrivals[load.Position] : null;
         var lands = at is null ? null : at.Map == map.Id ? at : between is null ? Lands(world, at, map.Id) : null;
         var first = walks.StartOn(map);
-        // The event's other needs, as a row's walk takes its setter's; not its own flags.
-        var flags = start.Union(ends.Record.Needs).Except(ends.Record.NeedsOff).ToHashSet();
-        if (battle && lands is not null && lands == at && ends.Record.Needs.Except(start).ToList() is { Count: > 0 } unmet)
+        var unmet = ends.Record.Needs.Except(start).ToList();
+        var ending = kind == TriggerKind.Entry ? null : map.Things.First(placed => Is(map.Id, placed, ends.Record));
+        // The things that set the needs the stage's start hasn't, walked to first (#2397); the event's other needs are
+        // taken as set, as a row's walk takes its setter's.
+        var (legs, covered) = kind == TriggerKind.Entry && !battle ? ([], []) : Legs(unmet, lands is null ? first : at, ends.Map, ending);
+        // What the ending thing sets itself stays clear: map 212's fourth talk, a section's last stun.
+        var own = ending is null ? [] : events.Where(record => record.Field == ends.Record.Field && Is(map.Id, ending, record))
+            .SelectMany(record => record.Sets).ToHashSet();
+        var flags = start.Union(ends.Record.Needs.Except(covered).Where(need => start.Contains(need) || !own.Contains(need)))
+            .Except(ends.Record.NeedsOff).ToHashSet();
+        if (battle && lands is not null && lands == at && unmet.Count > 0)
         {
-            // Fought where the stage before arrives, but only once other events have set its needs: one more stage than
-            // the dungeon flags give, which the walk doesn't take (map 189's e_end needs its three switches, #2397).
-            return (new(flag, row, trigger, null, null, flags,
-                $"the battle that sets it on map {map.Id} needs {Needs(unmet)} first, which no stage of its own sets"), at, moved);
+            // Fought where the stage before arrives, once other events have set its needs: map 189's e_end needs its
+            // three levers. The battle is taken as won on the arrival the last leg's walk starts with.
+            return (unmet.All(covered.Contains)
+                    ? new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null, Legs: legs)
+                    : new(flag, row, trigger, null, null, flags,
+                        $"the battle that sets it on map {map.Id} needs {Needs(unmet)} first, which no map's thing sets"),
+                at, moved);
         }
         if (kind == TriggerKind.Entry)
         {
@@ -173,10 +197,10 @@ public sealed class StageWalks
                         : moved ? $"the script that sets it loads map {map.Id}, whose entry ends it"
                         : $"the way on that sets it leads into map {map.Id}, whose entry ends it",
                     OnArrival: lands is not null), loaded ?? lands ?? first, loaded is not null)
-                : (new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null), loaded ?? lands,
+                : (new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null, Legs: legs.Count > 0 ? legs : null), loaded ?? lands,
                     loaded is not null);
         }
-        var thing = map.Things.First(placed => Is(map.Id, placed, ends.Record));
+        var thing = ending!;
         var (x, y, z) = RealWalks.Approach(map, thing);
         // The last stage's event sets no dungeon flag: its own first flag stands for it.
         var target = ends.Record.Sets.Contains(next) ? next : ends.Record.Sets[0];
@@ -184,9 +208,44 @@ public sealed class StageWalks
         var from = lands is null ? first : at;
         return (from is null
                 ? new(flag, row, trigger, null, null, flags, $"map {map.Id} has no arrival on its ground")
-                : new(flag, row, trigger, goal, from, flags, null),
+                : new(flag, row, trigger, goal, from, flags, null, Legs: legs.Count > 0 ? legs : null),
             loaded ?? (thing.Leads is { } leads && world.Map(leads.Map) is not null ? leads : new(map.Id, x, y, z)),
             loaded is not null);
+    }
+
+    // The things to walk to, from `from`, that set the flags of `unmet` a placed walk-in or confirm sets (#2397): each
+    // time the nearest left, fewest crossings first, then the straight distance on the walker's map (none between
+    // things on another); none on `ending` itself, which sets its own flag as it ends the stage (map 212's fourth
+    // talk). A flag no such thing sets is taken as set. Covered is every flag of `unmet` the legs set.
+    private (List<StageLeg> Legs, HashSet<int> Covered) Legs(IReadOnlyCollection<int> unmet, Arrival? from, int endMap, PlacedThing? ending)
+    {
+        var legs = new List<StageLeg>();
+        var left = unmet.ToHashSet();
+        var at = from;
+        while (at is not null && left.Count > 0)
+        {
+            var near = events
+                .Where(record => record.Sets.Any(left.Contains) && StoryFlagGraph.Kind(record) is TriggerKind.WalkIn or TriggerKind.Interact)
+                .SelectMany(record => walks.World.MapsOf(record.Field).Select(map => walks.World.Map(map)!)
+                    .SelectMany(map => map.Things.Where(thing => Is(map.Id, thing, record) && !(map.Id == endMap && thing == ending))
+                        .Select(thing => (Record: record, Map: map, Thing: thing))))
+                .Select(found => (found.Record, found.Map, found.Thing, Hops: Hops(found.Map.Id, at.Map),
+                    Way: found.Map.Id == at.Map ? MathF.Sqrt(MathF.Pow(found.Thing.X - at.X, 2) + MathF.Pow(found.Thing.Z - at.Z, 2)) : 0))
+                .Where(found => found.Hops != int.MaxValue)
+                .OrderBy(found => found.Hops).ThenBy(found => found.Way)
+                .FirstOrDefault();
+            if (near.Record is null)
+            {
+                break;
+            }
+            var (x, y, z) = RealWalks.Approach(near.Map, near.Thing);
+            var flag = near.Record.Sets.First(left.Contains);
+            legs.Add(new(new(flag, near.Map.Id, x, z, Confirm: StoryFlagGraph.Kind(near.Record) == TriggerKind.Interact, Y: y),
+                near.Record.Function ?? near.Thing.Id));
+            left.ExceptWith(near.Record.Sets);
+            at = new Arrival(near.Map.Id, x, y, z);
+        }
+        return (legs, [.. unmet.Except(left)]);
     }
 
     // Each flag with the functions of the placed events that set it: "0x2d30 (s_3)".

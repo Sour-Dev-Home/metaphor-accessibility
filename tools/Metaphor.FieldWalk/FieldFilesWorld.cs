@@ -74,6 +74,19 @@ public sealed class FieldFilesWorld : IWorldModel
     /// 548ddc95). Each is the two cells' centres either side; an end on no walkable cell reaches nothing.</summary>
     public IReadOnlyList<(Arrival Start, Arrival End)> Links(int id) => links.GetValueOrDefault(id) ?? [];
 
+    /// <summary>Adds <paramref name="things"/> to each map of its field (#2397: a stealth section's enemies).</summary>
+    public void Add(IEnumerable<(string Field, PlacedThing Thing)> things)
+    {
+        ArgumentNullException.ThrowIfNull(things);
+        foreach (var group in things.GroupBy(pair => pair.Field, StringComparer.Ordinal))
+        {
+            foreach (var id in MapsOf(group.Key).ToList())
+            {
+                maps[id] = maps[id] with { Things = [.. maps[id].Things, .. group.Select(pair => pair.Thing)] };
+            }
+        }
+    }
+
     /// <summary>The field of map <paramref name="id"/>, such as <c>f_0001_001</c>, or null.</summary>
     public string? FieldOf(int id) => Index.FirstOrDefault(entry => entry.Map == id)?.Field;
 

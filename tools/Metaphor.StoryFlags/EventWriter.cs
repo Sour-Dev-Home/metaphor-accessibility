@@ -39,6 +39,8 @@ public static class EventWriter
                 @object = e.Place?.Kind,
                 key = e.Place?.Key,
                 names = e.Place?.Names,
+                calledBy = e.Place?.CalledBy,
+                registers = e.Registers.Count > 0 ? e.Registers : null,
                 when = e.Node.When,
                 needs = e.Node.Needs.Select(Hex),
                 needsOff = e.Node.NeedsOff.Select(Hex),

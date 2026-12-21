@@ -113,8 +113,11 @@ public sealed class RealWalks
         ArgumentNullException.ThrowIfNull(dataFolder);
         var world = FieldFilesWorld.Load(
             System.IO.Path.Combine(dataFolder, "fields", "maps"), (a, b) => game?.Nav(a, b), (a, b) => game?.Mesh(a, b));
+        // The stealth sections' enemies, stunned to end them (#2397), with the story events only.
+        var sneaks = eventsFile is null ? [] : SneakSections.Load(System.IO.Path.Combine(dataFolder, "fields"));
+        world.Add(SneakSections.Things(sneaks));
         return new(dataFolder, world, game is null ? null : game.Open,
-            eventsFile is null ? null : StoryData.Events(eventsFile))
+            eventsFile is null ? null : [.. StoryData.Events(eventsFile), .. SneakSections.Records(sneaks)])
         {
             Unplaced = eventsFile is null ? new Dictionary<int, IReadOnlyList<string>>() : StoryData.Unplaced(eventsFile),
         };

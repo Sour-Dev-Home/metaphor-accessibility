@@ -11,7 +11,23 @@ namespace Metaphor.FieldGeometry;
 /// <see cref="On"/> flag is set and no <see cref="Off"/> flag is.</summary>
 public sealed record StealthSection(
     string Field, IReadOnlyList<int> Maps, string Starts, IReadOnlyList<string> Ends, IReadOnlyList<int> On,
-    IReadOnlyList<int> Off);
+    IReadOnlyList<int> Off)
+{
+    /// <summary>How many stuns end it: the value its start sets the sneak counter to (#2397); null when it sets none.
+    /// </summary>
+    public int? Count { get; init; }
+
+    /// <summary>The enemies its start registers to be stunned (#2397); empty for a section ended by a volume.</summary>
+    public IReadOnlyList<SneakEnemy> Enemies { get; init; } = [];
+}
+
+/// <summary>An enemy a stealth section's start registers to be stunned (#2397): its enemy table number, the spawn of the
+/// section's field the placement table's row of that number names (null when the row is another field's), the
+/// entry-script function its stun runs, and the flag that function's <c>DNG_G_EnemyBreak_Sneak</c> sets for it (null
+/// when not read). That a table number is a placement table row's index rests on every number the three sections
+/// register naming a row of their own field (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md);
+/// that the game reads it so is [NEEDS VERIFICATION].</summary>
+public sealed record SneakEnemy(int Table, int? Spawn, string Stun, int? Flag);
 
 /// <summary>Finds the released fields' stealth sections (#2144) in their collision scripts, on game build 548ddc95…
 /// (Steam build 18330018; docs/findings/stealth-section-discover-script-static.md). A section starts at a trigger volume
@@ -103,7 +119,16 @@ public static class StealthSectionScan
             text.Append(i == 0 ? "\n" : ",\n").Append("    {\"field\": ").Append(Str(s.Field)).Append(", \"maps\": [")
                 .AppendJoin(", ", s.Maps.Select(Int)).Append("], \"starts\": ").Append(Str(s.Starts))
                 .Append(", \"ends\": [").AppendJoin(", ", s.Ends.Select(Str)).Append("], \"on\": ").Append(Flags(s.On))
-                .Append(", \"off\": ").Append(Flags(s.Off)).Append('}');
+                .Append(", \"off\": ").Append(Flags(s.Off));
+            if (s.Enemies.Count > 0)
+            {
+                text.Append(", \"count\": ").Append(s.Count is { } count ? Int(count) : "null").Append(", \"enemies\": [")
+                    .AppendJoin(", ", s.Enemies.Select(e => "{\"table\": " + Int(e.Table) + ", \"spawn\": " +
+                        (e.Spawn is { } spawn ? Int(spawn) : "null") + ", \"stun\": " + Str(e.Stun) + ", \"flag\": " +
+                        (e.Flag is { } flag ? Flag(flag) : "null") + "}"))
+                    .Append(']');
+            }
+            text.Append('}');
         }
         text.Append(sections.Count == 0 ? "]" : "\n  ]").Append("\n}\n");
         return text.ToString();

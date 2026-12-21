@@ -14,8 +14,9 @@ public enum CallArgument
 }
 
 /// <summary>One call by name in a function: the callee's name, how its argument reads, and the constant when it is
-/// one.</summary>
-public readonly record struct NamedCall(string Name, CallArgument Argument, int Number = 0, string? Text = null);
+/// one. <paramref name="First"/>: for a call of several arguments, the first when it is a string constant
+/// (<c>FldEntryEnemyCheckScript_Register("e_2", 0)</c>, #2397).</summary>
+public readonly record struct NamedCall(string Name, CallArgument Argument, int Number = 0, string? Text = null, string? First = null);
 
 /// <summary>A function's calls: those by constant name in order, and the count of calls whose callee is not a
 /// constant name (a closure in a variable, a method fetched some other way), which a static read can't name.</summary>
@@ -59,11 +60,15 @@ public static class ScriptCalls
             // between the lookup and the call.
             var single = i - prep == 2 ? code[prep + 1] : default;
             var one = ins.Arg3 == 2 && i - prep == 2 && single.Arg0 == ins.Arg2 + 1;
+            // The first argument, loaded into the register after `this` by the instruction after the lookup.
+            var load = i - prep >= 2 ? code[prep + 1] : default;
+            var first = ins.Arg3 >= 2 && load.Op == ScriptSteps.Load && load.Arg0 == ins.Arg2 + 1
+                ? Constant(function, load.Arg1) as string : null;
             named.Add(ins.Arg3 <= 1 ? new(name, CallArgument.None)
                 : one && single.Op == ScriptSteps.LoadInt ? new(name, CallArgument.Number, single.Arg1)
                 : one && single.Op == ScriptSteps.Load && Constant(function, single.Arg1) is string text
                     ? new(name, CallArgument.Text, Text: text)
-                : new(name, CallArgument.Other));
+                : new(name, CallArgument.Other, First: first));
         }
         return new(named, unnamed);
     }

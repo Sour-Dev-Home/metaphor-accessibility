@@ -793,7 +793,7 @@ public sealed class RealMapsTests
     }
 
     [Fact]
-    public void StoryEventsReadAsVolumeDoorAndEntryRecords()
+    public void StoryEventsReadAsVolumeDoorTalkAndEntryRecords()
     {
         using var folder = new TempFolder();
         var file = Path.Combine(folder.Path, "story-events.json");
@@ -817,6 +817,7 @@ public sealed class RealMapsTests
                 ("f_0153_004", "collision", "e_2", "0x2b08", "0x2b08,0x3c17"),
                 ("f_0153_004", "door", "door_0001", "", "0x3c19"),
                 ("f_0151_009", "prompt", "GoingtoBed", "", "0x1909"),
+                ("f_0002_001", "talk", "npc_BARRACK", "", "0x118a"),
                 ("f_0153_001", "entry", "init", "", "0x3c16"),
                 ("f_0153_021", "entry", "post_fadein_init", "0x2b42", "0x3c25"),
             ],

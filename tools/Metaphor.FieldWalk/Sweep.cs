@@ -229,22 +229,15 @@ public static partial class Sweep
         var results = new List<StageWalk>();
         foreach (var plan in stages.Plans)
         {
-            if (plan is not { Goal: { } goal, Start: { } start })
+            if (plan is not { Goal: not null, Start: not null })
             {
                 results.Add(Unwalked(plan, results));
                 continue;
             }
-            using var field = VirtualField.Start(stages.Fixture(plan), settings);
-            var session = new WalkSession(field, StageBudgetMilliseconds);
-            var walker = player();
-            walker.Play(session);
-            var summary = WalkSummary.Of(string.Create(CultureInfo.InvariantCulture, $"flag 0x{plan.Flag:x}"), walker.Name, session);
-            trace?.Write(summary, session);
-            results.Add(new(
-                plan.Flag, plan.Row, plan.Trigger, start.Map, goal.Map, field.Game.Map.Id, summary.Reached, summary.Milliseconds,
-                summary.ObjectivePresses, summary.Reached ? WalkedOn(session) : Reason(session, summary), Crossed(field.Game)));
+            var walk = StageRun.Walk(stages, plan, player, settings, trace is null ? null : trace.Write);
+            results.Add(walk);
             progress?.Invoke(string.Create(CultureInfo.InvariantCulture,
-                $"flag 0x{plan.Flag:x}: {(summary.Reached ? "reached" : $"stopped on map {field.Game.Map.Id}: {results[^1].Reason}")}"));
+                $"flag 0x{plan.Flag:x}: {(walk.Reached ? "reached" : $"stopped on map {walk.StoppedOn}: {walk.Reason}")}"));
         }
         return results;
     }
@@ -385,7 +378,7 @@ public static partial class Sweep
 
     // Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said in
     // quotes (which may be the game's text) left out.
-    private static string Reason(WalkSession session, WalkSummary summary)
+    internal static string Reason(WalkSession session, WalkSummary summary)
     {
         var why = session.GaveUp ?? (session.Elapsed >= session.BudgetMilliseconds ? "the time budget ran out" : summary.Why ?? "unknown");
         why = Quoted().Replace(why, "\"…\"");

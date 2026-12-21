@@ -46,6 +46,11 @@ public sealed class StoryEventsTests
             Op(ScriptSteps.PrepCallK, Constant(name), Closure, 0, Closure + 1).Int(Closure + 2, map).Int(Closure + 3, position)
                 .Op(ScriptSteps.Call, Closure, 0xff, Closure + 1, 3);
 
+        // name(text, number), as a gimmick registers the battle its enemies start: Register("e_2", 0) (#2397).
+        public Asm Register(string name, string text, int number) =>
+            Op(ScriptSteps.PrepCallK, Constant(name), Closure, 0, Closure + 1).Op(ScriptSteps.Load, Constant(text), Closure + 2)
+                .Int(Closure + 3, number).Op(ScriptSteps.Call, Closure, 0xff, Closure + 1, 3);
+
         public Asm IfFalseSkip(byte register, int skip) => Op(ScriptSteps.Jz, skip, register);
 
         public Asm Jump(int skip) => Op(ScriptSteps.Jmp, skip);
@@ -430,6 +435,43 @@ public sealed class StoryEventsTests
     }
 
     [Fact]
+    public void AnNpcHelperItsTalkCallsIsPlacedOnThatTalkAfterIt()
+    {
+        // function counted() { if (r1) BitOn(0x20) }, which talk01 calls (#2397: npc_D07_02_01_2's talk01 calls
+        // DNG_G_D7_NPC_TALKEDEVENT, which sets the next dungeon flag once four talks are done).
+        var helper = new Asm().IfFalseSkip(1, 4).Int(3, 0x20).Call("BitOn", 0xff, 3).Build("counted");
+        var talk = new Asm().Int(3, 0x10).Call("BitOn", 0xff, 3).Call("counted").Build("talk01");
+        var tables = new TriggerTables();
+        tables.Talks["npc_X_01_2"] = [("f_0150_004", new NpcTalk("npc_X_01_2", "talk01", ["npc_000"]))];
+
+        var result = EventFolder.Build([("x/field/source/script/npc/npc_X_01_2.cnut", new[] { helper, talk })], tables);
+
+        var placed = Assert.Single(result.Events, e => e.Node.Function == "counted" && e.Place?.Kind is not null);
+        Assert.Equal(("talk", "npc_X_01_2", "npc_000"), (placed.Trigger, placed.Place!.Key, placed.Place.Names![0]));
+        Assert.Equal(["talk01"], placed.Place.CalledBy);
+        Assert.Null(Assert.Single(result.Events, e => e.Node.Function == "talk01").Place!.CalledBy);
+        using var json = System.Text.Json.JsonDocument.Parse(EventWriter.Json(result, new Dictionary<int, string>()));
+        var written = json.RootElement.GetProperty("events").EnumerateArray()
+            .Single(e => e.TryGetProperty("calledBy", out var by) && by.ValueKind == System.Text.Json.JsonValueKind.Array);
+        Assert.Equal("talk01", written.GetProperty("calledBy")[0].GetString());
+    }
+
+    [Fact]
+    public void AFunctionThatRegistersABattleNamesIt()
+    {
+        // s_3() { BitOn(0x10); FldEntryEnemyCheckScript_Register("e_2", 0) }, as map 189's lever does (#2397).
+        var lever = new Asm().Int(3, 0x10).Call("BitOn", 0xff, 3).Register(EventFolder.RegisterBattle, "e_2", 0).Build("s_3");
+        var tables = new TriggerTables();
+        tables.Gimmicks["f_0150_004"] = new HashSet<string> { "s_3" };
+
+        var result = EventFolder.Build([("x/field/source/script/gimmick/gimmick_0150_004.cnut", new[] { lever })], tables);
+
+        Assert.Equal(["e_2"], Assert.Single(result.Events).Registers);
+        using var json = System.Text.Json.JsonDocument.Parse(EventWriter.Json(result, new Dictionary<int, string>()));
+        Assert.Equal("e_2", json.RootElement.GetProperty("events")[0].GetProperty("registers")[0].GetString());
+    }
+
+    [Fact]
     public void AGimmickHelperOnlyItsRecordsCallIsPlacedOnThem()
     {
         // function check() { if (r1) BitOn(0x10) }, called by the gimmick records s_2 and s_1 and by setup, which is no
@@ -448,6 +490,7 @@ public sealed class StoryEventsTests
         var placed = Assert.Single(result.Events, e => e.Node.Function == "check" && e.Place?.Kind is not null);
         Assert.Equal(("gimmick", "s_1"), (placed.Trigger, placed.Place!.Key));
         Assert.Equal(["s_1", "s_2"], placed.Place.Names);
+        Assert.Equal(["s_1", "s_2"], placed.Place.CalledBy!.Order(StringComparer.Ordinal));
         // An object script's helper stays a call no table links.
         Assert.Contains(result.Events, e => e.Node.Function == "check" && e.Place?.Kind is null);
     }

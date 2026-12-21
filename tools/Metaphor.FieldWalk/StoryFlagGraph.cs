@@ -55,6 +55,19 @@ public sealed record StoryTriggerRecord(
 {
     /// <summary>Whether the run of the event that sets <paramref name="flag"/> calls the calendar too.</summary>
     public bool CallsCalendarWith(int flag) => Calendar && (CalledWith ?? Sets).Contains(flag);
+
+    /// <summary>Whether it is a helper its thing's own function calls (<c>calledBy</c>, #2397), so it runs after that
+    /// function and reads what it set: the fourth talk of map 212 sets its own flag, then the helper finds all four.
+    /// </summary>
+    public bool After { get; init; }
+
+    /// <summary>The flags it clears; the walk applies a won battle's only (#2397: map 189's <c>e_2</c> clears the
+    /// <c>0x2d4a</c> that bars the next lever).</summary>
+    public IReadOnlyList<int> Clears { get; init; } = [];
+
+    /// <summary>The entry-script functions it registers as the battle its enemies start (<c>registers</c>, #2397),
+    /// taken as fought and won right after it: <c>fight</c> records of its field.</summary>
+    public IReadOnlyList<string> Fights { get; init; } = [];
 }
 
 /// <summary>Reads #1870's story data: <c>data/objectives/row-setters.json</c> (format 1, game build 548ddc95…) and
@@ -102,20 +115,35 @@ public static class StoryData
     /// listed there as calls. A block several fields' entry scripts share (<c>*:init</c>, no field) is one record per
     /// field of its <c>entryFields</c> (#2349). A gimmick's function, or a gimmick script's helper its records call, is a
     /// <c>gimmick</c> record per record that runs it (#2397). A field's <c>entry_*</c> function that sets a dungeon
-    /// flag is a <c>battle</c> record (<see cref="Battle"/>).</summary>
+    /// flag is a <c>battle</c> record (<see cref="Battle"/>), and one another event registers is a <c>fight</c> record.
+    /// A talk, or an NPC script's helper its talk calls, is a <c>talk</c> record per NPC that runs it (#2397).</summary>
     public static IReadOnlyList<StoryTriggerRecord> Events(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
-        return [.. file.RootElement.GetProperty("events").EnumerateArray()
-            .Select(story => (Story: story, Kind: Placed(story)))
-            .Where(pair => pair.Kind is not null && (pair.Kind is "entry" or "battle" || Text(pair.Story, "key") is not null))
+        var events = file.RootElement.GetProperty("events").EnumerateArray().ToList();
+        var registered = events.Where(story => Text(story, "field") is not null)
+            .SelectMany(story => Strings(story, "registers").Select(function => (Field: Text(story, "field")!, Function: function)))
+            .ToHashSet();
+        return [.. events
+            .Select(story => (Story: story, Kind: Placed(story) ?? Fight(story, registered)))
+            .Where(pair => pair.Kind is not null && (pair.Kind is "entry" or "battle" or "fight" || Text(pair.Story, "key") is not null))
             .SelectMany(pair => (Text(pair.Story, "field") is { } field ? [field] : Strings(pair.Story, "entryFields"))
                 .SelectMany(field => Functions(pair.Story, pair.Kind!).Select(function => new StoryTriggerRecord(
                     field, pair.Kind!, function,
                     Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
                     Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
-                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"), Loads: Loads(pair.Story)))))];
+                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"), Loads: Loads(pair.Story))
+                {
+                    After = Strings(pair.Story, "calledBy").Length > 0,
+                    Clears = Flags(pair.Story, "clears"),
+                    Fights = Strings(pair.Story, "registers"),
+                })))];
     }
+
+    // "fight" for a field's entry-script function another event of that field registers (#2397), else null.
+    private static string? Fight(JsonElement story, HashSet<(string Field, string Function)> registered) =>
+        Text(story, "id") is { } id && id.Contains("/script/entry/entry_", StringComparison.Ordinal) &&
+        Text(story, "field") is { } field && registered.Contains((field, FunctionName(id))) ? "fight" : null;
 
     /// <summary>By flag, the function names (as <c>DNG_G_D7_2_EN_END</c>) of <paramref name="path"/>'s events that set it
     /// and that <see cref="Events"/> places on no map's thing or entry: a shared library function, or one of a script
@@ -149,6 +177,7 @@ public static class StoryData
         ("interact", "door") => "door",
         ("interact", "volume") => "prompt",
         ("gimmick", "gimmick") => "gimmick",
+        ("talk", "npc") => "talk",
         ("entry" or "call", _) when EntryFunction(story) is not null => "entry",
         ("entry", null) when Text(story, "id") is { } id && Battle(id, Flags(story, "sets")) => "battle",
         _ => null,
@@ -159,8 +188,8 @@ public static class StoryData
     private static string?[] Functions(JsonElement story, string kind) => kind switch
     {
         "entry" => [EntryFunction(story)],
-        "battle" => [FunctionName(Text(story, "id")!)],
-        "gimmick" when Strings(story, "names") is { Length: > 0 } names => [.. names],
+        "battle" or "fight" => [FunctionName(Text(story, "id")!)],
+        "gimmick" or "talk" when Strings(story, "names") is { Length: > 0 } names => [.. names],
         _ => [Text(story, "key")],
     };
 
@@ -341,13 +370,33 @@ public sealed class StoryFlagGraph : IFlagGraph
                     Allowed(setter.Needs, setter.NeedsOff, flags))
                 .Select(_ => new FlagChange(row.Target, true)));
         }
-        changes.AddRange(triggers
-            .Where(record => record.Field == field && Kind(record) == trigger &&
-                (trigger == TriggerKind.Entry || record.Function == thing || record.Function == function) &&
-                Allowed(record.Needs, record.NeedsOff, flags))
-            .SelectMany(record => record.Sets.Select(flag => new FlagChange(flag, true))));
+        var mine = triggers.Where(record => record.Field == field && Kind(record) == trigger &&
+            (trigger == TriggerKind.Entry || record.Function == thing || record.Function == function)).ToList();
+        // A battle is fought after the map's entry scripts have run, so what it clears stays clear (map 189's e_1 clears
+        // the 0x2d4a its post_fadein_init sets, story-events.json, build 548ddc95).
+        var fired = mine.Where(record => !record.After && Allowed(record.Needs, record.NeedsOff, flags))
+            .OrderBy(record => record.Kind == "battle").ToList();
+        changes.AddRange(fired.SelectMany(Run));
+        // A battle an event registers is taken as fought and won right after it: which enemies its table numbers are,
+        // and that the player can't slip past them, is [NEEDS VERIFICATION].
+        changes.AddRange(fired.SelectMany(record => record.Fights).Distinct(StringComparer.Ordinal)
+            .SelectMany(fight => triggers.Where(record => record.Field == field && record.Kind == "fight" && record.Function == fight &&
+                Allowed(record.Needs, record.NeedsOff, flags)))
+            .SelectMany(Run));
+        // A helper runs after the function that calls it, so it reads what that set.
+        var after = Then(flags, changes);
+        changes.AddRange(mine.Where(record => record.After && Allowed(record.Needs, record.NeedsOff, after)).SelectMany(Run));
         return changes;
     }
+
+    // What a record changes: its sets, then a won battle's clears.
+    private static IEnumerable<FlagChange> Run(StoryTriggerRecord record) =>
+        record.Sets.Select(flag => new FlagChange(flag, true))
+            .Concat(record.Kind is "battle" or "fight" ? record.Clears.Select(flag => new FlagChange(flag, false)) : []);
+
+    // The flags once `changes` have applied, in order.
+    private static Func<int, bool> Then(Func<int, bool> flags, IReadOnlyList<FlagChange> changes) =>
+        flag => changes.LastOrDefault(change => change.Flag == flag) is { } last ? last.Set : flags(flag);
 
     /// <summary>A door is used once every flag its events set is set, as <c>f_0153_009</c>'s <c>door_0002</c> sets
     /// <c>0x2b27</c>. That such a door then stands open is [NEEDS VERIFICATION].</summary>
@@ -365,7 +414,7 @@ public sealed class StoryFlagGraph : IFlagGraph
     internal static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
     {
         "collision" => TriggerKind.WalkIn,
-        "door" or "prompt" or "gimmick" => TriggerKind.Interact,
+        "door" or "prompt" or "gimmick" or "talk" or SneakSections.Stun => TriggerKind.Interact,
         "entry" when record.Function is null || record.Function.EndsWith("init", StringComparison.Ordinal) => TriggerKind.Entry,
         // A battle is taken as fought and won on arrival at its map: which enemies an entry script's table numbers are
         // is [NEEDS VERIFICATION] (docs/findings/stealth-section-discover-script-static.md), so only the map places it.
