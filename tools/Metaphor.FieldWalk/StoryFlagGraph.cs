@@ -100,27 +100,73 @@ public static class StoryData
     /// <c>collision</c>, <c>door</c> and <c>entry</c> records under the volume's function, the door's name or the entry
     /// script's function, with no step. An entry script's fade-in functions (<c>fini_*.cnut:post_fadein_init</c>) are
     /// listed there as calls. A block several fields' entry scripts share (<c>*:init</c>, no field) is one record per
-    /// field of its <c>entryFields</c> (#2349).</summary>
+    /// field of its <c>entryFields</c> (#2349). A gimmick's function, or a gimmick script's helper its records call, is a
+    /// <c>gimmick</c> record per record that runs it (#2397). A field's <c>entry_*</c> function that sets a dungeon
+    /// flag is a <c>battle</c> record (<see cref="Battle"/>).</summary>
     public static IReadOnlyList<StoryTriggerRecord> Events(string path)
     {
         using var file = JsonDocument.Parse(File.ReadAllText(path));
         return [.. file.RootElement.GetProperty("events").EnumerateArray()
-            .Select(story => (Story: story, Kind: (Text(story, "trigger"), Text(story, "object")) switch
-            {
-                ("walk-in", "volume") => "collision",
-                ("interact", "door") => "door",
-                ("interact", "volume") => "prompt",
-                ("entry" or "call", _) when EntryFunction(story) is not null => "entry",
-                _ => null,
-            }))
-            .Where(pair => pair.Kind is not null && (pair.Kind == "entry" || Text(pair.Story, "key") is not null))
+            .Select(story => (Story: story, Kind: Placed(story)))
+            .Where(pair => pair.Kind is not null && (pair.Kind is "entry" or "battle" || Text(pair.Story, "key") is not null))
             .SelectMany(pair => (Text(pair.Story, "field") is { } field ? [field] : Strings(pair.Story, "entryFields"))
-                .Select(field => new StoryTriggerRecord(
-                    field, pair.Kind!, pair.Kind == "entry" ? EntryFunction(pair.Story) : Text(pair.Story, "key"),
+                .SelectMany(field => Functions(pair.Story, pair.Kind!).Select(function => new StoryTriggerRecord(
+                    field, pair.Kind!, function,
                     Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets"),
                     Calendar: pair.Story.TryGetProperty("calendar", out var calendar) && calendar.ValueKind == JsonValueKind.True,
-                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"), Loads: Loads(pair.Story))))];
+                    CalledWith: CalledWith(pair.Story), Id: Text(pair.Story, "id"), Loads: Loads(pair.Story)))))];
     }
+
+    /// <summary>By flag, the function names (as <c>DNG_G_D7_2_EN_END</c>) of <paramref name="path"/>'s events that set it
+    /// and that <see cref="Events"/> places on no map's thing or entry: a shared library function, or one of a script
+    /// no table links. Says why a dungeon stage has no walk (#2397).</summary>
+    public static IReadOnlyDictionary<int, IReadOnlyList<string>> Unplaced(string path)
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(path));
+        return file.RootElement.GetProperty("events").EnumerateArray()
+            .Where(story => Placed(story) is null)
+            .SelectMany(story => Flags(story, "sets").Select(flag => (Flag: flag, Name: FunctionName(Text(story, "id") ?? ""))))
+            .GroupBy(pair => pair.Flag)
+            .ToDictionary(group => group.Key,
+                group => (IReadOnlyList<string>)[.. group.Select(pair => pair.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
+    }
+
+    /// <summary>Whether the event <paramref name="id"/>, which sets <paramref name="sets"/>, is a battle the dungeon's
+    /// story needs won (#2397): a function of a field's <c>entry/entry_*</c> script, which the field's entry script
+    /// registers for its enemies (<c>FldEntryEnemyCheckScript_Register</c> with <c>..._AddEnemyTableNo</c>, as
+    /// <c>fini_0155_007</c> does for <c>e_1</c>; or a hit script with <c>FldEnemyGetUidByTableNo</c>, as
+    /// <c>fini_0157_006</c> does for <c>foe_hit_8</c>, game build 548ddc95), that sets a dungeon flag. Its other
+    /// functions (the stealth sections' <c>Hakken</c> and <c>Break</c>) set none and stay out: a walk avoids a fight it
+    /// needn't win.</summary>
+    internal static bool Battle(string id, IEnumerable<int> sets) =>
+        id.Contains("/script/entry/entry_", StringComparison.Ordinal) && !id.StartsWith("*:", StringComparison.Ordinal) &&
+        sets.Any(flag => flag >= DungeonMissionFlags.FirstFlag && flag < DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows);
+
+    // The record kind an event is placed as, or null when it is placed on nothing.
+    private static string? Placed(JsonElement story) => (Text(story, "trigger"), Text(story, "object")) switch
+    {
+        ("walk-in", "volume") => "collision",
+        ("interact", "door") => "door",
+        ("interact", "volume") => "prompt",
+        ("gimmick", "gimmick") => "gimmick",
+        ("entry" or "call", _) when EntryFunction(story) is not null => "entry",
+        ("entry", null) when Text(story, "id") is { } id && Battle(id, Flags(story, "sets")) => "battle",
+        _ => null,
+    };
+
+    // The functions a record of `kind` is filed under: an entry's arrival function, a battle's own, a gimmick's every
+    // record that runs it (its names), else its key.
+    private static string?[] Functions(JsonElement story, string kind) => kind switch
+    {
+        "entry" => [EntryFunction(story)],
+        "battle" => [FunctionName(Text(story, "id")!)],
+        "gimmick" when Strings(story, "names") is { Length: > 0 } names => [.. names],
+        _ => [Text(story, "key")],
+    };
+
+    // An event id's function, without its block's number: "...entry_0157_006.cnut:foe_hit_8" gives foe_hit_8.
+    private static string FunctionName(string id) =>
+        id.Split(':') is [_, var function, ..] ? function.Split('#')[0].Split('~')[0] : id;
 
     // The maps an event's block loads with constants (story-events.json's `loads`, #2377), or null for none.
     private static MapCall[]? Loads(JsonElement story) =>
@@ -319,8 +365,11 @@ public sealed class StoryFlagGraph : IFlagGraph
     internal static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
     {
         "collision" => TriggerKind.WalkIn,
-        "door" or "prompt" => TriggerKind.Interact,
+        "door" or "prompt" or "gimmick" => TriggerKind.Interact,
         "entry" when record.Function is null || record.Function.EndsWith("init", StringComparison.Ordinal) => TriggerKind.Entry,
+        // A battle is taken as fought and won on arrival at its map: which enemies an entry script's table numbers are
+        // is [NEEDS VERIFICATION] (docs/findings/stealth-section-discover-script-static.md), so only the map places it.
+        "battle" => TriggerKind.Entry,
         _ => null,
     };
 

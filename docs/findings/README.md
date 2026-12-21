@@ -34,7 +34,8 @@ Copy this into `docs/findings/<topic>.md`. The method names a row of the table i
 ## Evidence
 
 <What shows it's true: a short quoted snippet, a round-trip result, a hook's output. Mark anything unchecked
-[NEEDS VERIFICATION].>
+[NEEDS VERIFICATION]. For "nothing sets it" or "no caller", also the control search that hit
+([ground rule 1](../../AGENTS.md#ground-rules)).>
 
 ## Steps
 

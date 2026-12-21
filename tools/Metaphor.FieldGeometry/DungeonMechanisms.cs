@@ -54,6 +54,10 @@ public static class DungeonMechanisms
     /// <summary>A door whose script locks or unlocks it.</summary>
     public const string Lock = "lock";
 
+    /// <summary>A door whose script calls <c>SeqCallCalendar</c>: the calendar moves on through it. Map 574's
+    /// <c>door_0002</c> ends the dungeon (#2345, docs/findings/ladders-join-the-warship-decks-static.md).</summary>
+    public const string End = "end";
+
     /// <summary>A thing the player uses that changes gimmicks.</summary>
     public const string Switch = "switch";
 
@@ -66,7 +70,7 @@ public static class DungeonMechanisms
     public const string JumpUp = "jump-up", Drop = "drop", DashJump = "dash-jump", AutoJump = "auto-jump", Spot = "spot";
 
     /// <summary>Every kind, in the order a field lists them.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = [Lift, Warp, Lock, Switch, Trigger, JumpUp, Drop, DashJump, AutoJump, Spot];
+    public static IReadOnlyList<string> Kinds { get; } = [Lift, Warp, Lock, End, Switch, Trigger, JumpUp, Drop, DashJump, AutoJump, Spot];
 
     // The shared helpers, by what calling one makes a function (docs/findings/dungeon-mechanisms-static.md).
     private static readonly HashSet<string> LiftHelpers = new(StringComparer.Ordinal) { "DNG_G_D4elevater" };
@@ -80,6 +84,8 @@ public static class DungeonMechanisms
     {
         "DNG_G_Doorlocked", "DNG_G_LockedDoorAccess", "DNG_G_Doorscanner", "DNG_G_Doorscanner2", "FldDoorSetLockState",
     };
+
+    private const string EndCall = "SeqCallCalendar";
 
     private static readonly HashSet<string> SideCalls = new(StringComparer.Ordinal)
     {
@@ -177,6 +183,7 @@ public static class DungeonMechanisms
         var kind = lift is not null ? Lift
             : names.Overlaps(WarpHelpers) ? Warp
             : thing.Source == "door" && names.Overlaps(LockCalls) ? Lock
+            : thing.Source == "door" && names.Contains(EndCall) ? End
             // A door's gimmicks without a lock are a side of its opening (map 138's door_0001 names a sound), not a switch.
             : targets.Count > 0 && thing.Source != "door" ? (thing.Source == ".hit" ? Trigger : Switch)
             : null;

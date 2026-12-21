@@ -57,7 +57,8 @@ public sealed class DungeonMechanismsTests
         {"field": "f_0153_013", "maps": [168],
          "volumes": [{"name": "collision_023", "function": "c023", "at": [1, 2, 3], "area": 0}],
          "doors": [{"name": "door_0013", "at": [4, 5, 6]}, {"name": "door_0002", "at": null}, {"name": "door_0009", "at": [0, 0, 0]},
-           {"name": "door_0010", "at": [1, 1, 1]}],
+           {"name": "door_0010", "at": [1, 1, 1]},
+           {"name": "door_0003", "at": [9, 9, 9]}],
          "objects": [
            {"kind": "examine", "source": ".gmk", "name": "gimmick_035", "at": [7, 8, 9], "area": 0},
            {"kind": "gather", "source": ".gps", "name": "gather_pos_003", "at": [10, 11, 12], "area": 7},
@@ -76,6 +77,8 @@ public sealed class DungeonMechanismsTests
             Fn("door_0013", ("FldDoorGetUid", []), ("FldDoorIsPlayerInFront", [null]), ("DNG_G_Doorlocked", [false])),
             Fn("door_0002", ("BitGet", [0x2b3aL]), ("GetBagItem", [0x500eL]), ("Quest_GetStatus", [3L]),
                 ("FldDoorSetLockState", [null, 2L]), ("BitOn", [0x2b04L]), ("DNG_G_AnimChange", ["b2", 0L])),
+            // A door whose script ends the dungeon by the calendar (map 574's door_0002, #2345) is an end, not a lock.
+            Fn("door_0003", ("DNG_G_Dooropen_and_runfront", [15L, 3L]), ("SeqCallEvent", ["e14_012_001"]), ("SeqCallCalendar", [])),
             // A door that only opens, or names a gimmick without a lock (map 138's sound), is no mechanism.
             Fn("door_0009", ("DNG_G_Dooropen", []), ("FldGmcGetUidByLayoutName", ["snd"])),
             // A lock whose test sits in the script's own lower-case function: its gate is unread.
@@ -145,6 +148,8 @@ public sealed class DungeonMechanismsTests
         Assert.False(key.Needs.Side);
         Assert.Equal(["b2"], key.Targets);
         Assert.Null(key.At);
+
+        Assert.Equal((DungeonMechanisms.End, "door", 9f), (byName["door_0003"].Kind, byName["door_0003"].Source, byName["door_0003"].At!.Value.X));
 
         // A gimmick's own lower-case function is followed one level: b2 runs barrier, which tests a flag.
         Assert.Equal((DungeonMechanisms.Switch, ".gmk"), (byName["b2"].Kind, byName["b2"].Source));

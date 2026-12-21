@@ -8,6 +8,8 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 
 A story call in a person's script, which row-setters.json lists with no field, is walked as a talk to the person the people tables and follower layout give that script while the row is current (data/people/placements.json, whose from and until flags are guessed). A row whose walk sets off the same event as the row before's is never current in a field: it takes that walk ("row N's walk: one event sets both flags").
 
+A dungeon stage ended by a gimmick (`interact`) is walked to the gimmick's record and confirmed there, with any record whose script calls the helper that sets the flag standing for it; one ended by a `battle` is taken as fought and won on arrival at the battle's map, as which enemies start it is not pinned (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md).
+
 ## Rows
 
 31 of 94 rows reached by a walk (33%); 31 of the 31 with a field walk (100%). 59 of the 60 that time ends are reached in simulation (98%).
@@ -130,7 +132,7 @@ Reached in simulation: time ends the row, and the walk moved time on from static
 
 One walk per dungeon flag (#2037), from where it is set to the event that sets the next, on every map between.
 
-52 of 71 flags reached (73%), 2 on the arrival the stage before reached, with nothing to walk; 50 of the 53 with a field walk (94%).
+55 of 71 flags reached (77%), 3 on the arrival the stage before reached, with nothing to walk; 52 of the 56 with a field walk (93%).
 
 | Flag | Row | Ends by | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -166,32 +168,32 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 | 0x3c31 | 41 | walk-in | 185 | 187 | reached | 187 | 41.3 | 2 |  |  |
 | 0x3c32 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
 | 0x3c33 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
-| 0x3c34 | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c34 | 41 | interact | 187 | 187 | reached | 187 | 225.5 | 1 |  |  |
 | 0x3c35 | 41 | walk-in | 187 | 187 | failed | 187 | 600.0 | 1 |  | the time budget ran out |
 | 0x3c36 | 41 | walk-in | 187 | 187 | reached | 187 | 0.0 | 0 |  |  |
 | 0x3c37 | 41 | walk-in | 187 | 187 | reached | 187 | 28.2 | 1 |  |  |
-| 0x3c38 | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c38 | 41 | - | - | - | no walk | - | - | 0 |  | no script sets 0x3c39 with a constant |
 | 0x3c39 | 41 | entry | 187 | 188 | reached | 188 | 29.9 | 2 |  |  |
 | 0x3c3a | 41 | entry | 188 | 189 | reached | 189 | 28.5 | 2 |  |  |
-| 0x3c3b | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
-| 0x3c3c | 41 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c3b | 41 | battle | - | - | reached on arrival | - | - | 0 |  | the battle that sets it is fought on map 189, where the stage before arrives |
+| 0x3c3c | 41 | battle | - | - | no walk | - | - | 0 |  | the battle that sets it on map 189 needs 0x2d30 (s_3), 0x2d31 (s_2), 0x2d32 (s_6) first, which no stage of its own sets |
 | 0x3c3d | 41 | entry | 189 | 188 | reached | 188 | 192.4 | 4 |  |  |
 | 0x3c3e | 41 | interact | 188 | 188 | reached | 188 | 63.8 | 2 |  |  |
 | 0x3c3f | 47 | walk-in | 225 | 225 | reached | 34 | 16.3 | 2 |  |  |
-| 0x3c40 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
-| 0x3c41 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c40 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c41: DNG_G_D7_NPC_TALKEDEVENT |
+| 0x3c41 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c42: DNG_G_D7_2_EN_END, DNG_G_EnemyBreak_Sneak |
 | 0x3c42 | 49 | entry | - | - | no walk | - | - | 0 |  | no way on the world model places leads from map 34 to map 213 |
 | 0x3c43 | 49 | entry | 213 | 215 | reached | 215 | 68.6 | 3 |  |  |
-| 0x3c44 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
-| 0x3c45 | 49 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c44 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c45: DNG_G_D7_5_EN_END, DNG_G_D7_5_H_END, DNG_G_EnemyBreak_Sneak |
+| 0x3c45 | 49 | - | - | - | no walk | - | - | 0 |  | no map's thing or entry runs what sets 0x3c46: DNG_G_D7_7_EN_END, DNG_G_D7_7_H_END, DNG_G_EnemyBreak_Sneak |
 | 0x3c46 | 49 | entry | 215 | 216 | failed | 215 | 380.9 | 40 |  | pressed O 40 times without arriving |
 | 0x3c47 | 49 | interact | 216 | 220 | failed | 220 | 441.7 | 40 |  | pressed O 40 times without arriving |
 | 0x3c48 | 49 | interact | 219 | 219 | reached | 219 | 47.5 | 2 |  |  |
 | 0x3c4c | 63 | entry | 203 | 206 | reached | 206 | 219.4 | 6 |  |  |
 | 0x3c4d | 63 | walk-in | 206 | 207 | reached | 207 | 542.6 | 2 |  |  |
 | 0x3c4e | 63 | interact | 207 | 207 | reached | 207 | 94.4 | 1 |  |  |
-| 0x3c4f | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
-| 0x3c50 | 63 | - | - | - | no walk | - | - | 0 |  | no field event of the story events ends it |
+| 0x3c4f | 63 | battle | 207 | 208 | reached | 208 | 32.5 | 2 |  |  |
+| 0x3c50 | 63 | interact | 208 | 207 | failed | 208 | 286.9 | 40 |  | pressed O 40 times without arriving |
 | 0x3c51 | 63 | walk-in | 209 | 209 | reached | 209 | 55.7 | 2 |  |  |
 | 0x3c54 | 89 | interact | 565 | 566 | reached | 566 | 99.4 | 5 |  |  |
 | 0x3c55 | 89 | entry | 566 | 567 | reached | 567 | 28.0 | 3 |  |  |

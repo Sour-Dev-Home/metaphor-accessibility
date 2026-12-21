@@ -171,6 +171,7 @@ public sealed class FieldFilesWorld : IWorldModel
             things.AddRange(Array(field, "volumes").Select(Volume).OfType<PlacedThing>());
             things.AddRange(Array(field, "crossings").Select(crossing => Crossing(crossing, Array(field, "maps"))).OfType<PlacedThing>());
             things.AddRange(Array(field, "objects").Select(Person).OfType<PlacedThing>());
+            things.AddRange(Array(field, "objects").Select(Gimmick).OfType<PlacedThing>());
             foreach (var volume in Array(field, "volumes"))
             {
                 if (Text(volume, "name") is { } volumeName && Text(volume, "function") is { } function)
@@ -244,6 +245,13 @@ public sealed class FieldFilesWorld : IWorldModel
         Text(owner, name) is ['0', 'x', .. var hex] &&
         int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var flag)
             ? flag
+            : null;
+
+    // A .gmk record (docs/findings/world-model-objects-classified-static.md), which a gimmick script's function of its
+    // name runs when the player uses it (docs/findings/story-events-from-scripts-static.md, item 11).
+    private static PlacedThing? Gimmick(JsonElement placed) =>
+        Text(placed, "source") == ".gmk" && Text(placed, "name") is { } name && At(placed, "at") is { } at
+            ? new PlacedThing(name, ThingKind.Gimmick, at.X, at.Y, at.Z, Rise: OneFloor)
             : null;
 
     private static PlacedThing? Person(JsonElement placed) =>

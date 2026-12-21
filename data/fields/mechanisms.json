@@ -4,8 +4,14 @@
   "source": "tools/Metaphor.FieldGeometry --mechanisms, docs/findings/dungeon-mechanisms-static.md",
   "unverified": ["needs", "targets", "switch", "trigger", "warp"],
   "fields": [
+    {"field": "f_0001_002", "maps": [2], "mechanisms": [
+      {"kind": "end", "source": "door", "name": "KING02_INN01", "at": [-26042.7, -2143.0, 6250.8], "area": null, "script": "door/door_0001_002", "function": "KING02_INN01", "needs": {"flags": ["0x1175", "0x1176", "0x117b", "0x117e", "0x11fb", "0x11fc"], "items": [], "quests": [], "side": false}, "sets": ["0x17a", "0x1176"], "targets": [], "maps": [], "clears": ["0x1914"], "opensWith": null}
+    ]},
     {"field": "f_0003_002", "maps": [9], "mechanisms": [
       {"kind": "drop", "source": ".act", "name": "down_001", "at": [6852.0, -1698.2, 27881.0], "area": 9, "land": [6922.0, -1698.0, 27881.0], "landArea": 9, "flag": "0x19d6"}
+    ]},
+    {"field": "f_0003_003", "maps": [10], "mechanisms": [
+      {"kind": "end", "source": "door", "name": "OCEAN03_INN02", "at": [12729.3, -1401.5, 25030.2], "area": null, "script": "door/door_0003_003", "function": "OCEAN03_INN02", "needs": {"flags": ["0x11ae", "0x11af", "0x1a7b", "0x1edc", "0x1edd"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null}
     ]},
     {"field": "f_0150_002", "maps": [138], "mechanisms": [
       {"kind": "lock", "source": "door", "name": "door_0012", "at": [-8350.3, -1461.6, 2271.6], "area": null, "script": "door/door_0150_002", "function": "door_0012", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null}
@@ -48,6 +54,7 @@
       {"kind": "lock", "source": "door", "name": "door_0015", "at": [9419.2, -1299.2, 10470.7], "area": null, "script": "door/door_0153_003", "function": "door_0015", "needs": {"flags": [], "items": [], "quests": [], "side": true}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": null},
       {"kind": "lock", "source": "door", "name": "door_0016", "at": [812.0, 0.0, 3796.8], "area": null, "script": "door/door_0153_003", "function": "door_0016", "needs": {"flags": [], "items": [], "quests": [3, 6], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": [["quest 3"], ["quest 6"]]},
       {"kind": "lock", "source": "door", "name": "door_0017", "at": [-812.0, 0.0, 3796.8], "area": null, "script": "door/door_0153_003", "function": "door_0017", "needs": {"flags": [], "items": [], "quests": [3, 6], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": [["quest 3"], ["quest 6"]]},
+      {"kind": "end", "source": "door", "name": "door_0001", "at": [0.0, 81.9, 7547.5], "area": null, "script": "door/door_0153_003", "function": "door_0001", "needs": {"flags": ["0x2b02", "0x2b10"], "items": [], "quests": [], "side": false}, "sets": ["0x2905", "0x2b02", "0x2b03", "0x2b10", "0x2b5e"], "targets": [], "maps": [], "clears": ["0x1c2a", "0x2906"], "opensWith": null},
       {"kind": "switch", "source": "chest", "name": "tbox_005", "at": [6822.9, 0.0, 13321.7], "area": 0, "script": "tbox/tbox_0153_003", "function": "tbox_005", "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": ["0x2afb"], "targets": ["c_11", "c_12", "c_13", "c_14"], "maps": [], "clears": [], "opensWith": null},
       {"kind": "dash-jump", "source": ".act", "name": "in_1", "at": [3866.9, -485.9, -295.2], "area": 0, "land": [3457.5, -485.9, -315.5], "landArea": 46, "flag": null},
       {"kind": "dash-jump", "source": ".act", "name": "in_2", "at": [3556.8, -485.9, -300.8], "area": 38, "land": [4013.5, -485.9, -290.2], "landArea": 0, "flag": null},
@@ -317,17 +324,34 @@
       {"kind": "lock", "source": "door", "name": "door_0001", "at": [1124.4, 0.0, 0.0], "area": null, "script": "door/door_0161_006", "function": "door_0001", "needs": {"flags": ["0x313a"], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [], "clears": [], "opensWith": [["0x313a"]]},
       {"kind": "lock", "source": "door", "name": "door_0004", "at": [-13249.7, 191.0, 0.0], "area": null, "script": "door/door_0161_006", "function": "door_0004", "needs": {"flags": ["0x313a", "0x313b", "0x3142"], "items": [], "quests": [], "side": false}, "sets": ["0x30fd", "0x313b", "0x3c5d"], "targets": [], "maps": [], "clears": [], "opensWith": [["0x313a"], ["0x313b"]]}
     ]},
+    {"field": "f_0161_010", "maps": [574], "mechanisms": [
+      {"kind": "end", "source": "door", "name": "door_0002", "at": [-20000.0, 1232.2, 23521.8], "area": null, "script": "door/door_0161_010", "function": "door_0002", "needs": {"flags": ["0x941"], "items": [], "quests": [], "side": false}, "sets": ["0x3104"], "targets": [], "maps": [], "clears": ["0x2906"], "opensWith": null}
+    ]},
     {"field": "f_0162_003", "maps": [579], "mechanisms": [
       {"kind": "trigger", "source": ".hit", "name": "w_2", "at": [5450.3, -2033.6, 20572.0], "area": 0, "script": "collision/f_0162_003", "function": "w_2", "needs": {"flags": ["0x3202", "0x3203", "0x3204", "0x3205", "0x3206", "0x3207", "0x3208", "0x3212"], "items": [], "quests": [], "side": false}, "sets": ["0x3212"], "targets": ["e_5"], "maps": [], "clears": [], "opensWith": null}
     ]}
   ],
   "setters": {
+    "0x941": ["COMMON/event/script/event_main e14_012_001_BAD"],
+    "0x1175": ["collision/f_0001_002 Col_e04_001_003m"],
+    "0x1176": ["door/door_0001_002 KING02_INN01"],
+    "0x117b": ["door/door_0153_004 door_0004"],
+    "0x117e": ["COMMON/scheduler/script/schedule_01_06 day_12_yoake"],
+    "0x11ae": ["COMMON/scheduler/script/schedule_01_07 day_20_hiru"],
+    "0x11af": ["COMMON/scheduler/script/schedule_01_07 day_20_yoru"],
     "0x11b6": ["COMMON/scheduler/script/schedule_01_08 day_13_asa"],
+    "0x11fb": ["COMMON/scheduler/script/schedule_01_09 day_25_hiru"],
+    "0x11fc": ["COMMON/scheduler/script/schedule_01_09 day_25_yoru"],
     "0x19d6": [],
+    "0x1a7b": ["npc/npc_0003_003_OCEAN_INN_03 talk01"],
+    "0x1edc": ["npc/npc_0003_003_OCEAN_INN_02 talk01"],
+    "0x1edd": ["npc/npc_0003_003_OCEAN_INN_01 talk01"],
     "0x2902": ["DNG_G_HanyoD_Start (21 scripts)", "DNG_G_HanyoD_StartMSG (7 scripts)", "DNG_G_SetIsDungeonEntered (640 scripts)", "DNG_G_Start (28 scripts)", "entry/entry_0195_001 DNG_G_Start_SAFEROOM", "init/fini_0151_002 init", "init/fini_0156_001 post_fadein_init", "talk01 (9 scripts)"],
     "0x2a29": ["collision/f_0151_008 check_player"],
+    "0x2b02": ["door/door_0153_003 door_0001"],
     "0x2b03": ["door/door_0153_003 door_0001"],
     "0x2b04": ["door/door_0153_013 door_0002"],
+    "0x2b10": ["door/door_0153_003 door_0001"],
     "0x2b11": ["door/door_0153_003 door_0010"],
     "0x2b12": ["door/door_0153_003 door_0010"],
     "0x2b15": ["door/door_0153_003 door_0010"],
