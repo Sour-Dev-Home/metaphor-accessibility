@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "build": "548ddc95",
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldWalk needs, docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md",
   "needs": [
     {"map": 189, "kind": "lever", "on": ["0x3c3c"], "off": ["0x3c3d"], "things": [{"flag": "0x2d30", "at": [9886, 1, 1865]}, {"flag": "0x2d31", "at": [9306, 1, -1875]}, {"flag": "0x2d32", "at": [6726, 1, -715]}]},

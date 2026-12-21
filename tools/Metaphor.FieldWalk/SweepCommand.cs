@@ -119,7 +119,7 @@ public static class SweepCommand
         var walks = RealWalks.Load(data, game, events);
         if (args[0] == "needs")
         {
-            File.WriteAllText(outFile!, StageNeedsTable.Json(StageNeedsTable.Of(walks, Path.Combine(data, "fields")), Build(data)));
+            File.WriteAllText(outFile!, StageNeedsTable.Json(StageNeedsTable.Of(walks, Path.Combine(data, "fields")), Build(data, 64)));
             return 0;
         }
         if (args[0] != "sweep")
@@ -248,10 +248,10 @@ public static class SweepCommand
     }
 
     // The game build the row setters name, shortened.
-    private static string Build(string data)
+    private static string Build(string data, int length = 8)
     {
         var rows = File.ReadAllText(Path.Combine(data, "objectives", "row-setters.json"));
         var at = rows.IndexOf("\"build\": \"", StringComparison.Ordinal);
-        return at < 0 ? "?" : rows.Substring(at + 10, 8);
+        return at < 0 ? "?" : rows.Substring(at + 10, length);
     }
 }

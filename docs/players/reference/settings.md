@@ -704,6 +704,7 @@ read as one list, without its group names.
   - `field.objectiveLifts`
   - `field.objectivePeople`
   - `field.objectiveSoundLandmarks`
+  - `field.objectiveNeeds`
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeLadders`
