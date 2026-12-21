@@ -141,6 +141,26 @@ public sealed class GimmickStagesTests
     }
 
     [Fact]
+    public void ABattleOnAnotherMapWalksToWhatItNeedsBeforeIt()
+    {
+        // foe_hit_1 on map 8 needs 0x2fff, which lever s_9 there sets: the stage goes to s_9, not only to the map.
+        var plans = Plans(
+        [
+            new("f_0009_001", "entry", "init", [], [], [0x3c2e]),
+            new("f_0009_001", "collision", "c_1", [], [], [0x3c2f]),
+            new("f_0009_001", "gimmick", "s_1", [], [], [0x3c30]),
+            new("f_0009_002", "battle", "foe_hit_1", [0x2fff], [], [0x3c31]),
+            new("f_0009_002", "gimmick", "s_9", [], [], [0x2fff]),
+            new("f_0009_002", "collision", "c_end", [], [], [0x2f00]),
+        ]);
+
+        var fight = plans.Single(plan => plan.Flag == 0x3c30);
+
+        Assert.Equal(("s_9", 0x2fff, 8), (fight.Legs!.Single().Thing, fight.Legs![0].Goal.Flag, fight.Legs[0].Goal.Map));
+        Assert.DoesNotContain(0x2fff, fight.Flags);
+    }
+
+    [Fact]
     public void AStageWhoseSetterIsOnNoMapsThingNamesIt()
     {
         // s_7 sets 0x3c31, but map 8 has no record s_7.

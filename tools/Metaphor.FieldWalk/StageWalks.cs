@@ -170,17 +170,17 @@ public sealed class StageWalks
         var ending = kind == TriggerKind.Entry ? null : map.Things.First(placed => Is(map.Id, placed, ends.Record));
         // The things that set the needs the stage's start hasn't, walked to first (#2397); the event's other needs are
         // taken as set, as a row's walk takes its setter's.
-        var legs = kind == TriggerKind.Entry && !battle ? [] : Legs(unmet, lands is null ? first : at, ends.Map, ending);
+        var (legs, covered) = kind == TriggerKind.Entry && !battle ? ([], []) : Legs(unmet, lands is null ? first : at, ends.Map, ending);
         // What the ending thing sets itself stays clear: map 212's fourth talk, a section's last stun.
         var own = ending is null ? [] : events.Where(record => record.Field == ends.Record.Field && Is(map.Id, ending, record))
             .SelectMany(record => record.Sets).ToHashSet();
-        var flags = start.Union(ends.Record.Needs.Except(legs.Select(leg => leg.Goal.Flag)).Where(need => start.Contains(need) || !own.Contains(need)))
+        var flags = start.Union(ends.Record.Needs.Except(covered).Where(need => start.Contains(need) || !own.Contains(need)))
             .Except(ends.Record.NeedsOff).ToHashSet();
         if (battle && lands is not null && lands == at && unmet.Count > 0)
         {
             // Fought where the stage before arrives, once other events have set its needs: map 189's e_end needs its
             // three levers. The battle is taken as won on the arrival the last leg's walk starts with.
-            return (legs.Count == unmet.Count
+            return (unmet.All(covered.Contains)
                     ? new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null, Legs: legs)
                     : new(flag, row, trigger, null, null, flags,
                         $"the battle that sets it on map {map.Id} needs {Needs(unmet)} first, which no map's thing sets"),
@@ -197,7 +197,7 @@ public sealed class StageWalks
                         : moved ? $"the script that sets it loads map {map.Id}, whose entry ends it"
                         : $"the way on that sets it leads into map {map.Id}, whose entry ends it",
                     OnArrival: lands is not null), loaded ?? lands ?? first, loaded is not null)
-                : (new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null), loaded ?? lands,
+                : (new(flag, row, trigger, new(next, map.Id, lands.X, lands.Z, Y: lands.Y), at, flags, null, Legs: legs.Count > 0 ? legs : null), loaded ?? lands,
                     loaded is not null);
         }
         var thing = ending!;
@@ -214,9 +214,10 @@ public sealed class StageWalks
     }
 
     // The things to walk to, from `from`, that set the flags of `unmet` a placed walk-in or confirm sets (#2397): each
-    // time the nearest left, fewest crossings first, then the shortest way across the map; none on `ending` itself,
-    // which sets its own flag as it ends the stage (map 212's fourth talk). A flag no such thing sets is taken as set.
-    private List<StageLeg> Legs(IReadOnlyCollection<int> unmet, Arrival? from, int endMap, PlacedThing? ending)
+    // time the nearest left, fewest crossings first, then the straight distance on the walker's map (none between
+    // things on another); none on `ending` itself, which sets its own flag as it ends the stage (map 212's fourth
+    // talk). A flag no such thing sets is taken as set. Covered is every flag of `unmet` the legs set.
+    private (List<StageLeg> Legs, HashSet<int> Covered) Legs(IReadOnlyCollection<int> unmet, Arrival? from, int endMap, PlacedThing? ending)
     {
         var legs = new List<StageLeg>();
         var left = unmet.ToHashSet();
@@ -244,7 +245,7 @@ public sealed class StageWalks
             left.ExceptWith(near.Record.Sets);
             at = new Arrival(near.Map.Id, x, y, z);
         }
-        return legs;
+        return (legs, [.. unmet.Except(left)]);
     }
 
     // Each flag with the functions of the placed events that set it: "0x2d30 (s_3)".

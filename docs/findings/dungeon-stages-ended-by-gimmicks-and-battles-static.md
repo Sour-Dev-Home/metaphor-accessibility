@@ -20,12 +20,13 @@ flags reached went from 52 to 55 of 71, and stages with a field walk from 53 to 
 `0x3c54` to `0x3c5f`, #2377) had none: its stages were all walked or reached on arrival before this change.
 
 The follow-ups (still #2397) plan the stages whose ending event needs flags that other things set: a battle that waits
-for three levers (`0x3c3c`), a count of four talks (`0x3c40`) and the warship's three stealth sections (`0x3c41`,
-`0x3c44`, `0x3c45`). Each now has a walk that goes to every setter in turn, then to the ending event; with them
-`0x3c42` gets a start and a walk too. Stages with a field walk went from 56 to 62, and dungeon flags reached stayed at
-55 of 71: the mod's guidance leads to the row's marker, not to a lever, a person or an enemy, so the follow-the-mod
-player stops on the way to the first of them. The route player walks `0x3c3c` through to its battle. `0x3c50` and
-`0x3c38` stay as below, with their causes.
+for three levers (`0x3c3c`), a count of four talks (`0x3c40`) and the warship's three stealth sections (maps 212, 215
+and 217). Each is now planned as a walk to every setter in turn, then to the ending event; with them `0x3c42` gets a
+start and a walk too. This is planning, not reaching: stages with a field walk went from 56 to 62, but dungeon flags
+reached stayed at 55 of 71, as the mod's guidance leads to the row's marker, not to a lever, a person or an enemy, so
+the follow-the-mod player stops on the way to the first of them. Only a by-hand run of the route player (step 9)
+walks `0x3c3c` through to its battle; the sweep doesn't run it. `0x3c50` and `0x3c38` stay as below, with their
+causes.
 
 ## Evidence
 
@@ -100,6 +101,11 @@ the section's end flags. That the enemy stands at its spawn, and is stunned from
 the game has the player stun it from behind. Map 215's `e_2` volume swaps two enemies (`Hakken7`, `Hakken8` for `5`,
 `6`) and map 217's one (`Hakken4` for `9`, the same spawn); the walk visits the start's.
 
+**The warship's stage order moved.** With the stuns placed, the stages follow the order the walk meets their events:
+map 216's `post_fadein_init` sets `0x3c47` before map 217's section, whose last stun sets `0x3c46`. So `0x3c45`'s stage
+now ends at map 216's entry, `0x3c47`'s walks map 217's section, and `0x3c46`'s goes on to map 220's `e_1` (`0x3c48`).
+Which of `0x3c46` and `0x3c47` the game sets first is `[NEEDS VERIFICATION]`.
+
 **Enemy table numbers are placement rows.** A script's enemy table number reads as the index of a row of
 `f_0000_000.enmtbl` ([field enemies](field-enemies-static.md)): every number these scripts register names a row of
 the registering field. The three sections' 21 registrations (`0x521` to `0x53c`) land on `f_0156_002`, `_005` and
@@ -154,7 +160,7 @@ argument. `e_4` then loads map 188, whose entry sets `0x3c3a`: the dungeon seems
 5. `dotnet run --project tools/Metaphor.FieldWalk -c Release -- flag 0x3c50 --events out/sf/story-events.json
    --transcript` shows the guidance's "No full path found" on map 208.
 
-The follow-ups, 2026-12-21, same build and SDK:
+The follow-ups, 2026-12-20, same build and SDK:
 
 6. Step 1 again, then step 1's `--events` with the reader's `calledBy` and `registers`: `events 5737`. The same
    `--script-calls` for `DNG_G_EnemySetUp_Sneak,DNG_G_EnemyBreak_Sneak,FldEntryEnemyDiscoverScript_Register` and

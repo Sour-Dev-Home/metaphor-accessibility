@@ -450,6 +450,10 @@ public sealed class StoryEventsTests
         Assert.Equal(("talk", "npc_X_01_2", "npc_000"), (placed.Trigger, placed.Place!.Key, placed.Place.Names![0]));
         Assert.Equal(["talk01"], placed.Place.CalledBy);
         Assert.Null(Assert.Single(result.Events, e => e.Node.Function == "talk01").Place!.CalledBy);
+        using var json = System.Text.Json.JsonDocument.Parse(EventWriter.Json(result, new Dictionary<int, string>()));
+        var written = json.RootElement.GetProperty("events").EnumerateArray()
+            .Single(e => e.TryGetProperty("calledBy", out var by) && by.ValueKind == System.Text.Json.JsonValueKind.Array);
+        Assert.Equal("talk01", written.GetProperty("calledBy")[0].GetString());
     }
 
     [Fact]
@@ -486,6 +490,7 @@ public sealed class StoryEventsTests
         var placed = Assert.Single(result.Events, e => e.Node.Function == "check" && e.Place?.Kind is not null);
         Assert.Equal(("gimmick", "s_1"), (placed.Trigger, placed.Place!.Key));
         Assert.Equal(["s_1", "s_2"], placed.Place.Names);
+        Assert.Equal(["s_1", "s_2"], placed.Place.CalledBy!.Order(StringComparer.Ordinal));
         // An object script's helper stays a call no table links.
         Assert.Contains(result.Events, e => e.Node.Function == "check" && e.Place?.Kind is null);
     }

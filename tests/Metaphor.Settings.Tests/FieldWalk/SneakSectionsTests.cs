@@ -105,6 +105,23 @@ public sealed class SneakSectionsTests
             """);
     }
 
+    [Fact]
+    public void TheCommittedSectionsArePlacedWithTheStoryEventsOnly()
+    {
+        // f_0156_002 (map 212) has a section of three enemies in data/fields/stealth-sections.json.
+        using var folder = new Folder();
+        var events = Path.Combine(folder.Path, "story-events.json");
+        File.WriteAllText(events, """{"events": []}""");
+
+        var walks = RealWalks.Load(RealMapsTests.DataFolder(), game: null, events);
+        var without = RealWalks.Load(RealMapsTests.DataFolder(), game: null);
+
+        var map = walks.World.Map(walks.World.MapsOf("f_0156_002").Single())!;
+        Assert.Equal(3, map.Things.Count(thing => thing.Kind == ThingKind.Enemy));
+        Assert.Equal(3, walks.Events!.Count(record => record.Field == "f_0156_002" && record.Kind == SneakSections.Stun && !record.After));
+        Assert.DoesNotContain(without.World.Map(map.Id)!.Things, thing => thing.Kind == ThingKind.Enemy);
+    }
+
     private sealed class Folder : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory("metaphor-sneak-sections-").FullName;

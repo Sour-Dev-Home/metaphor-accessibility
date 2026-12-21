@@ -8,7 +8,7 @@ Assumed crossings are the game's own action spots a walk used to get over a brea
 
 A story call in a person's script, which row-setters.json lists with no field, is walked as a talk to the person the people tables and follower layout give that script while the row is current (data/people/placements.json, whose from and until flags are guessed). A row whose walk sets off the same event as the row before's is never current in a field: it takes that walk ("row N's walk: one event sets both flags").
 
-A dungeon stage ended by a gimmick (`interact`) is walked to the gimmick's record and confirmed there, with any record whose script calls the helper that sets the flag standing for it; one ended by a `battle` is taken as fought and won on arrival at the battle's map, as which enemies start it is not pinned (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md).
+A dungeon stage ended by a gimmick (`interact`) is walked to the gimmick's record and confirmed there, with any record whose script calls the helper that sets the flag standing for it; one ended by a `battle` is taken as fought and won on arrival at the battle's map, as which enemies start it is not pinned (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md). When the ending event needs flags other things set (levers, talks, a stealth section's stuns), the walk goes to each in turn, nearest first, then to the ending event, and its time and presses are the sum; a battle a lever registers is taken as won right after it. A stealth section's enemy is stunned by a confirm near its spawn, and the stun that completes the count its start set ends the section.
 
 ## Rows
 

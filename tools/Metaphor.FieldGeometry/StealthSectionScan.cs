@@ -25,8 +25,8 @@ public sealed record StealthSection(
 /// section's field the placement table's row of that number names (null when the row is another field's), the
 /// entry-script function its stun runs, and the flag that function's <c>DNG_G_EnemyBreak_Sneak</c> sets for it (null
 /// when not read). That a table number is a placement table row's index rests on every number the three sections
-/// register naming a row of their own field (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md).
-/// </summary>
+/// register naming a row of their own field (docs/findings/dungeon-stages-ended-by-gimmicks-and-battles-static.md);
+/// that the game reads it so is [NEEDS VERIFICATION].</summary>
 public sealed record SneakEnemy(int Table, int? Spawn, string Stun, int? Flag);
 
 /// <summary>Finds the released fields' stealth sections (#2144) in their collision scripts, on game build 548ddc95…

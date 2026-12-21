@@ -110,6 +110,26 @@ public sealed class ChainedStagesTests
     }
 
     [Fact]
+    public void OneLeverThatSetsTwoOfTheBattlesNeedsIsOneLeg()
+    {
+        using var folder = new Folder();
+        StoryTriggerRecord[] events =
+        [
+            new("f_0009_001", "entry", "init", [], [], [0x3c2e]),
+            new("f_0009_001", "collision", "c_1", [], [], [0x3c2f]),
+            new("f_0009_001", "battle", "e_end", [0x2d30, 0x2d31], [], [0x3c30]),
+            new("f_0009_001", "gimmick", "s_2", [], [], [0x2d30, 0x2d31]),
+            new("f_0009_001", "collision", "c_end", [], [], [0x2f00]),
+        ];
+
+        var plan = Stages(folder.Path, events).Plans.Single(plan => plan.Flag == 0x3c2f);
+
+        Assert.Null(plan.Problem);
+        Assert.Equal("s_2", plan.Legs!.Single().Thing);
+        Assert.DoesNotContain(0x2d31, plan.Flags);
+    }
+
+    [Fact]
     public void AStagesLegsAreWalkedInTurnWithTheFlagsEachLeft()
     {
         // The player confirms where it stands: each leg starts where the one before stopped, with its flags, so s_2
@@ -118,10 +138,13 @@ public sealed class ChainedStagesTests
         var stages = Stages(folder.Path, Levers(), leverTwoAt: 50);
         var plan = stages.Plans.Single(plan => plan.Flag == 0x3c2f);
 
-        var walk = StageRun.Walk(stages, plan, () => new ConfirmHere(), "{}");
+        var heard = new List<string>();
+
+        var walk = StageRun.Walk(stages, plan, () => new ConfirmHere(), "{}", (summary, _) => heard.Add(summary.Fixture));
 
         Assert.True(walk.Reached, walk.Reason);
-        Assert.Equal(2, plan.Legs!.Count);
+        // Each leg, then the goal, is heard by its own name: the sweep's trace writes a file for each.
+        Assert.Equal(["flag 0x3c2f, s_1 (0x2d30)", "flag 0x3c2f, s_2 (0x2d31)", "flag 0x3c2f"], heard);
     }
 
     [Fact]
