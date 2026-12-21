@@ -60,7 +60,23 @@ internal sealed class NearbyListControl
     /// <summary>The list of <paramref name="shown"/> within the radius setting, read on each use, without passers-by
     /// while <see cref="FieldFeature.HidePassersBy"/> is on (#1405).</summary>
     public IReadOnlyList<NearbyThing> Things(FieldView view, NearbyCategory shown) =>
-        Nearby.List(isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view, shown, radius());
+        Nearby.List(Shown(view), shown, radius());
+
+    /// <summary>Who gives or takes a quest in a view (#2429, <see cref="QuestPeople"/>), read only while
+    /// <see cref="FieldFeature.QuestPeople"/> is on; none when null.</summary>
+    public Func<FieldView, Func<FieldUnit, QuestRole>?>? QuestRoles { get; set; }
+
+    private FieldView Shown(FieldView view) => isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view;
+
+    // What a person's row says after their name (#2429): their quest role, or null.
+    private Func<NearbyThing, string?> Roles(FieldView view)
+    {
+        if (QuestRoles is not { } roles || !isOn(FieldFeature.QuestPeople) || roles(Shown(view)) is not { } of)
+        {
+            return _ => null;
+        }
+        return thing => thing.Unit.Says == NearbyKind.Person ? QuestPeople.Words(of(thing.Unit)) : null;
+    }
 
     /// <summary>The thing last stepped to, while the step is remembered
     /// (<see cref="FieldControls.StepMemoryMilliseconds"/>), or null.</summary>
@@ -158,6 +174,7 @@ internal sealed class NearbyListControl
         }
         var shown = Category;
         var things = Things(view, shown);
+        var role = Roles(view);
         Log(view, things);
         if (things.Count == 0)
         {
@@ -169,7 +186,7 @@ internal sealed class NearbyListControl
             var height = isOn(FieldFeature.NearbyHeight);
             var compass = isOn(FieldFeature.Compass);
             return string.Create(CultureInfo.InvariantCulture, $"{heading}{things.Count} nearby. ") +
-                string.Join(". ", things.Select(thing => thing.Text(height, compass)));
+                string.Join(". ", things.Select(thing => thing.Text(height, compass, role(thing))));
         }
         int at;
         lock (gate)
@@ -184,8 +201,8 @@ internal sealed class NearbyListControl
             current = new BeaconTarget(things[at].Unit, view.DoorReachValue);
         }
         routePings?.Focus(things[at].Unit);
-        var row = string.Create(CultureInfo.InvariantCulture,
-            $"{at + 1} of {things.Count}. {things[at].Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass))}");
+        var text = things[at].Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass), role(things[at]));
+        var row = string.Create(CultureInfo.InvariantCulture, $"{at + 1} of {things.Count}. {text}");
         return gates?.For(view, things[at].Unit) is { } waits ? $"{row}. {waits}" : row;
     }
 

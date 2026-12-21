@@ -132,6 +132,23 @@ public sealed class AreaOverviewControlTests
         Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
     }
 
+    // #2429: with the setting off, nothing changes.
+    [Fact]
+    public void QuestPeopleAreSaidOnlyWithTheirSettingOn()
+    {
+        var quests = false;
+        var control = new AreaOverviewControl(
+            field, view => view, announcer, feature => feature != FieldFeature.QuestPeople || quests, () => true,
+            () => OverviewBindings.Default, visited)
+        {
+            QuestRoles = _ => _ => QuestRole.Gives,
+        };
+
+        Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
+        quests = true;
+        Assert.Equal("This area: 1 door, not visited; 1 person, a quest giver.", control.Summary());
+    }
+
     private static readonly PlacementGates Gates =
         new(PlacementGates.AllSlots, PlacementGates.AllWeekdays, PlacementGates.AllWeather, [], [], [], null, [], 0);
 

@@ -126,6 +126,10 @@ public sealed class AreaOverviewControl : IInputControls
     /// <see cref="FieldFeature.AreaOverviewShops"/> is on (<see cref="AreaShopkeepers"/>); none when null.</summary>
     public Func<int, IReadOnlyList<PersonPlacement>>? ShopSpots { get; init; }
 
+    /// <summary>Who gives or takes a quest in a view (#2429, <see cref="QuestPeople"/>), read only while
+    /// <see cref="FieldFeature.QuestPeople"/> is on; none when null.</summary>
+    public Func<FieldView, Func<FieldUnit, QuestRole>?>? QuestRoles { get; set; }
+
     /// <summary>Takes one read of the pad: a press of the chord in free roam says the overview, and the chord's face
     /// button is hidden while held.</summary>
     public int Pad(int pad, int buttons, bool made)
@@ -168,7 +172,8 @@ public sealed class AreaOverviewControl : IInputControls
     }
 
     /// <summary>What the overview key says now, or that the area can't be read.</summary>
-    public string Summary() => Read(view => AreaOverview.Summary(view, Visited(view), openedKnown(), Shopkeepers(view)));
+    public string Summary() => Read(view =>
+        AreaOverview.Summary(view, Visited(view), openedKnown(), Shopkeepers(view), Quests(view)));
 
     /// <summary>The doors and exits one by one, as the field's "tell me more" key says them after the area
     /// (<see cref="FieldMoreKey"/>), or that the area can't be read.</summary>
@@ -196,6 +201,9 @@ public sealed class AreaOverviewControl : IInputControls
         ShopSpots is { } spots && isOn(FieldFeature.AreaOverviewShops) && (view.MapId ?? field.MapId()) is { } map
             ? AreaShopkeepers.Of(spots(map), view.Units)
             : null;
+
+    private Func<FieldUnit, QuestRole>? Quests(FieldView view) =>
+        QuestRoles is { } roles && isOn(FieldFeature.QuestPeople) ? roles(view) : null;
 
     private Func<FieldUnit, bool> Visited(FieldView view) =>
         (view.MapId ?? field.MapId()) is { } map ? unit => visited.Visited(map, unit.X, unit.Z) : _ => false;

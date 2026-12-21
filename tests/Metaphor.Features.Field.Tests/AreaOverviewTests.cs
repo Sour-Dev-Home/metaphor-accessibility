@@ -126,6 +126,39 @@ public sealed class AreaOverviewTests
         Assert.Equal($"This area: {expected}.", line);
     }
 
+    // #2429: the people who give or take a quest now, after the shopkeepers.
+    [Theory]
+    [InlineData(1, 1, 0, "1 person, a quest giver")]
+    [InlineData(1, 0, 1, "1 person, takes a quest")]
+    [InlineData(4, 1, 0, "4 people, 1 quest giver")]
+    [InlineData(4, 2, 0, "4 people, 2 quest givers")]
+    [InlineData(4, 0, 1, "4 people, 1 takes a quest")]
+    [InlineData(4, 0, 2, "4 people, 2 take quests")]
+    [InlineData(4, 1, 1, "4 people, 1 quest giver, 1 takes a quest")]
+    [InlineData(3, 0, 0, "3 people")]
+    public void ThePeopleSayHowManyGiveOrTakeAQuest(int people, int givers, int takers, string expected)
+    {
+        var view = View([.. Enumerable.Range(0, people).Select(i => Person(i * 100, 0))]);
+
+        var line = AreaOverview.Summary(view, NoneVisited, openedKnown: true, quest: unit =>
+            (unit.X < givers * 100 ? QuestRole.Gives : QuestRole.None) |
+            (unit.X >= (people - takers) * 100 ? QuestRole.Takes : QuestRole.None));
+
+        Assert.Equal($"This area: {expected}.", line);
+    }
+
+    [Fact]
+    public void QuestPeopleFollowTheShopkeepers()
+    {
+        var view = View(Person(0, 0), Person(100, 0));
+
+        var line = AreaOverview.Summary(
+            view, NoneVisited, openedKnown: true, shopkeeper: unit => unit.X == 0, quest: unit =>
+                unit.X == 100 ? QuestRole.Gives : QuestRole.None);
+
+        Assert.Equal("This area: 2 people, 1 of them a shopkeeper, 1 quest giver.", line);
+    }
+
     [Fact]
     public void TheDetailsSayEachDoorNearestFirstWithWhereItLeadsAndWhetherItWasVisited()
     {

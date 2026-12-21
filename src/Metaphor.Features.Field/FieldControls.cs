@@ -317,6 +317,14 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <summary>As <see cref="Beacon.Interruptions"/>, which stop auto-walk.</summary>
     public int Interruptions => beacon.Interruptions;
 
+    /// <summary>Who gives or takes a quest in a view, for the nearby list's people (#2429,
+    /// <see cref="NearbyListControl.QuestRoles"/>).</summary>
+    public Func<FieldView, Func<FieldUnit, QuestRole>?>? QuestRoles
+    {
+        get => list.QuestRoles;
+        set => list.QuestRoles = value;
+    }
+
     /// <summary>The load question opened, or was declined (<see cref="Beacon.LoadAsked"/>).</summary>
     internal void LoadAsked(bool asked) => beacon.LoadAsked(asked);
 
