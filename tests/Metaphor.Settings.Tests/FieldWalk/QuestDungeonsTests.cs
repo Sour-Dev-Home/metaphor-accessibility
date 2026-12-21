@@ -118,6 +118,21 @@ public sealed class QuestDungeonsTests
     }
 
     [Fact]
+    public void TheWayInAndTheFloorAreWalkedWithTheQuestAcceptedAndTheModReadsIt()
+    {
+        using var folder = new Folder();
+        var loops = Loops(folder.Path, wayIn: true);
+        var quest = Quest(40);
+        var plans = loops.Plan(quest);
+
+        var states = plans.Where(plan => plan.Goal is not null).Select(plan => loops.Fixture(quest, plan, []).QuestStates).ToList();
+        using var field = VirtualField.Start(loops.Fixture(quest, plans[3], []));
+
+        Assert.Equal([null, 2, 2, null], states.Select(state => state?.GetValueOrDefault(40)));
+        Assert.Equal((2, null), (field.Composed.Context.QuestState(40), field.Composed.Context.QuestState(41)));
+    }
+
+    [Fact]
     public void TheLegsStartWithTheStepFlagsUpToTheFirstRowOfTheQuestsChapter()
     {
         using var folder = new Folder();

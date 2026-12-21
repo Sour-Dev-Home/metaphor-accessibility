@@ -107,24 +107,28 @@ walk these dungeons instead.
 the travel point, the way in, the floor's end and the turn-in (the coverage page's Quest dungeons section, settings with
 `objectiveSideDungeons` on). Each leg starts on its own: a talk from its map's first arrival that reaches the person, the
 way in from the entrance's first arrival, the floor from where the way in leads or, with no placed way in, from the floor
-field's first arrival. A leg is reached when the player sets off its thing (a talk, the volume or door, the floor's
-first door that loads no map). The travel point counts as reached when `data/travel/` marks it released; that it sets
-the player down at the entrance's first arrival is [NEEDS VERIFICATION]. A bounty's giver and turn-in are taken as the
-capital barracks' clerk (`npc_0011_007_BARRACK_01`), which is [NEEDS VERIFICATION] (#2435). The legs start with every
-step flag up to the first row of the quest's chapter in `quests.json`, or the last chapter's when it has none.
+field's first arrival. A leg is reached when the player sets off its thing: a talk, the volume or door into the floor,
+or the floor's first door that loads no map, the boss door `door_0002` on the 12 floors that have one
+([`side-dungeon-entrances-and-ends-static.md`](side-dungeon-entrances-and-ends-static.md)). The way in and the floor
+are walked with the quest's state read as accepted (2), as the side dungeons' guide needs; the talks with it unread.
+The travel point counts as reached when `data/travel/` marks it released; that it sets the player down at the
+entrance's first arrival is [NEEDS VERIFICATION]. A bounty's giver and turn-in are taken as the capital barracks'
+clerk (`npc_0011_007_BARRACK_01`), which is [NEEDS VERIFICATION] (#2435). The legs start with every step flag up to the
+first row of the quest's chapter in `quests.json`, or the last chapter's when it has none.
 
-No loop goes round: 27 of 100 legs reached, 6 of the 56 with a walk. Where they stop, by leg:
+No loop goes round: 50 of 100 legs reached, 29 of the 66 with a walk. Where they stop, by leg:
 
-| Leg | Reached | Stops | Why |
-| --- | --- | --- | --- |
-| Giver | 0 of 16 (5 are a follower's) | 16 | O has nothing to lead to (14), or leads to the main row's target on the giver's map (quests 41, 120): #2240 |
-| Travel point | 21 of 21 | 0 | all 17 points are released |
-| Way in | 0 of 21 | 5 loops (follower quests) | 9 entrances (11 quests) give no guidance to their placed way in; the 8 with none placed (10 quests) have no walk (#2421) |
-| Floor's end | 6 of 21 | | reached on maps 303, 312, 360 and 372; the time ran out on 7 floors (on map 285 its summary says the guidance led into walls; the other 6 aren't read here), and map 330, with no kind-6 point, gives no guidance (#2422); 5 floors place no such door (#2434) |
-| Turn-in | 0 of 21 | | as the giver (13); 8 quests' data name no turn-in talk (#2435) |
+| Leg | Reached | Why the others stop |
+| --- | --- | --- |
+| Giver | 0 of 16 (5 more are a follower's) | O has nothing to lead to (14), or leads to the main row's target on the giver's map (quests 41, 120): #2240 |
+| Travel point | 21 of 21 | all 17 points are released |
+| Way in | 21 of 21 | |
+| Floor's end | 8 of 21, on maps 285, 303, 312, 360, 363 and 372 | the way to the boss door stalls on 6 floors (#2438); 5 floors have no door that loads no map (#2434); quests 98 and 120 walk to a boss door that asks about quests 41 and 113 (#2434) |
+| Turn-in | 0 of 13 walked | as the giver; 8 quests' data name no turn-in talk (#2435) |
 
-Every leg's reason is in the coverage page's second Quest dungeons table. How the walk would give the guide a quest
-state, once the guide reads one, is #2436.
+So 16 loops stop at the giver, 4 at the floor's end (8, 18, 88, 113) and 1 at the turn-in (89). Every leg's reason is in
+the coverage page's second Quest dungeons table. Before #2421's doors and the guide's way in and boss door merged, the
+same sweep reached 27 of 100 legs, 6 of the 56 with a walk.
 
 ## Steps
 

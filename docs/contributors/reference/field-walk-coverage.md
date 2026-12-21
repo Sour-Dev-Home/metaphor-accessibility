@@ -212,132 +212,132 @@ One walk per dungeon flag (#2037), from where it is set to the event that sets t
 
 One loop per quest or bounty whose target is an optional side dungeon (#2424, data/quests/quests.json), which sets no dungeon flags: its giver, the travel map's point to the entrance, the way into the floor, the floor's door that loads no map, and the turn-in. Each leg is walked from its own start (a talk's map's first arrival that reaches the person, the entrance's first arrival, where the way in leads), with every step flag up to the first row of the quest's chapter (the last chapter's when it has none), and is reached when the player sets off its thing. The travel point is a menu: it counts as reached when data/travel/ marks it released. A bounty's giver and turn-in are taken as the capital barracks' clerk. `-` is a leg with nothing to do (a follower gives the quest).
 
-0 of 21 loops go round; 27 of 100 legs reached (27%), 6 of the 56 with a walk.
+0 of 21 loops go round; 50 of 100 legs reached (50%), 29 of the 66 with a walk.
 
 | Quest | Group | Chapter | Giver | Travel point | Way in | Floor's end | Turn-in | Stops at | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| bounty 16 | f_0170 | 4 | failed | released | failed | no walk | failed | giver | the mod gave no guidance: "…" |
-| quest 60 | f_0171 | 6 | failed | released | failed | no walk | failed | giver | the mod gave no guidance: "…" |
-| bounty 112 | f_0172 | 10 | failed | released | failed | no walk | failed | giver | the mod gave no guidance: "…" |
-| quest 8 | f_0173 | - | - | released | no walk | failed | no walk | way in | no placed door or volume leads from map 293 into the dungeon |
-| bounty 63 | f_0174 | 7 | failed | released | no walk | reached | failed | giver | the mod gave no guidance: "…" |
-| bounty 21 | f_0175 | 5 | failed | released | no walk | failed | failed | giver | the mod gave no guidance: "…" |
-| quest 42 | f_0177 | - | failed | released | failed | reached | failed | giver | the mod gave no guidance: "…" |
-| quest 99 | f_0177 | - | failed | released | failed | reached | no walk | giver | the mod gave no guidance: "…" |
-| quest 40 | f_0178 | - | failed | released | no walk | reached | failed | giver | the mod gave no guidance: "…" |
-| quest 41 | f_0178 | 8 | failed | released | no walk | failed | failed | giver | the mod said it was at the objective, but the leg's thing didn't fire there (the time budget ran out) |
-| quest 97 | f_0178 | - | failed | released | no walk | reached | no walk | giver | the mod gave no guidance: "…" |
-| quest 98 | f_0178 | 10 | failed | released | no walk | failed | no walk | giver | the mod gave no guidance: "…" |
-| bounty 134 | f_0179 | 9 | failed | released | failed | no walk | failed | giver | the mod gave no guidance: "…" |
-| bounty 46 | f_0180 | 10 | failed | released | failed | failed | failed | giver | the mod gave no guidance: "…" |
-| bounty 80 | f_0181 | 10 | failed | released | no walk | failed | failed | giver | the mod gave no guidance: "…" |
-| quest 18 | f_0182 | - | - | released | no walk | no walk | no walk | way in | no placed door or volume leads from map 308 into the dungeon |
-| quest 89 | f_0183 | - | - | released | no walk | reached | no walk | way in | no placed door or volume leads from map 311 into the dungeon |
-| bounty 14 | f_0184 | 8 | failed | released | failed | failed | failed | giver | the mod gave no guidance: "…" |
-| quest 88 | f_0185 | - | - | released | failed | failed | no walk | way in | the mod gave no guidance: "…" |
-| quest 113 | f_0186 | - | - | released | failed | failed | no walk | way in | the mod gave no guidance: "…" |
-| quest 120 | f_0186 | 10 | failed | released | failed | failed | failed | giver | the mod said it was at the objective, but the leg's thing didn't fire there (pressed O 40 times without arriving) |
+| bounty 16 | f_0170 | 4 | failed | released | reached | no walk | failed | giver | the mod gave no guidance: "…" |
+| quest 60 | f_0171 | 6 | failed | released | reached | no walk | failed | giver | the mod gave no guidance: "…" |
+| bounty 112 | f_0172 | 10 | failed | released | reached | no walk | failed | giver | the mod gave no guidance: "…" |
+| quest 8 | f_0173 | - | - | released | reached | failed | no walk | floor's end | pressed O 40 times without arriving |
+| bounty 63 | f_0174 | 7 | failed | released | reached | reached | failed | giver | the mod gave no guidance: "…" |
+| bounty 21 | f_0175 | 5 | failed | released | reached | failed | failed | giver | the mod gave no guidance: "…" |
+| quest 42 | f_0177 | - | failed | released | reached | reached | failed | giver | the mod gave no guidance: "…" |
+| quest 99 | f_0177 | - | failed | released | reached | reached | no walk | giver | the mod gave no guidance: "…" |
+| quest 40 | f_0178 | - | failed | released | reached | reached | failed | giver | the mod gave no guidance: "…" |
+| quest 41 | f_0178 | 8 | failed | released | reached | reached | failed | giver | the mod said it was at the objective, but the leg's thing didn't fire there (the time budget ran out) |
+| quest 97 | f_0178 | - | failed | released | reached | reached | no walk | giver | the mod gave no guidance: "…" |
+| quest 98 | f_0178 | 10 | failed | released | reached | failed | no walk | giver | the mod gave no guidance: "…" |
+| bounty 134 | f_0179 | 9 | failed | released | reached | no walk | failed | giver | the mod gave no guidance: "…" |
+| bounty 46 | f_0180 | 10 | failed | released | reached | reached | failed | giver | the mod gave no guidance: "…" |
+| bounty 80 | f_0181 | 10 | failed | released | reached | failed | failed | giver | the mod gave no guidance: "…" |
+| quest 18 | f_0182 | - | - | released | reached | no walk | no walk | floor's end | map 309 places no door that loads no map, and its end battle isn't placed |
+| quest 89 | f_0183 | - | - | released | reached | reached | no walk | turn-in | its data names no turn-in talk |
+| bounty 14 | f_0184 | 8 | failed | released | reached | failed | failed | giver | the mod gave no guidance: "…" |
+| quest 88 | f_0185 | - | - | released | reached | failed | no walk | floor's end | the time budget ran out |
+| quest 113 | f_0186 | - | - | released | reached | failed | no walk | floor's end | the time budget ran out |
+| quest 120 | f_0186 | 10 | failed | released | reached | failed | failed | giver | the mod said it was at the objective, but the leg's thing didn't fire there (pressed O 40 times without arriving) |
 
 | Quest | Leg | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | bounty 16 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 16 | travel point | - | 245 | released | - | - | 0 |  | released; taken as arriving at map 245's first arrival |
-| bounty 16 | way in | 245 | 245 | failed | 245 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| bounty 16 | way in | 245 | 245 | reached | 246 | 8.8 | 2 |  |  |
 | bounty 16 | floor's end | - | - | no walk | - | - | 0 |  | map 246 places no door that loads no map, and its end battle isn't placed |
 | bounty 16 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 60 | giver | 10 | 10 | failed | 10 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 60 | travel point | - | 254 | released | - | - | 0 |  | released; taken as arriving at map 254's first arrival |
-| quest 60 | way in | 254 | 254 | failed | 254 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| quest 60 | way in | 254 | 254 | reached | 255 | 7.5 | 2 |  |  |
 | quest 60 | floor's end | - | - | no walk | - | - | 0 |  | map 255 places no door that loads no map, and its end battle isn't placed |
 | quest 60 | turn-in | 10 | 10 | failed | 10 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 112 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 112 | travel point | - | 269 | released | - | - | 0 |  | released; taken as arriving at map 269's first arrival |
-| bounty 112 | way in | 269 | 269 | failed | 269 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| bounty 112 | way in | 269 | 269 | reached | 270 | 8.8 | 2 |  |  |
 | bounty 112 | floor's end | - | - | no walk | - | - | 0 |  | map 270 places no door that loads no map, and its end battle isn't placed |
 | bounty 112 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 8 | travel point | - | 293 | released | - | - | 0 |  | released; taken as arriving at map 293's first arrival |
-| quest 8 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 293 into the dungeon |
-| quest 8 | floor's end | 294 | 294 | failed | 294 | 600.0 | 4 |  | the time budget ran out |
+| quest 8 | way in | 293 | 293 | reached | 294 | 9.0 | 2 |  |  |
+| quest 8 | floor's end | 294 | 294 | failed | 294 | 164.7 | 40 |  | pressed O 40 times without arriving |
 | quest 8 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | bounty 63 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 63 | travel point | - | 302 | released | - | - | 0 |  | released; taken as arriving at map 302's first arrival |
-| bounty 63 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 302 into the dungeon |
-| bounty 63 | floor's end | 303 | 303 | reached | 303 | 74.1 | 2 |  |  |
+| bounty 63 | way in | 302 | 302 | reached | 303 | 10.7 | 2 |  |  |
+| bounty 63 | floor's end | 303 | 303 | reached | 303 | 73.8 | 2 |  |  |
 | bounty 63 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 21 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 21 | travel point | - | 317 | released | - | - | 0 |  | released; taken as arriving at map 317's first arrival |
-| bounty 21 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 317 into the dungeon |
+| bounty 21 | way in | 317 | 317 | reached | 318 | 9.0 | 2 |  |  |
 | bounty 21 | floor's end | 318 | 318 | failed | 318 | 600.0 | 6 | 318 act_000 (60, 4120) | the time budget ran out |
 | bounty 21 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 42 | giver | 17 | 17 | failed | 17 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 42 | travel point | - | 359 | released | - | - | 0 |  | released; taken as arriving at map 359's first arrival |
-| quest 42 | way in | 359 | 359 | failed | 359 | 2.1 | 3 |  | the mod gave no guidance: "…" |
-| quest 42 | floor's end | 360 | 360 | reached | 360 | 255.2 | 2 |  |  |
+| quest 42 | way in | 359 | 359 | reached | 360 | 15.7 | 2 |  |  |
+| quest 42 | floor's end | 360 | 360 | reached | 360 | 246.9 | 2 |  |  |
 | quest 42 | turn-in | 17 | 17 | failed | 17 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 99 | giver | 15 | 15 | failed | 15 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 99 | travel point | - | 359 | released | - | - | 0 |  | released; taken as arriving at map 359's first arrival |
-| quest 99 | way in | 359 | 359 | failed | 359 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| quest 99 | way in | 359 | 359 | reached | 360 | 15.7 | 2 |  |  |
 | quest 99 | floor's end | 360 | 360 | reached | 360 | 255.2 | 2 |  |  |
 | quest 99 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | quest 40 | giver | 9 | 9 | failed | 9 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 40 | travel point | - | 371 | released | - | - | 0 |  | released; taken as arriving at map 371's first arrival |
-| quest 40 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 371 into the dungeon |
-| quest 40 | floor's end | 372 | 372 | reached | 372 | 279.7 | 2 |  |  |
+| quest 40 | way in | 371 | 371 | reached | 372 | 15.7 | 2 |  |  |
+| quest 40 | floor's end | 372 | 372 | reached | 372 | 269.6 | 2 |  |  |
 | quest 40 | turn-in | 9 | 9 | failed | 9 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 41 | giver | 12 | 12 | failed | 114 | 600.0 | 9 | 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238) | the mod said it was at the objective, but the leg's thing didn't fire there (the time budget ran out) |
 | quest 41 | travel point | - | 362 | released | - | - | 0 |  | released; taken as arriving at map 362's first arrival |
-| quest 41 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 362 into the dungeon |
-| quest 41 | floor's end | 363 | 363 | failed | 363 | 600.0 | 2 |  | the time budget ran out |
+| quest 41 | way in | 362 | 362 | reached | 363 | 15.7 | 2 |  |  |
+| quest 41 | floor's end | 363 | 363 | reached | 363 | 381.5 | 2 |  |  |
 | quest 41 | turn-in | 12 | 12 | failed | 114 | 600.0 | 9 | 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238) | the mod said it was at the objective, but the leg's thing didn't fire there (the time budget ran out) |
 | quest 97 | giver | 10 | 10 | failed | 10 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 97 | travel point | - | 371 | released | - | - | 0 |  | released; taken as arriving at map 371's first arrival |
-| quest 97 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 371 into the dungeon |
+| quest 97 | way in | 371 | 371 | reached | 372 | 15.7 | 2 |  |  |
 | quest 97 | floor's end | 372 | 372 | reached | 372 | 279.7 | 2 |  |  |
 | quest 97 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | quest 98 | giver | 12 | 12 | failed | 12 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 98 | travel point | - | 362 | released | - | - | 0 |  | released; taken as arriving at map 362's first arrival |
-| quest 98 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 362 into the dungeon |
+| quest 98 | way in | 362 | 362 | reached | 363 | 15.7 | 2 |  |  |
 | quest 98 | floor's end | 363 | 363 | failed | 363 | 600.0 | 2 |  | the time budget ran out |
 | quest 98 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | bounty 134 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 134 | travel point | - | 272 | released | - | - | 0 |  | released; taken as arriving at map 272's first arrival |
-| bounty 134 | way in | 272 | 272 | failed | 272 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| bounty 134 | way in | 272 | 272 | reached | 273 | 8.8 | 2 |  |  |
 | bounty 134 | floor's end | - | - | no walk | - | - | 0 |  | map 273 places no door that loads no map, and its end battle isn't placed |
 | bounty 134 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 46 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 46 | travel point | - | 284 | released | - | - | 0 |  | released; taken as arriving at map 284's first arrival |
-| bounty 46 | way in | 284 | 284 | failed | 284 | 2.1 | 3 |  | the mod gave no guidance: "…" |
-| bounty 46 | floor's end | 285 | 285 | failed | 285 | 600.0 | 2 |  | the time budget ran out |
+| bounty 46 | way in | 284 | 284 | reached | 285 | 9.0 | 2 |  |  |
+| bounty 46 | floor's end | 285 | 285 | reached | 285 | 458.9 | 2 |  |  |
 | bounty 46 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 80 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 80 | travel point | - | 332 | released | - | - | 0 |  | released; taken as arriving at map 332's first arrival |
-| bounty 80 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 332 into the dungeon |
-| bounty 80 | floor's end | 333 | 333 | failed | 333 | 600.0 | 6 |  | the time budget ran out |
+| bounty 80 | way in | 332 | 332 | reached | 333 | 9.0 | 2 |  |  |
+| bounty 80 | floor's end | 333 | 333 | failed | 333 | 600.0 | 2 |  | the time budget ran out |
 | bounty 80 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 18 | travel point | - | 308 | released | - | - | 0 |  | released; taken as arriving at map 308's first arrival |
-| quest 18 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 308 into the dungeon |
+| quest 18 | way in | 308 | 308 | reached | 309 | 10.7 | 2 |  |  |
 | quest 18 | floor's end | - | - | no walk | - | - | 0 |  | map 309 places no door that loads no map, and its end battle isn't placed |
 | quest 18 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | quest 89 | travel point | - | 311 | released | - | - | 0 |  | released; taken as arriving at map 311's first arrival |
-| quest 89 | way in | - | - | no walk | - | - | 0 |  | no placed door or volume leads from map 311 into the dungeon |
-| quest 89 | floor's end | 312 | 312 | reached | 312 | 98.4 | 2 |  |  |
+| quest 89 | way in | 311 | 311 | reached | 312 | 10.7 | 2 |  |  |
+| quest 89 | floor's end | 312 | 312 | reached | 312 | 99.5 | 2 |  |  |
 | quest 89 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | bounty 14 | giver | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | bounty 14 | travel point | - | 314 | released | - | - | 0 |  | released; taken as arriving at map 314's first arrival |
-| bounty 14 | way in | 314 | 314 | failed | 314 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| bounty 14 | way in | 314 | 314 | reached | 315 | 9.0 | 2 |  |  |
 | bounty 14 | floor's end | 315 | 315 | failed | 315 | 600.0 | 2 |  | the time budget ran out |
 | bounty 14 | turn-in | 26 | 26 | failed | 26 | 2.1 | 3 |  | the mod gave no guidance: "…" |
 | quest 88 | travel point | - | 329 | released | - | - | 0 |  | released; taken as arriving at map 329's first arrival |
-| quest 88 | way in | 329 | 329 | failed | 329 | 2.1 | 3 |  | the mod gave no guidance: "…" |
-| quest 88 | floor's end | 330 | 330 | failed | 330 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| quest 88 | way in | 329 | 329 | reached | 330 | 9.1 | 2 |  |  |
+| quest 88 | floor's end | 330 | 330 | failed | 330 | 600.0 | 2 |  | the time budget ran out |
 | quest 88 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | quest 113 | travel point | - | 344 | released | - | - | 0 |  | released; taken as arriving at map 344's first arrival |
-| quest 113 | way in | 344 | 344 | failed | 344 | 2.1 | 3 |  | the mod gave no guidance: "…" |
-| quest 113 | floor's end | 345 | 345 | failed | 345 | 600.0 | 3 |  | the time budget ran out |
+| quest 113 | way in | 344 | 344 | reached | 345 | 9.0 | 2 |  |  |
+| quest 113 | floor's end | 345 | 345 | failed | 345 | 600.0 | 2 |  | the time budget ran out |
 | quest 113 | turn-in | - | - | no walk | - | - | 0 |  | its data names no turn-in talk |
 | quest 120 | giver | 2 | 2 | failed | 114 | 238.0 | 40 | 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238) | the mod said it was at the objective, but the leg's thing didn't fire there (pressed O 40 times without arriving) |
 | quest 120 | travel point | - | 344 | released | - | - | 0 |  | released; taken as arriving at map 344's first arrival |
-| quest 120 | way in | 344 | 344 | failed | 344 | 2.1 | 3 |  | the mod gave no guidance: "…" |
+| quest 120 | way in | 344 | 344 | reached | 345 | 9.0 | 2 |  |  |
 | quest 120 | floor's end | 345 | 345 | failed | 345 | 600.0 | 3 |  | the time budget ran out |
 | quest 120 | turn-in | 2 | 2 | failed | 114 | 238.0 | 40 | 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238), 114 collision_004 (-0, 238) | the mod said it was at the objective, but the leg's thing didn't fire there (pressed O 40 times without arriving) |
 

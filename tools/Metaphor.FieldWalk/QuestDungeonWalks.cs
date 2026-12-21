@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Features.Field;
 
 namespace Metaphor.FieldWalk;
 
@@ -63,9 +64,10 @@ public sealed record QuestDungeonWalk(QuestDungeon Dungeon, IReadOnlyList<QuestL
 
 /// <summary>The loops of the quest dungeons (#2424) over real maps: giver, travel point, way in, the floor's end door and
 /// turn-in, each walked by the sweep's player with the mod's guidance, as <see cref="StageWalks"/> walks a dungeon's
-/// stages. The floor's end is its placed door that loads no map, the first by name where there are two
-/// (docs/findings/optional-side-dungeons-static.md, "Ends"); that the end battle stands there is [NEEDS VERIFICATION]
-/// (#2422). The travel map is a menu, so its leg is the point's release in <c>data/travel/</c>, and the walk in starts
+/// stages. The floor's end is its placed door that loads no map, the first by name where there are two: on the 12 floors
+/// that have one, <c>door_0002</c>, the boss door whose script fights the quest's battle in place
+/// (docs/findings/side-dungeon-entrances-and-ends-static.md, game build 548ddc95). The way in and the floor are walked
+/// with the quest accepted, so the side dungeons' guide leads (<see cref="SideDungeonGuide"/>). The travel map is a menu, so its leg is the point's release in <c>data/travel/</c>, and the walk in starts
 /// at the entrance's first arrival on ground; that the point loads that arrival is [NEEDS VERIFICATION]. The story
 /// flags are every step flag up to the first row of the quest's chapter, or of the last chapter when its data has
 /// none.</summary>
@@ -117,18 +119,24 @@ public sealed class QuestDungeonWalks
         return [.. Enumerable.Range(first, current - first + 1)];
     }
 
-    /// <summary>The fixture for <paramref name="plan"/>, which has a walk, with the flags <paramref name="flags"/>.</summary>
-    public FieldFixture Fixture(QuestLegPlan plan, IReadOnlyCollection<int> flags)
+    /// <summary>The fixture for <paramref name="plan"/>, a leg of <paramref name="quest"/>'s loop that has a walk, with the
+    /// flags <paramref name="flags"/>. The way in and the floor walk with the quest accepted, the state the side dungeons'
+    /// guide leads by (<see cref="SideDungeonGuide.AcceptedState"/>); the talks with its state unread.</summary>
+    public FieldFixture Fixture(QuestDungeon quest, QuestLegPlan plan, IReadOnlyCollection<int> flags)
     {
+        ArgumentNullException.ThrowIfNull(quest);
         ArgumentNullException.ThrowIfNull(plan);
         if (plan is not { Goal: { } goal, Start: { } start, Thing: { } thing })
         {
             throw new ArgumentException($"the {plan.Leg} leg has no walk: {plan.Why}", nameof(plan));
         }
         var world = walks.World;
-        return walks.Fixture(
+        var fixture = walks.Fixture(
             new QuestGoalGraph(new StoryFlagGraph(walks.Rows, walks.Events, flags, world.FieldOf, world.FunctionOf), goal.Map, thing),
             start, goal);
+        return plan.Leg is QuestLeg.WayIn or QuestLeg.End
+            ? fixture with { QuestStates = new Dictionary<int, int> { [quest.Quest] = SideDungeonGuide.AcceptedState } }
+            : fixture;
     }
 
     /// <summary>Walks every leg of each of <paramref name="quests"/>, each with a new player from
@@ -169,7 +177,7 @@ public sealed class QuestDungeonWalks
         {
             return new(plan.Leg, plan.Given, false, plan.Skipped, null, plan.Start?.Map, null, 0, 0, plan.Why ?? "no walk");
         }
-        using var field = VirtualField.Start(Fixture(plan, flags), settings);
+        using var field = VirtualField.Start(Fixture(quest, plan, flags), settings);
         var session = new WalkSession(field, Sweep.StageBudgetMilliseconds);
         var walker = player();
         walker.Play(session);
