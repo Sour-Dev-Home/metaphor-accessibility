@@ -199,7 +199,7 @@ public sealed class FeatureDefaultsTests
         Assert.Equal(100, WallLimits.Loudness.Default);
         Assert.Equal(95, RoutePingLimits.Loudness.Default);
         Assert.Equal(100, new SoundLibraryEntry("x", "x", "x").Volume);
-        Assert.Equal(95, SoundLibrary.Entries.Single(e => e.Channel == ToneChannel.Guidance).Volume);
+        Assert.Equal(95, SoundLibraryEntries.All.Single(e => e.Channel == ToneChannel.Guidance).Volume);
     }
 
     // By-ear passes recorded on #193, #1271, #692, #1093, #262, #622, #217, #937, #1412 and #1104 (2026-11-24 to

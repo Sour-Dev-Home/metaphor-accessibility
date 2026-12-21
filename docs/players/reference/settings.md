@@ -314,7 +314,6 @@ the game.
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
 | `squadBattleCue` | A low call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved away. The distance is in `limits`; its sound has its own key in `sounds`. Still being tested. | testing, off |
-| `enemyVoice` | The sonar (`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse (`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest. | `true` |
 | `enemyClose` | Says "Enemy close, left" when a field enemy that isn't stunned comes within the range in `limits`, or is about to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then "Clear" when every one has moved away. Auto-walk pauses while it lasts ("Auto-walk paused, enemy close") and walks on by itself after ("Clear, auto-walk on"); the walk key or chord still stops it. For now only in the mine's sneak-past (map 145), where being seen sends you back, and in three later sneaking stretches (maps 212, 215 and 217), where being seen starts a fight. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
 | `behindMuffle` | The sonar, route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind the screen's facing, so front and back differ. The angle is in `limits`. | `true` |
@@ -348,7 +347,7 @@ the game.
 | `peopleReach` | The reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". It's meant to say only people you can talk to, each time the prompt moves to someone else; still being checked by ear. | `true` |
 | `hidePassersBy` | The nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people you may be able to talk to. Turn it off to list passers-by again. | `true` |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. | `true` |
-| `sightZones` | Every field enemy within 20 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at once, so you know where enemies are without looking. One that can see you (you're inside what it can see with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
+| `sightZones` | Every field enemy within 30 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
 | `examineObjects` | The nearby list also lists the game's field objects you can act on, those a pickup is tied to, as "Something to examine" under Examine, and the sonar sounds them as objects. Scenery is left out. | `true` |
 | `openedChests` | A chest you have already opened is no longer said as a chest: the nearby list says "Object" under Examine, it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it. | `true` |
 | `checkPrompts` | Something the game stores as a person but prompts you to check rather than talk to, such as a shop's igniter, is said as "Something to examine" under Examine in the nearby list, not as a person. Someone the game prompts you to listen to stays with people, said with "listen", such as "Igniter Shopper, listen". | `true` |
@@ -445,8 +444,6 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.pickupVoiceVolume` | How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
-| `field.enemyVoiceVolume` | How loud the sonar's enemy voice (`enemyVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
-| `field.enemyVoiceRange` | How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the sonar's own range. 3 to 40, in steps of 1. | `30` |
 | `field.squadBattleReach` | How near, in game units (100 is a step), a field enemy must be for the Squad Battle cue (`squadBattleCue`). The game's own distance isn't known yet; 400 is inside every engage logged so far. 100 to 1000, in steps of 50. | `400` |
 | `field.enemyCloseRange` | How near, in game units (100 is a step), a field enemy must be for the enemy close warning (`enemyClose`). 200 to 2000, in steps of 100. | `800` |
 | `field.scanPulseTime` | How long, in milliseconds, the scan pulse's ring (`scanPulse`) takes to reach the sonar's range. Nearer things ping sooner; pings never start less than 300 milliseconds apart, so a full scan can run a little longer. 1000 to 5000, in steps of 250. | `2000` |
@@ -776,9 +773,6 @@ read as one list, without its group names.
   - `field.strikeReach`
   - `field.squadBattleCue`
   - `limits.field.squadBattleReach`
-  - `field.enemyVoice`
-  - `limits.field.enemyVoiceRange`
-  - `limits.field.enemyVoiceVolume`
   - `field.enemyClose`
   - `limits.field.enemyCloseRange`
   - `field.sightZones`

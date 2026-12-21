@@ -11,6 +11,8 @@ public enum ScanKind
     Objects,
     Exits,
     Pickups,
+
+    /// <summary>A living field enemy, with the enemy pulse's sound (#2458), not a sonar voice.</summary>
     Enemies,
 
     /// <summary>The nearest point of a ledge with a drop past it (#2215's edges data), with the wall's sound.</summary>
@@ -200,31 +202,36 @@ public static class ScanPulse
         return pings;
     }
 
-    /// <summary>The sonar kind whose sound <paramref name="kind"/> takes, or null for a drop or the objective.</summary>
+    /// <summary>The sonar kind whose sound <paramref name="kind"/> takes, or null for an enemy, a drop or the
+    /// objective.</summary>
     public static SonarKind? SonarKindOf(ScanKind kind) => kind switch
     {
         ScanKind.People => SonarKind.People,
         ScanKind.Objects => SonarKind.Objects,
         ScanKind.Exits => SonarKind.Exits,
         ScanKind.Pickups => SonarKind.Pickups,
-        ScanKind.Enemies => SonarKind.Enemies,
         _ => null,
     };
 
-    // The sonar's kind for a unit, as Sonar.VoiceOf, but without the enemy voice's setting and range: the scan is a
-    // single press, so every living enemy within its range pings, with the enemy hiss.
-    private static ScanKind? KindOf(FieldUnit unit, SonarLimits voicing) => Sonar.KindOf(unit.Says) switch
+    // The sonar's kind for a unit, as Sonar.VoiceOf; and every living enemy within the scan's range, which the sonar
+    // never sounds (#2458): it pings with its pulse.
+    private static ScanKind? KindOf(FieldUnit unit, SonarLimits voicing)
     {
-        SonarKind.People when PassersBy.Is(unit) => null,
-        SonarKind.People => ScanKind.People,
-        SonarKind.Pickups when voicing.PickupVoice && voicing.PickupVolume <= 0 => null,
-        SonarKind.Pickups => voicing.PickupVoice ? ScanKind.Pickups : ScanKind.Objects,
-        SonarKind.Enemies when unit.Hp is <= 0 || voicing.EnemyVolume <= 0 => null,
-        SonarKind.Enemies => ScanKind.Enemies,
-        SonarKind.Objects => ScanKind.Objects,
-        SonarKind.Exits => ScanKind.Exits,
-        _ => null,
-    };
+        if (unit.Says == NearbyKind.Enemy)
+        {
+            return unit.Hp is <= 0 ? null : ScanKind.Enemies;
+        }
+        return Sonar.KindOf(unit.Says) switch
+        {
+            SonarKind.People when PassersBy.Is(unit) => null,
+            SonarKind.People => ScanKind.People,
+            SonarKind.Pickups when voicing.PickupVoice && voicing.PickupVolume <= 0 => null,
+            SonarKind.Pickups => voicing.PickupVoice ? ScanKind.Pickups : ScanKind.Objects,
+            SonarKind.Objects => ScanKind.Objects,
+            SonarKind.Exits => ScanKind.Exits,
+            _ => null,
+        };
+    }
 
     private static (Vector3 At, double Distance)? Nearest(IReadOnlyList<Vector3> points, FieldView view)
     {

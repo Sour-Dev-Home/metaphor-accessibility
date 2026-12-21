@@ -167,7 +167,7 @@ public sealed class NavSoundFilesTests
         var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
 
         Assert.Equal(
-            ["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "sonar-pickups.wav", "sonar-enemies.wav",
+            ["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "sonar-pickups.wav",
                 "enemy-noticed.wav", "enemy-gave-up.wav", "strike-in-reach.wav", "squad-battle-in-reach.wav"],
             Recipes.All.Select(recipe => recipe.Name));
         Assert.Equal(NavSamples.SquadBattleInReachFileName, Recipes.SquadBattleInReach.Name);
@@ -203,22 +203,25 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
-    public void ThePickupAndEnemyVoicesAreTheirOwnAndKeepTheMixUnderFullScale()
+    public void ThePickupVoiceIsItsOwnAndKeepsTheMixUnderFullScale()
     {
-        // #1584, #1583: sets 1 and 3 share the enemy voice; set 3's pickups have their own drop (#1704). Each peak is
-        // at most a third, as the other sonar voices.
-        Assert.Equal(Recipes.SonarEnemies.Render(), SetThreeRecipes.Enemies.Render());
-        Assert.All(
-            [Recipes.SonarPickups, SetThreeRecipes.Pickups, Recipes.SonarEnemies],
-            recipe => Assert.InRange(recipe.Peak, 0.1, 0.34));
+        // #1584: set 3's pickups have their own drop (#1704). Each peak is at most a third, as the other sonar voices.
+        Assert.All([Recipes.SonarPickups, SetThreeRecipes.Pickups], recipe => Assert.InRange(recipe.Peak, 0.1, 0.34));
         var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
         foreach (var set in new[] { 1, 2, 3 })
         {
             var pickups = rendered[NavSamples.FileName(SonarKind.Pickups, set)];
             Assert.All(
-                new[] { SonarKind.People, SonarKind.Objects, SonarKind.Exits, SonarKind.Enemies },
+                new[] { SonarKind.People, SonarKind.Objects, SonarKind.Exits },
                 kind => Assert.NotEqual(pickups, rendered[NavSamples.FileName(kind, set)]));
         }
+    }
+
+    [Fact]
+    public void NoSetRendersTheRetiredEnemyHiss()
+    {
+        // #2458: enemies sound only as their pulse, so no set makes the sonar's enemy voice.
+        Assert.DoesNotContain(NavSoundSet.Render(), sound => sound.Name.StartsWith("sonar-enemies", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -241,33 +244,6 @@ public sealed class NavSoundFilesTests
             .Count(i => samples[i] < 0 != samples[i + 1] < 0);
 
         Assert.True(Crossings(10) < Crossings(100), $"{Crossings(10)} at the start, {Crossings(100)} at the top");
-    }
-
-    [Fact]
-    public void TheEnemyVoiceIsAFlutteringHissAboveTheMusicsBusyRangeAsLoudAsThePickups()
-    {
-        // #1159: the music is busiest from 100 Hz to 1 kHz and quietest from 2.5 to 4 kHz (maintainer-run analysis,
-        // 2026-12-05), so the throb left A2 for a noise band there, with no pitch to clash with any key.
-        var enemies = Recipes.SonarEnemies.Render();
-        var rate = (double)Synth.SampleRate;
-        double Band(double from, double to) => Enumerable.Range(0, 16).Select(k => from + ((to - from) * k / 15))
-            .Average(hertz => Power(enemies, rate, hertz));
-
-        var inBand = Band(2600, 3800);
-        Assert.True(inBand > 30 * Band(100, 1000), "the throb has energy in the music's busy range");
-        Assert.True(inBand > 10 * Band(6000, 10000), "the throb has bright air above its band");
-        // Its 5 Hz flutter stays: the flutter's crest (0.4 s) is well over its troughs (0.3, 0.5 s).
-        double Window(double seconds) =>
-            Rms(enemies.Skip((int)((seconds - 0.01) * rate)).Take((int)(0.02 * rate)).ToArray());
-        Assert.True(Window(0.4) > 1.8 * Math.Max(Window(0.3), Window(0.5)), "the throb lost its flutter");
-        // Loudness near the pickups', the other voice this high. At the sonar's peak cap of a third, noise's higher
-        // crest costs it about 3 dB of RMS against struck notes, which a band several critical bands wide (about
-        // 1.6 kHz against the ear's few hundred hertz here) makes up in loudness; so 3.5 dB under to 1 dB over.
-        Assert.InRange(Recipes.SonarEnemies.Peak, 0.32, 0.34);
-        var gap = 20 * Math.Log10(Rms(enemies) / Rms(Recipes.SonarPickups.Render()));
-        Assert.InRange(gap, -3.5, 1);
-
-        static double Rms(double[] samples) => Math.Sqrt(samples.Sum(s => s * s) / samples.Length);
     }
 
     // Signal power at one frequency (a single-bin Goertzel-style sum).

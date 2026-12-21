@@ -210,9 +210,28 @@ public sealed class ScanPulseTests
     {
         var view = new FieldView(0, 0, 0, 0,
             [new(FieldKind.Enemy, 500, 0, 0, Id: "e", Hp: 10), new(FieldKind.Person, 0, 0, 500, Id: "i", Called: NearbyKind.Item), Door("d", 900, 0)]);
-        var silent = SonarLimits.Default with { EnemyVolume = 0, PickupVolume = 0 };
+        var silent = SonarLimits.Default with { PickupVolume = 0 };
 
-        Assert.Equal([ScanKind.Exits], ScanPulse.Gather(view, Range, silent, [], null).Select(thing => thing.Kind));
+        // An enemy has no volume of its own since #2458: it pings as its pulse.
+        Assert.Equal(
+            [ScanKind.Exits, ScanKind.Enemies],
+            ScanPulse.Gather(view, Range, silent, [], null).Select(thing => thing.Kind).Order());
+    }
+
+    [Fact]
+    public void AnEnemyPingsWithItsPulseNotTheHiss()
+    {
+        // #2458: one enemy sound; the scan plays the enemy pulse's note at the pulse's level for that distance.
+        field.Units = [new(FieldKind.Enemy, 1000, 0, 0, Id: "e", Hp: 10)];
+        var scan = Control();
+
+        scan.Keys([PageDown]);
+        now += Time;
+        scan.Keys([]);
+
+        var ping = Assert.Single(Pings());
+        Assert.Equal(SightZoneWarning.Hertz, ping.Hertz, 3);
+        Assert.Equal(SightZoneWarning.Volume(1000, sees: false), ping.Volume);
     }
 
     [Fact]

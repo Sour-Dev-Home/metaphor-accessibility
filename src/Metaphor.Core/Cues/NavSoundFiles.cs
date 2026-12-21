@@ -80,8 +80,5 @@ public static class NavSoundFiles
         ["sonar-pickups.wav"] = "two-note chime",
         ["sonar-pickups-b.wav"] = "glitter",
         ["sonar-pickups-c.wav"] = "gliding drop",
-        ["sonar-enemies.wav"] = "fluttering hiss",
-        ["sonar-enemies-b.wav"] = "low rumble",
-        ["sonar-enemies-c.wav"] = "fluttering hiss",
     };
 }
