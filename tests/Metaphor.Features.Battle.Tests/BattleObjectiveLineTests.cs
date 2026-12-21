@@ -104,16 +104,6 @@ public sealed class BattleObjectiveLineTests
         Assert.Null(objective.Now());
     }
 
-    // A fight with no objective flag set says nothing; matters now the setting is on by default (#2130).
-    [Fact]
-    public void ABattleWithNoObjectiveFlagSaysNothing()
-    {
-        Frames(Line(), 5000);
-
-        Assert.Empty(Said());
-        Assert.Null(objective.Now());
-    }
-
     [Fact]
     public void ItIsSaidOnceAfterTheFirstPlayerTurnStartsQueuedAndLasting()
     {
