@@ -14,7 +14,7 @@ public sealed class CalendarTests
 {
     // A small Squirrel assembler with the registers the game's door scripts use (door_0011_001's INN01_KING02 on
     // build 548ddc95): a getter's closure and result in one register, its argument after the call's base.
-    private sealed class Code
+    internal sealed class Code
     {
         private readonly List<object?> constants = [];
         private readonly List<SquirrelInstruction> code = [];
@@ -40,11 +40,11 @@ public sealed class CalendarTests
         public Code Compare(byte reg, int value, bool equal = true) =>
             Op(ScriptSteps.LoadInt, value, (byte)(reg + 1)).Op(equal ? ScriptSteps.Eq : ScriptSteps.Ne, (byte)(reg + 1), reg, reg);
 
-        public Code And(byte reg) => Op(ScriptSteps.And, 0, reg, reg);
+        public Code And(byte reg, int skip = 0) => Op(ScriptSteps.And, skip, reg, reg);
 
         public Code Or(byte reg) => Op(ScriptSteps.Or, 0, reg, reg);
 
-        public Code IfFalse(byte reg) => Op(ScriptSteps.Jz, 1, reg);
+        public Code IfFalse(byte reg, int skip = 1) => Op(ScriptSteps.Jz, skip, reg);
 
         // A call with constant arguments, integers or strings, its result unused.
         public Code Call(string name, params object[] arguments)
@@ -224,10 +224,11 @@ public sealed class CalendarTests
             File.WriteAllText(Path.Combine(folder, "schedule.json"), "a\r\n");
             File.WriteAllText(Path.Combine(folder, "time-gates.json"), "old\n");
 
-            Assert.Equal(["time-gates.json", "people-hours.json"], CalendarRun.Stale(folder, ["a\n", "b\n", "c\n"]));
+            Assert.Equal(["time-gates.json", "people-hours.json", "door-hours.json"], CalendarRun.Stale(folder, ["a\n", "b\n", "c\n", "d\n"]));
             File.WriteAllText(Path.Combine(folder, "time-gates.json"), "b\n");
             File.WriteAllText(Path.Combine(folder, "people-hours.json"), "c\n");
-            Assert.Empty(CalendarRun.Stale(folder, ["a\n", "b\n", "c\n"]));
+            File.WriteAllText(Path.Combine(folder, "door-hours.json"), "d\n");
+            Assert.Empty(CalendarRun.Stale(folder, ["a\n", "b\n", "c\n", "d\n"]));
         }
         finally
         {

@@ -50,10 +50,10 @@ These are the ones to learn first. Keyboard keys are given first, then the contr
 - The repeat key. In a dialogue window, press `R`, or `X` on the controller, to hear the last line again in full.
 - The details key. In a menu, press `F3`, or press the right stick in (`R3`), to hear more about the entry you are on.
   Some entries have no more to say yet, and the mod says "No more details".
-- Where am I. Walking in the field, press `L`, or hold `LB` and press D-pad Left, to hear where you are.
+- Where am I. Walking in the field, press `L`, or hold `LB` and press D-pad Up, to hear where you are.
 - What is near. In the field, press `N` to hear what is near you, nearest first. `K` steps to the next thing on that
-  list and `J` to the previous one. On the controller, hold `LB` and press D-pad Down or Up.
-- Guide me. In the field, press `Y`, or hold `LB` and press D-pad Right, and the mod guides you to a nearby thing with
+  list and `J` to the previous one. On the controller, hold `LB` and press D-pad Right or Left.
+- Guide me. In the field, press `Y`, or hold `LB` and press D-pad Down, and the mod guides you to a nearby thing with
   a beep.
 - Settings. Press `F2` on any screen, or hold `LT` and `RT` and press `View` on the controller, to open the mod's
   settings menu. `Escape` or `B` closes it.

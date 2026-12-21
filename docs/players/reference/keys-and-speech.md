@@ -33,16 +33,16 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
 | Say the nearest thing ahead, left, right and behind | `U` | `RB` held, then `R3` | Walking in the field |
-| Step to the next thing on that list | `K` | `LB` held, then D-pad `Down` | Walking in the field |
-| Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
-| Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
+| Step to the next thing on that list | `K` | `LB` held, then D-pad `Right` | Walking in the field |
+| Step to the previous thing | `J` | `LB` held, then D-pad `Left` | Walking in the field |
+| Say where you are | `L` | `LB` held, then D-pad `Up` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
 | Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people and how many are shopkeepers (testing: `areaOverview`, `areaOverviewShops`) | `6` | `RB` held, then `Y` | Walking in the field |
 | Tell me more: describe the area, then its doors and exits, nearest first, with where each leads and whether you have been through it; the doors only with `areaOverview` on, a setting still being tested; nothing with `areaDescription` off | `F3` or `.` | `RB` held, then `X` | Walking in the field |
 | Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` or `,` | `RB` held, then `B` | Walking in the field |
 | Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` or `5` | `RB` held, then `L3` | Walking in the field |
 | Say the nearest enemy's fight: each enemy's level and what it is weak to (testing: `enemyWeaknesses`) | `Home` | `LB` held, then `A` | Walking in the field |
-| Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
+| Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Down` | Walking in the field |
 | Walk you to the thing you picked on the nearby list | `H` | `Y`, with `LB` held | Walking in the field |
 | Next or previous nearby category | `]` and `[` | `RB` held, then D-pad `Down` and `Up` | Walking in the field |
 | Hold to hear the sonar in held mode | `Z` held | `LB` held, then `X` | Walking in the field |
@@ -50,7 +50,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Send a scan pulse: what is around you pings once each, nearest first, from its side (testing: `scanPulse`) | `PageDown` | `LT` and `RT` held, then `X` | Walking in the field |
 | Reload the navigation sound files | `F5` | none | Walking in the field |
 | Move the map cursor | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
-| With the map cursor out: bookmark its spot, jump to a bookmark, guide there | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
+| With the map cursor out: bookmark its spot, jump to a bookmark, guide there | `B`; `K` and `J`; `Y` | `R3`; D-pad `Right` and `Left`; D-pad `Down`, with `LB` held | Walking in the field |
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F3` or `.` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `F4` or `Delete` | `R3` | The name entry screen |
@@ -203,7 +203,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `N` says up to 8 people, doors, chests and enemies, each with its name or kind, then how far and which way, such as
   "Chest, 4 steps ahead-left". Ahead means the way the camera looks, so left and right are the screen's. "In reach"
   means you can probably use it from where you stand and face. With nothing near: "Nothing nearby".
-- `K` and `J`, or the pad's `LB` and D-pad `Down` and `Up`, step through the same list, such as "2 of 5. Door, 9 steps
+- `K` and `J`, or the pad's `LB` and D-pad `Right` and `Left`, step through the same list, such as "2 of 5. Door, 9 steps
   behind"; after 10 seconds without a step it starts again at the nearest.
 - `]` and `[` move the list to the next or previous category, and say it and how many are near, such as "Doors and
   exits, 2 nearby". The categories are Everything, People, Doors and exits, Chests and items, Enemies and Examine.
@@ -264,7 +264,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - While guidance leads you, with `shutDoors` on (the default), a shut door just ahead on the way, or where it leads,
   is said once each time you start guidance: "Shut door ahead", or "Shut door ahead, marked locked". With `gateWaits`
   on (testing) the same line adds what the door waits for, such as "Waits for a switch, 12 steps north" (#2056).
-- `Y`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
+- `Y`, or `LB` and D-pad `Down`, guides you to the thing you last stepped to, or to the nearest thing you aren't
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
   lower behind, faster as you get closer. Walk so the beep is high and in the middle. "Reached", then the name, when

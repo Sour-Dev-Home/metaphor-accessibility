@@ -264,16 +264,16 @@ the game.
 
 | Setting | What it does | Default |
 |---|---|---|
-| `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
+| `nearby` | The nearby list: N, or LB with Right and Left on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. | `true` |
-| `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
+| `whereAmI` | "Where am I": L, or LB with Up on the D-pad. | `true` |
 | `areaArrival` | The first time you arrive in an area, once you can move, its hand-written description is said, once. The areas you have arrived in are remembered between sessions; the mod can't tell one save from another. Areas with no description yet say nothing, and are described once one is written. Still being tested. | testing, off |
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. F3, or RB with X, the "tell me more" key, says it too, then the doors and exits with `areaOverview` on. | `true` |
 | `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, the "tell me more" key, says the area's description, then each door and exit, nearest first, with where it leads when known and whether you have been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `collectables` | F4 or comma, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10 or 5, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `enemyWeaknesses` | Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
 | `areaOverviewShops` | With `areaOverview` on, the overview also says how many of the people are shopkeepers: "4 people, 1 of them a shopkeeper": a person standing where someone whose talk opens a shop stands, by the game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted. Still being tested. | testing, off |
-| `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
+| `guidance` | The guidance beep toward a nearby thing: Y, or LB with Down on the D-pad. | `true` |
 | `questPeople` | In the nearby list and the area overview, a person who gives a quest you can take now says "quest giver" after their name, and one you turn in a quest you're on to says "takes a quest": "4 people, 1 quest giver" in the overview. The bounty clerk is named so too, for bounties. From the game's quest data and the quest's state now; when the mod can't read them, nothing is added. Someone else standing where the giver stands may be named instead. Still being tested. | testing, off |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Guidance to the objective carries on past an exit that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. Off, a scene or another map ends guidance. Needs `guidancePause`. | `true` |
@@ -326,7 +326,7 @@ the game.
 | `autoWalk` | H, or LB with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the objective) with the beep, pushing the left stick; the right stick turns the camera. A button, key or left stick stops it, as do arriving, a line, a menu, a battle or a new area. No pad: needs `keyboardWalk`. | `true` |
 | `autoWalkRoute` | Auto-walk steers along the guidance route, turning at each corner instead of cutting toward the next one. When it stops making progress, such as against something the walking map leaves out, it backs off, steps aside and plans the route around the spot, three tries before it says "Auto-walk stuck". Off, or with no route, it heads where the beep points. Still being tested. | testing, off |
 | `keyboardWalk` | With no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless `field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time toward the beep; a movement key you hold wins. Off, auto-walk with no controller says "Auto-walk needs a controller". | `true` |
-| `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep. | `true` |
+| `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Right and Left) jump to this map's bookmarks, and Y (LB with D-pad Down) guides you there with the beep. | `true` |
 | `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. | `true` |
 | `rumble` | Lets the mod rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`, `beaconRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is `field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through Steam Input, which is not yet checked. Still being tested. | testing, off |
 | `bumpRumble` | A short low rumble on the controller when you push against something in the field, at the same moment as the blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's Controller Vibration setting may not turn it off. Needs `rumble` on too. Still being tested. | testing, off |
@@ -359,6 +359,7 @@ the game.
 | `doorDestinations` | With names for doors on, a door the game gives no name is named by where our map data says it leads, such as "Door to the barracks". A door the data doesn't know is still "Door". | `true` |
 | `shutDoors` | While the guidance leads you, says "Shut door ahead" when the next door on the way is shut, with "marked locked" when the game shows it as locked. With what locked doors wait for on, the same line adds it. It is said once each time guidance starts, also when the door is where it leads. The way still leads to the door, where you open it. Nothing is said about a door the mod can't read. | `true` |
 | `gateWaits` | In a dungeon, a door you step to in the nearby list, or that comes into reach, is followed by what our map data says it waits for, such as "Waits for a switch, 12 steps north", "Opens from one side only" or "Waits for a chest". Nothing is added when the data doesn't say, or once the switch or chest it waited for is used; an item, a quest or a side is said for as long as the door stays shut. Still being tested. | testing, off |
+| `doorHours` | A door the calendar keeps shut right now, that you step to in the nearby list or that comes into reach, is followed by when it opens, such as "Shut. Opens at night", "Shut. Opens in the daytime" or "Shut. Opens on the 12th". With shut doors on the way on, that line adds it too. Nothing is added when our data doesn't show the calendar shutting the door. Still being tested. | testing, off |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
 | `deadlineCountdown` | While a story deadline runs, the date (`hudDate`) ends with the days left to it, such as "8 days left", when you take control after loading, on each new day or time of day, and in "Where am I". Not yet checked by ear. Still being tested. | testing, off |
@@ -688,6 +689,7 @@ read as one list, without its group names.
   - `field.doorNames`
   - `field.doorDestinations`
   - `field.gateWaits`
+  - `field.doorHours`
   - `field.compass`
   - `field.stickScan`
   - `field.landmarks`
@@ -960,11 +962,11 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.nearbyButton` | With the held button: the same. | `"LS"` |
 | `field.placeKey` | Says where you are. | `"L"` |
 | `field.holdButtons` | Held for the field's pad chords. | `"LB"` |
-| `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadDown"` |
-| `field.previousButton` | With the held button: the thing before. | `"DpadUp"` |
-| `field.placeButton` | With the held button: where you are. | `"DpadLeft"` |
+| `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadRight"` |
+| `field.previousButton` | With the held button: the thing before. | `"DpadLeft"` |
+| `field.placeButton` | With the held button: where you are. | `"DpadUp"` |
 | `field.guideKey` | Starts or stops the guidance beep. | `"Y"` |
-| `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadRight"` |
+| `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadDown"` |
 | `field.nextKey` | The next thing on the nearby list, from the keyboard. | `"K"` |
 | `field.previousKey` | The thing before, from the keyboard. | `"J"` |
 | `field.categoryNextKey` | The next nearby category, from the keyboard. | `"]"` |
