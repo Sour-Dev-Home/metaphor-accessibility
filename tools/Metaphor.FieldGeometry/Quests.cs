@@ -21,7 +21,7 @@ public sealed record QuestTravel(string Region, int Id, string Script);
 public sealed record Quest(QuestRecord Record, string Kind, string Objective, int? Chapter, string? ChapterFrom,
     BountyRow? Counter, int? Appears, int? Leaves, IReadOnlyList<(int? On, int? Off)> Hidden, IReadOnlyList<QuestPerson> People,
     string? Destination, IReadOnlyList<QuestTravel> Travel, string Proof, IReadOnlyList<QuestSite> Sites,
-    IReadOnlyList<QuestEnemy> Enemies);
+    IReadOnlyList<QuestEnemy> Enemies, QuestLoop? Loop = null);
 
 /// <summary>The inputs <see cref="Quests.Build"/> joins: each map id's field, each field's world model entry, each
 /// enemy's encounters, each story flag's chapter, and the travel destinations (<c>data/travel</c>) with their maps
@@ -45,13 +45,13 @@ public static class Quests
     /// <summary>Values read from the data only, not from the game's code or a session. The appear and leave flags, the
     /// hiding pairs, the calendar gates and <c>spawns</c> are proven from <c>0x55d5e0</c> and <c>0x55ce20</c> (#2249).</summary>
     public static IReadOnlyList<string> Unverified { get; } =
-        ["chapter", "giver", "virtue", "enemies", "at"];
+        ["chapter", "giver", "virtue", "enemies", "at", "starts", "ends"];
 
     private const int BountyType = 4;
 
     /// <summary>The quests, joined.</summary>
     public static IReadOnlyList<Quest> Build(IReadOnlyList<QuestRecord> records, IReadOnlyList<BountyRow> counter,
-        IReadOnlyList<QuestNpc> people, IReadOnlyList<QuestSite> sites, QuestJoins joins)
+        IReadOnlyList<QuestNpc> people, IReadOnlyList<QuestSite> sites, QuestJoins joins, QuestScripts? scripts = null)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(counter);
@@ -89,7 +89,9 @@ public static class Quests
                 mine.Any(s => TravelTo(s, joins) is { } to && to == destination);
             quests.Add(new(r, r.Type == BountyType ? "bounty" : "quest", Objective(r), chapter, chapterFrom, row, appears,
                 leaves, hidden, persons, destination, travel, proven ? "proven" : "guessed", mine,
-                [.. r.Targets.Select(t => new QuestEnemy(t.Id, t.Count, joins.EncountersOf(t.Id)))]));
+                [.. r.Targets.Select(t => new QuestEnemy(t.Id, t.Count, joins.EncountersOf(t.Id)))],
+                scripts?.For(r.Id, rows.Where(p => p.Script.Length > 0).Select(p => "npc/" + p.Script),
+                    row is { } counted ? QuestScripts.ClerkFunction(counted.Row) : null)));
         }
         return quests;
     }
@@ -178,8 +180,19 @@ public static class Quests
             .Append(", \"rewards\": {\"money\": ").Append(r.Money.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Append(", \"items\": [").AppendJoin(", ", r.Rewards.Select(Item)).Append(']')
             .Append(", \"virtue\": ").Append(r.Virtue is { } v ? $"{{\"type\": {Int(v)}, \"points\": {Opt(r.VirtuePoints)}}}" : "null")
-            .Append("}}");
+            .Append('}').Append(Loop(q.Loop ?? QuestLoop.None)).Append('}');
         return line.ToString();
+    }
+
+    // What starts and ends the quest in the scripts (#2241).
+    private static string Loop(QuestLoop l)
+    {
+        static string Steps(IEnumerable<QuestStep> steps) => "[" + string.Join(", ", steps.Select(s =>
+            $"{{\"script\": {Str(s.Script)}, \"function\": {Str(s.Function)}, \"call\": {Str(s.Call)}, \"copies\": {Int(s.Copies)}}}")) + "]";
+        return $", \"starts\": {{\"accept\": {Steps(l.Accepts)}}}, \"ends\": {{\"ready\": {Steps(l.Ready)}, \"turnIn\": {Steps(l.TurnIns)}, " +
+            $"\"handsIn\": [{string.Join(", ", l.HandsIn.Select(h => $"{{\"id\": {Str(QuestSites.Hex(h.Item))}, \"count\": {Int(h.Count)}, \"script\": {Str(h.Script)}, \"function\": {Str(h.Function)}}}"))}], " +
+            $"\"battles\": [{string.Join(", ", l.Battles.Select(b => $"{{\"encounter\": {Int(b.Encounter)}, \"script\": {Str(b.Script)}, \"function\": {Str(b.Function)}}}"))}], " +
+            $"\"flags\": [{string.Join(", ", l.Flags.Select(Str))}]}}";
     }
 
     private static string Item(QuestItem item) => $"{{\"id\": {Str(QuestSites.Hex(item.Id))}, \"count\": {Int(item.Count)}}}";

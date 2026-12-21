@@ -1,0 +1,146 @@
+using Metaphor.Features.Field;
+
+namespace Metaphor.FieldGeometry;
+
+/// <summary>A script function that starts or ends a quest: the script (<c>npc/npc_QUEST_003_001</c>), the function, the
+/// call, and in how many scripts a function of that name makes the same call (a helper copied into each).</summary>
+public sealed record QuestStep(string Script, string Function, string Call, int Copies = 1);
+
+/// <summary>An item a quest person's function takes from the bag: <c>AddBagItem</c> with a constant item and a constant
+/// negative count.</summary>
+public sealed record QuestHandIn(int Item, int Count, string Script, string Function);
+
+/// <summary>A battle a quest's script starts: <c>SeqCallBattle</c> with a constant encounter.</summary>
+public sealed record QuestBattle(int Encounter, string Script, string Function);
+
+/// <summary>What starts and ends one quest in the scripts (#2241): the functions that accept it, set it ready to
+/// report, report it or complete it, the items its people take, the battles its scripts start and the story flags its
+/// ending functions turn on.</summary>
+public sealed record QuestLoop(IReadOnlyList<QuestStep> Accepts, IReadOnlyList<QuestStep> Ready, IReadOnlyList<QuestStep> TurnIns,
+    IReadOnlyList<QuestHandIn> HandsIn, IReadOnlyList<QuestBattle> Battles, IReadOnlyList<string> Flags)
+{
+    /// <summary>No step found.</summary>
+    public static QuestLoop None { get; } = new([], [], [], [], [], []);
+}
+
+/// <summary>Reads every script once and answers, per quest, what starts and ends it (#2241,
+/// docs/findings/side-quests-static.md). Two kinds of call count:
+/// <list type="bullet">
+/// <item>a call with the quest's number as a constant, in any script but the title screen's test menu
+/// (<c>COMMON/game/title/</c>), grouped by function name and call with the number of scripts holding a copy;</item>
+/// <item>in the quest's people's scripts (<c>QuestNpcLayout.bin</c>'s, or the bounty clerk's row function), a call with
+/// any first argument: those scripts read the quest's number from a variable, so which quest a variable call serves is
+/// read from the people table only <c>[NEEDS VERIFICATION]</c>. A function named for one of the calls is that helper's
+/// own copy and is left out.</item>
+/// </list>
+/// The calls' names are the game's script functions (<c>docs/findings/quests-and-bounties-static.md</c>,
+/// <c>docs/findings/script-function-calls-for-a-dev-jump-static.md</c> for <c>SeqCallBattle</c>). On game build
+/// 548ddc95… (Steam build 18330018).</summary>
+public sealed class QuestScripts
+{
+    /// <summary>Calls that accept a quest.</summary>
+    public static IReadOnlySet<string> AcceptCalls { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "ACCEPT_QUEST", "Quest_Accept", "Bounty_Accept", "Quest_SetState_Accepted" };
+
+    /// <summary>The call that sets a quest ready to report.</summary>
+    public const string ReadyCall = "Quest_SetState_ReadyToDebrief";
+
+    /// <summary>Calls that report or complete a quest.</summary>
+    public static IReadOnlySet<string> TurnInCalls { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "REPORT_QUEST", "Quest_Clear", "Bounty_Clear", "Quest_SetState_Completed" };
+
+    /// <summary>The bounty clerk's script; its function <c>barrack_NN</c> serves the counter's row NN
+    /// (<see cref="ClerkFunction"/>).</summary>
+    public const string ClerkScript = "npc/npc_BARRACK";
+
+    private const string ScriptRoot = "COMMON/field/source/script/";
+    private const string TitleScripts = "COMMON/game/title/";
+    private const string BagCall = "AddBagItem";
+    private const string BattleCall = "SeqCallBattle";
+    private const string FlagCall = "BitOn";
+
+    private readonly Dictionary<string, List<(string Function, IReadOnlyList<ScriptCall> Calls)>> byScript;
+
+    // Each quest number's functions: those with a quest call that takes it as a constant.
+    private readonly ILookup<long, (string Script, string Function, IReadOnlyList<ScriptCall> Calls)> byQuest;
+
+    private QuestScripts(Dictionary<string, List<(string Function, IReadOnlyList<ScriptCall> Calls)>> byScript)
+    {
+        this.byScript = byScript;
+        byQuest = byScript.SelectMany(s => s.Value.SelectMany(f => f.Calls
+                .Where(c => QuestSites.Calls.Contains(c.Name) || AcceptCalls.Contains(c.Name) || TurnInCalls.Contains(c.Name))
+                .Select(c => c.Number(0)).OfType<long>().Distinct()
+                .Select(n => (Quest: n, Fn: (s.Key, f.Function, f.Calls)))))
+            .ToLookup(x => x.Quest, x => x.Fn);
+    }
+
+    /// <summary>The clerk's function for bounty counter row <paramref name="row"/> (the table's row index; row 0 is
+    /// empty): <c>barrack_06</c> for row 6. In the 9 of 10 functions whose messages carry a quest number, it is the row's
+    /// quest's (docs/findings/side-quests-static.md); that the clerk calls it for that row is
+    /// <c>[NEEDS VERIFICATION]</c>.</summary>
+    public static string ClerkFunction(int row) => FormattableString.Invariant($"barrack_{row:D2}");
+
+    /// <summary>The scripts at <paramref name="paths"/>, read through <paramref name="read"/>; a script that doesn't
+    /// read is skipped.</summary>
+    public static QuestScripts Read(IEnumerable<string> paths, Func<string, byte[]?> read)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(read);
+        var byScript = new Dictionary<string, List<(string Function, IReadOnlyList<ScriptCall> Calls)>>(StringComparer.Ordinal);
+        foreach (var path in paths.Where(p => p.EndsWith(".cnut", StringComparison.Ordinal) &&
+            !p.StartsWith(TitleScripts, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            if (read(path) is not { } bytes || SquirrelScript.Read(bytes) is not { } functions)
+            {
+                continue;
+            }
+            var name = path.StartsWith(ScriptRoot, StringComparison.Ordinal) ? path[ScriptRoot.Length..^".cnut".Length] : path;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            byScript[name] = [.. functions.Where(f => f.Name is not null && seen.Add(f.Name))
+                .Select(f => (f.Name!, ScriptCallArgs.Read(f)))];
+        }
+        return new(byScript);
+    }
+
+    /// <summary>Quest <paramref name="quest"/>'s steps, from its people's scripts (<paramref name="people"/>, short names
+    /// such as <c>npc/npc_QUEST_003_001</c>), the clerk's function <paramref name="clerk"/> for a bounty, and the
+    /// constant calls anywhere.</summary>
+    public QuestLoop For(int quest, IEnumerable<string> people, string? clerk = null)
+    {
+        ArgumentNullException.ThrowIfNull(people);
+        var own = people.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .SelectMany(s => byScript.TryGetValue(s, out var fs) ? fs.Select(f => (Script: s, f.Function, f.Calls)) : [])
+            .Concat(clerk is not null && byScript.TryGetValue(ClerkScript, out var clerkFns)
+                ? clerkFns.Where(f => f.Function == clerk).Select(f => (Script: ClerkScript, f.Function, f.Calls)) : [])
+            .Where(f => !AcceptCalls.Contains(f.Function) && !TurnInCalls.Contains(f.Function) && f.Function != ReadyCall)
+            .ToList();
+        // A person's call counts with a variable first argument or this quest's number; another number is another quest's.
+        bool Mine(ScriptCall c) => c.Number(0) is not { } n || n == quest;
+        var constant = byQuest[quest].ToList();
+        List<QuestStep> Steps(Func<string, bool> call)
+        {
+            var steps = own.SelectMany(f => f.Calls.Where(c => call(c.Name) && Mine(c)).Select(c => new QuestStep(f.Script, f.Function, c.Name)))
+                .Concat(constant.SelectMany(f => f.Calls.Where(c => call(c.Name) && c.Number(0) == quest)
+                    .Select(c => new QuestStep(f.Script, f.Function, c.Name))))
+                .Distinct().ToList();
+            return [.. steps.GroupBy(s => (s.Function, s.Call))
+                .Select(g => g.OrderBy(s => s.Script, StringComparer.Ordinal).First() with { Copies = g.Select(s => s.Script).Distinct().Count() })
+                .OrderBy(s => s.Script, StringComparer.Ordinal).ThenBy(s => s.Function, StringComparer.Ordinal).ThenBy(s => s.Call, StringComparer.Ordinal)];
+        }
+        var accepts = Steps(AcceptCalls.Contains);
+        var ready = Steps(n => n == ReadyCall);
+        var turnIns = Steps(TurnInCalls.Contains);
+        var handsIn = own.SelectMany(f => f.Calls.Where(c => c.Name == BagCall && c.Number(0) is not null && c.Number(1) is < 0)
+                .Select(c => new QuestHandIn((int)c.Number(0)!.Value, (int)-c.Number(1)!.Value, f.Script, f.Function)))
+            .Distinct().OrderBy(h => h.Script, StringComparer.Ordinal).ThenBy(h => h.Function, StringComparer.Ordinal).ThenBy(h => h.Item).ToList();
+        var battles = own.Concat(constant)
+            .SelectMany(f => f.Calls.Where(c => c.Name == BattleCall && c.Number(0) is not null)
+                .Select(c => new QuestBattle((int)c.Number(0)!.Value, f.Script, f.Function)))
+            .Distinct().OrderBy(b => b.Encounter).ThenBy(b => b.Script, StringComparer.Ordinal).ThenBy(b => b.Function, StringComparer.Ordinal).ToList();
+        var ending = ready.Concat(turnIns).Select(s => (s.Script, s.Function)).ToHashSet();
+        var flags = own.Concat(constant).Where(f => ending.Contains((f.Script, f.Function)))
+            .SelectMany(f => f.Calls.Where(c => c.Name == FlagCall && c.Number(0) is not null).Select(c => (int)c.Number(0)!.Value))
+            .Distinct().Order().Select(QuestSites.Hex).ToList();
+        return new(accepts, ready, turnIns, handsIn, battles, flags);
+    }
+}
