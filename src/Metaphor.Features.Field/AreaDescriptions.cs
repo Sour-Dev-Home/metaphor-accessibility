@@ -5,7 +5,8 @@ namespace Metaphor.Features.Field;
 
 /// <summary>Hand-written descriptions of each field map (#698): our own text, written from play or drafted from the map
 /// data, in
-/// <c>data/fields/area-descriptions.json</c>, one section a chapter (ADR 0016). No game text is copied. A row is
+/// <c>data/fields/area-descriptions.json</c>, one section a chapter (ADR 0016), then an optional <c>"side"</c> list of rows for side content that belongs
+/// to no chapter (side dungeons, the ferry). No game text is copied. A row is
 /// <c>{ "map": 137, "field": "f_0150_001", "place": "…", "description": "…" }</c>: <c>map</c> is the map id "where am
 /// I" reads, <c>field</c> and <c>place</c> are notes for the writer and never spoken, an empty description means
 /// none yet, and an optional <c>"draft": true</c> marks one drafted from the map data, not yet checked by ear. The format is in docs/contributors/how-to/write-an-area-description.md. The file is built into the
@@ -76,7 +77,31 @@ public sealed class AreaDescriptions
         var listed = new List<int>();
         var chapters = new HashSet<int>();
         var drafts = new HashSet<int>();
-        foreach (var chapter in ObjectiveData.Lists(json, FileName, "chapters")["chapters"])
+        void Add(JsonElement row)
+        {
+            var map = Row(row);
+            if (listed.Contains(map))
+            {
+                throw ObjectiveData.Refused(FileName, $"map {Number(map)} is listed twice");
+            }
+            listed.Add(map);
+            var text = row.GetProperty("description").GetString()!.Trim();
+            if (text.Length > MaxLength)
+            {
+                throw ObjectiveData.Refused(FileName,
+                    $"map {Number(map)}'s description is {Number(text.Length)} characters, over {Number(MaxLength)}");
+            }
+            if (text.Length > 0)
+            {
+                byMap[map] = text;
+            }
+            if (row.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
+            {
+                drafts.Add(map);
+            }
+        }
+        var lists = ObjectiveData.Lists(json, FileName, "chapters", "side");
+        foreach (var chapter in lists["chapters"])
         {
             ObjectiveData.Only(chapter, FileName, "chapter", "maps");
             if (!chapter.TryGetProperty("chapter", out var number) || number.ValueKind != JsonValueKind.Number ||
@@ -94,27 +119,12 @@ public sealed class AreaDescriptions
             }
             foreach (var row in rows.EnumerateArray())
             {
-                var map = Row(row);
-                if (listed.Contains(map))
-                {
-                    throw ObjectiveData.Refused(FileName, $"map {Number(map)} is listed twice");
-                }
-                listed.Add(map);
-                var text = row.GetProperty("description").GetString()!.Trim();
-                if (text.Length > MaxLength)
-                {
-                    throw ObjectiveData.Refused(FileName,
-                        $"map {Number(map)}'s description is {Number(text.Length)} characters, over {Number(MaxLength)}");
-                }
-                if (text.Length > 0)
-                {
-                    byMap[map] = text;
-                }
-                if (row.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
-                {
-                    drafts.Add(map);
-                }
+                Add(row);
             }
+        }
+        foreach (var row in lists.GetValueOrDefault("side") ?? [])
+        {
+            Add(row);
         }
         return new(byMap, [.. listed], drafts);
     }

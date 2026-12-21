@@ -27,7 +27,19 @@ public static class FieldKeys
 
     private static readonly BoundKey CategoryHold = new("field", "categoryHoldButtons", Defaults.CategoryHoldButtons);
 
-    /// <summary>Every key the project lists, all in the field, each behind the feature whose keys it is.</summary>
+    /// <summary><c>keys.field.followQuestKey</c> (#2240): P, beside O, the key it changes; in no game default
+    /// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, build 548ddc95) and no other mod key in a menu.
+    /// </summary>
+    public static BoundKey FollowQuestKey { get; } = new("field", "followQuestKey", QuestFollowKey.DefaultKey);
+
+    /// <summary><c>keys.field.followQuestButton</c> (#2240): X, with the field's hold buttons (LB) held.</summary>
+    public static BoundKey FollowQuestButton { get; } = new("field", "followQuestButton", QuestFollowKey.DefaultButton);
+
+    /// <summary>The field's hold buttons, LB by default, which the follow key's chord shares.</summary>
+    public static BoundKey HoldButtons => Hold;
+
+    /// <summary>Every key the project lists, each behind the feature whose keys it is: all in the field but the quest
+    /// list's follow key (#2240).</summary>
     public static IReadOnlyList<KeyEntry> All { get; } = KeyEntry.WithSecondKeys(
     [
         new(KeyPlaces.Field, FieldFeature.Nearby, new(
@@ -84,6 +96,9 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.ObjectiveGuidance, new(
             "Guide me to the objective", new("field", "objectiveKey", Defaults.ObjectiveKey),
             new("field", "objectiveButton", Defaults.ObjectiveButton), Hold)),
+        new(KeyPlaces.Menu, FieldFeature.FollowQuest, new(
+            "On the quest list, follow the highlighted quest with the objective key, or go back to the story",
+            FollowQuestKey, FollowQuestButton, Hold)),
         new(KeyPlaces.Field, SoundFeature.Sonar, new(
             "Hold to hear the sonar in held mode", new("field", "sonarKey", SonarKeys.SonarKey),
             new("field", "sonarButton", SonarKeys.SonarButton), Hold)),

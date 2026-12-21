@@ -1,3 +1,4 @@
+using Metaphor.Features.Field;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Tests.Navigation;
 
@@ -207,18 +208,21 @@ public sealed class QuestDungeonsTests
     }
 
     [Fact]
-    public void TheWayInAndTheFloorAreWalkedWithTheQuestAcceptedAndTheModReadsIt()
+    public void EachLegIsWalkedFollowingTheQuestInItsStateAndTheModReadsIt()
     {
         using var folder = new Folder();
         var loops = Loops(folder.Path, wayIn: true);
         var quest = Quest(40);
         var plans = loops.Plan(quest);
 
-        var states = plans.Where(plan => plan.Goal is not null).Select(plan => loops.Fixture(quest, plan, []).QuestStates).ToList();
-        using var field = VirtualField.Start(loops.Fixture(quest, plans[3], []));
+        var fixtures = plans.Where(plan => plan.Goal is not null).Select(plan => loops.Fixture(quest, plan, [])).ToList();
+        using var field = VirtualField.Start(loops.Fixture(quest, plans[3], []), Sweep.Settings);
 
-        Assert.Equal([null, 2, 2, null], states.Select(state => state?.GetValueOrDefault(40)));
+        // #2240: the giver obtained, the way in and the floor accepted, the turn-in ready; every leg follows the quest.
+        Assert.Equal([1, 2, 2, 3], fixtures.Select(fixture => fixture.QuestStates?.GetValueOrDefault(40)));
+        Assert.All(fixtures, fixture => Assert.Equal(40, fixture.Followed));
         Assert.Equal((2, null), (field.Composed.Context.QuestState(40), field.Composed.Context.QuestState(41)));
+        Assert.Equal(40, field.Composed.Context.Find<FollowedQuest>()!.Followed);
     }
 
     [Fact]

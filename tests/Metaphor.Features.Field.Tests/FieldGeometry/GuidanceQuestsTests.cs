@@ -152,19 +152,25 @@ public sealed class GuidanceQuestsTests
         const string Chest = """{"field": "f_0001_002", "at": [2100, 500, 100], "evidence": "chest", "from": "init/fini_0001_002 init: chest row 3"}""";
         static string Placed(int id, string places) =>
             Quest(id, "quest", "", "null", "", $$"""{"field": "f_0001_001", "travel": [], "sites": [], "people": [], "places": [{{places}}]}""", "");
-        var quests = "{\"quests\": [" + Placed(8, Arrival + ", " + Chest) + ", " + Placed(9, Chest) + "]}";
+        var quests = "{\"quests\": [" + Placed(8, Arrival) + ", " + Placed(9, Chest) + ", " + Placed(10, Arrival + ", " + Chest) + "]}";
 
         var (lines, found) = GuidanceReport.Report(Inputs() with { Quests = quests });
 
-        // The best place counts, with its evidence; the loft alone is an island, its line naming the chest.
-        Assert.Equal(["8 reachable f_0001_001 arrival", "9 island f_0001_002 chest"],
+        // An arrival alone places nothing: it is "arrival-only", not reachable, and makes no line. A real place beside it
+        // counts, with its evidence; the loft alone is an island, its line naming the chest.
+        Assert.Equal(["8 arrival-only f_0001_001 arrival", "9 island f_0001_002 chest", "10 island f_0001_002 chest"],
             found.Select(q => $"{q.Quest} {q.Target.Status} {q.Target.Field} {q.Target.Evidence}"));
-        Assert.Equal(["f_0001_002: quest 9 target: island, chest init/fini_0001_002 init: chest row 3: at (2100, 100), areas 1 (50 cells) off the main floor; joined by none found"],
+        Assert.Equal(["f_0001_002: quest 9 target: island, chest init/fini_0001_002 init: chest row 3: at (2100, 100), areas 1 (50 cells) off the main floor; joined by none found",
+            "f_0001_002: quest 10 target: island, chest init/fini_0001_002 init: chest row 3: at (2100, 100), areas 1 (50 cells) off the main floor; joined by none found"],
             lines.Where(l => l.Check == GuidanceReport.QuestReach).Select(l => $"{l.Field}: {l.Detail}"));
         using var doc = JsonDocument.Parse(GuidanceReportRun.Write(lines, found));
         var row = doc.RootElement.GetProperty("quests")[0];
         Assert.Equal("arrival", row.GetProperty("target").GetProperty("evidence").GetString());
         Assert.False(row.GetProperty("giver").TryGetProperty("evidence", out _));
+        // Its own count, apart from the reachable ones.
+        Assert.Equal(1, doc.RootElement.GetProperty("questTargets").GetProperty("arrival-only").GetInt32());
+        Assert.False(doc.RootElement.GetProperty("questTargets").TryGetProperty("reachable", out _));
+        Assert.Equal("{\"island\": 2, \"arrival-only\": 1}", GuidanceReportRun.TargetCounts(found));
     }
 
     [Fact]
@@ -249,11 +255,11 @@ public sealed class GuidanceQuestsTests
     [Fact]
     public void APlaceAtAnArrivalStandsOnThatArrivalsArea()
     {
-        // #2428: quest 59's fallback arrival is on the main floor, though a smaller area's box holds its point too.
+        // #2428: a place on quest 59's arrival point is on the main floor, though a smaller area's box holds its point too.
         var house = House.Replace("\"min\": [2000, 500, 0], \"max\": [2400, 500, 400]", "\"min\": [-100, 0, -100], \"max\": [100, 0, 100]",
             StringComparison.Ordinal);
         var quests = "{\"quests\": [" + Quest(11, "quest", "", "null", "",
-            """{"field": "f_0001_002", "travel": [], "sites": [], "people": [], "places": [{"field": "f_0001_002", "at": [0, 0, 0], "evidence": "arrival", "from": "arrival 0"}]}""",
+            """{"field": "f_0001_002", "travel": [], "sites": [], "people": [], "places": [{"field": "f_0001_002", "at": [0, 0, 0], "evidence": "chest", "from": "init chest row 1"}]}""",
             "") + "]}";
 
         var found = GuidanceReport.Report(Inputs() with
@@ -263,6 +269,19 @@ public sealed class GuidanceQuestsTests
         }).Quests.Single();
 
         Assert.Equal("reachable", found.Target.Status);
+    }
+
+    [Fact]
+    public void AnArrivalOnAnIslandKeepsItsFlaggedStatus()
+    {
+        // An arrival that stands off the main floor is still a place to look: only reachable and joined turn arrival-only.
+        var quests = "{\"quests\": [" + Quest(12, "quest", "", "null", "",
+            """{"field": "f_0001_002", "travel": [], "sites": [], "people": [], "places": [{"field": "f_0001_002", "at": [2100, 500, 100], "evidence": "arrival", "from": "arrival 1"}]}""",
+            "") + "]}";
+
+        var found = GuidanceReport.Report(Inputs() with { Quests = quests }).Quests.Single();
+
+        Assert.Equal("island", found.Target.Status);
     }
 
     [Fact]

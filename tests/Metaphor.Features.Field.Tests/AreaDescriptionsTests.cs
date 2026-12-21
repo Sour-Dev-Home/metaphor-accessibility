@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Metaphor.Core.Announcements;
 
 namespace Metaphor.Features.Field.Tests;
@@ -166,6 +167,45 @@ public sealed class AreaDescriptionsTests
         Assert.Equal("A wide desert.", descriptions.Of(137));
     }
 
+    // Side content (side dungeons, the ferry) belongs to no chapter: the "side" list is read like a chapter's rows, so
+    // "where am I" finds them, and its map ids count with the chapters' for the once-only rule.
+    [Fact]
+    public void ASideRowIsReadLikeAChapterRow()
+    {
+        var descriptions = AreaDescriptions.Parse("""
+            { "chapters": [ { "chapter": 1, "maps": [ { "map": 137, "description": "A wide desert." } ] } ],
+              "side": [ { "map": 245, "description": "A small clearing.", "draft": true } ] }
+            """);
+
+        Assert.Equal("A small clearing.", descriptions.Of(245));
+        Assert.True(descriptions.IsDraft(245));
+        Assert.Equal("A wide desert.", descriptions.Of(137));
+        Assert.Equal([137, 245], descriptions.Maps);
+    }
+
+    [Theory]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 1, "description": "a" } ] } ], "side": [ { "map": 1, "description": "b" } ] }""")]
+    [InlineData("""{ "chapters": [], "side": [ { "map": 1, "description": 5 } ] }""")]
+    [InlineData("""{ "chapters": [], "side": { "maps": [] } }""")]
+    [InlineData("""{ "chapters": [], "side": [ { "map": 1, "description": "a", "extra": 1 } ] }""")]
+    public void ABadSideListIsRefused(string json) =>
+        Assert.Throws<FormatException>(() => AreaDescriptions.Parse(json));
+
+    [Fact]
+    public void ASideMapIsInNoChapter()
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "fields", "area-descriptions.json")));
+        var inChapters = file.RootElement.GetProperty("chapters").EnumerateArray()
+            .SelectMany(c => c.GetProperty("maps").EnumerateArray()).Select(m => m.GetProperty("map").GetInt32()).ToHashSet();
+        var side = file.RootElement.GetProperty("side").EnumerateArray().Select(m => m.GetProperty("map").GetInt32()).ToList();
+
+        Assert.Equal(49, side.Count);
+        Assert.DoesNotContain(side, inChapters.Contains);
+        Assert.DoesNotContain(file.RootElement.GetProperty("chapters").EnumerateArray(),
+            c => c.GetProperty("chapter").GetInt32() == 12);
+    }
+
     // Chapter 1's maps with a description: the ten up to the first boss (#698), then the camp, the trail, the mine
     // (maps 139 to 147) and the rest area (#546). The first boss's roads, 148 and 149 and the shops are not described.
     private static readonly int[] ChapterOneMaps =
@@ -208,6 +248,35 @@ public sealed class AreaDescriptionsTests
 
     // Chapter 11's new maps (#2237, docs/findings/chapter11-story-steps-static.md): the last dungeon, f_0162_001 to _010.
     private static readonly int[] ChapterElevenMaps = [577, 578, 579, 580, 581, 582, 583, 584, 585, 586];
+
+    // The 47 released side-dungeon maps (#2423, docs/findings/optional-side-dungeons-static.md): the 17 entrances, the 12
+    // floors with a boss door and the floors without one, and the end rooms. Map ids only.
+    private static readonly int[] SideDungeonMaps =
+    [
+        245, 246, 248, 254, 255, 269, 270, 272, 273, 284, 285, 286, 293, 294, 295, 302, 303, 304, 308, 309, 310, 311, 312,
+        313, 314, 315, 316, 317, 318, 319, 329, 330, 331, 332, 333, 334, 344, 345, 346, 359, 360, 361, 362, 363, 371, 372,
+        373,
+    ];
+
+    // The two maps the ferry's ride reaches (#2440), released with it and not side dungeons.
+    private static readonly int[] FerryMaps = [11, 42];
+
+    [Fact]
+    public void EverySideDungeonMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.Equal(47, SideDungeonMaps.Distinct().Count());
+        Assert.All(SideDungeonMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
+    [Fact]
+    public void EveryFerryMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(FerryMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
 
     [Fact]
     public void EveryChapterElevenMapListedHasADraftDescription()
@@ -301,7 +370,7 @@ public sealed class AreaDescriptionsTests
         Assert.Empty(problems);
         Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
             .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Concat(ChapterNineMaps).Concat(ChapterTenMaps)
-            .Concat(ChapterElevenMaps).Order(),
+            .Concat(ChapterElevenMaps).Concat(SideDungeonMaps).Concat(FerryMaps).Order(),
             shipped.Maps.Order());
     }
 

@@ -98,7 +98,8 @@ public static class KeyListOrder
         KeyListContext.Dungeon => [.. Dungeon, .. Anywhere],
         KeyListContext.Battle => [.. Battle, .. Menus, .. Anywhere],
         KeyListContext.Dialogue => [.. Dialogue, .. Menus, .. Anywhere],
-        KeyListContext.Menus => [.. Menus, .. Anywhere],
+        // The quest list's follow key (#2240) works on that menu only.
+        KeyListContext.Menus => [.. Menus, "field.followQuestKey", .. Anywhere],
         KeyListContext.TravelMap => [.. MapKeys, .. Menus, .. Anywhere],
         KeyListContext.ArchetypeTree => [.. MapKeys, .. Menus, .. Anywhere],
         KeyListContext.NameEntry => ["menus.nameReadBackKey", .. Menus, .. Anywhere],
