@@ -209,4 +209,7 @@ public sealed class StuckRoutePlanner(IRoutePlanner routes, StuckSpots stuck) : 
 
     /// <inheritdoc/>
     public bool Straight(int? mapId, Vector3 start, Vector3 goal) => routes.Straight(mapId, start, goal);
+
+    /// <inheritdoc/>
+    public bool StraightAim => routes.StraightAim;
 }

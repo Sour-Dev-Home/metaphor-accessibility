@@ -7,10 +7,11 @@ namespace Metaphor.Core.Navigation;
 /// graph comes from <c>load</c>, the one the planner plans on (round props and off ledges as the settings say, so a
 /// straight walk keeps the ledges' margin and a route's corner stays where the margin needs it); the test is
 /// <see cref="PathFinder.Clear"/> between the cells each point stands on or nearest (<see cref="WalkGraph.WallStart"/>,
-/// as the player stands in the border along a wall), on the line and on lines <see cref="SideCells"/> either side of it,
-/// so a walk a little off the line is clear too (by the virtual walks of #1871, a walk that only just cleared a wall's
-/// corner or a step's edge left the player stuck). Making that graph can take a while (the ledges' margin), so it is
-/// asked for inside <c>run</c>, off the game's thread, at most every <see cref="RefreshMilliseconds"/> by
+/// as the player stands in the border along a wall), on the line, and on lines <see cref="SideCells"/> either side of it
+/// whose ends stand on cells themselves, so a walk a little off the line is clear too (by the virtual walks of #1871, a
+/// walk that only just cleared a wall's corner or a step's edge left the player stuck; and a side line's end moved to
+/// the nearest cell tested nothing beside a narrow way, where four sweep walks then stuck). Making that graph can take
+/// a while (the ledges' margin), so it is asked for inside <c>run</c>, off the game's thread, at most every <see cref="RefreshMilliseconds"/> by
 /// <c>milliseconds</c>; the last one made is used meanwhile. False while <c>on</c> says no, and before a graph of the
 /// map is made: it never waits for one.</summary>
 public sealed class StraightWalks(
@@ -48,14 +49,23 @@ public sealed class StraightWalks(
         }
         across = Vector2.Normalize(across) * (SideCells * graph.File.CellSize);
         var side = new Vector3(across.X, 0, across.Y);
-        return Line(graph, start + side, goal + side) && Line(graph, start - side, goal - side);
+        return Beside(graph, start + side, goal + side) && Beside(graph, start - side, goal - side);
     }
+
+    /// <summary>Whether <c>on</c> says yes: <see cref="Clear"/> can.</summary>
+    public bool On => on();
 
     /// <summary>How far, in cells, the two lines beside the walk's own lie from it.</summary>
     public const int SideCells = 2;
 
     private static bool Line(WalkGraph graph, Vector3 start, Vector3 goal) =>
         graph.WallStart(start) is { } first && graph.WallStart(goal) is { } last && PathFinder.Clear(graph, first, last);
+
+    // A side line: its ends on cells of their own (within the climb, as the ground is), never moved to the nearest, so
+    // beside a way narrower than the lines lie apart it is no straight walk and the route's corners are walked.
+    private static bool Beside(WalkGraph graph, Vector3 start, Vector3 goal) =>
+        graph.CellAt(start, graph.Climb) is { } first && graph.CellAt(goal, graph.Climb) is { } last &&
+        PathFinder.Clear(graph, first, last);
 
     /// <summary>The last graph of field file <c>f_&lt;a&gt;_&lt;b&gt;</c> made off the game's thread, or null before one
     /// is; asks for it again when it is due. Never waits.</summary>
@@ -125,4 +135,7 @@ public sealed class StraightRoutePlanner(IRoutePlanner routes, StraightWalks str
 
     /// <inheritdoc/>
     public bool Straight(int? mapId, Vector3 start, Vector3 goal) => straight.Clear(mapId, start, goal);
+
+    /// <inheritdoc/>
+    public bool StraightAim => straight.On;
 }
