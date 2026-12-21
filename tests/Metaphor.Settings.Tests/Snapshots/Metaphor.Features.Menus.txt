@@ -105,6 +105,7 @@ speech.skillMenuNotEnoughMp | Skill menu not enough MP | off | testing
 speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | on | done
 speech.skipSceneQuestion | Skip scene question | on | done
 speech.soundLibrary | Hear the sounds | on | done
+speech.specialExperiments | Special Experiments | off | testing
 speech.speechMoves | Speech moves | on | done
 speech.statusExpToNext | Status page EXP to next level | on | done
 speech.statusPage | Status page | on | done

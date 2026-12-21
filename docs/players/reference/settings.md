@@ -192,6 +192,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `shopPurify` | The church shop's Purify list: each item, what it becomes, the fee and the items used ("Cursed Sword, becomes Holy Sword, 1600 money, uses 1 Incense, 1 of 2"). Still being tested. | testing, off |
 | `shopResults` | The items an appraisal gives ("Items received, Old Sword, 1 of 2"). Still being tested. | testing, off |
 | `skillInheritance` | The Akademeia's skill inheritance: who inherits, the slot, and each skill with its MAG cost ("Skill, 500 MAG, 1 of 12"), or "already on this archetype". Still being tested. | testing, off |
+| `specialExperiments` | The Akademeia's Special Experiments: the menu, each mask or vessel with the items it uses, how many to make, and the confirm. Still being tested. | testing, off |
 | `travelMapQuests` | On the travel map, after a destination's name, the quests there to hand in, under way and to take, with their names, as the mod works them out from its own quest data; not yet checked against the screen. Needs `travelMap`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
@@ -249,7 +250,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `movieCuePauses` | In an animated cutscene with descriptions, the movie waits at each described moment while its description is read, with no summary before it, then goes on when you press Confirm (Enter or Space, or A on the pad); the details key (F3, or R3 on the pad) works too, and it goes on by itself after a minute. While it waits no other press reaches the game; to skip the movie, let it go on, then press Menu or Escape. Needs `sceneDescriptions`. Still being tested. | testing, off |
 | `restMenu` | A dungeon's rest area menu saying "Rest menu" when it opens, and "leaves the rest area" on the row that goes back to the dungeon. Off, its rows are said as any choice's. Needs `dialogue`. | `true` |
 | `lineWhenShown` | A dialogue line the game prepares early, while the line before it is still up, said when it appears and not seconds before. Needs `dialogue`. Still being tested. | testing, off |
-| `repeatMoreScreens` | The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, the appraisal results and the cooking count too. On Party, Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats too. Needs `repeatRow`. Still being tested. | testing, off |
+| `repeatMoreScreens` | The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, the appraisal results, the cooking count and Special Experiments too. On Party, Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats too. Needs `repeatRow`. Still being tested. | testing, off |
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, `firstFocus` or never. An older file's true and false mean always and never. | `"always"` |
 | `battlePartyDetail` | What the party member keys (`battlePartyKeys`) say: everything (HP, MP, row and ailments), HP only, MP only, or ailments only. Their filter keys change it in a battle and keep it here. | `"all"` |
 | `battleHitResult` | How an action line gives what its hits came to: words, "weak", "missed"; sounds, one short sound after the hit sound for the action's most notable result (weak, then critical, nulled, resist, missed), leaving out the words when the sound says all of them, when every target came to the same result; both, the sound and the words, to learn the sounds. "Hear the sounds" plays each. Sounds and both are testing: they act as words unless `battleHitSounds` is on. Needs `battleActionLines`. | `"words"` |
@@ -584,6 +585,7 @@ read as one list, without its group names.
   - `speech.cookingConfirm`
   - `speech.cookingQuantity`
   - `speech.skillInheritance`
+  - `speech.specialExperiments`
   - `speech.partyLevel`
   - `speech.statusPage`
   - `speech.statusExpToNext`

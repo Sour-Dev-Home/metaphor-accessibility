@@ -25,7 +25,7 @@ public sealed class RepeatMoreScreensWiringTests
         "\"partyMenu\": true, \"statusPage\": true, \"calendar\": true, \"saveSlots\": true, \"shopMenu\": true, " +
         "\"shopValues\": true, \"shopAppraisal\": true, \"shopEquipPick\": true, \"travelMap\": true, " +
         "\"travelMapList\": true, \"questList\": true, \"royalVirtues\": true, \"skillInheritance\": true, " +
-        "\"shopPurify\": true, \"shopResults\": true, \"cookingQuantity\": true";
+        "\"shopPurify\": true, \"shopResults\": true, \"cookingQuantity\": true, \"specialExperiments\": true";
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly Game game = new();
@@ -116,7 +116,12 @@ public sealed class RepeatMoreScreensWiringTests
     [InlineData("AcademiaCustomSkillChoice@ope@ui@app")]
     [InlineData("ItemShopDispelChoice@ope@ui@app")]
     [InlineData("ShopItemShopResultAppr@ope@ui@app")]
-    public void XSaysTheChapterOneScreensRowAgainAndNothingOnceTheMenuCloses(string screenClass)
+    [InlineData("AcademiaShopTopChoice@ope@ui@app")]
+    [InlineData("AcademiaShopChoicePersona@ope@ui@app")]
+    [InlineData("AcademiaShopChoiceSummon@ope@ui@app")]
+    [InlineData("AcademiaShopConfirmChoicePersona@ope@ui@app")]
+    [InlineData("AcademiaShopConfirmChoiceSummon@ope@ui@app")]
+    public void XSaysTheUnseenScreensRowAgainAndNothingOnceTheMenuCloses(string screenClass)
     {
         var (composed, frame) = Compose(AllOn);
         Row(composed, screenClass, 1);
@@ -133,6 +138,16 @@ public sealed class RepeatMoreScreensWiringTests
     {
         var (composed, frame) = Compose(AllOn);
         ModPorts.Of(composed.Context).CookingQuantity!.Stepped(1234, 2, 5);
+        var said = announcer.Said[^1].Text;
+
+        Assert.Equal([said], SaidForX(frame));
+    }
+
+    [Fact]
+    public void XSaysTheExperimentCountAgain()
+    {
+        var (composed, frame) = Compose(AllOn);
+        ModPorts.Of(composed.Context).ExperimentCount!.Stepped(1234, 2, 5);
         var said = announcer.Said[^1].Text;
 
         Assert.Equal([said], SaidForX(frame));

@@ -45,6 +45,9 @@ public sealed record ModPorts
     /// <summary>The cooking quantity step (#2124).</summary>
     public ICookingQuantityObserver? CookingQuantity { get; init; }
 
+    /// <summary>Special Experiments' how many to make (#2124).</summary>
+    public IExperimentCountObserver? ExperimentCount { get; init; }
+
     /// <summary>The name entry screen's frames (#585); the frame's text is the player's typed name.</summary>
     public INameEntryObserver? NameEntry { get; init; }
 
@@ -124,6 +127,7 @@ public sealed record ModPorts
             ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
             ShopQuantity = context.Find<IShopQuantityObserver>(),
             CookingQuantity = context.Find<ICookingQuantityObserver>(),
+            ExperimentCount = context.Find<IExperimentCountObserver>(),
             NameEntry = context.Find<NameEntrySpeech>(),
             Layouts = context.Layouts,
             MoviePause = context.MoviePause,

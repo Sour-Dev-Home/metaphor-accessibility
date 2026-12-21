@@ -169,6 +169,7 @@ public sealed class DevOnlyHookTests
     [InlineData("Metaphor.Hooks.SaveSlotRowHook", "SaveSlotRowBuild")]
     [InlineData("Metaphor.Hooks.ShopQuantityListener", "PurchaseCountStep")]
     [InlineData("Metaphor.Hooks.CookingQuantityListener", "CookingCountStep")]
+    [InlineData("Metaphor.Hooks.ExperimentCountListener", "ExperimentCountStep")]
     [InlineData("Metaphor.Hooks.LearnClassListener", "LearnClass")]
     [InlineData("Metaphor.Hooks.PresetArchetypeListener", "FldPresetCharaArchitype")]
     [InlineData("Metaphor.Hooks.FieldRewardGrantListener", "FieldRewardGrant")]
@@ -181,6 +182,19 @@ public sealed class DevOnlyHookTests
 
         Assert.DoesNotContain(attribute.Properties, p => p.Name is "DevOnly" or "OptInFile");
         Assert.Equal(".ecode", Scanned.SignatureSections()[signature]);
+    }
+
+    /// <summary>The Special Experiments count's hook (#2124) is handed the composed mod's observer: the services builder
+    /// reads it from the ports, and the listener reads it from the services.</summary>
+    [Fact]
+    public void TheExperimentCountHookFeedsTheModsPort()
+    {
+        var module = Scanned.Load(Rules.HookLayer).MainModule;
+
+        Assert.Contains(CallsIn(module.GetType("Metaphor.Hooks.HookServicesBuilder")),
+            called => called.Name == "get_ExperimentCount");
+        Assert.Contains(CallsIn(module.GetType("Metaphor.Hooks.ExperimentCountListener")),
+            called => called.Name == "get_ExperimentCount");
     }
 
     /// <summary>The field reward grant hook (#696) hands its grants to the ones the features hear: it reads

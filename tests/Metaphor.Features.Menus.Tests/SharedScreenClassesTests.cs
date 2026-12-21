@@ -83,6 +83,10 @@ public sealed class SharedScreenClassesTests
         [SaveSlotFocus.Load.ScreenClass] = CursorScreenId.LoadSlots,
         [SaveSlotFocus.Save.ScreenClass] = CursorScreenId.SaveSlots,
         [NewSkillFocus.Screen.ScreenClass] = CursorScreenId.SkillGet,
+        [SpecialExperimentsFocus.Top.ScreenClass] = CursorScreenId.ExperimentTop,
+        [SpecialExperimentsFocus.Masks.ScreenClass] = CursorScreenId.ExperimentRecipes,
+        [SpecialExperimentsFocus.Vessels.ScreenClass] = CursorScreenId.ExperimentRecipes,
+        [ExperimentCountFocus.Screen.ScreenClass] = CursorScreenId.ExperimentCount,
     };
 
     [Fact]
