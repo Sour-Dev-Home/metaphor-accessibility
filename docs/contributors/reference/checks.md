@@ -231,6 +231,11 @@ Turn on the git hooks and set up your private patterns once per clone:
 The checks also fail a raw source without its header ([`docs/raw-sources/`](../../raw-sources/README.md)) and a finding
 without its game build ([`docs/findings/`](../../findings/README.md)).
 
+Every stage that scans files (`fast`, pre-commit, `rules` in CI, `affected` and `full`) also fails on a tracked file
+that a `.gitignore` excludes (`git ls-files -ci --exclude-per-directory=.gitignore`), and on a tracked
+`.claude/pii-patterns.txt` whatever `.gitignore` says. Your own `core.excludesFile` and `.git/info/exclude` don't count.
+It names the path, never the content.
+
 The checks block game content and personal information. CI checks general patterns on every pull request and
 merge-queue run, and the private list on pushes to `main`, from a secret of the `main-push` environment, which only
 `main` may use. To set it, a maintainer runs:
