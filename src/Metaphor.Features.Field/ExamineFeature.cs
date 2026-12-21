@@ -83,4 +83,13 @@ public enum ExamineFeature
         "\"Waits for a chest\". Nothing is added when the data doesn't say, or once the switch or chest it waited for " +
         "is used; an item, a quest or a side is said for as long as the door stays shut.")]
     GateWaits,
+
+    /// <summary>When a door the calendar shuts opens, from the door-hours data (#2208, <see cref="DoorOpenTimes"/>).
+    /// </summary>
+    [SettingKey("field", "doorHours", "When shut doors open", Testing = true, Order = 2479,
+        Description = "A door the calendar keeps shut right now, that you step to in the nearby list or that comes into " +
+        "reach, is followed by when it opens, such as \"Shut. Opens at night\", \"Shut. Opens in the daytime\" or " +
+        "\"Shut. Opens on the 12th\". With shut doors on the way on, that line adds it too. Nothing is added when our " +
+        "data doesn't show the calendar shutting the door.")]
+    DoorHours,
 }

@@ -27,7 +27,7 @@ two things:
   flags;
 - the people tables, whose rows carry eleven 0-or-1 bytes and a pair of story flags.
 
-`dotnet run --project tools/Metaphor.StoryFlags -c Release -- --calendar <extracted folder>` writes all three into
+`dotnet run --project tools/Metaphor.StoryFlags -c Release -- --calendar <extracted folder>` writes these three, and `door-hours.json` ([door opening times](door-opening-times-static.md)), into
 `data/calendar/` (ids, flags, slot and map numbers only). With `--check` it says whether those files are current. The
 guidance report reads the door scripts' part as its `door-time` check. Nothing here has been heard in the game.
 

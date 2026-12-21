@@ -25,6 +25,8 @@
     <EmbeddedResource Include="../../data/fields/ambient/ambient.json" LogicalName="Metaphor.Features.Field.ambient.json" />
     <!-- The calendar's slots (#2190, #192), our own data from tools/Metaphor.StoryFlags: ids, flags and day limits. -->
     <EmbeddedResource Include="../../data/calendar/schedule.json" LogicalName="Metaphor.Features.Field.schedule.json" />
+    <!-- When doors the calendar shuts open (#2208), our own data from tools/Metaphor.StoryFlags: ids, flags and days. -->
+    <EmbeddedResource Include="../../data/calendar/door-hours.json" LogicalName="Metaphor.Features.Field.door-hours.json" />
     <ProjectReference Include="..\Metaphor.Core\Metaphor.Core.csproj" />
   </ItemGroup>
 

@@ -42,12 +42,20 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
     private readonly Func<bool> on = on ?? throw new ArgumentNullException(nameof(on));
     private readonly Func<bool> compass = compass ?? throw new ArgumentNullException(nameof(compass));
 
+    /// <summary>When a door the calendar shuts opens (#2208), or null for no such line.</summary>
+    public DoorOpenTimes? Opening { get; init; }
+
     /// <summary>What <paramref name="unit"/> of <paramref name="view"/> waits for, as a sentence without its full stop,
-    /// or null when the setting is off or there's nothing the data shows.</summary>
-    public string? For(FieldView view, FieldUnit unit)
+    /// or null when the settings are off or there's nothing the data shows. A door the calendar shuts says when it
+    /// opens (<see cref="Opening"/>) instead, with "Shut." first unless <paramref name="shutSaid"/>.</summary>
+    public string? For(FieldView view, FieldUnit unit, bool shutSaid = false)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(unit);
+        if (Opening?.For(view, unit) is { } opens)
+        {
+            return shutSaid ? Capital(opens) : $"Shut. {Capital(opens)}";
+        }
         if (!on() || view.MapId is not { } map || unit.Kind is FieldKind.Person or FieldKind.Enemy ||
             unit.Door is { } door && (door.Opened || door.Lock == Unlocked))
         {
@@ -93,9 +101,10 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
         {
             return null;
         }
-        var line = string.Join(", ", parts);
-        return char.ToUpperInvariant(line[0]) + line[1..];
+        return Capital(string.Join(", ", parts));
     }
+
+    private static string Capital(string line) => char.ToUpperInvariant(line[0]) + line[1..];
 
     // What turns flag on, as "waits for ...", or null when the data shows nothing the player can do.
     private string? Cause(FieldView view, Mechanism gate, IReadOnlyList<Mechanism> mechanisms, int flag)
