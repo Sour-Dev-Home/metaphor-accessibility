@@ -40,8 +40,8 @@ shuffled code).
    The Ghidra query tooling refuses protected code (`.text1`, `.xcode`, `.xtext`) and stops at a stub's jump into it
    ([how](../contributors/how-to/query-the-ghidra-project.md#ask-it)): don't work around a `# refused:` answer.
 4. **Review before the full run**: spawn a read-only reviewer on `git diff origin/main` (it includes uncommitted
-   work), told to disprove that the change meets the issue and AGENTS.md rules 1 and 9, with findings at file:line
-   tagged CONFIRMED or PLAUSIBLE. Wait for it in the turn, fix every CONFIRMED bug, and list what you left in the
+   work), told to disprove that the change meets the issue and AGENTS.md rules 1 (with its control search) and 9,
+   with findings at file:line tagged CONFIRMED or PLAUSIBLE. Wait for it in the turn, fix every CONFIRMED bug, and list what you left in the
    report. It comes before the PR because auto-merge queues the PR at once (#1042), and before the full run so its
    fixes don't force a second one.
 5. **One full run**: stage everything (`git add -A`), then run `bash scripts/check.sh full` alone in its own call and

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The walk viewer (#2401): reads the virtual walk's trace (the FieldWalk tool's trace option) and the field data, and writes
+       each map's floor, things and the walk's path as self-contained SVG and HTML in out/walk-view/, git-ignored. A
+       local tool, never shipped in the mod. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The trace's line and map records, so the writer and the reader can't drift apart. -->
+    <ProjectReference Include="..\Metaphor.FieldWalk\Metaphor.FieldWalk.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -11,10 +11,11 @@ public static class SweepCommand
 {
     /// <summary>The commands' usage.</summary>
     public const string Usage =
-        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>] [--field <settings>]\n" +
-        "       Metaphor.FieldWalk flag <a walked dungeon flag, 0x3c0c on> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>]\n" +
-        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>] [--field <settings>]\n" +
+        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>] [--field <settings>] [--trace <dir>]\n" +
+        "       Metaphor.FieldWalk flag <a walked dungeon flag, 0x3c0c on> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>] [--trace <dir>]\n" +
+        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>] [--field <settings>] [--trace <dir>]\n" +
         "       Metaphor.FieldWalk similarity <sessions folder>\n" +
+        "       --trace: write each walk's steps and maps to <dir>, for tools/Metaphor.WalkView\n" +
         "       --field: the field settings a walk has on, such as routeCrossings,shutDoors; \"\" for the defaults";
 
     /// <summary>The settings file the walks of <paramref name="args"/> have: <c>--field</c>'s, or the sweep's.</summary>
@@ -62,6 +63,7 @@ public static class SweepCommand
         Func<IWalkPlayer> stagePlayer = () => new FollowTheModPlayer(maxPresses: Sweep.StagePresses);
         var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
         string? events = null;
+        WalkTrace? trace = null;
         var settings = SettingsOf(args);
         for (var i = 1; i < args.Length; i++)
         {
@@ -75,6 +77,9 @@ public static class SweepCommand
                     break;
                 case "--field" when i + 1 < args.Length:
                     i++;
+                    break;
+                case "--trace" when i + 1 < args.Length:
+                    trace = new WalkTrace(args[++i]);
                     break;
                 case "--transcript":
                     transcript = true;
@@ -113,16 +118,16 @@ public static class SweepCommand
         }
         if (args[0] == "row")
         {
-            return row is { } wanted ? Row(walks, wanted, player(), settings, transcript, output, error) : Fail(error);
+            return row is { } wanted ? Row(walks, wanted, player(), settings, transcript, trace, output, error) : Fail(error);
         }
         if (args[0] == "flag")
         {
             return row is { } flag && events is not null
-                ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer, settings, transcript, output, error)
+                ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer, settings, transcript, trace, output, error)
                 : Fail(error);
         }
-        var stages = Sweep.Stages(walks, Dungeon.Walked, stagePlayer, error.WriteLine, settings);
-        var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings), walks, TimeWalks.Load(data, walks), stages);
+        var stages = Sweep.Stages(walks, Dungeon.Walked, stagePlayer, error.WriteLine, settings, trace);
+        var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings, trace), walks, TimeWalks.Load(data, walks), stages);
         var maps = rowsOnly ? [] : Sweep.Maps(walks, error.WriteLine);
         var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings,
             ChapterRows.Of(File.ReadAllText(Path.Combine(data, "objectives", "chapters.json"))));
@@ -134,7 +139,7 @@ public static class SweepCommand
         return 0;
     }
 
-    private static int Row(RealWalks walks, int wanted, IWalkPlayer player, string settings, bool transcript, TextWriter output, TextWriter error)
+    private static int Row(RealWalks walks, int wanted, IWalkPlayer player, string settings, bool transcript, WalkTrace? trace, TextWriter output, TextWriter error)
     {
         if (walks.Rows.FirstOrDefault(row => row.Row == wanted) is not { } row)
         {
@@ -154,10 +159,10 @@ public static class SweepCommand
             $"start ({start.X:0}, {start.Y:0}, {start.Z:0}), ground {Height(map.GroundAt(start.X, start.Z, start.Y, 200))}"));
         using var field = VirtualField.Start(walks.Fixture(plan), settings);
         var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
-        return Play(session, $"row {wanted}", player, transcript, output);
+        return Play(session, $"row {wanted}", player, transcript, trace, output);
     }
 
-    private static int Flag(StageWalks stages, int wanted, Func<IWalkPlayer> player, string settings, bool transcript, TextWriter output, TextWriter error)
+    private static int Flag(StageWalks stages, int wanted, Func<IWalkPlayer> player, string settings, bool transcript, WalkTrace? trace, TextWriter output, TextWriter error)
     {
         if (stages.Plans.FirstOrDefault(plan => plan.Flag == wanted) is not { } plan)
         {
@@ -187,12 +192,13 @@ public static class SweepCommand
                     output.WriteLine(entry.ToString());
                 }
             }
+            trace?.Write(summary, session);
             output.Write(summary.ToText());
         });
         return walk.Reached ? 0 : 1;
     }
 
-    private static int Play(WalkSession session, string name, IWalkPlayer player, bool transcript, TextWriter output)
+    private static int Play(WalkSession session, string name, IWalkPlayer player, bool transcript, WalkTrace? trace, TextWriter output)
     {
         player.Play(session);
         if (transcript)
@@ -202,7 +208,9 @@ public static class SweepCommand
                 output.WriteLine(entry.ToString());
             }
         }
-        output.Write(WalkSummary.Of(name, player.Name, session).ToText());
+        var summary = WalkSummary.Of(name, player.Name, session);
+        trace?.Write(summary, session);
+        output.Write(summary.ToText());
         return session.Reached ? 0 : 1;
     }
 

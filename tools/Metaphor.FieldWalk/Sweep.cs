@@ -73,7 +73,7 @@ public static partial class Sweep
     public const int MapRouteCells = 150_000;
 
     /// <summary>Walks every row of <paramref name="walks"/> with the player <paramref name="player"/> makes.</summary>
-    public static IReadOnlyList<RowWalk> Rows(RealWalks walks, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings)
+    public static IReadOnlyList<RowWalk> Rows(RealWalks walks, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings, WalkTrace? trace = null)
     {
         ArgumentNullException.ThrowIfNull(walks);
         ArgumentNullException.ThrowIfNull(player);
@@ -100,6 +100,7 @@ public static partial class Sweep
             var walker = player();
             walker.Play(session);
             var summary = WalkSummary.Of(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}"), walker.Name, session);
+            trace?.Write(summary, session);
             results.Add(new(
                 row.Row, row.Target, trigger, plan.Goal.Map, true, summary.Reached, summary.Milliseconds,
                 summary.ObjectivePresses, summary.NoMarker, summary.Reached ? "" : Reason(session, summary), Crossed(field.Game),
@@ -212,16 +213,16 @@ public static partial class Sweep
     /// <summary>Walks the stages of each of <paramref name="dungeons"/> in turn, over <paramref name="walks"/> (the sweep's
     /// dungeons are <see cref="Dungeon.Walked"/>, #2392).</summary>
     public static IReadOnlyList<StageWalk> Stages(
-        RealWalks walks, IEnumerable<Dungeon> dungeons, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings)
+        RealWalks walks, IEnumerable<Dungeon> dungeons, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings, WalkTrace? trace = null)
     {
         ArgumentNullException.ThrowIfNull(walks);
         ArgumentNullException.ThrowIfNull(dungeons);
-        return dungeons.SelectMany(dungeon => Stages(new StageWalks(walks, dungeon), player, progress, settings)).ToList();
+        return dungeons.SelectMany(dungeon => Stages(new StageWalks(walks, dungeon), player, progress, settings, trace)).ToList();
     }
 
     /// <summary>Walks every dungeon stage of <paramref name="stages"/> with the player <paramref name="player"/> makes.
     /// </summary>
-    public static IReadOnlyList<StageWalk> Stages(StageWalks stages, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings)
+    public static IReadOnlyList<StageWalk> Stages(StageWalks stages, Func<IWalkPlayer> player, Action<string>? progress = null, string settings = Settings, WalkTrace? trace = null)
     {
         ArgumentNullException.ThrowIfNull(stages);
         ArgumentNullException.ThrowIfNull(player);
@@ -233,7 +234,7 @@ public static partial class Sweep
                 results.Add(Unwalked(plan, results));
                 continue;
             }
-            var walk = StageRun.Walk(stages, plan, player, settings);
+            var walk = StageRun.Walk(stages, plan, player, settings, trace is null ? null : trace.Write);
             results.Add(walk);
             progress?.Invoke(string.Create(CultureInfo.InvariantCulture,
                 $"flag 0x{plan.Flag:x}: {(walk.Reached ? "reached" : $"stopped on map {walk.StoppedOn}: {walk.Reason}")}"));
