@@ -180,7 +180,8 @@ public static class GuidanceReportRun
     }
 
     private static string End(QuestEnd e) =>
-        $"{{\"field\": {OptStr(e.Field)}, \"status\": {Str(e.Status)}, \"released\": {(e.Released ? "true" : "false")}}}";
+        $"{{\"field\": {OptStr(e.Field)}, \"status\": {Str(e.Status)}, \"released\": {(e.Released ? "true" : "false")}" +
+        (e.Evidence is { } evidence ? $", \"evidence\": {Str(evidence)}}}" : "}");
 
     private static string Counts(IReadOnlyList<GuidanceLine> lines) => "{" + string.Join(", ",
         GuidanceReport.Checks.Select(c => $"{Str(c)}: {Int(lines.Count(l => l.Check == c))}")) + "}";

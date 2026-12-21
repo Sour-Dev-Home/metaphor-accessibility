@@ -357,6 +357,8 @@ public sealed class QuestsTests
                 [QuestNpcLayout.Path] = [.. "QNPCL"u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
                 [Metaphor.Core.Navigation.NavMapFiles.ArchivePath] = Maps(314, 184, 1),
                 [EncounterTable.Path] = new byte[0x1c],
+                [EnemyPlacementTable.Path] = [.. "ENMTBL"u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [ChestTable.Path] = [.. "TBXTBL"u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
             };
             var scripts = Scripts();
             byte[]? ReadFile(string p) => files.GetValueOrDefault(p) ?? scripts.GetValueOrDefault(p);
@@ -374,6 +376,14 @@ public sealed class QuestsTests
             Assert.Equal(1, QuestsRun.Run(["--check"], ReadFile, scripts.Keys, root, output, error));
             Assert.Contains("is stale", error.ToString(), StringComparison.Ordinal);
             Assert.Equal(2, QuestsRun.Run(["--bogus"], ReadFile, scripts.Keys, root, output, error));
+            var chests = files[ChestTable.Path];
+            files.Remove(ChestTable.Path);
+            Assert.Equal(1, QuestsRun.Run([], ReadFile, scripts.Keys, root, output, error));
+            files[ChestTable.Path] = chests;
+            var placements = files[EnemyPlacementTable.Path];
+            files.Remove(EnemyPlacementTable.Path);
+            Assert.Equal(1, QuestsRun.Run([], ReadFile, scripts.Keys, root, output, error));
+            files[EnemyPlacementTable.Path] = placements;
             files.Remove(QuestTable.Path);
             Assert.Equal(1, QuestsRun.Run([], ReadFile, scripts.Keys, root, output, error));
             File.Delete(Path.Combine(root, QuestsRun.ChaptersPath));

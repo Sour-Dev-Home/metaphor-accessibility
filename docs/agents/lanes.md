@@ -14,7 +14,7 @@ can; the other lanes own theirs.
 - Group the batch into chunks of 3 to 5 related issues: one branch and one PR per chunk, from the latest `origin/main`.
 - Base each chunk on `main`. When it touches files that an unmerged PR of yours also touches, wait for that PR to
   merge (`bash scripts/dev/queue.sh`) or work a different chunk meanwhile.
-- When the merge queue rejects a PR for a conflict, merge `main`, regenerate the generated files, rerun `full` and push a
+- When the merge queue rejects a PR for a conflict, merge `main`, regenerate the generated files, rerun `affected` and push a
   fix commit.
 
 ## Each issue
@@ -45,7 +45,8 @@ open, put them in your report.
 
 - Edit files with the Edit tool. Commit subjects are typed, bodies at most 5 lines; a merge from `main` is
   `chore: merge main into <branch>`.
-- `bash scripts/check.sh full` passes before every push, printing to the console. Quote its summary line in your reply.
+- `bash scripts/check.sh affected` passes before every push, printing to the console; it runs `full` itself unless the
+  change is in one [scope](../contributors/reference/checks.md#affected-only-check). Quote its summary line in your reply.
 - In the security-review scope, follow [the guards' steps](workflow.md#hook-loading-install-or-update-code-and-the-guards).
 - PR body in the `pr` skill's shape (Summary, Evidence before and after, Merge Danger), then
   [deliver](workflow.md#deliver) with auto-merge.

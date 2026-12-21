@@ -144,6 +144,30 @@ public sealed class GuidanceQuestsTests
     }
 
     [Fact]
+    public void APlaceFoundFromTheScriptsPlacesTheTargetWithItsEvidence()
+    {
+        // #2426: no site or person places these targets; their scripts placed one at the town's arrival and a chest on
+        // the house's loft, the other at the loft's chest only.
+        const string Arrival = """{"field": "f_0001_001", "at": [0, 0, 0], "evidence": "arrival", "from": "arrival 0 of its destination, a fallback"}""";
+        const string Chest = """{"field": "f_0001_002", "at": [2100, 500, 100], "evidence": "chest", "from": "init/fini_0001_002 init: chest row 3"}""";
+        static string Placed(int id, string places) =>
+            Quest(id, "quest", "", "null", "", $$"""{"field": "f_0001_001", "travel": [], "sites": [], "people": [], "places": [{{places}}]}""", "");
+        var quests = "{\"quests\": [" + Placed(8, Arrival + ", " + Chest) + ", " + Placed(9, Chest) + "]}";
+
+        var (lines, found) = GuidanceReport.Report(Inputs() with { Quests = quests });
+
+        // The best place counts, with its evidence; the loft alone is an island, its line naming the chest.
+        Assert.Equal(["8 reachable f_0001_001 arrival", "9 island f_0001_002 chest"],
+            found.Select(q => $"{q.Quest} {q.Target.Status} {q.Target.Field} {q.Target.Evidence}"));
+        Assert.Equal(["f_0001_002: quest 9 target: island, chest init/fini_0001_002 init: chest row 3: at (2100, 100), areas 1 (50 cells) off the main floor; joined by none found"],
+            lines.Where(l => l.Check == GuidanceReport.QuestReach).Select(l => $"{l.Field}: {l.Detail}"));
+        using var doc = JsonDocument.Parse(GuidanceReportRun.Write(lines, found));
+        var row = doc.RootElement.GetProperty("quests")[0];
+        Assert.Equal("arrival", row.GetProperty("target").GetProperty("evidence").GetString());
+        Assert.False(row.GetProperty("giver").TryGetProperty("evidence", out _));
+    }
+
+    [Fact]
     public void AFastTravelPointsFieldIsAWayIn()
     {
         var inputs = Inputs() with

@@ -21,14 +21,14 @@ public sealed record QuestTravel(string Region, int Id, string Script);
 public sealed record Quest(QuestRecord Record, string Kind, string Objective, int? Chapter, string? ChapterFrom,
     BountyRow? Counter, int? Appears, int? Leaves, IReadOnlyList<(int? On, int? Off)> Hidden, IReadOnlyList<QuestPerson> People,
     string? Destination, IReadOnlyList<QuestTravel> Travel, string Proof, IReadOnlyList<QuestSite> Sites,
-    IReadOnlyList<QuestEnemy> Enemies, QuestLoop? Loop = null);
+    IReadOnlyList<QuestEnemy> Enemies, QuestLoop? Loop = null, IReadOnlyList<QuestPlace>? Places = null, string? Unplaced = null);
 
 /// <summary>The inputs <see cref="Quests.Build"/> joins: each map id's field, each field's world model entry, each
-/// enemy's encounters, each story flag's chapter, and the travel destinations (<c>data/travel</c>) with their maps
-/// and fields.</summary>
+/// enemy's encounters, each story flag's chapter, the travel destinations (<c>data/travel</c>) with their maps
+/// and fields, and the tables a target with no place is placed from (#2426).</summary>
 public sealed record QuestJoins(Func<int, string?> FieldOf, Func<string, JsonElement?> World,
     Func<int, IReadOnlyList<int>> EncountersOf, Func<int, int?> ChapterOf,
-    IReadOnlyList<(QuestTravel Travel, int Map, string Field)> Destinations);
+    IReadOnlyList<(QuestTravel Travel, int Map, string Field)> Destinations, QuestPlaceTables? Tables = null);
 
 /// <summary>Quests and bounties (#2194, docs/findings/quests-and-bounties-static.md): per quest the giver, when it opens,
 /// its deadline, its target (destination map, the fields whose scripts read it, the people and enemies there) and its
@@ -45,13 +45,14 @@ public static class Quests
     /// <summary>Values read from the data only, not from the game's code or a session. The appear and leave flags, the
     /// hiding pairs, the calendar gates and <c>spawns</c> are proven from <c>0x55d5e0</c> and <c>0x55ce20</c> (#2249).</summary>
     public static IReadOnlyList<string> Unverified { get; } =
-        ["chapter", "giver", "virtue", "enemies", "at", "starts", "ends"];
+        ["chapter", "giver", "virtue", "enemies", "at", "starts", "ends", "places"];
 
     private const int BountyType = 4;
 
     /// <summary>The quests, joined.</summary>
     public static IReadOnlyList<Quest> Build(IReadOnlyList<QuestRecord> records, IReadOnlyList<BountyRow> counter,
-        IReadOnlyList<QuestNpc> people, IReadOnlyList<QuestSite> sites, QuestJoins joins, QuestScripts? scripts = null)
+        IReadOnlyList<QuestNpc> people, IReadOnlyList<QuestSite> sites, QuestJoins joins, QuestScripts? scripts = null,
+        QuestPlaces? places = null)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(counter);
@@ -87,11 +88,17 @@ public static class Quests
             var proven = mine.Any(s => !travelMaps.Contains(s.Field)) ||
                 (givers.Count > 0 && persons.Any(p => !p.Giver && p.Field is not null && !giverFields.Contains(p.Field))) ||
                 mine.Any(s => TravelTo(s, joins) is { } to && to == destination);
+            var peopleScripts = rows.Where(p => p.Script.Length > 0).Select(p => "npc/" + p.Script).ToList();
+            // A target its sites and people don't place is placed from the scripts that name it (#2426).
+            var placed = mine.Any(s => s.At is not null && TravelTo(s, joins) is null) || persons.Any(p => !p.Giver && p.At.Count > 0);
+            var (found, unplaced) = placed || places is null || joins.Tables is not { } tables
+                ? ([], null)
+                : places.For(r.Id, r.Needs?.Id, peopleScripts, destination, joins.World, tables with { TravelMaps = travelMaps });
             quests.Add(new(r, r.Type == BountyType ? "bounty" : "quest", Objective(r), chapter, chapterFrom, row, appears,
                 leaves, hidden, persons, destination, travel, proven ? "proven" : "guessed", mine,
                 [.. r.Targets.Select(t => new QuestEnemy(t.Id, t.Count, joins.EncountersOf(t.Id)))],
-                scripts?.For(r.Id, rows.Where(p => p.Script.Length > 0).Select(p => "npc/" + p.Script),
-                    row is { } counted ? QuestScripts.ClerkFunction(counted.Row) : null)));
+                scripts?.For(r.Id, peopleScripts, row is { } counted ? QuestScripts.ClerkFunction(counted.Row) : null),
+                found, unplaced));
         }
         return quests;
     }
@@ -176,7 +183,9 @@ public static class Quests
             .Append(", \"sites\": [").AppendJoin(", ", q.Sites.Select(s => Site(s, joins))).Append(']')
             .Append(", \"people\": [").AppendJoin(", ", q.People.Where(p => !p.Giver).Select(Person)).Append(']')
             .Append(", \"enemies\": [").AppendJoin(", ", q.Enemies.Select(EnemyJson)).Append(']')
-            .Append(", \"needs\": ").Append(r.Needs is { } n ? Item(n) : "null").Append('}')
+            .Append(", \"needs\": ").Append(r.Needs is { } n ? Item(n) : "null")
+            .Append(", \"places\": [").AppendJoin(", ", (q.Places ?? []).Select(Place)).Append(']')
+            .Append(", \"unplaced\": ").Append(OptStr(q.Unplaced)).Append('}')
             .Append(", \"rewards\": {\"money\": ").Append(r.Money.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Append(", \"items\": [").AppendJoin(", ", r.Rewards.Select(Item)).Append(']')
             .Append(", \"virtue\": ").Append(r.Virtue is { } v ? $"{{\"type\": {Int(v)}, \"points\": {Opt(r.VirtuePoints)}}}" : "null")
@@ -206,6 +215,9 @@ public static class Quests
     private static string Site(QuestSite s, QuestJoins joins) =>
         $"{{\"field\": {Str(s.Field)}, \"script\": {Str(s.Script)}, \"function\": {Str(s.Function)}, " +
         $"\"call\": {Str(s.Call)}, \"at\": {(s.At is { } at ? Vec(at) : "null")}, \"to\": {OptStr(TravelTo(s, joins))}}}";
+
+    private static string Place(QuestPlace p) =>
+        $"{{\"field\": {Str(p.Field)}, \"at\": {Vec(p.At)}, \"evidence\": {Str(p.Evidence)}, \"from\": {Str(p.From)}}}";
 
     private static string EnemyJson(QuestEnemy e) =>
         $"{{\"id\": {Int(e.Id)}, \"count\": {Int(e.Count)}, \"encounters\": [{string.Join(", ", e.Encounters.Select(Int))}]}}";

@@ -9,6 +9,7 @@ One command runs every check, locally (Git Bash on Windows) and in CI:
 | `scripts/check.sh pre-push` | every pushed commit's message (as CI does, #2251; the commit-msg hook misses rebases and cherry-picks), leaving out what `origin/main` holds and, in CI, all of them: the merge queue's squash commit is GitHub's (#2264), then the Release build and `Unit` and `RoundTrip` tests when the pushed commits change code (refs on stdin) | pre-push hook |
 | `scripts/check.sh rules` | repo rules on every tracked file in CI; locally on the files changed since `origin/main` (every file without `origin/main`, when the rules change, or with `METAPHOR_SCAN_ALL=1`) | CI on Ubuntu |
 | `scripts/check.sh full` | repo rules, then the .NET build, `Unit` and `RoundTrip` tests, each new or changed test 20 times and the quarantine check ([flaky tests](#flaky-tests)), formatting, the scripts' own Pester tests (Pester 5 or later; a version other than the pin warns) and the check-script suites ([`run-check-suites.sh`](../../../scripts/check/run-check-suites.sh)) | CI: Linux on pull requests, Windows in the merge queue and on `main` (see below) |
+| `scripts/check.sh affected` | for a change confined to one scope ([affected-only check](#affected-only-check)): repo rules as `full` runs them, then restore, build and tests of the projects it reaches, the architecture tests, the quarantine check and repeats, formatting of the changed C# and `docs` when docs changed; any other change says why and runs `full` | agents, before hand-back (a trial from 2026-12-20) |
 | `scripts/check.sh docs` | broken relative links and anchors, links to missing paths on this repository's main branch, and relative links under `.github/` fail; Markdown lint, Vale and ADRs over 250 words warn | CI on Ubuntu |
 | `scripts/check.sh slow` | Stryker.NET mutation testing of `Metaphor.Core`, the parsers' property tests at 10,000 cases from fresh seeds (ADR 0015) and a jscpd duplication report, into `artifacts/slow/`; reports only, fails only when a tool can't run | weekly CI on Windows (`slow.yml`, incremental; monthly full; also run by hand, see [the slow suite's modes](#the-slow-suites-modes)); never gates a merge |
 | `scripts/check.sh signatures [EXE]` | each hook signature matches exactly once in the game exe on disk, no launch ([how-to](../how-to/check-hook-signatures.md)) | locally, before a hook PR |
@@ -78,6 +79,35 @@ its pass. It prints which parent passes it relied on and records them with the p
 `full <tree> merge <parent tree> <parent tree>`, with
 `-` for a parent without one, whose side then counts as reaching everything. Without a pass for either parent, or in
 CI or with `METAPHOR_FULL_TESTS=1`, `full` runs everything.
+
+## Affected-only check
+
+A trial the maintainer approved on 2026-12-20 (#2414), to review after a week: agents run `bash scripts/check.sh
+affected` instead of `full`. It compares the staged tree with its merge base with `origin/main`. When every changed
+file is in one scope, it runs only what that scope reaches; otherwise it prints why and runs `full` itself. CI and the
+merge queue still run everything.
+
+The scopes:
+
+- one project under `tools/`, with its own test files: those in a test project that references it, in a folder or
+  file named for it, that no project file links in;
+- one `src/Metaphor.Features.*` project, with its test project and its settings snapshot;
+- docs only: `docs/` and Markdown anywhere.
+
+Docs join any one scope, and so does a `data/` file the scope's own C# names in a string literal (what it writes or
+reads); the tests [`what-runs.sh`](../../../scripts/ci/what-runs.sh) picks for that file run too. A project file, more than one scope, anything else (`Metaphor.Core`, `Metaphor.Hooks`,
+`Metaphor.Composition`, `installer/`, shared test code, the architecture tests), the security-review scope (its stamp
+needs `full`), and anything [`what-runs.sh`](../../../scripts/ci/what-runs.sh) says builds the whole solution or runs
+the Pester or check-script suites (scripts, `.github/`, `.claude/`, the agent rules) run `full`. A feature's own
+files are the exception: the Pester tests read them only through the hook layer's build, which the architecture tests
+build too. The rules are in
+[`affected.sh`](../../../scripts/check/affected.sh).
+
+A pass records `affected <tree> <merge base>`; `full` never reuses it. `pre-push` accepts it only when the pushed
+commit's change since `origin/main` has the same merge base and is still eligible; otherwise it builds and tests as it
+would with no pass. The repo rules (game content, personal information, paths), the commit-message check and the
+security stamp are unchanged: the stamp still needs a `full`.
+Each run's step times go to `check-run-history` under the stage name `affected`, beside `full`'s, for the review.
 
 ## RoundTrip tests
 
