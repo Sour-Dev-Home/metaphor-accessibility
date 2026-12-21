@@ -28,6 +28,8 @@
     <ProjectReference Include="..\..\tools\Metaphor.NavSounds\Metaphor.NavSounds.csproj" />
     <!-- The field geometry tool (#1619 item 1), tested on made-up layout and .NAV bytes. -->
     <ProjectReference Include="..\..\tools\Metaphor.FieldGeometry\Metaphor.FieldGeometry.csproj" />
+    <!-- The guidance demo's API (#2408), checked against the beacon and planner built here directly. -->
+    <ProjectReference Include="..\..\tools\Metaphor.GuidanceDemo\Metaphor.GuidanceDemo.csproj" />
   </ItemGroup>
 
 </Project>

@@ -123,6 +123,12 @@
           "Metaphor.Features.Field": "[1.0.0, )"
         }
       },
+      "metaphor.guidancedemo": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Features.Field": "[1.0.0, )"
+        }
+      },
       "metaphor.navsounds": {
         "type": "Project",
         "dependencies": {

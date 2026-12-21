@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The guidance demo's API (#2408): the mod's route planner and beacon on a made-up level, as JSON text in and out.
+       A plain library, so a WebAssembly host (pending, README.md) and the .NET tests run the same DLL.
+       A local tool, never shipped in the mod. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The production guidance code, unchanged: routes from Core, the beacon from the field feature. -->
+    <ProjectReference Include="..\..\src\Metaphor.Features.Field\Metaphor.Features.Field.csproj" />
+  </ItemGroup>
+
+</Project>
