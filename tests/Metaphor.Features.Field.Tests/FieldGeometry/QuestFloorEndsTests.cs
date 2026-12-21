@@ -53,7 +53,9 @@ public sealed class QuestFloorEndsTests
                 ("Quest_GetStatus", [303L]), ("FldSaveEntryGimmickDestination_Register", [5L, 500L]),
                 ("FldSaveEntryGimmickDestination_Register", [5L, 501L]),
                 ("Quest_GetStatus", [304L]), ("FldSaveEntryEnemyCheckScript_Register", [11L, 2L]), ("addEnemy_quest_304", [11L]),
-                ("Quest_GetStatus", [999L]), ("FldSaveEntryGimmickDestination_Register", [2L, 41L])),
+                ("Quest_GetStatus", [999L]), ("FldSaveEntryGimmickDestination_Register", [2L, 41L]),
+                // After quest 302's read, one of a quest in a variable: its chest row is no constant quest's.
+                ("Quest_GetStatus", [302L]), ("Quest_GetStatus", [null]), ("FldSaveEntryGimmickDestination_Register", [2L, 41L])),
             Fn("addEnemy_quest_304", ("FldSaveEntryEnemyCheckScript_AddEnemyTableNo", [null, 1L]),
                 ("FldSaveEntryEnemyCheckScript_AddEnemyTableNo", [null, 0L]))),
         // Each gather point passes its row to the quest's helper; the third passes another.

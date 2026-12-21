@@ -15,7 +15,7 @@ public sealed record QuestTurnIn(int Quest, string Kind, int? Follower, int? Ran
 /// <summary>A barracks clerk: a placed person whose talk is the bounty board's (#2435).</summary>
 public sealed record BountyClerk(string Field, string Name, Vector3 At, string Function);
 
-/// <summary>The turn-ins the people's report calls don't give (#2435, docs/findings/side-quests-static.md), on game build
+/// <summary>The turn-ins the people's report calls don't give (#2435, docs/findings/side-dungeon-floor-ends-and-turn-ins-static.md), on game build
 /// 548ddc95… (Steam build 18330018):
 /// <list type="bullet">
 /// <item><see cref="Follower"/>: the followers' scripts carry <see cref="RankFunction"/>, which builds, for a follower

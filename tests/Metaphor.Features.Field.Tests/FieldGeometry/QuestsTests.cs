@@ -350,7 +350,10 @@ public sealed class QuestsTests
             File.WriteAllText(Path.Combine(root, QuestsRun.RowsPath), """{"rows": [{"row": 62, "starts": "0x11c7"}]}""");
             Directory.CreateDirectory(Path.Combine(root, "data", "people"));
             Directory.CreateDirectory(Path.Combine(root, "data", "fields"));
-            File.WriteAllText(Path.Combine(root, QuestsRun.PlacementsPath), """{"people": []}""");
+            // A clerk whose talk opens the bounty board (#2435).
+            File.WriteAllText(Path.Combine(root, QuestsRun.PlacementsPath), """
+                {"people": [{"field": "f_0184_001", "name": "clerk", "talkScript": "npc_BARRACK", "function": "talk01", "at": [1, 0, 2]}]}
+                """);
             File.WriteAllText(Path.Combine(root, WorldCheckRun.ReleasedList), "f_0184_001\n");
             File.WriteAllText(Path.Combine(root, QuestsRun.TravelFolder, "grand.json"),
                 """{"destinations": [{"id": 8, "map": 314, "field": "f_0184_001", "script": "Grand_GoTo_D3"}, {"id": 9, "map": -1}]}""");
@@ -365,12 +368,21 @@ public sealed class QuestsTests
                 [ChestTable.Path] = [.. "TBXTBL"u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
             };
             var scripts = Scripts();
+            scripts["COMMON/field/source/script/npc/npc_BARRACK.cnut"] = DungeonMechanismsTests.Script(
+                DungeonMechanismsTests.Fn("talk01", (QuestTurnIns.BoardCall, [])));
             byte[]? ReadFile(string p) => files.GetValueOrDefault(p) ?? scripts.GetValueOrDefault(p);
             var output = new StringWriter();
             var error = new StringWriter();
 
             Assert.Equal(0, QuestsRun.Run([], ReadFile, scripts.Keys, root, output, error));
             Assert.Contains("1 quests, 1 bounties, 1 targets proven, 1 with a chapter", output.ToString(), StringComparison.Ordinal);
+            // #2434, #2435: the floor ends, turn-ins and clerks follow the quests.
+            using (var written = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, QuestsRun.DataPath))))
+            {
+                Assert.Equal(0, written.RootElement.GetProperty("floorEnds").GetArrayLength());
+                Assert.Equal(System.Text.Json.JsonValueKind.Array, written.RootElement.GetProperty("turnIns").ValueKind);
+                Assert.Equal("clerk", written.RootElement.GetProperty("clerks")[0].GetProperty("name").GetString());
+            }
             Assert.Equal(0, QuestsRun.Run(["--check"], ReadFile, scripts.Keys, root, output, error));
             Assert.Contains("is current", output.ToString(), StringComparison.Ordinal);
 

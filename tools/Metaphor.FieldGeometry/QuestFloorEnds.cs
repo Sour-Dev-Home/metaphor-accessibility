@@ -16,7 +16,7 @@ public sealed record FloorEndThing(string Name, Vector3 At);
 public sealed record FloorEnd(string Field, int Quest, string Kind, IReadOnlyList<FloorEndThing> Things, string From);
 
 /// <summary>Where a side-dungeon quest ends on its floor besides a boss door (#2434,
-/// docs/findings/side-dungeon-entrances-and-ends-static.md), read from the floor's scripts on game build 548ddc95…
+/// docs/findings/side-dungeon-floor-ends-and-turn-ins-static.md), read from the floor's scripts on game build 548ddc95…
 /// (Steam build 18330018). A floor is a field of the quest's dungeon other than its entrance (same group and tens, as
 /// <see cref="SideDungeonGuide"/> takes it). Four kinds, each naming the quest by a constant:
 /// <list type="bullet">
@@ -29,8 +29,9 @@ public sealed record FloorEnd(string Field, int Quest, string Kind, IReadOnlyLis
 /// row; and the enemy rows <see cref="Spawns"/> that a function of the same script adds
 /// (<c>FldSaveEntryEnemyCheckScript_AddEnemyTableNo</c>), at their spawns.</item>
 /// </list>
-/// That each of these is the quest's end is read from the call names and the scripts' order only
-/// [NEEDS VERIFICATION].</summary>
+/// The scan reads each function straight down and ignores its branches, so a call in a branch that doesn't test the
+/// quest last read is still taken as that quest's. That each of these is the quest's end is read from the call names and
+/// the scripts' order only [NEEDS VERIFICATION].</summary>
 public static class QuestFloorEnds
 {
     /// <summary>A walk-in volume whose function starts the quest's battle.</summary>
@@ -96,9 +97,10 @@ public static class QuestFloorEnds
                 int? quest = null;
                 foreach (var c in calls[function.Name!])
                 {
-                    if (c.Name == ReadCall && c.Number(0) is { } read0)
+                    if (c.Name == ReadCall)
                     {
-                        quest = (int)read0;
+                        // A read of a quest held in a variable names none: what follows it is no constant quest's.
+                        quest = c.Number(0) is { } read0 ? (int)read0 : null;
                         continue;
                     }
                     if (quest is not { } q || !quests.Contains(q))

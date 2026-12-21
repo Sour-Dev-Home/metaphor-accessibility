@@ -130,6 +130,11 @@ No loop goes round: 48 of 100 legs reached, 27 of the 62 with a walk. Where they
 So 16 loops stop at the giver, 4 at the floor's end (8, 18, 88, 113) and 1 at the turn-in (89). Every leg's reason is in
 the coverage page's second Quest dungeons table.
 
+Since #2434 and #2435 the end leg walks to the floor ends the scripts place, and a follower's or event's turn-in is
+skipped ([`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)): 2 loops
+go round (18, 89), 56 of 92 legs are reached, 35 of the 71 with a walk; 16 loops stop at the giver and 3 at the floor's
+end (8, 88, 113).
+
 ## Steps
 
 .NET SDK 9.0, 2026-12-21; `METAPHOR_GAME_EXE` set to the Steam install's exe. In Git Bash from the repository root:
