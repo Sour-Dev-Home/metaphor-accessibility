@@ -2,7 +2,7 @@
 # The one check command. Local hooks and CI both run it, so their checks never drift apart.
 # This file holds only main (the stage dispatch, with the pr-body case), the constants, the module loading and the
 # stages that span modules (commits_stage, hooks_path_check, pre_commit_checks). Each concern lives in a module under
-# scripts/check/ (report, run, pool, docs, build, message, review, rules, size); ADR 0013 says why.
+# scripts/check/ (report, run, pool, docs, build, message, review, rules, size, affected); ADR 0013 says why.
 #
 #   scripts/check.sh fast    repo rules on staged files
 #   scripts/check.sh pre-commit   fast, then formatting, docs and signatures when their files are staged (the hook)
@@ -19,6 +19,11 @@
 #   scripts/check.sh full    repo rules, build, Unit and RoundTrip tests, formatting, smoke and deploy script tests, check-script suites (CI: Windows in the merge queue, Linux on PRs)
 #                            Locally, on a merge whose parents' trees have recorded passes, only the rules and what
 #                            both sides' changes reach (scripts/check/merge.sh, ADR 0021)
+#   scripts/check.sh affected    the agents' local check (#2414, a trial from 2026-12-20): a change confined to one tool,
+#                                one feature or the docs (scripts/check/affected.sh says which) builds and tests what it
+#                                reaches, with the architecture tests and full's rules scan, and records an `affected`
+#                                pass that pre-push accepts only while the pushed change is still eligible; any other
+#                                change says why and runs `full`
 #   scripts/check.sh docs    broken links fail; Markdown lint, Vale and ADR length warn (CI on Ubuntu)
 #   scripts/check.sh slow    mutation and property tests and a duplication report, report only (weekly CI on Windows)
 #   scripts/check.sh signatures [EXE]    each hook signature matches exactly once in the game exe (local, before a hook PR)
@@ -83,6 +88,19 @@ main() {
   local merge_hook=""
   stage="${1:-}"
   [ "$stage" != pre-merge-commit ] || stage=pre-commit merge_hook=merge
+  if [ "$stage" = affected ] || [ "$stage" = pre-push ]; then
+    # shellcheck source=check/affected.sh
+    source "$check_dir/check/affected.sh" || die "could not load $check_dir/check/affected.sh"
+  fi
+  # An ineligible change runs full, saying why, so `affected` is always safe to ask for.
+  if [ "$stage" = affected ]; then
+    if affected_decide; then
+      echo "affected: every change is in $affected_why, so only what it reaches runs (CI runs everything)"
+    else
+      echo "affected: $affected_why, so full runs"
+      stage=full
+    fi
+  fi
   # live_log is set only once full sources scripts/check/live-log.sh; empty, it tells timed_step and finish (which every stage
   # reaches, under set -u) that there is no live log to write.
   failures=0 warnings=0 warning_log=() reused=built step_times=() failed_steps=() tmp="" locked="" waited="" live_log="" full_tree_id=""
@@ -93,7 +111,7 @@ main() {
     signatures) timed=("stage 4 (signatures)" 30 "commit $(git rev-parse --short HEAD 2> /dev/null || echo none)") ;;
     *) timed=() ;;
   esac
-  case "$stage" in full | slow | signatures | pre-push) run_logged=1 ;; *) run_logged="" ;; esac
+  case "$stage" in full | affected | slow | signatures | pre-push) run_logged=1 ;; *) run_logged="" ;; esac
 
   tmp="$(mktemp -d)" || die "could not create a temporary folder"
   run_owner=$BASHPID # finish acts only in this shell, never in a subshell that inherited the trap (#1189)
@@ -123,11 +141,22 @@ main() {
         take_lock
         live_start full "$steps"
       fi ;;
+    affected)
+      full_tree_id="$(full_tree)" || full_tree_id=""
+      # shellcheck disable=SC2046 # full_kinds prints separate words
+      if [ -n "$full_tree_id" ] && cached_pass "$full_tree_id" $(full_kinds) affected; then
+        reused=reused
+        echo "affected: reused the recorded pass for tree $full_tree_id; no checks ran (change the tree to run them again)"
+        exit 0
+      fi
+      source "$check_dir/check/live-log.sh" || die "could not load $check_dir/check/live-log.sh"
+      take_lock
+      live_start affected "$(affected_steps)" ;;
     slow | signatures) take_lock ;;
   esac
 
   case "$stage" in
-    fast | pre-commit | rules | full) ;;
+    fast | pre-commit | rules | full | affected) ;;
     commit-msg)
       [ -f "${2:-}" ] || die "commit-msg stage needs the message file"
       review_trailer "$2"
@@ -175,7 +204,7 @@ main() {
       pre_push_stage
       [ "$failures" -eq 0 ]
       exit ;;
-    *) echo "usage: scripts/check.sh fast|pre-commit|pre-merge-commit|pre-push|rules|full|docs|slow | signatures [EXE] | commit-msg FILE | commits BASE..HEAD | review-label FILE | pr-body FILE" >&2
+    *) echo "usage: scripts/check.sh fast|pre-commit|pre-merge-commit|pre-push|rules|full|affected|docs|slow | signatures [EXE] | commit-msg FILE | commits BASE..HEAD | review-label FILE | pr-body FILE" >&2
        exit 2 ;;
   esac
 
@@ -188,6 +217,15 @@ main() {
   # A change that lists no files means the listing went wrong; passing it would record a pass that scanned nothing.
   [ ! -s "$tmp/changed" ] || [ -s "$tmp/entries" ] || die "could not list the changed files"
   solution="$root/Metaphor.slnx"
+  if [ "$stage" = affected ]; then
+    [ -f "$solution" ] || die "affected stage needs $(basename "$solution") at the repository root"
+    command -v dotnet > /dev/null || die "affected stage needs the .NET SDK (dotnet) on PATH"
+    [ "${GITHUB_ACTIONS:-}" = true ] || dotnet_cap_check || die "set METAPHOR_BUILD_NODES to a whole number, or unset it"
+    if [[ $'\n'"$affected_files"$'\n' == *$'\n'docs/* || $'\n'"$affected_files"$'\n' == *.md$'\n'* ]]; then
+      bash "$check_dir/setup/install-docs-tools.sh" ||
+        die "could not install the docs tools (run: bash scripts/setup/install-docs-tools.sh)"
+    fi
+  fi
   if [ "$stage" = full ]; then
     [ -f "$solution" ] || die "full stage needs $(basename "$solution") at the repository root"
     [ -n "$merge_note" ] && [ -z "$merge_dotnet" ] || command -v dotnet > /dev/null ||
@@ -205,11 +243,12 @@ main() {
   watchdog_start "the file scan (git cat-file)"
   scan_files
   watchdog_stop
-  case "$stage" in rules | full) hooks_path_check; functions_block_check; branch_growth_check ;; esac
+  case "$stage" in rules | full | affected) hooks_path_check; functions_block_check; branch_growth_check ;; esac
   [ "$stage" != pre-commit ] || pre_commit_checks "$merge_hook"
   if [ "$stage" = full ]; then
     if [ -n "$merge_note" ]; then merge_checks; else full_dotnet_checks; fi
   fi
+  [ "$stage" != affected ] || affected_checks
   [ "$failures" -eq 0 ]
 }
 

@@ -53,9 +53,11 @@ public static class QuestsRun
             read(BountyCounterTable.Path) is not { } counterBytes || BountyCounterTable.Parse(counterBytes) is not { } counter ||
             read(QuestNpcLayout.Path) is not { } peopleBytes || QuestNpcLayout.Parse(peopleBytes) is not { } people ||
             read(NavMapFiles.ArchivePath) is not { } mapBytes || NavMapFiles.Parse(mapBytes) is not { } maps ||
-            read(EncounterTable.Path) is not { } encounterBytes || EncounterTable.Parse(encounterBytes) is not { } encounters)
+            read(EncounterTable.Path) is not { } encounterBytes || EncounterTable.Parse(encounterBytes) is not { } encounters ||
+            read(EnemyPlacementTable.Path) is not { } placementBytes || EnemyPlacementTable.Parse(placementBytes) is not { } placements ||
+            read(ChestTable.Path) is not { } chestBytes || ChestTable.Parse(chestBytes) is not { } chests)
         {
-            error.WriteLine("a quest, bounty, quest people, map or enemy table couldn't be read from the archive");
+            error.WriteLine("a quest, bounty, quest people, map, enemy, enemy placement or chest table couldn't be read from the archive");
             return 1;
         }
         var worlds = new Dictionary<string, JsonElement?>(StringComparer.Ordinal);
@@ -74,8 +76,9 @@ public static class QuestsRun
         var sites = QuestSites.Find(scripts, read, World);
         var joins = new QuestJoins(FieldOf, World,
             enemy => [.. encounters.Where(e => e.Enemies.Contains(enemy)).Select(e => e.Id)],
-            flag => chapterOf.TryGetValue(flag, out var c) ? c : null, Travel(Path.Combine(root, TravelFolder)));
-        var quests = Quests.Build(records, counter, people, sites, joins, QuestScripts.Read(scripts, read));
+            flag => chapterOf.TryGetValue(flag, out var c) ? c : null, Travel(Path.Combine(root, TravelFolder)),
+            new QuestPlaceTables(WorldFields(Path.Combine(root, DungeonMechanismsRun.MapsFolder)), placements, chests));
+        var quests = Quests.Build(records, counter, people, sites, joins, QuestScripts.Read(scripts, read), QuestPlaces.Read(scripts, read));
         var json = Quests.Write(quests, joins);
         var dataPath = Path.Combine(root, DataPath);
         if (check)
@@ -93,7 +96,9 @@ public static class QuestsRun
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"wrote {DataPath}: {quests.Count} quests, {quests.Count(q => q.Kind == "bounty")} bounties, " +
             $"{quests.Count(q => q.Proof == "proven")} targets proven, {quests.Count(q => q.Chapter is not null)} with a chapter, " +
-            $"{quests.Count(q => q.Loop?.Accepts.Count > 0)} with an accept, {quests.Count(q => q.Loop is { } l && (l.Ready.Count > 0 || l.TurnIns.Count > 0))} with an end"));
+            $"{quests.Count(q => q.Loop?.Accepts.Count > 0)} with an accept, {quests.Count(q => q.Loop is { } l && (l.Ready.Count > 0 || l.TurnIns.Count > 0))} with an end, " +
+            $"{quests.Count(q => q.Places?.Count > 0)} targets placed from their scripts ({quests.Count(q => q.Places is { Count: > 0 } p && p.All(x => x.Evidence == QuestPlaces.Arrival))} by an arrival only), " +
+            $"{quests.Count(q => q.Unplaced is not null)} left unplaced"));
         return 0;
     }
 
@@ -151,6 +156,11 @@ public static class QuestsRun
         }
         return destinations;
     }
+
+    // The fields with a world model file in the folder, by name.
+    private static IReadOnlyList<string> WorldFields(string folder) => Directory.Exists(folder)
+        ? [.. Directory.EnumerateFiles(folder, "f_*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).Order(StringComparer.Ordinal)]
+        : [];
 
     // The world model file's entry for the field.
     private static JsonElement? Entry(string json, string field)

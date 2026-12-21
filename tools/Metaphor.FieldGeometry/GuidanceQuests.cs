@@ -5,8 +5,9 @@ using System.Text.Json;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>Where one end of a quest (its giver or its target) is, as the walk data sees it: the field, a
-/// <see cref="GuidanceQuests"/> status, what decided it, and whether the field is in the mod's released list.</summary>
-public sealed record QuestEnd(string? Field, string Status, string Detail, bool Released);
+/// <see cref="GuidanceQuests"/> status, what decided it, whether the field is in the mod's released list, and for a
+/// target placed from its scripts (#2426) the kind of evidence (<see cref="QuestPlaces"/>).</summary>
+public sealed record QuestEnd(string? Field, string Status, string Detail, bool Released, string? Evidence = null);
 
 /// <summary>One quest's loop as the walk data sees it (#2241): its giver, the travel destination to its target, its
 /// target, and who it is turned in to.</summary>
@@ -102,12 +103,15 @@ internal static class GuidanceQuests
                 : accepts.FirstOrDefault(s => !s.StartsWith("npc/", StringComparison.Ordinal)) is { } script
                     ? new(FieldOfScript(script), Scripted, $"script {script}", FieldOfScript(script) is { } sf && releasedFields.Contains(sf))
                 : new(null, None, "no giver in the files", false);
-            // The target: the proven sites with a place and the target people, else the fields that name it.
+            // The target: the proven sites with a place, the target people and the places found from its scripts
+            // (#2426), else the fields that name it.
             var sites = Array(target, "sites").Where(s => s.GetProperty("to").ValueKind == JsonValueKind.Null).ToList();
             var targetEnds = sites.Where(s => s.GetProperty("at").ValueKind == JsonValueKind.Array)
                 .Select(s => At(s.GetProperty("field").GetString()!, Vec(s.GetProperty("at")), null,
                     $"site {s.GetProperty("script").GetString()} {s.GetProperty("function").GetString()}"))
-                .Concat(Array(target, "people").SelectMany(p => People(p, At))).ToList();
+                .Concat(Array(target, "people").SelectMany(p => People(p, At)))
+                .Concat(Array(target, "places").Select(p => FoundPlace(p, At)))
+                .ToList();
             if (targetEnds.Count == 0)
             {
                 var named = sites.Select(s => s.GetProperty("field").GetString()!).Distinct(StringComparer.Ordinal).ToList();
@@ -207,6 +211,16 @@ internal static class GuidanceQuests
             p.Y >= a.Min.Y - GuidanceReport.BoxUp && p.Y <= a.Max.Y + GuidanceReport.BoxUp)
         .OrderBy(a => (a.Max.X - a.Min.X) * (a.Max.Z - a.Min.Z)).ThenBy(a => a.Id)
         .Select(a => (int?)a.Id).FirstOrDefault();
+
+    // A target place found from the quest's scripts (#2426), with its kind of evidence.
+    private static QuestEnd FoundPlace(JsonElement place, Func<string, Vector3?, string?, string, QuestEnd> at)
+    {
+        var evidence = place.GetProperty("evidence").GetString();
+        var from = place.GetProperty("from").GetString();
+        var end = at(place.GetProperty("field").GetString()!, Vec(place.GetProperty("at")), null,
+            evidence == QuestPlaces.Arrival ? from! : $"{evidence} {from}");
+        return end with { Evidence = evidence };
+    }
 
     // A quest person's ends: one per position, or one unplaced on their field.
     private static IEnumerable<QuestEnd> People(JsonElement person, Func<string, Vector3?, string?, string, QuestEnd> at)
