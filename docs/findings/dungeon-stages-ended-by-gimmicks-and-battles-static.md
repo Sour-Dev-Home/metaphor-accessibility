@@ -1,4 +1,4 @@
-# Dungeon stages a gimmick or a battle ends are walked to the gimmick or the battle's map; the warship's stealth stages stay unwalked
+# Dungeon stages a gimmick or a battle ends are walked; the warship's stealth stages stay unwalked
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline: field scripts read with our Squirrel reader
@@ -12,10 +12,12 @@
   [`chapter8-story-steps-static.md`](chapter8-story-steps-static.md)
 - **Functions:** none
 
-For #2397 (part of #1871). Of the 71 dungeon flags the sweep walks, 18 stages had no walk. Six of them ended by a
-gimmick, a helper a gimmick calls, or an entry script's battle, which the story events now place: one walks to its
-gimmick, one to its battle's map, one ends on the arrival before it. Dungeon flags reached went from 52 to 55 of 71, and
-stages with a field walk from 53 to 56.
+For #2397 (part of #1871). Of the 71 dungeon flags the sweep walks, 16 stages had no walk (71, less 53 with a field
+walk and 2 that end on the arrival before them). Five of them end by a gimmick, a helper a gimmick calls, or an entry
+script's battle, which the story events now place: two walk to a gimmick (`0x3c34`, `0x3c50`), one to its battle's map
+(`0x3c4f`), one ends on the arrival before it (`0x3c3b`), and one battle waits for three levers (`0x3c3c`). Dungeon
+flags reached went from 52 to 55 of 71, and stages with a field walk from 53 to 56. The capital's dungeon (D11, flags
+`0x3c54` to `0x3c5f`, #2377) had none: its stages were all walked or reached on arrival before this change.
 
 ## Evidence
 
@@ -33,7 +35,7 @@ sets the next (`StageWalks`). For each stage with no walk, `story-events.json` n
 | `0x3c4f` | `0x3c50` | `entry_0157_006`'s `foe_hit_8`, a battle on map 208 | walked from map 207 to 208: reached |
 | `0x3c50` | `0x3c51` | `gimmick_0157_005`'s `s_1`, a `.gmk` record on map 207 | walked: failed, see below |
 
-The other five stages with no walk end at a calendar step or where no way on leads (`0x3c0d`, `0x3c10`, `0x3c15`,
+The other six stages with no walk end at a calendar step or where no way on leads (`0x3c0d`, `0x3c10`, `0x3c15`,
 `0x3c19`: a row no field event ends comes first; `0x3c24` and `0x3c42`: no way on the world model places), as before.
 
 **Gimmicks.** A gimmick script's function named as a `.gmk` record of its field was already an event (`object`
@@ -58,7 +60,8 @@ stealth sections' `Hakken<n>` and `Break<n>`) set no dungeon flag and stay out: 
 
 **Battles that wait for gimmicks.** `e_end` needs the three levers' flags. When the battle's map is where the stage
 before arrives and its needs aren't already set, the stage has no walk and says which events set them: walking several
-gimmicks in one stage is not modelled.
+gimmicks in one stage is not modelled. A battle on another map is walked to that map with its needs assumed, as any
+stage's ending event's are; none of this build's three is.
 
 **One event, several flags.** Map 187's `e_1` sets `0x3c32` to `0x3c34` together, and map 186's lever `s_1` sets
 `0x3c33` as well, once its own `0x2d1b` is clear. With gimmicks placed, `0x3c33`'s stage chose the lever (its needs met,

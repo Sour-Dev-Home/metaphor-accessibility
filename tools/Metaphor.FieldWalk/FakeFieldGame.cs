@@ -404,7 +404,8 @@ public sealed class FakeFieldGame
         if (Map.Things.Where(thing => thing.Kind == ThingKind.Gimmick && thing.OnFloor(Y) && Ground(thing.X, thing.Z) <= TalkReach)
             .OrderBy(thing => Ground(thing.X, thing.Z))
             .Select(thing => (Thing: thing, Changes: graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)))
-            .FirstOrDefault(used => used.Changes.Count > 0) is { Thing: not null } gimmick)
+            // One whose story has run already changes nothing, and leaves the confirm to a crossing or a menu.
+            .FirstOrDefault(used => used.Changes.Any(change => change.Set != flags.Contains(change.Flag))) is { Thing: not null } gimmick)
         {
             Apply(gimmick.Changes);
             return;

@@ -87,8 +87,10 @@ public sealed class StageWalks
             var next = left.Count == 0 ? dungeon.LastFlag + 1 : again ? left[0] : Next(left, at, start);
             if ((again ? previous : EventFor(next, at?.Map, start)) is not { } ends)
             {
-                plans.Add(new(flag, row, "-", null, null, start, walks.Unplaced.TryGetValue(next, out var unplaced)
-                    ? $"no map's thing or entry runs what sets 0x{next:x}: {string.Join(", ", unplaced)}"
+                var placed = events.Where(record => record.Sets.Contains(next)).Select(record => record.Function ?? record.Kind)
+                    .Concat(walks.Unplaced.GetValueOrDefault(next) ?? []).Distinct(StringComparer.Ordinal).ToList();
+                plans.Add(new(flag, row, "-", null, null, start, placed.Count > 0
+                    ? $"no map's thing or entry runs what sets 0x{next:x}: {string.Join(", ", placed)}"
                     : $"no script sets 0x{next:x} with a constant"));
                 // A scene, a fight or a map's script sets the next flag all the same (the warship's 0x3c41 to 0x3c47,
                 // docs/findings/chapter7-story-steps-static.md): the stages after start with it set.

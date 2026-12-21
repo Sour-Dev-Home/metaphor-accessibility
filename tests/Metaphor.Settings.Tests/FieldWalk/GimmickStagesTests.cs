@@ -47,6 +47,35 @@ public sealed class GimmickStagesTests
     }
 
     [Fact]
+    public void AGimmickWhoseStoryHasRunLeavesTheConfirmToTheMenu()
+    {
+        var graph = new InMemoryFlagGraph([0x3c30], new FlagEvent(1, "s_1", TriggerKind.Interact, [new FlagChange(0x3c30, true)]));
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(
+                new WorldMap(1, "Sluice", 9001, 1, [new Ground(-1000, -1000, 1000, 1000, 0)],
+                    [new("s_1", ThingKind.Gimmick, 50, 0, 0), new("rest menu", ThingKind.Menu, 0, 0, 0, Leads: new Arrival(2, 0, 0, 0))]),
+                new WorldMap(2, "Camp", 9001, 2, [new Ground(-1000, -1000, 1000, 1000, 0)], [])),
+            graph, new Arrival(1, 0, 0, 0));
+
+        game.Frame([WalkKeys.Confirm], 20);
+
+        Assert.Equal(2, game.Map.Id);
+    }
+
+    [Fact]
+    public void ABattleIsTakenAsWonOnArrivalAtItsMap()
+    {
+        StoryTriggerRecord[] battles = [new("f_0009_002", "battle", "foe_hit_1", [], [], [0x3c31])];
+        var graph = new StoryFlagGraph([], battles, [], map => map == 8 ? "f_0009_002" : "f_0009_001", (_, _) => null);
+        FakeFieldGame Game(int map) => new(
+            new InMemoryWorldModel(new WorldMap(map, "Hall", 9001, map, [new Ground(-1000, -1000, 1000, 1000, 0)], [])),
+            graph, new Arrival(map, 0, 0, 0));
+
+        Assert.True(Game(8).Has(0x3c31));
+        Assert.False(Game(7).Has(0x3c31));
+    }
+
+    [Fact]
     public void AFieldFileReadsItsGmkRecordsAsGimmicks()
     {
         using var folder = new Folder();
@@ -108,6 +137,22 @@ public sealed class GimmickStagesTests
         Assert.Equal("the battle that sets it on map 8 needs 0x2fff (s_9) first, which no stage of its own sets",
             plans.Single(plan => plan.Flag == 0x3c31).Problem);
         Assert.Equal("no script sets 0x3c33 with a constant", plans.Single(plan => plan.Flag == 0x3c32).Problem);
+    }
+
+    [Fact]
+    public void AStageWhoseSetterIsOnNoMapsThingNamesIt()
+    {
+        // s_7 sets 0x3c31, but map 8 has no record s_7.
+        var plans = Plans(
+        [
+            new("f_0009_001", "entry", "init", [], [], [0x3c2e]),
+            new("f_0009_001", "collision", "c_1", [], [], [0x3c2f]),
+            new("f_0009_001", "gimmick", "s_1", [], [], [0x3c30]),
+            new("f_0009_002", "gimmick", "s_7", [], [], [0x3c31]),
+            new("f_0009_002", "collision", "c_end", [], [], [0x2f00]),
+        ], lastFlag: 0x3c31);
+
+        Assert.Equal("no map's thing or entry runs what sets 0x3c31: s_7", plans.Single(plan => plan.Flag == 0x3c30).Problem);
     }
 
     [Fact]
