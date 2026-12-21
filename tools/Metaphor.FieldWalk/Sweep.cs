@@ -37,9 +37,11 @@ public sealed record MapCoverage(int Map, string? Field, string Status, bool Gro
 /// its table.</summary>
 public static partial class Sweep
 {
-    /// <summary>The mod's settings on a sweep's walks: the defaults, and routes over the game's own action spots (#2054),
-    /// still a testing setting. A walk that used one says so in its Assumed crossings column.</summary>
-    public const string Settings = """{"field":{"routeCrossings":true,"objectiveNeeds":true}}""";
+    /// <summary>The mod's settings on a sweep's walks: the defaults, and the testing settings they need: routes over the
+    /// game's own action spots (#2054; a walk that used one says so in its Assumed crossings column), what a stage needs
+    /// first (#2410), and the side dungeons' kind-6 points (#2420), which the quest dungeons' floors are walked by
+    /// (#2424).</summary>
+    public const string Settings = """{"field":{"routeCrossings":true,"objectiveNeeds":true,"objectiveSideDungeons":true}}""";
 
     /// <summary>The settings file with the <c>field</c> settings <paramref name="names"/> (comma-separated, such as
     /// <c>routeCrossings,shutDoors</c>; empty for the defaults) on.</summary>

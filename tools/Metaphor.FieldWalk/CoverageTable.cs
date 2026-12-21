@@ -26,10 +26,12 @@ public static class CoverageTable
     /// <summary>The coverage table, as Markdown: the rows' walks with their success rate, then the maps' coverage, each
     /// failure with its reason. <paramref name="storyEvents"/> says the walks had #1870's story events
     /// (<c>--events</c>); <paramref name="stages"/> are the dungeon flags' walks, when walked; <paramref name="chapters"/>
-    /// add a count for each chapter with rows in the table, after rows 1 to 28's, which stays for comparison.</summary>
+    /// add a count for each chapter with rows in the table, after rows 1 to 28's, which stays for comparison;
+    /// <paramref name="quests"/> are the quest dungeons' loops (#2424), when walked.</summary>
     public static string Of(
         IReadOnlyList<RowWalk> rows, IReadOnlyList<MapCoverage> maps, string build, string player, bool storyEvents = false,
-        IReadOnlyList<StageWalk>? stages = null, string settings = Sweep.Settings, IReadOnlyList<ChapterRows>? chapters = null)
+        IReadOnlyList<StageWalk>? stages = null, string settings = Sweep.Settings, IReadOnlyList<ChapterRows>? chapters = null,
+        IReadOnlyList<QuestDungeonWalk>? quests = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(maps);
@@ -78,6 +80,10 @@ public static class CoverageTable
         if (stages is not null)
         {
             Stages(text, stages);
+        }
+        if (quests is not null)
+        {
+            Quests(text, quests);
         }
         var loaded = maps.Count(map => map.Ground);
         var ways = maps.Sum(map => map.Ways);
@@ -136,6 +142,38 @@ public static class CoverageTable
             text.AppendLine(CultureInfo.InvariantCulture,
                 $"| 0x{stage.Flag:x} | {stage.Row} | {stage.Trigger} | {Map(stage.From)} | {Map(stage.To)} | {result} | {Map(stage.StoppedOn)} | {(stage.Walked ? (stage.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {stage.Presses} | {Cell(stage.Crossed)} | {Cell(stage.Reason)} |");
         }
+
+        static string Map(int? map) => map?.ToString(CultureInfo.InvariantCulture) ?? "-";
+    }
+
+    private static void Quests(StringBuilder text, IReadOnlyList<QuestDungeonWalk> quests)
+    {
+        var legs = quests.SelectMany(quest => quest.Legs).Where(leg => !leg.Skipped).ToList();
+        var round = quests.Count(quest => quest.Stop is null);
+        text.AppendLine().AppendLine("## Quest dungeons").AppendLine()
+            .AppendLine("One loop per quest or bounty whose target is an optional side dungeon (#2424, data/quests/quests.json), which sets no dungeon flags: its giver, the travel map's point to the entrance, the way into the floor, the floor's door that loads no map, and the turn-in. Each leg is walked from its own start (a talk's map's first arrival that reaches the person, the entrance's first arrival, where the way in leads), with every step flag up to the first row of the quest's chapter (the last chapter's when it has none), and is reached when the player sets off its thing. The travel point is a menu: it counts as reached when data/travel/ marks it released. A bounty's giver and turn-in are taken as the capital barracks' clerk. `-` is a leg with nothing to do (a follower gives the quest).").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{round} of {quests.Count} loops go round; {legs.Count(leg => leg.Reached)} of {legs.Count} legs reached ({Percent(legs.Count(leg => leg.Reached), legs.Count)}), {legs.Count(leg => leg.Walked && leg.Reached)} of the {legs.Count(leg => leg.Walked)} with a walk.").AppendLine()
+            .AppendLine("| Quest | Group | Chapter | Giver | Travel point | Way in | Floor's end | Turn-in | Stops at | Why |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var quest in quests.OrderBy(quest => quest.Dungeon.Group).ThenBy(quest => quest.Dungeon.Quest))
+        {
+            var dungeon = quest.Dungeon;
+            text.AppendLine(CultureInfo.InvariantCulture,
+                $"| {dungeon.Kind} {dungeon.Quest} | f_{dungeon.Group:0000} | {dungeon.Chapter?.ToString(CultureInfo.InvariantCulture) ?? "-"} | {string.Join(" | ", quest.Legs.Select(Result))} | {(quest.Stop is { } stop ? QuestDungeonWalks.Name(stop.Leg) : "goes round")} | {Cell(quest.Stop?.Reason ?? "")} |");
+        }
+        text.AppendLine().AppendLine("| Quest | Leg | From map | To map | Result | Stopped on | Time (s) | O presses | Assumed crossings | Reason |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var quest in quests.OrderBy(quest => quest.Dungeon.Group).ThenBy(quest => quest.Dungeon.Quest))
+        {
+            foreach (var leg in quest.Legs.Where(leg => !leg.Skipped))
+            {
+                text.AppendLine(CultureInfo.InvariantCulture,
+                    $"| {quest.Dungeon.Kind} {quest.Dungeon.Quest} | {QuestDungeonWalks.Name(leg.Leg)} | {Map(leg.From)} | {Map(leg.To)} | {Result(leg)} | {Map(leg.StoppedOn)} | {(leg.Walked ? (leg.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {leg.Presses} | {Cell(leg.Crossed)} | {Cell(leg.Reason)} |");
+            }
+        }
+
+        static string Result(QuestLegWalk leg) =>
+            leg.Skipped ? "-" : !leg.Walked ? leg.Reached ? "released" : "no walk" : leg.Reached ? "reached" : "failed";
 
         static string Map(int? map) => map?.ToString(CultureInfo.InvariantCulture) ?? "-";
     }
