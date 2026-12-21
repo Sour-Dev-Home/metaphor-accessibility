@@ -57,8 +57,10 @@ public sealed class FieldLinks
 
     private FieldLinks(
         IReadOnlyList<NavLink> gaps, IReadOnlyList<NavLink> holes, IReadOnlyList<int> maps,
-        IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings, IReadOnlyList<ActionCrossing> ladders)
+        IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings, IReadOnlyList<ActionCrossing> ladders,
+        IReadOnlyList<GroundBox> jumpOffs)
     {
+        JumpOffs = jumpOffs;
         Crossings = crossings;
         Ladders = ladders;
         Gaps = gaps;
@@ -66,6 +68,12 @@ public sealed class FieldLinks
         Maps = maps;
         Doors = doors;
     }
+
+    /// <summary>The volumes of the jumps on entry that land on no walkable area (kind 6 without a <c>landArea</c>: map
+    /// 223's <c>o_j</c> spots, #2394), each as a box on the ground: the game jumps the player off the ledge once inside, so
+    /// a route keeps out (<see cref="JumpOffGraphs"/>). Game build 548ddc95
+    /// (docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).</summary>
+    public IReadOnlyList<GroundBox> JumpOffs { get; }
 
     /// <summary>The crossable gaps.</summary>
     public IReadOnlyList<NavLink> Gaps { get; }
@@ -160,7 +168,8 @@ public sealed class FieldLinks
                     }
                 }
             }
-            fields[name.GetString()!] = new(gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field), LaddersOf(field));
+            fields[name.GetString()!] = new(
+                gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field), LaddersOf(field), JumpOffsOf(field));
         }
         return fields;
     }
@@ -227,6 +236,29 @@ public sealed class FieldLinks
             }
         }
         return crossings;
+    }
+
+    // A kind 6 volume with no landing area, as the box the game tests the player against: size's first two numbers are the
+    // ground extents (as the walk tool's Box), its third the height, the spot's height the middle.
+    private static List<GroundBox> JumpOffsOf(JsonElement field)
+    {
+        var boxes = new List<GroundBox>();
+        if (!field.TryGetProperty("crossings", out var rows) || rows.ValueKind != JsonValueKind.Array)
+        {
+            return boxes;
+        }
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind == JsonValueKind.Object &&
+                row.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.Number && k.TryGetInt32(out var kind) &&
+                (CrossingKind)kind == CrossingKind.AutoJump && !LandsOnArea(row) &&
+                Point(row, "at") is { } at && Point(row, "size") is { } size)
+            {
+                var turn = row.TryGetProperty("turn", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetSingle() : 0;
+                boxes.Add(new(new(at.X, at.Z), new(size.X / 2, size.Y / 2), turn, at.Y, size.Z / 2));
+            }
+        }
+        return boxes;
     }
 
     private static bool LandsOnArea(JsonElement row) =>

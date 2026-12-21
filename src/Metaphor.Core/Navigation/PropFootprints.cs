@@ -8,8 +8,11 @@ namespace Metaphor.Core.Navigation;
 /// <paramref name="Centre"/> (x, z), <paramref name="Half"/> its half sizes along its own axes, turned
 /// <paramref name="Yaw"/> degrees about +y, standing on a floor at height <paramref name="Base"/>. A turn takes a local
 /// (x, z) to (x cos + z sin, −x sin + z cos), as <see cref="Matrix4x4.CreateRotationY(float)"/> does; that the game turns
-/// its layouts the same way is [NEEDS VERIFICATION] (docs/findings/prop-footprints-from-dcl-boxes-static.md).</summary>
-public readonly record struct GroundBox(Vector2 Centre, Vector2 Half, float Yaw, float Base)
+/// its layouts the same way is [NEEDS VERIFICATION] (docs/findings/prop-footprints-from-dcl-boxes-static.md).
+/// <paramref name="Vertical"/> is how far above or below <paramref name="Base"/> a cell's floor may be and still be
+/// covered: <see cref="PropFootprints.FloorReach"/> for a prop, a volume's own half height for a jump spot (#2394).</summary>
+public readonly record struct GroundBox(
+    Vector2 Centre, Vector2 Half, float Yaw, float Base, float Vertical = PropFootprints.FloorReach)
 {
     /// <summary>True when the ground point (<paramref name="x"/>, <paramref name="z"/>) is inside the box grown by
     /// <paramref name="margin"/> on every side, its corners rounded, as an agent of that radius touching it would be.
@@ -85,7 +88,7 @@ public static class PropFootprints
     }
 
     /// <summary><paramref name="graph"/> with every cell whose centre <paramref name="boxes"/> cover, grown by
-    /// <paramref name="margin"/> (the agent's radius), not walkable, when its floor is within <see cref="FloorReach"/>
+    /// <paramref name="margin"/> (the agent's radius), not walkable, when its floor is within the box's <see cref="GroundBox.Vertical"/>
     /// of the box's base; <paramref name="graph"/> itself when there are no boxes. The file's cells keep their
     /// meaning: only cells are taken away.</summary>
     public static WalkGraph Blocking(WalkGraph graph, IReadOnlyList<GroundBox> boxes, float margin)
@@ -98,7 +101,7 @@ public static class PropFootprints
         }
         // Each box's covered columns and rows, worked out once, so a walkable test is one lookup.
         var file = graph.File;
-        var covered = new Dictionary<(int, int), List<float>>();
+        var covered = new Dictionary<(int, int), List<(float Base, float Vertical)>>();
         foreach (var box in boxes)
         {
             var reach = box.Reach(margin);
@@ -116,13 +119,13 @@ public static class PropFootprints
                         {
                             covered[(column, row)] = bases = [];
                         }
-                        bases.Add(box.Base);
+                        bases.Add((box.Base, box.Vertical));
                     }
                 }
             }
         }
         return graph.Without(cell => covered.TryGetValue(graph.GridCell(cell), out var bases) &&
-            bases.Exists(floor => MathF.Abs(graph.Centre(cell).Y - floor) <= FloorReach));
+            bases.Exists(near => MathF.Abs(graph.Centre(cell).Y - near.Base) <= near.Vertical));
     }
 
     private static (int Column, int Row) Grid(Vector2 point, NavMeshFile file) => (

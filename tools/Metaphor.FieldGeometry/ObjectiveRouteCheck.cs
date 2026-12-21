@@ -248,7 +248,9 @@ public static class ObjectiveRouteCheck
         var toWorld = new OverriddenMapToWorld(data.Conversions, MiniMapFrameSource.FromArchive(open, _ => { }));
         var meshes = new NavMeshSource(open, _ => { }, capacity: 64);
         HashSet<int> set = [];
-        var planner = Planner(tables.FileOf, meshes.Load, flag => set.Contains(flag));
+        // Over the cells with the jump-off spots blocked, as the mod's routes are (#2394).
+        var floors = new JumpOffGraphs(meshes.Load, (a, b) => FieldLinks.ForCrossings(a, b)?.JumpOffs ?? []);
+        var planner = Planner(tables.FileOf, floors.Load, flag => set.Contains(flag));
         if (!SpinWait.SpinUntil(() => !toWorld.Loading, Wait))
         {
             log("route check: the minimap tables didn't load in time");
