@@ -138,7 +138,7 @@ New steps on build 548ddc95, before â†’ after #2427 (`quests.json`): starts 43 â
 | 132 | `Arena_QuestAccept_Ctrl` dropped | 132 keeps `Arena_BattleClear_Talk` |
 
 `ends.handsIn` gained 43's, 67's and 91's item and `ends.flags` some flags, read from slots and locals the same way. The
-sweep's quest loops (`docs/contributors/reference/field-walk-coverage.md`) are unchanged: 2 of 21 go round, 56 of 92
+sweep's quest loops (`docs/contributors/reference/field-walk-coverage.md`) are unchanged: 4 of 21 go round, 59 of 92
 legs reached, once the walk tool takes a quest's turn-in from the first report step a giver's script holds (40 to 42's
 second report, in `npc/npc_NEWS`, comes first by name).
 
