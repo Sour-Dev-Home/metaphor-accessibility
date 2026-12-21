@@ -65,7 +65,8 @@ public sealed class FieldFilesWorld : IWorldModel
     /// <c>collision_011</c> to arrival 6, game build 548ddc95), each with that arrival. The volume stays among the map's
     /// things as a trigger, and the walk doesn't move the player by it: many are death planes, push-back stops or one-off
     /// scenes, which the same finding names. Each still sets the player down there, so the map table's reach takes it.
-    /// </summary>
+    /// The walk-in ones with one back, the side dungeons' stairs and warps (<see cref="FieldLinks.PairedMoves"/>, #2438),
+    /// also move the player, as a jump on entry does (<see cref="ThingKind.Crossing"/>).</summary>
     public IReadOnlyList<(PlacedThing Volume, Arrival To)> Moves(int id) => moves.GetValueOrDefault(id) ?? [];
 
     /// <summary>Map <paramref name="id"/>'s crossable gaps (<c>gaps</c> with <c>"crossable": true</c>): a stair or ramp
@@ -183,6 +184,7 @@ public sealed class FieldFilesWorld : IWorldModel
             things.AddRange(Array(field, "doors").Select(Door).OfType<PlacedThing>());
             things.AddRange(Array(field, "volumes").Select(Volume).OfType<PlacedThing>());
             things.AddRange(Array(field, "crossings").Select(crossing => Crossing(crossing, Array(field, "maps"))).OfType<PlacedThing>());
+            things.AddRange(PairedMoves(field));
             things.AddRange(Array(field, "objects").Select(Person).OfType<PlacedThing>());
             things.AddRange(Array(field, "objects").Select(Gimmick).OfType<PlacedThing>());
             foreach (var volume in Array(field, "volumes"))
@@ -247,6 +249,35 @@ public sealed class FieldFilesWorld : IWorldModel
                 JumpsOff: crossing.GetProperty("kind").GetInt32() == 6 &&
                     !(crossing.TryGetProperty("landArea", out var area) && area.ValueKind == JsonValueKind.Number))
             : null;
+
+    // The walk-in volumes that move the player to an arrival in another area, with one back (#2438): each a crossing
+    // the player takes once in its box, on its floor, as a jump on entry (kind 6) is, landing at the arrival.
+    private static IEnumerable<PlacedThing> PairedMoves(JsonElement field)
+    {
+        var maps = Array(field, "maps");
+        if (maps.Length == 0)
+        {
+            yield break;
+        }
+        var arrivals = Array(field, "arrivals");
+        foreach (var (name, index) in FieldLinks.PairedMoves(field))
+        {
+            if (Array(field, "volumes").FirstOrDefault(v => Text(v, "name") == name) is { ValueKind: JsonValueKind.Object } volume &&
+                Volume(volume) is { } box &&
+                arrivals.FirstOrDefault(a => a.TryGetProperty("index", out var i) && i.ValueKind == JsonValueKind.Number &&
+                    i.GetInt32() == index) is { ValueKind: JsonValueKind.Object } arrival && At(arrival, "at") is { } land)
+            {
+                yield return box with
+                {
+                    Kind = ThingKind.Crossing,
+                    Leads = null,
+                    Prompt = false,
+                    Auto = true,
+                    Lands = new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z),
+                };
+            }
+        }
+    }
 
     // The hole in a gap's floor (#1580), or null.
     private static FloorHole? Hole(JsonElement gap) =>

@@ -30,7 +30,8 @@ public sealed class AreaDescriptionSoundsTests
         var named = 0;
         var unproven = new List<string>();
         foreach (var map in descriptions.RootElement.GetProperty("chapters").EnumerateArray()
-            .SelectMany(c => c.GetProperty("maps").EnumerateArray()))
+            .SelectMany(c => c.GetProperty("maps").EnumerateArray())
+            .Concat(descriptions.RootElement.GetProperty("side").EnumerateArray()))
         {
             var field = map.GetProperty("field").GetString()!;
             var text = map.GetProperty("description").GetString()!;

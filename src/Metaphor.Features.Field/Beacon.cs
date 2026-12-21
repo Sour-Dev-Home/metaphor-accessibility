@@ -75,6 +75,9 @@ public sealed partial class Beacon
     /// <inheritdoc cref="BeaconText.LadderText"/>
     public const string LadderText = BeaconText.LadderText;
 
+    /// <inheritdoc cref="BeaconText.MoveText"/>
+    public const string MoveText = BeaconText.MoveText;
+
     /// <inheritdoc cref="BeaconText.TextFor(CrossingKind)"/>
     public static string TextFor(CrossingKind kind) => BeaconText.TextFor(kind);
 

@@ -8,7 +8,7 @@
   [`chapter1-area-descriptions-after-the-first-boss-static.md`](chapter1-area-descriptions-after-the-first-boss-static.md)
 - **Functions:** none
 
-For #2423. `data/fields/area-descriptions.json` has a new section, chapter 12, with a draft for each of the 47 released
+For #2423. `data/fields/area-descriptions.json` has a new `"side"` list, outside every chapter, with a draft for each of the 47 released
 side-dungeon maps and for maps 11 and 42 (the ferry's two, released in #2440). Every row is `draft`, with no `place`
 name. Sizes, ways on, counts and heights are read from the map files; none is heard.
 
@@ -38,8 +38,7 @@ or more; "falls" and "climbs" compare the first arrival's height with the boss d
   ends note, which the drafts say as "leads back out").
 - **That `dash-jump`, `drop` and `switch` counts are what a player meets**, and how the maps sound by
   ear; every direction and count is from data, by-ear checks of all 49 are still to do.
-- **Section number.** The file is keyed by chapter, and these maps have no chapter of their own (quest chapters are
-  unverified, [quests note](quests-and-bounties-static.md)); they sit in a section numbered 12 for now.
+- **Side content.** In this project a chapter is a main mission, and these maps belong to none, so they sit in the file's `"side"` list, not in a chapter number (maintainer decision, 2026-12-21).
 
 ## Steps
 

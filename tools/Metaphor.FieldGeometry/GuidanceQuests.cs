@@ -49,6 +49,10 @@ internal static class GuidanceQuests
     /// <summary>On a known field with no position in the files.</summary>
     public const string Unplaced = "unplaced";
 
+    /// <summary>The target is placed only by the field's arrival point (evidence <c>arrival</c>, #2426): where the player
+    /// lands, not where the thing is, so it counts as neither placed nor reachable. Listed apart, with its own count.</summary>
+    public const string ArrivalOnly = "arrival-only";
+
     /// <summary>A field or event script starts the quest, with no person to talk to.</summary>
     public const string Scripted = "script";
 
@@ -63,7 +67,7 @@ internal static class GuidanceQuests
         new HashSet<string>(StringComparer.Ordinal) { Island, OffGround, CutOff, NoGround, NoFile, Unplaced };
 
     // Best first: a quest end with several places counts by the best.
-    private static readonly string[] Order = [Reachable, Joined, Island, OffGround, CutOff, NoGround, NoFile, Unplaced, Scripted, Follower, None];
+    internal static readonly string[] Order = [Reachable, Joined, Island, OffGround, CutOff, NoGround, NoFile, Unplaced, ArrivalOnly, Scripted, Follower, None];
 
     /// <summary>Each quest in <paramref name="questsJson"/> (none when null), over the parsed fields, the dungeon
     /// mechanisms, the travel files (<paramref name="travel"/>, each file's text by its name, which is the region the
@@ -254,7 +258,9 @@ internal static class GuidanceQuests
         var from = place.GetProperty("from").GetString();
         var end = at(place.GetProperty("field").GetString()!, Vec(place.GetProperty("at")), null,
             evidence == QuestPlaces.Arrival ? from! : $"{evidence} {from}");
-        return end with { Evidence = evidence };
+        return evidence == QuestPlaces.Arrival && end.Status is Reachable or Joined
+            ? end with { Status = ArrivalOnly, Evidence = evidence }
+            : end with { Evidence = evidence };
     }
 
     // A quest person's ends: one per position, or one unplaced on their field.

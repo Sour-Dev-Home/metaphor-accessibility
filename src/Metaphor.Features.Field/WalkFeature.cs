@@ -33,6 +33,15 @@ public enum WalkFeature
         "isn't used.")]
     RouteLadders,
 
+    /// <summary>With <see cref="RouteCrossings"/>, routes go through the walk-in stairs and warps that move the player
+    /// within a map, each with one back (#2438, <see cref="Metaphor.Core.Navigation.FieldLinks.Moves"/>).</summary>
+    [SettingKey("field", "routeMoves", "Routes through stairs that move you", Testing = true, Order = 2148,
+        Description = "When stairs or a warp that move you elsewhere on the same map are the way to the guidance " +
+        "beep's target, as on the optional side dungeons' floors, the route leads into them, as it does across a " +
+        "break in the floor. There the mod says \"" + Beacon.MoveText + "\", and the beep plays from where you come " +
+        "out. Only stairs and warps with a way back are used.")]
+    RouteMoves,
+
     /// <summary>Routes round the boxes and props the walking map leaves walkable (#2189).</summary>
     [SettingKey("field", "routeAroundProps", "Routes round boxes", Testing = true, Order = 2149,
         Description = "Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which " +

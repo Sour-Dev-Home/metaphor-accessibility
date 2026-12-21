@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Metaphor.Core.Announcements;
 
 namespace Metaphor.Features.Field.Tests;
@@ -164,6 +165,45 @@ public sealed class AreaDescriptionsTests
         Assert.False(descriptions.IsDraft(1));
         Assert.False(descriptions.IsDraft(999));
         Assert.Equal("A wide desert.", descriptions.Of(137));
+    }
+
+    // Side content (side dungeons, the ferry) belongs to no chapter: the "side" list is read like a chapter's rows, so
+    // "where am I" finds them, and its map ids count with the chapters' for the once-only rule.
+    [Fact]
+    public void ASideRowIsReadLikeAChapterRow()
+    {
+        var descriptions = AreaDescriptions.Parse("""
+            { "chapters": [ { "chapter": 1, "maps": [ { "map": 137, "description": "A wide desert." } ] } ],
+              "side": [ { "map": 245, "description": "A small clearing.", "draft": true } ] }
+            """);
+
+        Assert.Equal("A small clearing.", descriptions.Of(245));
+        Assert.True(descriptions.IsDraft(245));
+        Assert.Equal("A wide desert.", descriptions.Of(137));
+        Assert.Equal([137, 245], descriptions.Maps);
+    }
+
+    [Theory]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 1, "description": "a" } ] } ], "side": [ { "map": 1, "description": "b" } ] }""")]
+    [InlineData("""{ "chapters": [], "side": [ { "map": 1, "description": 5 } ] }""")]
+    [InlineData("""{ "chapters": [], "side": { "maps": [] } }""")]
+    [InlineData("""{ "chapters": [], "side": [ { "map": 1, "description": "a", "extra": 1 } ] }""")]
+    public void ABadSideListIsRefused(string json) =>
+        Assert.Throws<FormatException>(() => AreaDescriptions.Parse(json));
+
+    [Fact]
+    public void ASideMapIsInNoChapter()
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "fields", "area-descriptions.json")));
+        var inChapters = file.RootElement.GetProperty("chapters").EnumerateArray()
+            .SelectMany(c => c.GetProperty("maps").EnumerateArray()).Select(m => m.GetProperty("map").GetInt32()).ToHashSet();
+        var side = file.RootElement.GetProperty("side").EnumerateArray().Select(m => m.GetProperty("map").GetInt32()).ToList();
+
+        Assert.Equal(49, side.Count);
+        Assert.DoesNotContain(side, inChapters.Contains);
+        Assert.DoesNotContain(file.RootElement.GetProperty("chapters").EnumerateArray(),
+            c => c.GetProperty("chapter").GetInt32() == 12);
     }
 
     // Chapter 1's maps with a description: the ten up to the first boss (#698), then the camp, the trail, the mine
