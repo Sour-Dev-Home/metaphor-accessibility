@@ -25,6 +25,7 @@
     <Project Path="tests/Metaphor.Features.Dialogue.Tests/Metaphor.Features.Dialogue.Tests.csproj" />
     <Project Path="tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj" />
     <Project Path="tests/Metaphor.Features.Updates.Tests/Metaphor.Features.Updates.Tests.csproj" />
+    <Project Path="tests/Metaphor.GuidanceDemo.Web.Tests/Metaphor.GuidanceDemo.Web.Tests.csproj" />
     <Project Path="tests/Metaphor.Input.Tests/Metaphor.Input.Tests.csproj" />
     <Project Path="tests/Metaphor.Installer.Tests/Metaphor.Installer.Tests.csproj" />
     <Project Path="tests/Metaphor.Settings.Tests/Metaphor.Settings.Tests.csproj" />
@@ -36,6 +37,7 @@
     <Project Path="tools/Metaphor.FieldGeometry/Metaphor.FieldGeometry.csproj" />
     <Project Path="tools/Metaphor.FieldWalk/Metaphor.FieldWalk.csproj" />
     <Project Path="tools/Metaphor.GuidanceDemo/Metaphor.GuidanceDemo.csproj" />
+    <Project Path="tools/Metaphor.GuidanceDemo.Web/Metaphor.GuidanceDemo.Web.csproj" />
     <Project Path="tools/Metaphor.ChoiceCatalogue/Metaphor.ChoiceCatalogue.csproj" />
     <Project Path="tools/Metaphor.HrtfData/Metaphor.HrtfData.csproj" />
     <Project Path="tools/Metaphor.NavSounds/Metaphor.NavSounds.csproj" />

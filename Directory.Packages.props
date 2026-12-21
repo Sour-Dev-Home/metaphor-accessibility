@@ -4,6 +4,11 @@
     <PackageVersion Include="CsCheck" Version="4.9.1" />
     <!-- Property tests of the in-game parsers (ADR 0015). BSD-3-Clause (docs/raw-sources/fscheck-licence-2026-11-19.md). -->
     <PackageVersion Include="FsCheck" Version="3.6.0" />
+    <!-- The guidance demo's browser host (#2408), a dev tool never shipped in the mod: Microsoft's Blazor WebAssembly
+         runtime and its `dotnet run` server, at the SDK's runtime version. MIT
+         (docs/raw-sources/blazor-webassembly-packages-licence-2026-12-20.md). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="9.0.21" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="9.0.21" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <!-- The installer exe's .NET Framework 4.8 reference assemblies, build-time only. MIT

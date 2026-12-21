@@ -10,9 +10,8 @@ from the mod's own wiring is listed on `GuidanceSession`: no prop, ledge or prom
 data, which a made-up level has none of), routes planned inline rather than on a worker thread, and no next-step hint,
 heartbeat or log.
 
-The WebAssembly host that exports this API to the browser is not in the repository yet: its generated JS interop needs
-`AllowUnsafeBlocks`, which [architecture rule 2](../../docs/coding-standards.md#architecture-rules) allows only in the
-hook layer, so it waits on the maintainer (#2408).
+The browser page that runs this API is [`Metaphor.GuidanceDemo.Web`](../Metaphor.GuidanceDemo.Web/README.md), a
+Blazor WebAssembly app calling it through `[JSInvokable]` methods.
 
 ## API
 
