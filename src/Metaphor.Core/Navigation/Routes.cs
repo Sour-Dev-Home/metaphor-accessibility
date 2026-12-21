@@ -43,6 +43,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
     private readonly Func<int, int, FieldLinks?> crossings;
     private readonly Func<int?, bool> usable;
     private readonly Func<int?, bool> ladders;
+    private readonly Func<bool> moves;
     // The last goal found for a target past the mesh's edge: every replan toward it would walk back again (a second on
     // f_0150_004, #1580). Swapped whole, so a plan on another thread reads one or the other.
     private volatile EdgeMemo? edgeMemo;
@@ -58,11 +59,13 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// that <paramref name="usable"/> allows, given the story flag each waits for or null (#2054; every one without a
     /// flag when omitted), and over the file's holes (<see cref="FieldLinks.Holes"/>, #1580). Its ladders
     /// (<see cref="FieldLinks.Ladders"/>, #2224) count as crossings too where <paramref name="ladders"/> allows them,
-    /// given the flag that shuts each or null (none when omitted).</summary>
+    /// given the flag that shuts each or null (none when omitted), and its moves within the map
+    /// (<see cref="FieldLinks.Moves"/>, #2438) while <paramref name="moves"/> says so (off when omitted).</summary>
     public NavRoutePlanner(
         Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load,
         Func<int, int, FieldLinks?>? links = null, Func<bool>? gapBridges = null,
-        Func<int, int, FieldLinks?>? crossings = null, Func<int?, bool>? usable = null, Func<int?, bool>? ladders = null)
+        Func<int, int, FieldLinks?>? crossings = null, Func<int?, bool>? usable = null, Func<int?, bool>? ladders = null,
+        Func<bool>? moves = null)
     {
         ArgumentNullException.ThrowIfNull(fileFor);
         ArgumentNullException.ThrowIfNull(load);
@@ -73,6 +76,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
         this.crossings = crossings ?? ((_, _) => null);
         this.usable = usable ?? (flag => flag is null);
         this.ladders = ladders ?? (_ => false);
+        this.moves = moves ?? (() => false);
     }
 
     /// <inheritdoc/>
@@ -161,7 +165,8 @@ public sealed class NavRoutePlanner : IRoutePlanner
         var player = Text($"{file} player=({start.X:0.#},{start.Y:0.#},{start.Z:0.#})");
         var spots = crossings(a, b);
         List<ActionCrossing> open = spots is null ? []
-            : [.. spots.Crossings.Concat(spots.Ladders).Where(c => usable(c.Flag) && (c.Kind != CrossingKind.Ladder || ladders(c.Shut)))];
+            : [.. spots.Crossings.Concat(spots.Ladders).Where(c => usable(c.Flag) && (c.Kind != CrossingKind.Ladder || ladders(c.Shut))),
+                .. moves() ? spots.Moves.Where(c => usable(c.Flag)) : []];
         if ((graph.NearestCell(start, vertical, StartRadiusCells) ?? ActionCrossings.StartAt(graph, start, open, spots?.Holes ?? [], vertical))
             is not { } first)
         {

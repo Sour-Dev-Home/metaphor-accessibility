@@ -84,19 +84,19 @@
         {"kind": 6, "index": 0, "variant": 4, "x": 6000.0, "z": 21915.0, "ground": true, "areas": [0, 5], "levels": 2, "floor": 4600.0, "floorTop": null, "lowest": false}
       ],
       "volumes": [
-        {"name": "collision_000", "function": "c000_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 18150.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null},
-        {"name": "collision_001", "function": "c001_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 20850.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 5, "to": null},
-        {"name": "collision_002", "function": "c002_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 16150.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null},
-        {"name": "collision_003", "function": "c003_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 2912.6, 15850.3], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_000", "function": "c000_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 18150.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null, "moves": 3},
+        {"name": "collision_001", "function": "c001_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 20850.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 5, "to": null, "moves": 2},
+        {"name": "collision_002", "function": "c002_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 16150.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null, "moves": 5},
+        {"name": "collision_003", "function": "c003_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 2912.6, 15850.3], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 4},
         {"name": "collision_004", "function": "c004_QUEST_080_talk_01", "kind": 1, "requires": "0x3361", "done": null, "at": [3.7, 0.0, 150.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "collision_005", "function": "c005_QUEST_080_talk_02", "kind": 1, "requires": "0x3362", "done": null, "at": [0.5, 1687.5, 18227.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 4, "to": null},
         {"name": "collision_006", "function": "c006_QUEST_080_talk_03", "kind": 1, "requires": "0x3363", "done": null, "at": [6003.1, 5062.5, 13420.1], "size": [850.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_007", "function": "c007_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 10150.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 1, "to": null},
-        {"name": "collision_008", "function": "c008_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 12850.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null},
-        {"name": "collision_009", "function": "c009_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [8850.4, 662.6, 14000.3], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 1, "to": null},
-        {"name": "collision_010", "function": "c010_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [7150.1, 662.6, 14000.7], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null},
-        {"name": "collision_011", "function": "c011_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [3151.0, 662.6, 14000.2], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 3, "to": null},
-        {"name": "collision_012", "function": "c012_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [4850.1, 662.6, 14000.2], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null}
+        {"name": "collision_007", "function": "c007_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 10150.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 1, "to": null, "moves": 7},
+        {"name": "collision_008", "function": "c008_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [6000.0, 662.6, 12850.0], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null, "moves": 6},
+        {"name": "collision_009", "function": "c009_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [8850.4, 662.6, 14000.3], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 1, "to": null, "moves": 9},
+        {"name": "collision_010", "function": "c010_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [7150.1, 662.6, 14000.7], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null, "moves": 8},
+        {"name": "collision_011", "function": "c011_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [3151.0, 662.6, 14000.2], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 3, "to": null, "moves": 11},
+        {"name": "collision_012", "function": "c012_warp", "kind": 1, "requires": "0x3343", "done": null, "at": [4850.1, 662.6, 14000.2], "size": [350.0, 350.0, 100.0], "turn": 0.0, "area": 2, "to": null, "moves": 10}
       ],
       "arrivals": [
         {"index": 0, "at": [0.0, 0.0, 0.0], "area": 1},

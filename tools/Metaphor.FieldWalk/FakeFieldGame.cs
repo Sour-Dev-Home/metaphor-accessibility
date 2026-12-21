@@ -318,9 +318,11 @@ public sealed class FakeFieldGame
     // A spot that jumps the player by itself once their position is in its box, on its floor (kind 6, #2387,
     // docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md): no confirm, no facing, no flag. It is tested
     // before the triggers of the same step, which the jump leaves behind; whether the game's volume test allows for the
-    // player's body, as the triggers here do, is [NEEDS VERIFICATION].
+    // player's body, as the triggers here do, is [NEEDS VERIFICATION]. A stair or warp that moves the player on entry
+    // (#2438) waits for its volume's story flag, as its trigger does.
     private PlacedThing? AutoCrossingHere() => Map.Things.FirstOrDefault(thing =>
-        thing is { Kind: ThingKind.Crossing, Auto: true, Lands: not null } && thing.Holds(X, Z) && thing.OnFloor(Y));
+        thing is { Kind: ThingKind.Crossing, Auto: true, Lands: not null } && thing.Holds(X, Z) && thing.OnFloor(Y) &&
+        thing.Active(flags.Contains));
 
     // Whether a step to (x, z) goes nearer a closed door than it lets the player. One who starts nearer, as at an arrival
     // beside it, may walk away from it but not round it.

@@ -198,12 +198,17 @@ public static class FieldGeometryBuilder
     /// <summary>Each named function that moves the player within the map with <c>FldPlayerSetPos(position)</c>, a
     /// constant arrival index, and calls it once: map 114's <c>Col_CorridorToEngine</c> (6) and
     /// <c>Col_EngineToCorridor</c> (4), map 20's <c>Col_BarToCorridor</c> (5), on game build 548ddc95… (Steam build
-    /// 18330018; docs/findings/chapter3-story-steps-static.md). The first function of a name counts: a shared library's
-    /// copy after it is never read.</summary>
+    /// 18330018; docs/findings/chapter3-story-steps-static.md). Or, with none, that calls once a helper of the script whose
+    /// one move (<c>FldPlayerSetPos</c> or <c>FldSetPlayerPos</c>) takes a parameter unchanged, with a constant in its
+    /// place (#2438): the side dungeons' stairs call <c>stair_QuestDungeon(position, way)</c> and map 333's warps a warp
+    /// helper of their own (docs/findings/optional-side-dungeons-static.md). The first function of a name counts: a
+    /// shared library's copy after it is never read.</summary>
     public static IReadOnlyDictionary<string, int> PlayerMoves(IReadOnlyList<SquirrelFunction> functions)
     {
         ArgumentNullException.ThrowIfNull(functions);
         var moves = new Dictionary<string, int>(StringComparer.Ordinal);
+        var helpers = new Dictionary<string, int>(StringComparer.Ordinal);
+        var named = new List<(string Name, SquirrelFunction Function)>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var function in functions)
         {
@@ -211,12 +216,31 @@ public static class FieldGeometryBuilder
             {
                 continue;
             }
+            named.Add((name, function));
             var sets = ScriptCallArgs.Read(function).Where(c => c.Name == "FldPlayerSetPos").ToList();
-            if (sets is [var only] && only.Number(0) is { } position and >= 0 and <= int.MaxValue)
+            if (sets is [var only] && Arrival(only.Number(0)) is { } position)
             {
-                moves[name] = (int)position;
+                moves[name] = position;
+            }
+            if (ScriptCallArgs.PassedOn(function).Where(c => MoveCalls.Contains(c.Name)).ToList() is [var passed] &&
+                passed.Parameters is [{ } parameter, ..])
+            {
+                helpers[name] = parameter;
+            }
+        }
+        foreach (var (name, function) in named.Where(f => !moves.ContainsKey(f.Name)))
+        {
+            if (ScriptCallArgs.Read(function).Where(c => helpers.ContainsKey(c.Name)).ToList() is [var call] &&
+                Arrival(call.Number(helpers[call.Name])) is { } position)
+            {
+                moves[name] = position;
             }
         }
         return moves;
     }
+
+    // The calls that set the player down at one of the map's arrivals.
+    private static readonly HashSet<string> MoveCalls = new(StringComparer.Ordinal) { "FldPlayerSetPos", "FldSetPlayerPos" };
+
+    private static int? Arrival(long? position) => position is { } n and >= 0 and <= int.MaxValue ? (int)n : null;
 }

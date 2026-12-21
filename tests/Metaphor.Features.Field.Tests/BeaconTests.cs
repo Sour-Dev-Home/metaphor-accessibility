@@ -714,18 +714,21 @@ public sealed class BeaconTests
     }
 
     // #2387: at a jump the game starts by itself the beep goes on toward the landing, faced or not: no press is left.
-    [Fact]
-    public void AtAJumpOnEntryTheBeepGoesOnWhenFacingTheLanding()
+    // #2438: so too at stairs that move the player when walked into.
+    [Theory]
+    [InlineData(CrossingKind.AutoJump, Beacon.AutoJumpText)]
+    [InlineData(CrossingKind.Move, Beacon.MoveText)]
+    public void AtAJumpOnEntryTheBeepGoesOnWhenFacingTheLanding(CrossingKind kind, string line)
     {
         var plan = new RoutePlan(RouteOutcome.Found, [new(0, 0, 1000), new(600, 0, 1000), new(600, 0, 2000)], "")
-        { Crossings = [new(0, 150, CrossingKind.AutoJump)] };
+        { Crossings = [new(0, 150, kind)] };
         var routed = Routed(new FixedPlanner(plan));
 
         routed.Start(Person(600, 2000));
         routed.Tick();
         Stand(routed, 0, 1000, Math.PI / 2);
 
-        Assert.Equal(Beacon.AutoJumpText, Said().Last());
+        Assert.Equal(line, Said().Last());
         Assert.NotNull(routed.Bearing);
     }
 
@@ -736,6 +739,7 @@ public sealed class BeaconTests
     [InlineData(CrossingKind.AutoJump, Beacon.AutoJumpText)]
     [InlineData(CrossingKind.DashJump, Beacon.CrossingText)]
     [InlineData(CrossingKind.Ladder, Beacon.LadderText)]
+    [InlineData(CrossingKind.Move, Beacon.MoveText)]
     public void AtACrossingItSaysWhichWayItGoes(CrossingKind kind, string line)
     {
         var routed = Routed(new FixedPlanner(
