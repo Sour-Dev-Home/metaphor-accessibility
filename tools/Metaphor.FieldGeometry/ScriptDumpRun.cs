@@ -24,7 +24,7 @@ public static class ScriptDumpRun
         var names = new string?[256];
         (int Op, string Name)[] known =
         [
-            (1, "LOAD"), (2, "LOADINT"), (3, "LOADFLOAT"), (4, "DLOAD"), (5, "TAILCALL"), (6, "CALL"), (8, "PREPCALLK"),
+            (1, "LOAD"), (2, "LOADINT"), (3, "LOADFLOAT"), (4, "DLOAD"), (5, "TAILCALL"), (6, "CALL"), (8, "PREPCALLK"), (9, "GETK"),
             (10, "MOVE"), (15, "EQ"), (16, "NE"), (23, "RETURN"), (26, "LOADBOOL"), (28, "JMP"), (29, "JCMP"),
             (30, "JZ"), (34, "APPENDARRAY"), (43, "AND"), (44, "OR"), (46, "NOT"),
         ];
@@ -56,7 +56,7 @@ public static class ScriptDumpRun
             var c = function.Code[i];
             var extra = c.Op switch
             {
-                1 or 8 => Const(c.Arg1),
+                1 or 8 or 9 => Const(c.Arg1),
                 4 => Const(c.Arg1) + ", " + Const(c.Arg3),
                 28 or 29 or 30 or 43 or 44 => Inv($"-> {i + 1 + c.Arg1}"),
                 _ => "",
@@ -83,9 +83,9 @@ public static class ScriptDumpRun
                 continue;
             }
             var shortName = path.StartsWith(ScriptFolder, StringComparison.Ordinal) ? path[ScriptFolder.Length..^".cnut".Length] : path;
-            foreach (var f in functions)
+            foreach (var (f, found) in ScriptCallArgs.ReadScript(functions))
             {
-                foreach (var call in ScriptCallArgs.Read(f))
+                foreach (var call in found)
                 {
                     if ((names.Contains("*") || names.Contains(call.Name)) &&
                         (values.Count == 0 || call.Args.Any(a => a is not null && values.Contains(a))))

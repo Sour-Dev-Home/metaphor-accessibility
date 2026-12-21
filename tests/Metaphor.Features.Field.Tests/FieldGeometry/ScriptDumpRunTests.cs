@@ -36,6 +36,23 @@ public sealed class ScriptDumpRunTests
     }
 
     [Fact]
+    public void AGetkPrintsByNameWithTheSlotItReadsAndACallFindsTheSlotsValue()
+    {
+        var scripts = new Dictionary<string, byte[]>
+        {
+            [Door] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 3)),
+                ScriptCallArgsTests.CallWithSlot("talk01", "ACCEPT_QUEST", "questID")),
+        };
+        var output = new StringWriter();
+
+        ScriptDumpRun.Run("--script-dump", ["door/door_0153_010", "talk01"], p => scripts.GetValueOrDefault(p), [], output, TextWriter.Null);
+
+        Assert.Contains("   1 GETK        a0=4 a1=1 a2=0 a3=0  \"questID\"", output.ToString().ReplaceLineEndings("\n").Split('\n'));
+        Assert.Equal(["door/door_0153_010 talk01: ACCEPT_QUEST(0x3)"],
+            ScriptDumpRun.Calls(scripts.Keys, p => scripts.GetValueOrDefault(p), ["ACCEPT_QUEST"], []));
+    }
+
+    [Fact]
     public void CallsAreFoundByNameAndConstantAcrossScripts()
     {
         var scripts = Scripts();

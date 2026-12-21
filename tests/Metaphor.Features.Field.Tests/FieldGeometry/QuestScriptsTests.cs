@@ -50,9 +50,10 @@ public sealed class QuestScriptsTests
     {
         var loop = Read().For(7, ["npc/npc_QUEST_007_001", "npc/npc_QUEST_007_002"]);
 
-        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk01", "ACCEPT_QUEST")], loop.Accepts);
-        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk03", "REPORT_QUEST"), new QuestStep("npc/npc_QUEST_007_002", "talk03", "REPORT_QUEST")],
-            loop.TurnIns);
+        // The made-up talks pass a variable, so they are the quest's by the people table only.
+        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk01", "ACCEPT_QUEST", By: QuestScripts.ByTable)], loop.Accepts);
+        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk03", "REPORT_QUEST", By: QuestScripts.ByTable),
+            new QuestStep("npc/npc_QUEST_007_002", "talk03", "REPORT_QUEST", By: QuestScripts.ByTable)], loop.TurnIns);
         // The same function in two scripts is one step with two copies; the helper's own copy, another quest's number
         // and the title menu are left out.
         Assert.Equal([new QuestStep("collision/f_0170_002", "post_fadein_init", QuestScripts.ReadyCall, 2)], loop.Ready);
@@ -110,17 +111,103 @@ public sealed class QuestScriptsTests
         var json = Quests.Write(Quests.Build(records, [], people, [], joins, QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p))), joins);
 
         using var doc = JsonDocument.Parse(json);
+        // The made-up talks pass a number their script doesn't show, so their steps are the people table's (#2427).
         var unverified = doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()).ToList();
         Assert.Contains("starts", unverified);
         Assert.Contains("ends", unverified);
+        Assert.Contains("by", unverified);
         var quest = Assert.Single(doc.RootElement.GetProperty("quests").EnumerateArray());
         Assert.Equal("talk01", quest.GetProperty("starts").GetProperty("accept")[0].GetProperty("function").GetString());
+        Assert.Equal(QuestScripts.ByTable, quest.GetProperty("starts").GetProperty("accept")[0].GetProperty("by").GetString());
         var ends = quest.GetProperty("ends");
         Assert.Equal(2, ends.GetProperty("ready")[0].GetProperty("copies").GetInt32());
         Assert.Equal("REPORT_QUEST", ends.GetProperty("turnIn")[0].GetProperty("call").GetString());
         Assert.Equal("0x5001", ends.GetProperty("handsIn")[0].GetProperty("id").GetString());
         Assert.Equal(600, ends.GetProperty("battles")[0].GetProperty("encounter").GetInt32());
         Assert.Equal("[\"0x100\", \"0x200\"]", ends.GetProperty("flags").GetRawText());
+    }
+
+    // Quest 7's person and a person of quest 8 listed under quest 7 too: each talk reads its script's questID slot.
+    private static QuestScripts SlotScripts()
+    {
+        var scripts = new Dictionary<string, byte[]>
+        {
+            [Root + "npc/npc_QUEST_007_001.cnut"] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 7)),
+                ScriptCallArgsTests.CallWithSlot("talk01", "ACCEPT_QUEST", "questID"),
+                ScriptCallArgsTests.CallWithSlot("talk03", "REPORT_QUEST", "questID")),
+            [Root + "npc/npc_QUEST_008_001.cnut"] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 8)),
+                ScriptCallArgsTests.CallWithSlot("talk01", "ACCEPT_QUEST", "questID")),
+        };
+        return QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p));
+    }
+
+    [Fact]
+    public void APersonsTalkServesTheQuestItsScriptsQuestIdNames()
+    {
+        var scripts = SlotScripts();
+
+        var loop = scripts.For(7, ["npc/npc_QUEST_007_001", "npc/npc_QUEST_008_001"]);
+
+        // Quest 8's person's talk names quest 8, so it isn't quest 7's though the table lists it.
+        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk01", "ACCEPT_QUEST")], loop.Accepts);
+        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk03", "REPORT_QUEST")], loop.TurnIns);
+        Assert.All(loop.Accepts.Concat(loop.TurnIns), s => Assert.Equal(QuestScripts.ByScript, s.By));
+        // Its number is found anywhere, with no people listed.
+        Assert.Equal(["npc/npc_QUEST_008_001"], scripts.For(8, []).Accepts.Select(s => s.Script));
+    }
+
+    [Fact]
+    public void AHelpersCopyCountsThroughItsCallerAndAFunctionWithAnUnknownCallIsTheTables()
+    {
+        // REPORT_QUEST's own copy completes the quest its one caller passes; talk01 reports 7 once by its slot and once
+        // with a number the script doesn't show.
+        var helper = new SquirrelFunction("REPORT_QUEST", ["Quest_SetState_Completed"],
+            [new(0, 8, 2, 0, 3), new(1, 10, 4, 0, 0), new(2, 6, 0xFF, 3, 2)], Parameters: 2);
+        var talk = ScriptCallArgsTests.CallWithSlot("talk01", "REPORT_QUEST", "questID");
+        var unknown = talk with { Code = [.. talk.Code, new(0, 8, 2, 0, 3), new(0, 6, 4, 9, 0), new(2, 6, 0xFF, 3, 2)] };
+        var scripts = new Dictionary<string, byte[]>
+        {
+            [Root + "collision/f_0170_002.cnut"] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 7)),
+                helper, ScriptCallArgsTests.CallWithSlot("c001", "REPORT_QUEST", "questID")),
+            [Root + "npc/npc_QUEST_007_001.cnut"] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 7)), unknown),
+        };
+
+        var loop = QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p)).For(7, ["npc/npc_QUEST_007_001"]);
+
+        Assert.Equal([new QuestStep("collision/f_0170_002", "c001", "REPORT_QUEST"),
+            new QuestStep("npc/npc_QUEST_007_001", "talk01", "REPORT_QUEST", By: QuestScripts.ByTable)], loop.TurnIns);
+    }
+
+    [Fact]
+    public void TheQuestsFileListsByAsUnverifiedOnlyWhenAStepIsTheTables()
+    {
+        var people = new[] { new QuestNpc(7, 2, "npc_a", "npc_QUEST_007_001", ["talk01"], 28, null, null, [], [], "11111", "1111") };
+        var records = QuestTable.Parse(QuestRecordBytes(7))!;
+        var joins = new QuestJoins(_ => null, _ => null, _ => [], _ => null, []);
+
+        var json = Quests.Write(Quests.Build(records, [], people, [], joins, SlotScripts()), joins);
+
+        using var doc = JsonDocument.Parse(json);
+        var unverified = doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.DoesNotContain("by", unverified);
+        // Steps the script resolves stay unverified until a session confirms the readings they rest on (#2437).
+        Assert.Contains("starts", unverified);
+        Assert.Contains("ends", unverified);
+    }
+
+    [Fact]
+    public void TheDevSampleFunctionIsLeftOut()
+    {
+        var scripts = new Dictionary<string, byte[]>
+        {
+            [Root + "collision/f_1101_003.cnut"] = Script(Fn("script_skip_sample", ("ACCEPT_QUEST", [7L]), ("REPORT_QUEST", [7L])),
+                Fn("c001", ("REPORT_QUEST", [7L]))),
+        };
+
+        var loop = QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p)).For(7, []);
+
+        Assert.Empty(loop.Accepts);
+        Assert.Equal([new QuestStep("collision/f_1101_003", "c001", "REPORT_QUEST")], loop.TurnIns);
     }
 
     // A QUEST table holding quest 7 alone: a type 3 row whose +0x1a is its own index, everything else unset.

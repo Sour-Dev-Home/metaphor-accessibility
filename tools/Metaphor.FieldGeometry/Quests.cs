@@ -44,9 +44,14 @@ public static class Quests
     public const string Source = "tools/Metaphor.FieldGeometry --quests, docs/findings/quests-and-bounties-static.md";
 
     /// <summary>Values read from the data only, not from the game's code or a session. The appear and leave flags, the
-    /// hiding pairs, the calendar gates and <c>spawns</c> are proven from <c>0x55d5e0</c> and <c>0x55ce20</c> (#2249).</summary>
+    /// hiding pairs, the calendar gates and <c>spawns</c> are proven from <c>0x55d5e0</c> and <c>0x55ce20</c> (#2249). A
+    /// start or end step whose script gives its quest number (<c>by: script</c>, #2427) still rests on two readings no
+    /// session has confirmed: that a talk's <c>this</c> is its script's top-level object, and that the engine calls a
+    /// helper with no number the script doesn't pass; so <c>starts</c> and <c>ends</c> stay listed until a by-ear check
+    /// (#2437). <c>handsIn</c> stands for a negative count taking the item, <c>flags</c> for the ending's flags being
+    /// the quest's own. Writing adds <c>by</c> when a step's <c>by</c> is <c>table</c>.</summary>
     public static IReadOnlyList<string> Unverified { get; } =
-        ["chapter", "giver", "virtue", "enemies", "at", "starts", "ends", "places"];
+        ["chapter", "giver", "virtue", "enemies", "at", "starts", "ends", "handsIn", "flags", "places"];
 
     private const int BountyType = 4;
 
@@ -162,7 +167,7 @@ public static class Quests
         var text = new StringBuilder();
         text.Append("{\n  \"format\": ").Append(Int(Format)).Append(",\n  \"build\": ").Append(Str(GeometryJson.Build))
             .Append(",\n  \"source\": ").Append(Str(Source)).Append(",\n  \"unverified\": [")
-            .AppendJoin(", ", Unverified.Select(Str)).Append("],\n  \"quests\": [");
+            .AppendJoin(", ", Unverified.Concat(quests.Any(TiedByTable) ? ["by"] : []).Select(Str)).Append("],\n  \"quests\": [");
         for (var i = 0; i < quests.Count; i++)
         {
             text.Append(i == 0 ? "\n    " : ",\n    ").Append(Line(quests[i], joins));
@@ -170,6 +175,10 @@ public static class Quests
         return text.Append("\n  ]").Append(QuestReachLinks.Write(links.Talks, links.Landings, links.BossDoors, links.Boardings)).Append(tail)
             .Append("\n}\n").ToString();
     }
+
+    // Whether a start or end step of the quest is tied to it by the people table or the clerk's row only.
+    private static bool TiedByTable(Quest q) => q.Loop is { } l &&
+        l.Accepts.Concat(l.Ready).Concat(l.TurnIns).Any(s => s.By == QuestScripts.ByTable);
 
     private static string Line(Quest q, QuestJoins joins)
     {
@@ -206,7 +215,7 @@ public static class Quests
     private static string Loop(QuestLoop l)
     {
         static string Steps(IEnumerable<QuestStep> steps) => "[" + string.Join(", ", steps.Select(s =>
-            $"{{\"script\": {Str(s.Script)}, \"function\": {Str(s.Function)}, \"call\": {Str(s.Call)}, \"copies\": {Int(s.Copies)}}}")) + "]";
+            $"{{\"script\": {Str(s.Script)}, \"function\": {Str(s.Function)}, \"call\": {Str(s.Call)}, \"copies\": {Int(s.Copies)}, \"by\": {Str(s.By)}}}")) + "]";
         return $", \"starts\": {{\"accept\": {Steps(l.Accepts)}}}, \"ends\": {{\"ready\": {Steps(l.Ready)}, \"turnIn\": {Steps(l.TurnIns)}, " +
             $"\"handsIn\": [{string.Join(", ", l.HandsIn.Select(h => $"{{\"id\": {Str(QuestSites.Hex(h.Item))}, \"count\": {Int(h.Count)}, \"script\": {Str(h.Script)}, \"function\": {Str(h.Function)}}}"))}], " +
             $"\"battles\": [{string.Join(", ", l.Battles.Select(b => $"{{\"encounter\": {Int(b.Encounter)}, \"script\": {Str(b.Script)}, \"function\": {Str(b.Function)}}}"))}], " +
