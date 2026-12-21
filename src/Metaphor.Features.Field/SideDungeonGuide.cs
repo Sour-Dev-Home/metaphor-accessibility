@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using Metaphor.Core.Navigation;
@@ -189,7 +188,7 @@ public sealed class SideDungeonGuide
             {
                 if (quest.GetProperty("target") is { ValueKind: JsonValueKind.Object } target &&
                     target.TryGetProperty("field", out var field) && field.GetString() is { } name &&
-                    FileOf(name) is { } file && SideDungeons.Holds(file.A))
+                    MapIconPoints.FileOf(name) is { } file && SideDungeons.Holds(file.A))
                 {
                     (found.TryGetValue(name, out var ids) ? ids : found[name] = []).Add(quest.GetProperty("id").GetInt32());
                 }
@@ -204,14 +203,7 @@ public sealed class SideDungeonGuide
 
     // The dungeon's entrance field: the one of its maps that some quest targets.
     private string? Entrance((int A, int B) file) => quests.Value.Keys.FirstOrDefault(name =>
-        FileOf(name) is { } entrance && SameDungeon(entrance, file));
-
-    // f_<a>_<b>, as MapIconPoints.FieldName writes it; null for any other name.
-    private static (int A, int B)? FileOf(string name) =>
-        name.Length == 10 && name.StartsWith("f_", StringComparison.Ordinal) && name[6] == '_' &&
-        int.TryParse(name.AsSpan(2, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var a) &&
-        int.TryParse(name.AsSpan(7, 3), NumberStyles.None, CultureInfo.InvariantCulture, out var b)
-            ? (a, b) : null;
+        MapIconPoints.FileOf(name) is { } entrance && SameDungeon(entrance, file));
 
     private static bool SameDungeon((int A, int B) one, (int A, int B) other) =>
         one.A == other.A && one.B / 10 == other.B / 10;

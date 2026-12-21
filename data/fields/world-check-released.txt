@@ -28,6 +28,8 @@ f_0003_002 door-half: OCEAN02_WEAPON01 loads a map, not placed
 f_0003_002 off-ground: 3 of 85 npc
 f_0003_003 door-half: OCEAN03_INN01 loads a map, not placed
 f_0003_003 off-ground: 2 of 94 npc
+f_0003_004 off-ground: 1 of 4 examine
+f_0003_004 off-ground: 2 of 33 npc
 f_0004_001 off-ground: 2 of 83 npc
 f_0004_001 off-ground: 3 of 27 examine
 f_0004_001 one-way: collision_025 to f_0030_001, which has no exit back

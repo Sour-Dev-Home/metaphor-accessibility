@@ -4,6 +4,13 @@
   "source": "tools/Metaphor.FieldGeometry --field-enemies, docs/findings/field-enemies-static.md",
   "unverified": ["encounter", "kind", "anchor", "flags", "condition", "respawn", "scale"],
   "fields": [
+    {"field": "f_0013_010", "spawns": [
+      {"id": 0, "name": "enemy_000", "at": [-340.8, 0.0, -1564.1], "facing": 0.0, "variants": []},
+      {"id": 1, "name": "enemy_001", "at": [329.2, 0.0, -1566.3], "facing": 0.0, "variants": []},
+      {"id": 2, "name": "enemy_002", "at": [-932.2, 0.0, -1053.0], "facing": 30.0, "variants": []},
+      {"id": 3, "name": "enemy_003", "at": [-12.4, 0.0, -1186.3], "facing": 0.0, "variants": []},
+      {"id": 4, "name": "enemy_004", "at": [935.8, 0.0, -956.0], "facing": -49.0, "variants": []}
+    ], "unplaced": []},
     {"field": "f_0150_001", "spawns": [
       {"id": 0, "name": "enemy_000", "at": [21755.3, 423.4, -13659.0], "facing": 74.0, "variants": [{"encounter": 8, "ai": 45, "kind": 10, "anchor": 0, "flags": 0, "condition": "0xffffffff", "respawn": 180, "scale": 0.5}, {"encounter": 1, "ai": 73, "kind": 0, "anchor": -1, "flags": 0, "condition": "0xffffffff", "respawn": 180, "scale": 0.5}, {"encounter": 0, "ai": 1, "kind": 0, "anchor": -1, "flags": 0, "condition": "0xffffffff", "respawn": 180, "scale": 1.0}, {"encounter": 1, "ai": 73, "kind": 0, "anchor": -1, "flags": 0, "condition": "0xffffffff", "respawn": 180, "scale": 0.5}, {"encounter": 1, "ai": 73, "kind": 0, "anchor": -1, "flags": 0, "condition": "0xffffffff", "respawn": 180, "scale": 0.5}]},
       {"id": 1, "name": "enemy_001", "at": [21655.1, 504.2, -9143.0], "facing": 175.0, "variants": [{"encounter": 8, "ai": 50, "kind": 10, "anchor": 1, "flags": 1, "condition": "0xffffffff", "respawn": 180, "scale": 0.5}]},

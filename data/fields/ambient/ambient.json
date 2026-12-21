@@ -313,6 +313,24 @@
       {"id": 22, "at": [14339.1, -1401.6, 28921.7], "size": [500.0, 548.0, 100.0], "rows": 1, "flags": []},
       {"id": 23, "at": [15017.3, -1401.6, 27342.4], "size": [1585.0, 700.0, 100.0], "rows": 1, "flags": []}
     ]},
+    {"field": "f_0003_004", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 624, "kind": "crowd"}]}, "emitters": [
+      {"model": [1, 107], "from": "scene", "src": "asx", "cue": 28, "kind": "water", "loops": true, "at": [0.0, 0.0, 0.0], "spot": [9116.0, -2000.0, 51000.0], "near": 2500.0, "far": 5000.0, "mode": 2, "slots": [0]},
+      {"model": [1, 130], "from": "scene", "src": "asx", "cue": 28, "kind": "water", "loops": true, "at": [18550.9, -3408.8, 46038.6], "spot": [12550.9, -2408.8, 45338.6], "near": 1300.0, "far": 5000.0, "mode": 2, "slots": [0]}
+    ], "crowds": [
+      {"id": 0, "at": [13108.6, -2299.6, 54633.5], "size": [500.0, 914.0, 100.0], "rows": 2, "flags": [12540]},
+      {"id": 1, "at": [11359.0, -2409.4, 54447.3], "size": [500.0, 1800.0, 100.0], "rows": 1, "flags": []},
+      {"id": 3, "at": [13995.2, -2085.3, 55772.3], "size": [800.0, 1951.0, 100.0], "rows": 1, "flags": []},
+      {"id": 4, "at": [12200.1, -2085.3, 57984.6], "size": [1000.0, 1463.0, 100.0], "rows": 2, "flags": [12541]},
+      {"id": 5, "at": [15742.2, -2085.3, 54624.1], "size": [2987.0, 1200.0, 150.0], "rows": 6, "flags": []},
+      {"id": 6, "at": [15623.4, -1667.1, 57862.3], "size": [1341.0, 500.0, 500.0], "rows": 1, "flags": []},
+      {"id": 7, "at": [13147.9, -2409.4, 53931.8], "size": [600.0, 731.0, 100.0], "rows": 1, "flags": []},
+      {"id": 8, "at": [15771.7, -2409.4, 53781.3], "size": [1890.0, 1360.0, 100.0], "rows": 2, "flags": [12541]},
+      {"id": 9, "at": [12215.4, -2085.3, 55779.4], "size": [800.0, 1829.0, 100.0], "rows": 2, "flags": [12540]},
+      {"id": 10, "at": [10423.6, -2085.3, 55633.1], "size": [1762.0, 1280.0, 100.0], "rows": 5, "flags": []},
+      {"id": 11, "at": [15000.0, -2085.3, 56782.9], "size": [2000.0, 500.0, 400.0], "rows": 2, "flags": [12541]},
+      {"id": 12, "at": [13130.5, -2085.3, 56935.1], "size": [800.0, 1200.0, 100.0], "rows": 1, "flags": []},
+      {"id": 13, "at": [11342.1, -2085.3, 56908.9], "size": [800.0, 1158.0, 100.0], "rows": 1, "flags": []}
+    ]},
     {"field": "f_0004_001", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": 14889, "cue": 630, "kind": "island"}, {"flag": null, "cue": 620, "kind": "island"}]}, "emitters": [
       {"model": [4, 434], "from": "scene", "src": "asu", "cue": 15, "kind": "fire", "loops": true, "at": [-2072.0, 2.4, 5540.6], "spot": null, "near": -1.0, "far": -1.0, "mode": 1, "slots": [1]},
       {"model": [4, 434], "from": "scene", "src": "asu", "cue": 15, "kind": "fire", "loops": true, "at": [-2072.0, 2.4, 5540.6], "spot": null, "near": -1.0, "far": -1.0, "mode": 1, "slots": [1]},
@@ -653,6 +671,7 @@
       {"id": 4, "at": [-212.8, 54.1, -746.6], "size": [528.0, 250.0, 50.0], "rows": 1, "flags": []},
       {"id": 5, "at": [593.4, 57.6, 11.7], "size": [300.0, 573.0, 50.0], "rows": 1, "flags": []}
     ]},
+    {"field": "f_0013_010", "unplaced": 0, "bed": {"key": "field", "reverb": "city", "open_air": true, "cues": [{"flag": null, "cue": 627, "kind": "crowd"}]}, "emitters": [], "crowds": []},
     {"field": "f_0014_001", "unplaced": 0, "bed": {"key": "field", "reverb": "room", "open_air": false, "cues": [{"flag": null, "cue": 613, "kind": "indoor"}]}, "emitters": [], "crowds": []},
     {"field": "f_0014_002", "unplaced": 0, "bed": {"key": "field", "reverb": "room", "open_air": false, "cues": [{"flag": null, "cue": 635, "kind": "indoor-crowd"}]}, "emitters": [
       {"model": [4, 197], "from": "scene", "src": "asu", "cue": 15, "kind": "fire", "loops": true, "at": [-180.8, 0.0, -11.3], "spot": null, "near": -1.0, "far": -1.0, "mode": 1, "slots": [0, 1]}

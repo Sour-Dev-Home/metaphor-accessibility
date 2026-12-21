@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using Metaphor.Features.Field;
@@ -9,9 +10,9 @@ namespace Metaphor.FieldGeometry;
 /// <paramref name="Npc"/>: a counter's talk spot (#2428).</summary>
 public sealed record TalkVolume(string Field, string Volume, int Npc);
 
-/// <summary>A person's script function that loads <paramref name="Field"/>'s map at arrival
-/// <paramref name="Position"/> (#2428): a ferry's or a guide's ride.</summary>
-public sealed record Landing(string Field, int Position, string Script, string Function);
+/// <summary>A person's script function that loads <paramref name="Field"/>'s map <paramref name="Map"/> at arrival
+/// <paramref name="Position"/> (#2428, #2440): a ferry's or a guide's ride.</summary>
+public sealed record Landing(string Field, int Position, string Script, string Function, int Map);
 
 /// <summary>A side-dungeon floor's door whose function calls <see cref="QuestReachLinks.BossDoorCall"/>, and the quests
 /// its array names (#2422, #2428).</summary>
@@ -44,6 +45,9 @@ public static class QuestReachLinks
     private const string PeopleFolder = "npc/";
     private const string CollisionFolder = "collision/";
     private const string DoorFolder = "door/";
+    private const int TalkKind = 2;
+    private static readonly string[] GateKeys = ["from", "until", "chapters", "days"];
+    private static readonly string[] HidingKeys = ["hidden", "hiddenDays"];
     private const byte NewObj = 0x21, AppendArray = 0x22, PrepCallK = 8, ArrayObject = 1, IntCell = 2;
 
     /// <summary>Each named function that finds one person by a constant NpcID and talks to them, with that NpcID; the
@@ -141,7 +145,7 @@ public static class QuestReachLinks
             {
                 landings.AddRange(HelperMapCalls.Parse(bytes)!
                     .Where(c => fieldOf(c.Value.Map) is { } to && fields.Contains(to))
-                    .Select(c => new Landing(fieldOf(c.Value.Map)!, c.Value.Position, name, c.Key)));
+                    .Select(c => new Landing(fieldOf(c.Value.Map)!, c.Value.Position, name, c.Key, c.Value.Map)));
             }
             if (door)
             {
@@ -161,9 +165,47 @@ public static class QuestReachLinks
             [.. doors.OrderBy(d => d.Field, StringComparer.Ordinal).ThenBy(d => d.Door, StringComparer.Ordinal)]);
     }
 
-    /// <summary>The three lists as <c>quests.json</c>'s top-level members, each starting with a comma.</summary>
-    public static string Write(IReadOnlyList<TalkVolume> talks, IReadOnlyList<Landing> landings, IReadOnlyList<BossDoor> doors)
+    /// <summary>How far across the ground a talk volume's centre may be from a person who gives rides for the volume to
+    /// be where they are talked to (#2440): seven of <c>npc/npc_Watashi</c>'s eight people in
+    /// <c>data/people/placements.json</c> stand within 4 units of a kind-2 volume's centre in the world model, on game
+    /// build 548ddc95… (docs/findings/side-quests-static.md); the eighth, on <c>f_0156_001</c>, is 195 units from its
+    /// field's only one and is left out. The margin is a judgement.</summary>
+    public const float BoardingReach = 50;
+
+    /// <summary>Where each ride's person is talked to (#2440): for each person of <paramref name="placementsJson"/>
+    /// (<c>data/people/placements.json</c>) whose talk script gives a ride in <paramref name="landings"/> and who stands
+    /// there whatever the flags, days and chapter (no <c>from</c>, <c>until</c>, <c>chapters</c>, <c>hidden</c>,
+    /// <c>days</c> or <c>hiddenDays</c>), the talk volume (kind 2) of their field's world model entry
+    /// (<paramref name="world"/>) nearest them within <see cref="BoardingReach"/>, at the volume's centre.</summary>
+    public static IReadOnlyList<RideBoarding> Boardings(string placementsJson, Func<string, JsonElement?> world, IReadOnlyList<Landing> landings)
     {
+        ArgumentNullException.ThrowIfNull(placementsJson);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(landings);
+        var scripts = landings.Select(l => l.Script).ToHashSet(StringComparer.Ordinal);
+        using var doc = JsonDocument.Parse(placementsJson);
+        var boardings = new List<RideBoarding>();
+        foreach (var person in doc.RootElement.GetProperty("people").EnumerateArray())
+        {
+            if (person.GetProperty("field").GetString() is not { } field ||
+                !person.TryGetProperty("talkScript", out var talk) || talk.GetString() is not { } talkScript ||
+                !scripts.Contains(PeopleFolder + talkScript) || !Always(person) || At(person) is not { } at)
+            {
+                continue;
+            }
+            var near = TalkVolumes(world(field)).Where(v => Ground(v.At, at) <= BoardingReach)
+                .OrderBy(v => Ground(v.At, at)).ThenBy(v => v.Name, StringComparer.Ordinal).Take(1);
+            boardings.AddRange(near.Select(v => new RideBoarding(field, v.Name, v.At, PeopleFolder + talkScript)));
+        }
+        return [.. boardings.Distinct().OrderBy(b => b.Field, StringComparer.Ordinal).ThenBy(b => b.Volume, StringComparer.Ordinal)
+            .ThenBy(b => b.Script, StringComparer.Ordinal)];
+    }
+
+    /// <summary>The four lists as <c>quests.json</c>'s top-level members, each starting with a comma.</summary>
+    public static string Write(IReadOnlyList<TalkVolume> talks, IReadOnlyList<Landing> landings, IReadOnlyList<BossDoor> doors,
+        IReadOnlyList<RideBoarding> boardings)
+    {
+        ArgumentNullException.ThrowIfNull(boardings);
         ArgumentNullException.ThrowIfNull(talks);
         ArgumentNullException.ThrowIfNull(landings);
         ArgumentNullException.ThrowIfNull(doors);
@@ -179,11 +221,37 @@ public static class QuestReachLinks
         }
         List(text, "talks", talks, t => $"{{\"field\": {Str(t.Field)}, \"volume\": {Str(t.Volume)}, \"npc\": {Int(t.Npc)}}}");
         List(text, "landings", landings, l =>
-            $"{{\"field\": {Str(l.Field)}, \"position\": {Int(l.Position)}, \"script\": {Str(l.Script)}, \"function\": {Str(l.Function)}}}");
+            $"{{\"field\": {Str(l.Field)}, \"map\": {Int(l.Map)}, \"position\": {Int(l.Position)}, \"script\": {Str(l.Script)}, \"function\": {Str(l.Function)}}}");
+        List(text, "boardings", boardings, b =>
+            $"{{\"field\": {Str(b.Field)}, \"volume\": {Str(b.Volume)}, \"at\": [{Num(b.At.X)}, {Num(b.At.Y)}, {Num(b.At.Z)}], \"script\": {Str(b.Script)}}}");
         List(text, "bossDoors", doors, d =>
             $"{{\"field\": {Str(d.Field)}, \"door\": {Str(d.Door)}, \"quests\": [{string.Join(", ", d.Quests.Select(q => Int(q)))}]}}");
         return text.ToString();
     }
+
+    // The world model entry's talk volumes (kind 2) with a centre.
+    private static List<(string Name, Vector3 At)> TalkVolumes(JsonElement? field) =>
+        field is { } f && f.TryGetProperty("volumes", out var list) && list.ValueKind == JsonValueKind.Array
+            ? [.. list.EnumerateArray()
+                .Where(v => v.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.Number && kind.GetInt32() == TalkKind)
+                .Select(v => (Name: v.GetProperty("name").GetString() ?? "", At: At(v)))
+                .Where(v => v.At is not null).Select(v => (v.Name, v.At!.Value))]
+            : [];
+
+    // Whether a placements row stands whatever the flags, days and chapter.
+    private static bool Always(JsonElement person) =>
+        GateKeys.All(key => !person.TryGetProperty(key, out var v) || v.ValueKind == JsonValueKind.Null) &&
+        HidingKeys.All(key => !person.TryGetProperty(key, out var v) || v.ValueKind == JsonValueKind.Null ||
+            (v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 0));
+
+    // An "at" of three numbers, else null.
+    private static Vector3? At(JsonElement row) =>
+        row.TryGetProperty("at", out var at) && at.ValueKind == JsonValueKind.Array && at.GetArrayLength() == 3 &&
+            at.EnumerateArray().All(n => n.ValueKind == JsonValueKind.Number)
+            ? new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle())
+            : null;
+
+    private static float Ground(Vector3 a, Vector3 b) => MathF.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Z - b.Z) * (a.Z - b.Z)));
 
     // The world model entry's volumes by name and function.
     private static List<(string Name, string Function)> Volumes(JsonElement? field) =>
