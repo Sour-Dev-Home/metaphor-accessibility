@@ -8,8 +8,9 @@ namespace Metaphor.Features.Field;
 /// <summary>Where the objective key leads in a side dungeon (#2421, #2422), while
 /// <see cref="FieldFeature.ObjectiveSideDungeons"/> is on. A dungeon is an entrance and its floor, the maps of one side
 /// group whose numbers share a tens digit (<c>f_0173_031</c> and <c>_032</c>). Its quests are those whose target is the
-/// entrance in <c>data/quests/quests.json</c>; each floor's boss door names one of them (<see cref="ShippedBossQuests"/>, a
-/// check over the 12, game build 548ddc95…, docs/findings/side-dungeon-entrances-and-ends-static.md).
+/// entrance in <c>data/quests/quests.json</c>; each floor's boss door names one of them (that file's <c>bossDoors</c>,
+/// <see cref="ShippedBossQuests"/>, which <c>field-geometry --quests</c> reads from the doors' scripts, #2428; game build
+/// 548ddc95…, docs/findings/side-dungeon-entrances-and-ends-static.md).
 /// <list type="bullet">
 /// <item>On the entrance, with one of its quests accepted (state 2, the state the boss door tests), the door or
 /// walk-in volume into the floor.</item>
@@ -31,19 +32,19 @@ public sealed class SideDungeonGuide
     private readonly Func<int, (int A, int B)?> fieldOf;
     private readonly Func<int, int?> questState;
     private readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<int>>> quests;
-    private readonly IReadOnlyDictionary<string, int> bossQuests;
+    private readonly Lazy<IReadOnlyDictionary<string, int>> bossQuests;
 
     /// <summary>A guide on while <paramref name="isOn"/> says so, with each field's placed doors and script exits, each
     /// map's field, each quest's state and <paramref name="quests"/>: each entrance field's quest ids, read on first
-    /// use; each floor's boss-door quest is <paramref name="bossQuests"/>, <see cref="ShippedBossQuests"/> by default.
-    /// </summary>
+    /// use; each floor's boss-door quest is <paramref name="bossQuests"/>'s, also read on first use.</summary>
     public SideDungeonGuide(
         Func<bool> isOn, Func<int, int, IReadOnlyList<FieldDoor>?> doors, Func<int, int, IReadOnlyList<FieldExit>?> exits,
         Func<int, (int A, int B)?> fieldOf, Func<int, int?> questState,
-        Func<IReadOnlyDictionary<string, IReadOnlyList<int>>> quests, IReadOnlyDictionary<string, int>? bossQuests = null)
+        Func<IReadOnlyDictionary<string, IReadOnlyList<int>>> quests, Func<IReadOnlyDictionary<string, int>> bossQuests)
     {
-        this.bossQuests = bossQuests ?? ShippedBossQuests;
         ArgumentNullException.ThrowIfNull(quests);
+        ArgumentNullException.ThrowIfNull(bossQuests);
+        this.bossQuests = new(bossQuests);
         this.isOn = isOn ?? throw new ArgumentNullException(nameof(isOn));
         this.doors = doors ?? throw new ArgumentNullException(nameof(doors));
         this.exits = exits ?? throw new ArgumentNullException(nameof(exits));
@@ -68,24 +69,55 @@ public sealed class SideDungeonGuide
         return states.Contains(AcceptedState) ? true : states.Contains(null) ? null : false;
     }
 
-    /// <summary>The quest each floor's boss door asks about (<c>QuestDungeonBossDoor</c>'s array holds one), by floor;
-    /// game build 548ddc95… (docs/findings/side-dungeon-entrances-and-ends-static.md). An entrance with a second quest
-    /// (97, 98, 99, 120) leads in for it too, but the door fights only this one's battle.</summary>
-    public static IReadOnlyDictionary<string, int> ShippedBossQuests { get; } = new Dictionary<string, int>(StringComparer.Ordinal)
+    /// <summary>The quest each floor's boss door asks about (<c>QuestDungeonBossDoor</c>'s array holds one), by floor,
+    /// from the built-in <c>quests.json</c>'s <c>bossDoors</c> (<see cref="BossQuestsByFloor"/>); none when it breaks the
+    /// schema, with its problem handed to <paramref name="problem"/>. An entrance with a second quest (97, 98, 99, 120)
+    /// leads in for it too, but the door fights only this one's battle.</summary>
+    public static IReadOnlyDictionary<string, int> ShippedBossQuests(Action<string> problem)
     {
-        ["f_0173_032"] = 8,
-        ["f_0174_012"] = 63,
-        ["f_0175_012"] = 21,
-        ["f_0177_002"] = 42,
-        ["f_0178_012"] = 41,
-        ["f_0178_042"] = 40,
-        ["f_0180_002"] = 46,
-        ["f_0181_012"] = 80,
-        ["f_0183_042"] = 89,
-        ["f_0184_002"] = 14,
-        ["f_0185_002"] = 88,
-        ["f_0186_002"] = 113,
-    };
+        ArgumentNullException.ThrowIfNull(problem);
+        using var stream = typeof(SideDungeonGuide).Assembly.GetManifestResourceStream(QuestGivers.Resource);
+        if (stream is null)
+        {
+            problem($"{QuestGivers.FileName}: not built in");
+            return new Dictionary<string, int>();
+        }
+        using var reader = new StreamReader(stream);
+        try
+        {
+            return BossQuestsByFloor(reader.ReadToEnd());
+        }
+        catch (FormatException e)
+        {
+            problem(e.Message);
+            return new Dictionary<string, int>();
+        }
+    }
+
+    /// <summary>Each floor's boss-door quest in <paramref name="json"/>, a <c>quests.json</c>: the first quest of each
+    /// <c>bossDoors</c> row whose door is <see cref="BossDoor"/>; throws a <see cref="FormatException"/> saying what
+    /// breaks the schema.</summary>
+    public static IReadOnlyDictionary<string, int> BossQuestsByFloor(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var found = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var row in document.RootElement.GetProperty("bossDoors").EnumerateArray())
+            {
+                if (row.GetProperty("door").GetString() == BossDoor && row.GetProperty("field").GetString() is { } field &&
+                    row.GetProperty("quests").EnumerateArray().FirstOrDefault() is { ValueKind: JsonValueKind.Number } quest)
+                {
+                    found.TryAdd(field, quest.GetInt32());
+                }
+            }
+            return found;
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            throw new FormatException($"{QuestGivers.FileName}: {e.Message}");
+        }
+    }
 
     /// <summary>Where to lead on map <paramref name="map"/>, field <paramref name="file"/>: on the entrance with one of
     /// its quests accepted, the way into the floor; on a floor with its boss door's quest accepted, that door; null for
@@ -100,7 +132,7 @@ public sealed class SideDungeonGuide
         var here = doors(file.A, file.B) ?? [];
         if (Entrance(file) != name)
         {
-            return bossQuests.TryGetValue(name, out var quest) && questState(quest) == AcceptedState &&
+            return bossQuests.Value.TryGetValue(name, out var quest) && questState(quest) == AcceptedState &&
                 here.FirstOrDefault(door => door.Name == BossDoor && door.ToMap is null) is { Name: not null } boss
                 ? boss.At
                 : null;

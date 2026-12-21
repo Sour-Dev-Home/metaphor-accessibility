@@ -17,8 +17,9 @@ public sealed record QuestReach(int Quest, string Kind, int? Chapter, bool Dunge
 /// <summary>The guidance report's quest check (#2241, docs/findings/side-quests-static.md): whether each quest's giver
 /// and target, from <c>data/quests/quests.json</c>, stand where the walk data reaches. A place is reached when its field
 /// has a world model file with a navmesh, the field is reached by exits (volumes and doors) from a travel destination's
-/// or a fast-travel point's field (<c>data/travel</c>), and the place stands on the main floor's group of walkable areas, or on another group
-/// something may join (<see cref="GuidanceIslands.Joins"/>). A person's area is the world model's for that name; any
+/// or a fast-travel point's field (<c>data/travel</c>) or a lift's maps, and the place stands on the main floor's group of walkable areas, or on another group
+/// something may join (<see cref="GuidanceIslands.Joins"/>, or a person's ride onto an arrival there). A giver also
+/// stands at each talk volume for their NpcID (#2428, <see cref="QuestReachLinks"/>). A person's area is the world model's for that name; any
 /// other place's, and a person's the world model puts on no area (a clerk behind a counter is talked to across it), is
 /// the smallest area box holding it with the waypoint check's margins (a judgement). The best of a quest end's places
 /// counts. A flag is a place to look, not a proven fault.</summary>
@@ -79,9 +80,14 @@ internal static class GuidanceQuests
         var releasedFields = (released ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Where(l => !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
         var (destinations, points) = Destinations(travel);
-        var reached = Reached(fields, destinations.Values.Select(d => d.Field).Concat(points));
+        var reached = Reached(fields, mechanisms, destinations.Values.Select(d => d.Field).Concat(points));
         var dungeons = GuidanceChains.DungeonPrefixes(fields.Values);
         using var doc = JsonDocument.Parse(questsJson);
+        // #2428: the talk volumes a person behind a counter is spoken to through, and people's rides into a field.
+        var talks = Array(doc.RootElement, "talks").Select(t => (Field: t.GetProperty("field").GetString()!,
+            Volume: t.GetProperty("volume").GetString()!, Npc: t.GetProperty("npc").GetInt32())).ToList();
+        var landings = Array(doc.RootElement, "landings").Select(l => new QuestLanding(l.GetProperty("field").GetString()!,
+            l.GetProperty("position").GetInt32(), $"{l.GetProperty("script").GetString()} {l.GetProperty("function").GetString()}")).ToList();
         var found = new List<QuestReach>();
         foreach (var q in doc.RootElement.GetProperty("quests").EnumerateArray())
         {
@@ -89,9 +95,15 @@ internal static class GuidanceQuests
             var giver = q.GetProperty("giver");
             var target = q.GetProperty("target");
             QuestEnd At(string field, Vector3? at, string? name, string what) =>
-                Place(field, at, name, what, fields, mechanisms, reached, releasedFields);
-            // The giver: the giver rows, else the people whose script accepts it (the bounty clerk), else a follower.
-            var giverEnds = Array(giver, "people").SelectMany(p => People(p, At)).ToList();
+                Place(field, at, name, what, fields, mechanisms, reached, releasedFields, landings);
+            // The giver: the giver rows and the talk volumes for its NpcID on their fields (#2428), else the people
+            // whose script accepts it (the bounty clerk), else a follower.
+            var giverPeople = Array(giver, "people");
+            var giverEnds = giverPeople.SelectMany(p => People(p, At)).ToList();
+            if (giver.GetProperty("npc").ValueKind == JsonValueKind.Number)
+            {
+                giverEnds.AddRange(TalkVolumes(giver.GetProperty("npc").GetInt32(), giverPeople, talks, fields, At));
+            }
             var accepts = (q.TryGetProperty("starts", out var starts) ? Array(starts, "accept") : []).Select(s => s.GetProperty("script").GetString() ?? "").ToList();
             if (giverEnds.Count == 0)
             {
@@ -163,7 +175,8 @@ internal static class GuidanceQuests
 
     // The place's status: its field's file, ground and way in, then its area's group.
     private static QuestEnd Place(string field, Vector3? at, string? name, string what, IReadOnlyDictionary<string, GuidanceField> fields,
-        IReadOnlyDictionary<string, IReadOnlyList<GuidanceMechanism>> mechanisms, HashSet<string> reached, HashSet<string> released)
+        IReadOnlyDictionary<string, IReadOnlyList<GuidanceMechanism>> mechanisms, HashSet<string> reached, HashSet<string> released,
+        IReadOnlyList<QuestLanding> landings)
     {
         var isReleased = released.Contains(field);
         QuestEnd End(string status, string detail) => new(field, status, $"{what}: {detail}", isReleased);
@@ -184,6 +197,7 @@ internal static class GuidanceQuests
             return End(Unplaced, "no position in the files");
         }
         var area = (name is null ? null : f.Objects.Where(o => o.Name == name && Vector3.DistanceSquared(o.At, p) < 1).Select(o => o.Area).FirstOrDefault())
+            ?? f.Arrivals.Where(x => Vector3.DistanceSquared(x.At, p) < 1).Select(x => x.Area).FirstOrDefault()
             ?? AreaAt(f, p);
         var where = Inv($"at ({p.X:0}, {p.Z:0})");
         if (area is not { } a)
@@ -199,6 +213,11 @@ internal static class GuidanceQuests
             return End(Reachable, $"{where}, area {a}");
         }
         var joins = GuidanceIslands.Joins(f, mechanisms.GetValueOrDefault(field) ?? [], walk, group);
+        // A person's ride that lands on an arrival in this group (#2428: the ferry's jump_club onto map 10's club).
+        joins.AddRange(landings.Where(l => l.Field == field)
+            .Select(l => (l, Arrival: f.Arrivals.FirstOrDefault(x => x.Index == l.Position)))
+            .Where(x => x.Arrival.Area is { } landed && walk.Of(landed) == group)
+            .Select(x => Inv($"ride {x.l.From} (arrival {x.l.Position})")));
         var cells = walk.Groups[group].Sum(id => f.Areas.First(x => x.Id == id).Cells);
         var detail = Inv($"{where}, areas {string.Join(" ", walk.Groups[group])} ({cells} cells) off the main floor");
         return joins.Count > 0 ? End(Joined, $"{detail}; joined by {string.Join(", ", joins)}") : End(Island, $"{detail}; joined by none found");
@@ -213,6 +232,22 @@ internal static class GuidanceQuests
         .Select(a => (int?)a.Id).FirstOrDefault();
 
     // A target place found from the quest's scripts (#2426), with its kind of evidence.
+    // The talk volumes on the giver people's fields that talk to its NpcID (#2428: a person behind a counter), each an
+    // end at the volume, where the player stands to talk.
+    private static IEnumerable<QuestEnd> TalkVolumes(int npc, List<JsonElement> people,
+        IReadOnlyList<(string Field, string Volume, int Npc)> talks, IReadOnlyDictionary<string, GuidanceField> fields,
+        Func<string, Vector3?, string?, string, QuestEnd> at)
+    {
+        var onFields = people.Select(p => p.GetProperty("field").GetString()).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        foreach (var (field, volume, _) in talks.Where(t => t.Npc == npc && onFields.Contains(t.Field)))
+        {
+            if (fields.TryGetValue(field, out var f) && f.Volumes.FirstOrDefault(v => v.Name == volume) is { Name: not null } v)
+            {
+                yield return at(field, v.At, volume, $"talk volume {volume} for NpcID {npc}");
+            }
+        }
+    }
+
     private static QuestEnd FoundPlace(JsonElement place, Func<string, Vector3?, string?, string, QuestEnd> at)
     {
         var evidence = place.GetProperty("evidence").GetString();
@@ -309,9 +344,19 @@ internal static class GuidanceQuests
         return (found, points);
     }
 
-    // Every field an exit chain reaches from the starting fields, the starts included.
-    private static HashSet<string> Reached(IReadOnlyDictionary<string, GuidanceField> fields, IEnumerable<string> starts)
+    // Every field an exit chain reaches from the starting fields, the starts included: through volumes and doors, and
+    // through a lift that loads other maps (#2428: map 169's, docs/findings/map-169-lift-changes-maps-static.md).
+    private static HashSet<string> Reached(IReadOnlyDictionary<string, GuidanceField> fields,
+        IReadOnlyDictionary<string, IReadOnlyList<GuidanceMechanism>> mechanisms, IEnumerable<string> starts)
     {
+        var fieldOfMap = new Dictionary<int, string>();
+        foreach (var f in fields.Values.OrderBy(f => f.Name, StringComparer.Ordinal))
+        {
+            foreach (var map in f.Maps)
+            {
+                fieldOfMap.TryAdd(map, f.Name);
+            }
+        }
         var seen = new HashSet<string>(starts, StringComparer.Ordinal);
         var queue = new Queue<string>(seen.Order(StringComparer.Ordinal));
         while (queue.Count > 0)
@@ -320,7 +365,9 @@ internal static class GuidanceQuests
             {
                 continue;
             }
-            foreach (var to in f.Exits.Select(e => e.To).Where(seen.Add))
+            var lifts = (mechanisms.GetValueOrDefault(f.Name) ?? []).Where(m => m.Kind == DungeonMechanisms.Lift)
+                .SelectMany(m => m.Maps).Select(m => fieldOfMap.GetValueOrDefault(m)).OfType<string>();
+            foreach (var to in f.Exits.Select(e => e.To).Concat(lifts).Where(seen.Add))
             {
                 queue.Enqueue(to);
             }
@@ -338,3 +385,7 @@ internal static class GuidanceQuests
 
     private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }
+
+/// <summary>A person's ride into <paramref name="Field"/> at arrival <paramref name="Position"/>, and the script function
+/// it is (#2428).</summary>
+internal sealed record QuestLanding(string Field, int Position, string From);

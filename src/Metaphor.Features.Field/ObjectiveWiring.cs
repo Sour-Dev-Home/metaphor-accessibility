@@ -76,6 +76,7 @@ internal static class ObjectiveWiring
             new SideDungeonGuide(
                 () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons), (a, b) => FieldLinks.For(a, b)?.Doors,
                 exits.For, fieldTables.FileOf, context.QuestState,
-                () => SideDungeonGuide.ShippedQuests(problem => log?.FieldRead("quests: " + problem))));
+                () => SideDungeonGuide.ShippedQuests(problem => log?.FieldRead("quests: " + problem)),
+                () => SideDungeonGuide.ShippedBossQuests(problem => log?.FieldRead("boss doors: " + problem))));
     }
 }

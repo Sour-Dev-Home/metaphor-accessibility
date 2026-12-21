@@ -61,5 +61,45 @@
     {"id": 131, "kind": "quest", "type": 0, "objective": "none", "chapter": null, "chapterFrom": null, "opens": {"counter": null, "listedBy": null, "appears": "0x1d7b", "leaves": "0x1d7c", "hidden": []}, "deadline": null, "limitDays": null, "giver": {"npc": 1021, "follower": null, "people": [{"map": 42, "field": "f_0013_010", "name": "npc_0013_010_ARENA_QUEST_01_01", "script": "npc_QUEST_Arena", "talks": ["talk01"], "at": [[3098.1, 0.0, 4011.4]], "slots": [], "weekdays": "00000", "weather": "0000", "spawns": false}]}, "target": {"proof": "guessed", "map": 8, "field": "f_0003_001", "travel": [{"region": "brilhaven", "id": 0}, {"region": "intercity", "id": 2}], "sites": [], "people": [], "enemies": [], "needs": null, "places": [{"field": "f_0003_001", "at": [0.0, 0.0, 0.0], "evidence": "arrival", "from": "arrival 0 of its destination, a fallback"}], "unplaced": null}, "rewards": {"money": 45000, "items": [], "virtue": null}, "starts": {"accept": [{"script": "npc/npc_QUEST_Arena", "function": "Arena_QuestAccept_Ctrl", "call": "Quest_SetState_Accepted", "copies": 1}]}, "ends": {"ready": [], "turnIn": [], "handsIn": [{"id": "0x1a3", "count": 1, "script": "npc/npc_QUEST_Arena", "function": "D8_asa"}], "battles": [], "flags": []}},
     {"id": 132, "kind": "quest", "type": 0, "objective": "none", "chapter": null, "chapterFrom": null, "opens": {"counter": null, "listedBy": null, "appears": "0x1d7e", "leaves": null, "hidden": []}, "deadline": null, "limitDays": null, "giver": {"npc": 1014, "follower": null, "people": [{"map": 42, "field": "f_0013_010", "name": "npc_0013_010_ARENA_QUEST_01_01", "script": "npc_QUEST_Arena", "talks": ["talk01"], "at": [[3098.1, 0.0, 4011.4]], "slots": ["yoake", "asa", "gozen", "hiru", "yugata", "yoru", "shinya"], "weekdays": "11111", "weather": "1110", "spawns": true}]}, "target": {"proof": "proven", "map": 8, "field": "f_0003_001", "travel": [{"region": "brilhaven", "id": 0}, {"region": "intercity", "id": 2}], "sites": [{"field": "f_0013_010", "script": "init/fini_0013_010", "function": "Arena_BattleClear_Talk", "call": "Quest_SetState_Accepted", "at": null, "to": null}, {"field": "f_0013_010", "script": "init/fini_0013_010", "function": "arena_clear_ev", "call": "Quest_SetState_ReadyToDebrief", "at": null, "to": null}], "people": [], "enemies": [], "needs": null, "places": [{"field": "f_0013_010", "at": [3235.5, 0.0, 5561.2], "evidence": "arrival", "from": "arrival 0 of its scripts\u0027 field, a fallback"}], "unplaced": null}, "rewards": {"money": 90000, "items": [{"id": "0x204d", "count": 1}], "virtue": null}, "starts": {"accept": [{"script": "init/fini_0013_010", "function": "Arena_BattleClear_Talk", "call": "Quest_SetState_Accepted", "copies": 1}, {"script": "npc/npc_QUEST_Arena", "function": "Arena_QuestAccept_Ctrl", "call": "Quest_SetState_Accepted", "copies": 1}]}, "ends": {"ready": [{"script": "init/fini_0013_010", "function": "arena_clear_ev", "call": "Quest_SetState_ReadyToDebrief", "copies": 1}], "turnIn": [{"script": "init/fini_0013_010", "function": "arena_clear_ev", "call": "REPORT_QUEST", "copies": 1}], "handsIn": [{"id": "0x1a3", "count": 1, "script": "npc/npc_QUEST_Arena", "function": "D8_asa"}], "battles": [], "flags": ["0x19fc"]}},
     {"id": 134, "kind": "bounty", "type": 4, "objective": "defeat", "chapter": 9, "chapterFrom": "counter", "opens": {"counter": 7, "listedBy": "0x11e3", "appears": null, "leaves": null, "hidden": []}, "deadline": null, "limitDays": null, "giver": {"npc": 344, "follower": null, "people": []}, "target": {"proof": "proven", "map": 272, "field": "f_0179_011", "travel": [{"region": "altavely", "id": 4}], "sites": [{"field": "f_0179_012", "script": "init/fini_0179_012", "function": "post_fadein_init", "call": "Quest_GetStatus", "at": null, "to": null}, {"field": "f_0179_012", "script": "init/fini_0179_012", "function": "pre_fadein_init", "call": "Quest_GetStatus", "at": null, "to": null}], "people": [], "enemies": [{"id": 110, "count": 1, "encounters": [525, 1868]}], "needs": null, "places": [{"field": "f_0179_012", "at": [-2871.6, 0.0, 9022.5], "evidence": "spawn", "from": "init/fini_0179_012 pre_fadein_init: enemy row 3498, spawn 0, encounter 510"}, {"field": "f_0179_012", "at": [7069.3, 0.0, 4003.4], "evidence": "spawn", "from": "init/fini_0179_012 pre_fadein_init: enemy row 3510, spawn 12, encounter 519"}, {"field": "f_0179_012", "at": [1099.6, 0.0, 23259.0], "evidence": "spawn", "from": "init/fini_0179_012 pre_fadein_init: enemy row 3511, spawn 13, encounter 517"}, {"field": "f_0179_012", "at": [-14058.1, 0.0, 10378.1], "evidence": "spawn", "from": "init/fini_0179_012 pre_fadein_init: enemy row 3524, spawn 26, encounter 518"}, {"field": "f_0179_012", "at": [-9919.2, -1.8, -660.1], "evidence": "spawn", "from": "init/fini_0179_012 pre_fadein_init: enemy row 3533, spawn 35, encounter 509"}], "unplaced": null}, "rewards": {"money": 80000, "items": [], "virtue": {"type": 0, "points": 10}}, "starts": {"accept": [{"script": "npc/npc_BARRACK", "function": "barrack_07", "call": "Bounty_Accept", "copies": 1}]}, "ends": {"ready": [], "turnIn": [{"script": "npc/npc_BARRACK", "function": "barrack_07", "call": "Bounty_Clear", "copies": 1}], "handsIn": [{"id": "0x5027", "count": 1, "script": "npc/npc_BARRACK", "function": "barrack_07"}], "battles": [], "flags": ["0x1b33", "0x1d41"]}}
+  ],
+  "talks": [
+    {"field": "f_0011_007", "volume": "collision_003", "npc": 344},
+    {"field": "f_0011_007", "volume": "collision_012", "npc": 344},
+    {"field": "f_0013_010", "volume": "collision_001", "npc": 1014},
+    {"field": "f_0013_010", "volume": "collision_003", "npc": 1021}
+  ],
+  "landings": [
+    {"field": "f_0002_001", "position": 1, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToSquare_N"},
+    {"field": "f_0003_001", "position": 1, "script": "npc/npc_0003_002_OCEAN_16", "function": "Col_Square"},
+    {"field": "f_0003_001", "position": 3, "script": "npc/npc_Watashi", "function": "jump_square"},
+    {"field": "f_0003_002", "position": 5, "script": "npc/npc_Watashi", "function": "Dangeon_PROC"},
+    {"field": "f_0003_002", "position": 5, "script": "npc/npc_Watashi", "function": "jump_mainstreet"},
+    {"field": "f_0003_002", "position": 6, "script": "npc/npc_0003_002_OCEAN_16", "function": "Col_e08_042_001"},
+    {"field": "f_0003_003", "position": 1, "script": "npc/npc_Watashi", "function": "jump_innstreet"},
+    {"field": "f_0003_003", "position": 4, "script": "npc/npc_Watashi", "function": "jump_club"},
+    {"field": "f_0003_003", "position": 4, "script": "npc/npc_Watashi", "function": "jump_club_tank"},
+    {"field": "f_0005_001", "position": 2, "script": "npc/npc_0005_002_MOUNT_23", "function": "Col_Goto_entrance"},
+    {"field": "f_0005_003", "position": 0, "script": "npc/npc_0005_002_MOUNT_23", "function": "Col_Goto_halfway"},
+    {"field": "f_0013_010", "position": 2, "script": "npc/npc_0013_010_ARENA_03", "function": "talk_select_rank"},
+    {"field": "f_0013_010", "position": 3, "script": "npc/npc_QUEST_Arena", "function": "Arena_Battle_End"},
+    {"field": "f_0013_010", "position": 3, "script": "npc/npc_QUEST_Arena", "function": "quest132_enter_Question"},
+    {"field": "f_0013_010", "position": 3, "script": "npc/npc_QUEST_Arena", "function": "quest66_Enter_Question"},
+    {"field": "f_0030_001", "position": 1, "script": "npc/npc_0004_001_PAGAN_047_01", "function": "Col_Goto_Vehicle"},
+    {"field": "f_0030_001", "position": 33, "script": "npc/14_Bergitta", "function": "f05_FirstTime_Talk"},
+    {"field": "f_0030_001", "position": 33, "script": "npc/14_Bergitta", "function": "f07_FirstTime_Talk"}
+  ],
+  "bossDoors": [
+    {"field": "f_0173_032", "door": "door_0002", "quests": [8]},
+    {"field": "f_0174_012", "door": "door_0002", "quests": [63]},
+    {"field": "f_0175_012", "door": "door_0002", "quests": [21]},
+    {"field": "f_0177_002", "door": "door_0002", "quests": [42]},
+    {"field": "f_0178_012", "door": "door_0002", "quests": [41]},
+    {"field": "f_0178_042", "door": "door_0002", "quests": [40]},
+    {"field": "f_0180_002", "door": "door_0002", "quests": [46]},
+    {"field": "f_0181_012", "door": "door_0002", "quests": [80]},
+    {"field": "f_0183_042", "door": "door_0002", "quests": [89]},
+    {"field": "f_0184_002", "door": "door_0002", "quests": [14]},
+    {"field": "f_0185_002", "door": "door_0002", "quests": [88]},
+    {"field": "f_0186_002", "door": "door_0002", "quests": [113]}
   ]
 }

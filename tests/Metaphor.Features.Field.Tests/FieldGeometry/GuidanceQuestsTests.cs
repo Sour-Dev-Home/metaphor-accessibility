@@ -197,6 +197,75 @@ public sealed class GuidanceQuestsTests
     }
 
     [Fact]
+    public void AGiverBehindACounterIsReachedAtTheVolumeThatTalksToTheirNpcId()
+    {
+        // #2428: the giver stands on the loft; a volume on the floor below talks to their NpcID, as the arena's counter.
+        var house = House.Replace("\"volumes\": []", "\"volumes\": [{\"name\": \"collision_001\", \"at\": [500, 0, 500], \"area\": 0}]",
+            StringComparison.Ordinal);
+        string Quests(string talks) => "{\"quests\": [" +
+            Quest(10, "quest", Person("f_0001_002", "npc_target", "2100, 500, 100"), "null", "", Target("f_0001_001"), "")
+                .Replace("\"npc\": null", "\"npc\": 77", StringComparison.Ordinal) + "], \"talks\": [" + talks + "]}";
+        var inputs = Inputs() with { Models = new Dictionary<string, string>(Inputs().Models) { ["f_0001_002"] = house } };
+        string Giver(string talks) => GuidanceReport.Report(inputs with { Quests = Quests(talks) }).Quests.Single().Giver.Status;
+
+        Assert.Equal("reachable", Giver("""{"field": "f_0001_002", "volume": "collision_001", "npc": 77}"""));
+        // Another person's volume, or this one's on another field, isn't theirs.
+        Assert.Equal("island", Giver("""{"field": "f_0001_002", "volume": "collision_001", "npc": 78}"""));
+        Assert.Equal("island", Giver("""{"field": "f_0001_001", "volume": "collision_001", "npc": 77}"""));
+    }
+
+    [Fact]
+    public void APersonsRideOntoAnArrivalJoinsItsGroup()
+    {
+        // #2428: a ferry's ride lands on an arrival on the loft, as map 10's club.
+        var house = House.Replace("\"arrivals\": [{\"index\": 0, \"at\": [0, 0, 0], \"area\": 0}]",
+            "\"arrivals\": [{\"index\": 0, \"at\": [0, 0, 0], \"area\": 0}, {\"index\": 1, \"at\": [2200, 500, 200], \"area\": 1}]",
+            StringComparison.Ordinal);
+        var models = new Dictionary<string, string>(Inputs().Models) { ["f_0001_002"] = house };
+        string Ride(int position) => Inputs().Quests![..^1] +
+            $$""", "landings": [{"field": "f_0001_002", "position": {{position}}, "script": "npc/npc_ferry", "function": "jump_loft"}]}""";
+
+        var one = GuidanceReport.Report(Inputs() with { Models = models, Quests = Ride(1) }).Quests.Single(q => q.Quest == 1);
+        var elsewhere = GuidanceReport.Report(Inputs() with { Models = models, Quests = Ride(0) }).Quests.Single(q => q.Quest == 1);
+
+        Assert.Equal("joined", one.Target.Status);
+        Assert.EndsWith("joined by ride npc/npc_ferry jump_loft (arrival 1)", one.Target.Detail, StringComparison.Ordinal);
+        Assert.Equal("island", elsewhere.Target.Status);
+    }
+
+    [Fact]
+    public void ALiftLeadsToTheFieldsOfTheMapsItLoads()
+    {
+        // #2428: map 169 is reached by its lift from the floors before it, by no exit.
+        const string Lift = """
+            {"fields": [{"field": "f_0001_001", "maps": [1], "mechanisms": [{"kind": "lift", "name": "gimmick_002",
+              "at": [0, 0, 0], "area": 0, "maps": [1, 170]}]}]}
+            """;
+
+        Assert.Equal("cut-off", GuidanceReport.Report(Inputs()).Quests.Single(q => q.Quest == 2).Target.Status);
+        Assert.Equal("unplaced", GuidanceReport.Report(Inputs() with { Mechanisms = Lift }).Quests.Single(q => q.Quest == 2).Target.Status);
+    }
+
+    [Fact]
+    public void APlaceAtAnArrivalStandsOnThatArrivalsArea()
+    {
+        // #2428: quest 59's fallback arrival is on the main floor, though a smaller area's box holds its point too.
+        var house = House.Replace("\"min\": [2000, 500, 0], \"max\": [2400, 500, 400]", "\"min\": [-100, 0, -100], \"max\": [100, 0, 100]",
+            StringComparison.Ordinal);
+        var quests = "{\"quests\": [" + Quest(11, "quest", "", "null", "",
+            """{"field": "f_0001_002", "travel": [], "sites": [], "people": [], "places": [{"field": "f_0001_002", "at": [0, 0, 0], "evidence": "arrival", "from": "arrival 0"}]}""",
+            "") + "]}";
+
+        var found = GuidanceReport.Report(Inputs() with
+        {
+            Models = new Dictionary<string, string>(Inputs().Models) { ["f_0001_002"] = house },
+            Quests = quests,
+        }).Quests.Single();
+
+        Assert.Equal("reachable", found.Target.Status);
+    }
+
+    [Fact]
     public void TheReportsJsonEndsWithALinePerQuest()
     {
         var (lines, quests) = GuidanceReport.Report(Inputs());
