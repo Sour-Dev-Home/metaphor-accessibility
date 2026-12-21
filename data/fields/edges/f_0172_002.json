@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0172_002",
+  "nav": {"cellSize": 20.0, "climb": 50.0, "radius": 100.0, "height": 150.0},
+  "ledges": [
+    {"area": null, "band": "step", "drop": 52.9, "maxDrop": 62.4, "cells": 4, "from": [-5426.0, 139.0, 15344.0], "to": [-5426.0, 130.0, 15404.0], "out": [-1.00, 0.00], "points": [[-5426.0, 139.0, 15344.0]]},
+    {"area": null, "band": "step", "drop": 51.6, "maxDrop": 58.1, "cells": 4, "from": [-1426.0, 139.0, 13344.0], "to": [-1426.0, 130.0, 13404.0], "out": [-1.00, 0.00], "points": [[-1426.0, 139.0, 13344.0]]},
+    {"area": null, "band": "step", "drop": 51.6, "maxDrop": 58.1, "cells": 4, "from": [-7426.0, 139.0, 13344.0], "to": [-7426.0, 130.0, 13404.0], "out": [-1.00, 0.00], "points": [[-7426.0, 139.0, 13344.0]]},
+    {"area": null, "band": "step", "drop": 51.1, "maxDrop": 57.6, "cells": 3, "from": [-7376.0, 130.0, 10574.0], "to": [-7336.0, 139.0, 10574.0], "out": [0.00, -1.00], "points": [[-7376.0, 130.0, 10574.0]]}
+  ],
+  "slopes": [],
+  "water": []
+}

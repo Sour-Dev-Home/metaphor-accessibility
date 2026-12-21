@@ -75,7 +75,7 @@ public static partial class SettingsLayout
         new(Exploring, "Guidance",
             ["field.guidance", "field.objectiveGuidance", "field.guidancePause", "field.cornerAdvice", "field.timedRun",
                 "field.routePings", "field.autoWalk", "field.autoWalkRoute", "field.keyboardWalk"],
-            ["field.guidanceResume", "field.shutDoors", "field.objectiveExits", "field.objectiveStoryTriggers", "field.objectiveLifts", "field.objectivePeople", "field.objectiveSoundLandmarks", "field.objectiveNeeds", "field.routeGapBridges", "field.routeCrossings", "field.routeLadders", "field.routeAroundProps", "field.routeAroundBumps", "field.routeAroundLedges", "field.lockPause", "field.turnPings", "limits.field.turnPingDegrees"]),
+            ["field.guidanceResume", "field.shutDoors", "field.objectiveExits", "field.objectiveStoryTriggers", "field.objectiveLifts", "field.objectivePeople", "field.objectiveSoundLandmarks", "field.objectiveNeeds", "field.objectiveSideDungeons", "field.routeGapBridges", "field.routeCrossings", "field.routeLadders", "field.routeAroundProps", "field.routeAroundBumps", "field.routeAroundLedges", "field.lockPause", "field.turnPings", "limits.field.turnPingDegrees"]),
         new(Exploring, "Walls and sonar",
             ["field.wallTones", "limits.field.wallRange", "field.wallSound", "field.sonar", "field.sonarToggle",
                 "limits.field.sonarRange", "field.pickupVoice", "limits.field.pickupVoiceVolume", "field.soundFiles",

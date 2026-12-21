@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0179_011",
+  "nav": {"cellSize": 20.0, "climb": 50.0, "radius": 100.0, "height": 150.0},
+  "ledges": [
+    {"area": 0, "band": "open", "drop": null, "maxDrop": null, "cells": 26, "from": [2893.4, 1.0, -2262.1], "to": [2893.4, 1.0, -1762.1], "out": [1.00, 0.00], "points": [[2893.4, 1.0, -2262.1], [2893.4, 1.0, -1762.1], [2893.4, 1.0, -2162.1], [2893.4, 1.0, -2062.1], [2893.4, 1.0, -1962.1], [2893.4, 1.0, -1862.1]]}
+  ],
+  "slopes": [],
+  "water": []
+}

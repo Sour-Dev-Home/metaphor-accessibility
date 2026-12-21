@@ -132,6 +132,14 @@ public enum FieldFeature
         "2 left\". Where they are is read from the game's files and not yet checked by ear.")]
     ObjectiveNeeds,
 
+    /// <summary>The objective key leading to a side dungeon's end, from the game's kind-6 icon points there (#2420).
+    /// </summary>
+    [SettingKey("field", "objectiveSideDungeons", "Objective in side dungeons", Testing = true, Order = 2147,
+        Description = "In the optional dungeons a quest sends you to, where the story's objective has no marker, O " +
+        "leads to the point the game's map marks on the dungeon's floor, near the way to its end. Where that point " +
+        "leads is read from the game's files and not yet checked by ear.")]
+    ObjectiveSideDungeons,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
