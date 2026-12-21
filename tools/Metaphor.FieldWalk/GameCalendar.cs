@@ -163,8 +163,8 @@ public sealed class GameSchedule
 
 /// <summary>A path of the travel map (#2204, <c>data/travel/</c>): between two points of a region, the fields they lead
 /// to, and the story flags that show it. It holds no days: a scripted trip's length is the schedule's, and a free trip's
-/// is 1 plus the camps on its route but its first stop and destination (leaving out the first stop is
-/// <c>[NEEDS VERIFICATION]</c>: docs/findings/travel-network-static.md#days). The walk takes no free trips.</summary>
+/// is 1 plus the camps strictly between its start and destination (#2195:
+/// docs/findings/travel-network-static.md#days). The walk takes no free trips.</summary>
 public sealed record TravelPath(
     string Region, int From, int To, string? FromField, string? ToField, string? FromName,
     IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff)

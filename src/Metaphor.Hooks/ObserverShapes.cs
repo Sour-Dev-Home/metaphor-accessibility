@@ -45,6 +45,15 @@ internal interface IObserves6
     void Observe(nint first, nint second, nint third, nint fourth, nint fifth, nint sixth);
 }
 
+/// <summary>A hook on a function of seven pointer-sized arguments (the last three on the stack), observed before the
+/// original and told when it has returned.</summary>
+internal interface IObserves7
+{
+    void Observe(nint first, nint second, nint third, nint fourth, nint fifth, nint sixth, nint seventh);
+
+    void Returned();
+}
+
 /// <summary>A hook on a function of one pointer-sized argument that wants what it returned: observed after the
 /// original runs, with its <c>rax</c>.</summary>
 internal interface IObserves1WithResult

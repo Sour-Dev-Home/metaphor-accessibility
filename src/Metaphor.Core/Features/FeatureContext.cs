@@ -153,6 +153,10 @@ public sealed class FeatureContext
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
+    /// <summary>The travel map region and point the player is at, counters 30 and 31 (#2201); null when unread.
+    /// </summary>
+    public Func<Menus.TravelPlace?> TravelPosition { get; init; } = () => null;
+
     /// <summary>The kind of mission the game shows now (#2024): 1 the field's, 2 the dungeon's, 3 the battle's, 5 none;
     /// or null when it can't be read.</summary>
     public Func<int?> MissionKind { get; init; } = () => null;
