@@ -234,6 +234,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   floor above, no path found" (or "below"), or "No path found to the objective" on the marker's own floor (#2048).
   On days the game leaves to you, with no place to go for the story, it says "Your time is free; no set place to go" and
   leaves guidance to something you picked on (#2111).
+- Testing, with `objectiveNeeds` on: where a dungeon stage needs something done first, `O` leads to the nearest thing
+  left and says how many, such as "Lever, 2 left", "Talk to everyone here, 3 left" or "Sneak enemies left: 5". At it
+  already: "Already at the objective:", then the same words (#2410).
 - While guidance leads you, with `shutDoors` on (the default), a shut door just ahead on the way, or where it leads,
   is said once each time you start guidance: "Shut door ahead", or "Shut door ahead, marked locked". With `gateWaits`
   on (testing) the same line adds what the door waits for, such as "Waits for a switch, 12 steps north" (#2056).

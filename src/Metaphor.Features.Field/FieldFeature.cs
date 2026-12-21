@@ -125,6 +125,13 @@ public enum FieldFeature
         "for it on the way. Where those sounds sit is read from the game's files and not yet checked by ear.")]
     ObjectiveSoundLandmarks,
 
+    /// <summary>The objective key leading to what a dungeon stage still needs done (#2410).</summary>
+    [SettingKey("field", "objectiveNeeds", "Objective levers, talks and enemies", Testing = true, Order = 2147,
+        Description = "In a few dungeon stages something must be done before the objective: levers to pull, people to " +
+        "talk to, or enemies to sneak up on. O then leads to the nearest one left and says how many, such as \"Lever, " +
+        "2 left\". Where they are is read from the game's files and not yet checked by ear.")]
+    ObjectiveNeeds,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +

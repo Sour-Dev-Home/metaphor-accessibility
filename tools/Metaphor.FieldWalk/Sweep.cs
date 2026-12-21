@@ -39,7 +39,7 @@ public static partial class Sweep
 {
     /// <summary>The mod's settings on a sweep's walks: the defaults, and routes over the game's own action spots (#2054),
     /// still a testing setting. A walk that used one says so in its Assumed crossings column.</summary>
-    public const string Settings = """{"field":{"routeCrossings":true}}""";
+    public const string Settings = """{"field":{"routeCrossings":true,"objectiveNeeds":true}}""";
 
     /// <summary>The settings file with the <c>field</c> settings <paramref name="names"/> (comma-separated, such as
     /// <c>routeCrossings,shutDoors</c>; empty for the defaults) on.</summary>

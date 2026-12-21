@@ -140,6 +140,38 @@ loop sets `0x2d70` to `0x2d80` (`0x2d6f` plus 1 to 17), and `obj_0155_005`'s `br
 argument. `e_4` then loads map 188, whose entry sets `0x3c3a`: the dungeon seems to skip `0x3c39`, and the stage after
 (`0x3c39`, walked 187 to 188) covers that way.
 
+**The objective key follows the needs (#2410, testing `field.objectiveNeeds`).** `Metaphor.FieldWalk needs` writes
+`data/fields/stage-needs.json` from the walk's own plans (levers and talks: the legs, and the ending talk) and from
+`stealth-sections.json` (sneak enemies, at their spawns). Each row is a map, the flags that bound it and the things with
+the flag each sets: a stage's dungeon flag and the next for levers and talks, the section's own flags for sneak enemies,
+whose bounds don't rest on the warship's uncertain stage order. O leads to the nearest thing whose flag is clear, by
+straight ground distance, and counts the clear flags, so it needs no read of counter `0xeb`. That each flag reads set in
+game once its thing is done, and that a patrolling enemy stays near its spawn, is `[NEEDS VERIFICATION]`. Map 189 has
+`0x3c3c`'s three levers; map 212 `0x3c40`'s four people and the first section's three enemies; maps 215 and 217 the
+other sections' seven and eight.
+
+**Decks no route joins (#2413).** On maps 212, 215 and 217 the arrivals and the stealth sections' enemies stand on
+different decks (y 0 to 191 against -381 or -574), and `GroundRoute` over the walk graph finds no route from the arrival
+to an enemy (`flag 0x3c41` and `0x3c44 --player route`, and from (0, 0, 0) on map 217). Control: the same search from
+map 212's lower floor, at (-662, -381, 688), finds a route to each of its three enemies. On map 212 the three doors
+that load it land on arrivals 0 to 2 (area 1); every `gaps` row from area 1 to area 2 in `f_0156_002.json` is
+`crossable: false` and rises 384, and none of its `doors`, `volumes` or `crossings` (two, both inside area 2) has one end
+on each (no ladder there, [ladders](ladders-join-the-warship-decks-static.md)). `--script-dump base.cpk
+door/door_0156_002 door4` calls `DNG_G_SlideDoor_mayadoor` and no warp; `door1` and `door3` of that script, the control,
+call `DNG_G_SlideDoorWarp_mayadoor`. So neither the mod nor the route player has a way down from the arrival. How the
+player gets down in game is `[NEEDS VERIFICATION]`.
+
+**`0x3c41`'s walk starts off the floor.** It starts where the talk stage ended, the walk's approach point for `npc_000`
+(y -288, the walkable cell nearest a person standing at -380). `GroundRoute` finds routes to that point from the lower
+floor and none from it, so the walk can't leave. The needs table therefore places a person where they stand, not at the
+approach point.
+
+**Sweep with the needs guidance (#2410).** Same command as step 9, with `objectiveNeeds` now among the sweep's settings:
+dungeon flags reached 55 then 56 of 71, with a field walk 52 then 53 of 62; rows reached by a walk 31 of 94, in
+simulation 59 of 60, and ways on 295 of 314, unchanged. `0x3c3c` is reached (40.3 s, 3 presses of O). `0x3c40` stops on
+the way to `npc_002` (the deck split, #2413), `0x3c41` on the way to `enemy_003` (the walk's start, above) and `0x3c44`
+on the way to `enemy_002` (the deck split).
+
 ## Steps
 
 .NET SDK 9.0, 2026-12-20. `METAPHOR_GAME_EXE` points at the game's exe, its SHA-256 matching the header.
