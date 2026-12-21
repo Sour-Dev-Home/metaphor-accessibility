@@ -74,4 +74,5 @@ footprint the walk graph can block.
 
 - Whether a broken prop (the `.DSP` files may be its pieces) stops blocking in game: the mod blocks it either way,
   and a route that finds no way round falls back to the cells alone (`PropRoutePlanner`).
-- `.COL` (PhysX cooked meshes, `NXS` `MESH`) and `.MCL` files, and `.gmk` gimmicks: not read for footprints.
+- `.COL` (PhysX cooked meshes, `NXS` `MESH`; read since in [the meshes](field-col-meshes-static.md)) and `.MCL` files,
+  and `.gmk` gimmicks: not read for footprints.

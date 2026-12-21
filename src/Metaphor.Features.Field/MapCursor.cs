@@ -13,7 +13,7 @@ namespace Metaphor.Features.Field;
 /// next and previous keys (K, J) jump it to this map's bookmarks, and the guide key (Y) starts the beacon toward it, or
 /// toward the bookmark it is on. On the pad, the field's hold buttons (LB) with the right stick move it a step per push
 /// (the game gets the right stick at rest, so the camera stays still and LB becomes a chord), and while it is out LB
-/// with the bookmark button (R3), D-pad Down and Up and D-pad Right do the same; letting go of LB ends it. It only reads
+/// with the bookmark button (R3), D-pad Right and Left and D-pad Down do the same; letting go of LB ends it. It only reads
 /// the game: the player is never moved. The idea of a map cursor with bookmarks comes from Unseen Desire, a Persona 5
 /// Royal accessibility mod (heavenay.com/unseenDesire, 0.1.7, GPL-3.0 per its docs), from its docs only; no code was
 /// read (CREDITS.md). The <see cref="CursorOptions"/> (#1028), a north-up frame, hearing from the cursor, walls that

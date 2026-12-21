@@ -19,6 +19,8 @@ public static partial class FieldGeometryCommand
         "       field-geometry --guidance-report [--check] [--waypoints <file>]\n" +
         "  --guidance-report writes data/fields/guidance-report.json from the repo's files, likely guidance problems (#1869)\n" +
         "  and each quest's giver and target on the walk data (#2241);\n" +
+        "       field-geometry --collision <cpk> [--spot <field> <x> <y> <z>]...\n" +
+        "  --collision counts the released fields' .COL meshes against their walk cells (#2461);\n" +
         "       field-geometry <cpk> --objective-routes <first>-<last> [<f_aaaa_bbb>...] [--no-waypoints] [--out <file.md>]\n" +
         "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
         "  with fields named, it checks those fields at every row, a line per run of rows with the same answer (#1097);\n" +
@@ -187,6 +189,19 @@ public static partial class FieldGeometryCommand
             using var footprintStream = new FileStream(footprintArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return PropFootprintsRun.Run(ArchiveCache.Of(footprintStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
                 args.Count == 4 ? args[3] : PropFootprintsRun.Folder, output, error);
+        }
+        if (args.Count > 0 && args[0] == "--collision")
+        {
+            // The released fields' .COL meshes against their walk cells (#2461), counts only.
+            if (args.Count < 2 || ArchivePath(args[1], environment) is not { } collisionArchive ||
+                CollisionRun.Spots([.. args.Skip(2)]) is not { } spots)
+            {
+                error.WriteLine(CollisionRun.Usage);
+                return 2;
+            }
+            using var collisionStream = new FileStream(collisionArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return CollisionRun.Run(ArchiveCache.Of(collisionStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
+                spots, output, error);
         }
         if (args.Count > 0 && args[0] == "--edges")
         {

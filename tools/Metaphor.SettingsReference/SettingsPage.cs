@@ -225,11 +225,11 @@ public static class SettingsPage
         | `field.nearbyButton` | With the held button: the same. | `"LS"` |
         | `field.placeKey` | Says where you are. | `"L"` |
         | `field.holdButtons` | Held for the field's pad chords. | `"LB"` |
-        | `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadDown"` |
-        | `field.previousButton` | With the held button: the thing before. | `"DpadUp"` |
-        | `field.placeButton` | With the held button: where you are. | `"DpadLeft"` |
+        | `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadRight"` |
+        | `field.previousButton` | With the held button: the thing before. | `"DpadLeft"` |
+        | `field.placeButton` | With the held button: where you are. | `"DpadUp"` |
         | `field.guideKey` | Starts or stops the guidance beep. | `"Y"` |
-        | `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadRight"` |
+        | `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadDown"` |
         | `field.nextKey` | The next thing on the nearby list, from the keyboard. | `"K"` |
         | `field.previousKey` | The thing before, from the keyboard. | `"J"` |
         | `field.categoryNextKey` | The next nearby category, from the keyboard. | `"]"` |

@@ -143,7 +143,7 @@ public sealed class QuestPeople
         }
     }
 
-    private static Quest Read(JsonElement quest)
+    internal static Quest Read(JsonElement quest)
     {
         var id = quest.GetProperty("id").GetInt32();
         var opens = quest.GetProperty("opens");
@@ -167,7 +167,7 @@ public sealed class QuestPeople
     private static HashSet<string> Scripts(JsonElement steps, string key) =>
         [.. steps.GetProperty(key).EnumerateArray().Select(step => step.GetProperty("script").GetString() ?? "")];
 
-    private static bool Open(Offer offer, Func<int, int?> state, Func<int, bool?> flag) =>
+    internal static bool Open(Offer offer, Func<int, int?> state, Func<int, bool?> flag) =>
         state(offer.Quest) is 0 or 1 &&
         offer.Shows.All(shown => flag(shown) == true) &&
         (offer.Hides is not { } hides || flag(hides) == false) &&
@@ -206,11 +206,11 @@ public sealed class QuestPeople
 
     // A quest's offer: its id, the flags that must be on, the one that must be off and the hiding pairs for its giver
     // to offer it.
-    private sealed record Offer(int Quest, IReadOnlyList<int> Shows, int? Hides, IReadOnlyList<(int? On, int? Off)> Hidden);
+    internal sealed record Offer(int Quest, IReadOnlyList<int> Shows, int? Hides, IReadOnlyList<(int? On, int? Off)> Hidden);
 
-    private sealed record Person(string Field, string Script, IReadOnlyList<Vector2> At);
+    internal sealed record Person(string Field, string Script, IReadOnlyList<Vector2> At);
 
-    private sealed record Quest(Offer Offer, IReadOnlyList<Person> People, HashSet<string> Accepts, HashSet<string> TurnIns);
+    internal sealed record Quest(Offer Offer, IReadOnlyList<Person> People, HashSet<string> Accepts, HashSet<string> TurnIns);
 
     private sealed record Spot(string Field, IReadOnlyList<Vector2> At, IReadOnlyList<Offer> Gives, IReadOnlyList<int> Takes);
 }

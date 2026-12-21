@@ -28,7 +28,8 @@ public sealed class SettingsPageNamesTests
         "System_subject_name_PC_61", "System_tips_message_PC_73", "System_select_name_PC_09",
         "System_tips_message_PC_75", "System_tips_message_PC_76", "System_select_name_PC_10", "System_Option_14",
         "System_Option_16", "System_Option_17", "System_Option_18", "System_Option_19", "System_Option_20",
-        "System_Option_103", "System_Option_89", "System_subject_name_PC_64",
+        "System_Option_103", "System_Option_89", "System_subject_name_PC_64", "System_select_name_PC_11",
+        "System_select_name_PC_12", "System_select_name_PC_13",
     ];
 
     private readonly RecordingAnnouncer announcer = new();
@@ -103,14 +104,61 @@ public sealed class SettingsPageNamesTests
     // In play, System rows 0-6 are named in the order the page fetches them (session 2026-12-01b, #1087), while tested.
     [Theory]
     [InlineData(0, "Fake System_Option_14, Off, 1 of 24")]
-    [InlineData(2, "Fake System_Option_17, 3 of 24")]
-    [InlineData(3, "Fake System_Option_18, 4 of 24")]
-    [InlineData(6, "Fake System_Option_103, 7 of 24")]
+    [InlineData(2, "Fake System_Option_17, Off, 3 of 24")]
+    [InlineData(3, "Fake System_Option_18, Off, 4 of 24")]
+    [InlineData(6, "Fake System_Option_103, Off, 7 of 24")]
     public void InPlaySystemsFirstRowsSayTheirFetchOrderNames(int index, string said)
     {
         Cursor(SystemPage, 24, index, Values((3, 0)));
 
         Assert.Equal(said, announcer.Said[^1].Text);
+    }
+
+    // #2463: in play, rows 2-6 each moved one setting, 6 to 10 in row order, between 0 and 1 (session 2026-12-21,
+    // build 548ddc95), so they say Off and On as the title page's on/off rows do, not 0 and 1.
+    [Theory]
+    [InlineData(2, 6, 0, "Fake System_Option_17, Off")]
+    [InlineData(2, 6, 1, "Fake System_Option_17, On")]
+    [InlineData(3, 7, 0, "Fake System_Option_18, Off")]
+    [InlineData(3, 7, 1, "Fake System_Option_18, On")]
+    [InlineData(4, 8, 0, "Fake System_Option_19, Off")]
+    [InlineData(4, 8, 1, "Fake System_Option_19, On")]
+    [InlineData(5, 9, 0, "Fake System_Option_20, Off")]
+    [InlineData(5, 9, 1, "Fake System_Option_20, On")]
+    [InlineData(6, 10, 0, "Fake System_Option_103, Off")]
+    [InlineData(6, 10, 1, "Fake System_Option_103, On")]
+    public void InPlaySystemsOnOffRowsSayOffAndOn(int index, int id, int value, string said)
+    {
+        Cursor(SystemPage, 24, index, Values((id, value)));
+
+        Assert.Equal($"{said}, {index + 1} of 24", announcer.Said[^1].Text);
+    }
+
+    // Untested, the rows pinned for #2463 say their position alone, as the #1087 rows do.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void WithoutTheTestedSettingTheNewInPlayRowsSayNoValue(int index)
+    {
+        tested = false;
+
+        Cursor(SystemPage, 24, index, Values((index + 4, 1)));
+
+        Assert.Equal($"{index + 1} of 24", announcer.Said[^1].Text);
+    }
+
+    // #2464: Display's Screen Mode moved setting 45 (session 2026-12-21); its three choices are the game's own words,
+    // in the order of its list in the value-widget switch (serials 11631, 11630, 11629).
+    [Theory]
+    [InlineData(0, "Fake System_select_name_PC_13")]
+    [InlineData(1, "Fake System_select_name_PC_12")]
+    [InlineData(2, "Fake System_select_name_PC_11")]
+    public void ScreenModeSaysItsMode(int value, string mode)
+    {
+        Cursor(DisplayPage, 4, 1, Values((45, value)));
+
+        Assert.Equal($"Fake System_subject_name_PC_43, {mode}, 2 of 4", announcer.Said[^1].Text);
     }
 
     // Untested, those seven rows say their position alone, while row 7 on, pinned by the walk, keeps its name.

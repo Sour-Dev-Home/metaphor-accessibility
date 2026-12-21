@@ -9,8 +9,8 @@ namespace Metaphor.Features.Field;
 public enum FieldFeature
 {
     /// <summary>The nearby list and its pad steps (#181).</summary>
-    [SettingKey("field", "nearby", "Nearby list", Order = 2000, Description = "The nearby list: N, or LB with Down " +
-        "and Up on the D-pad.")]
+    [SettingKey("field", "nearby", "Nearby list", Order = 2000, Description = "The nearby list: N, or LB with Right " +
+        "and Left on the D-pad.")]
     Nearby,
 
     /// <summary>The nearby list's categories and their keys (#697, #661).</summary>
@@ -19,13 +19,13 @@ public enum FieldFeature
     NearbyCategories,
 
     /// <summary>"Where am I" (#181).</summary>
-    [SettingKey("field", "whereAmI", "Where am I", Order = 2020, Description = "\"Where am I\": L, or LB with Left " +
+    [SettingKey("field", "whereAmI", "Where am I", Order = 2020, Description = "\"Where am I\": L, or LB with Up " +
         "on the D-pad.")]
     WhereAmI,
 
     /// <summary>The guidance beep toward a nearby thing, and its keys (#183).</summary>
     [SettingKey("field", "guidance", "Guidance beep", Order = 2030, Description = "The guidance beep toward a nearby " +
-        "thing: Y, or LB with Right on the D-pad.")]
+        "thing: Y, or LB with Down on the D-pad.")]
     Guidance,
 
     /// <summary>The guidance beep pausing while the game has control and settling before it returns (#702, #709), not

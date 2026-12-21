@@ -22,7 +22,7 @@ public sealed class MapCursorTests
     private const int Down = 0x28;
     private const int LB = 0x0400;
     private const int R3 = 0x0004;
-    private const int DpadRight = 0x0020;
+    private const int DpadDown = 0x0040; // with LB, the guidance beep (#2456)
 
     private readonly CursorField field = new();
     private readonly RecordingAnnouncer announcer = new();
@@ -213,13 +213,13 @@ public sealed class MapCursorTests
     }
 
     [Fact]
-    public void WithTheCursorOutLbWithR3BookmarksAndWithDpadRightGuidesHidingThem()
+    public void WithTheCursorOutLbWithR3BookmarksAndWithDpadDownGuidesHidingThem()
     {
         cursor.Sticks(0, LB, RightStick(0, 1));
 
         Assert.Equal(LB, cursor.Pad(0, LB | R3, made: true));
         Assert.Equal(LB, cursor.Pad(0, LB, made: true));
-        Assert.Equal(LB, cursor.Pad(0, LB | DpadRight, made: true));
+        Assert.Equal(LB, cursor.Pad(0, LB | DpadDown, made: true));
 
         Assert.Single(bookmarks.On(7));
         Assert.Equal("bookmark 1", guided.Single().Unit.Name);
@@ -232,7 +232,7 @@ public sealed class MapCursorTests
         cursor.Pad(0, 0, made: true);
         cursor.Sticks(0, 0, RightStick(0, 0));
 
-        Assert.Equal(LB | DpadRight, cursor.Pad(0, LB | DpadRight, made: true));
+        Assert.Equal(LB | DpadDown, cursor.Pad(0, LB | DpadDown, made: true));
         Assert.Equal(RightStick(0, 1), cursor.Sticks(0, 0, RightStick(0, 1)));
         Assert.Empty(guided);
     }

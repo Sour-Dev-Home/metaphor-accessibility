@@ -54,8 +54,10 @@ public sealed record FieldBindings(
     // B, Y and R3 were the mod's; Menu, View and L3 were free, and A is left alone (SonarBindings: a slipped chord
     // should not confirm). LB with Menu guides to the objective, as on the travel map; LB with View describes the area;
     // LB with L3 says the nearby list. The categories take RB with the D-pad, the RB layer planned on #697 below, Down
-    // for the next as LB's Down steps the list on, Up for the one before. RB is the field's scan layer (StickScan) and
-    // held back in free roam (FieldShoulderHold), so the map doesn't open; each chord's last button is hidden while held.
+    // for the next and Up for the one before. #2456 kept them when LB's Left and Right took the list's steps: Left and
+    // Right step within the list, Up and Down change what it holds, and RB with Right is the dev-mode story jump
+    // (StoryJumpControl). RB is the field's scan layer (StickScan) and held back in free roam (FieldShoulderHold), so
+    // the map doesn't open; each chord's last button is hidden while held.
     private const int View = 0x0001;
     private const int LeftThumb = 0x0002;
     private const int Menu = 0x0008;
@@ -78,8 +80,9 @@ public sealed record FieldBindings(
     // a US layout, within the game's keyboard read of 8 to 0xEF (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
     // The pad's chords are RB with D-pad Down and Up since #1787 (RB 0x0800, same source); #697 had planned RB + Y. I (0x49) for the dev-mode identify key:
     // whether the game's keyboard map uses I is [NEEDS VERIFICATION], as for J and K.
-    /// <summary>N and L, and LB with the D-pad's Down, Up and Left: the maintainer's choices on #181 (2026-11-21). G and
-    /// LB with the D-pad's Right for the beacon (#183): the maintainer's choice on PR #667 (2026-11-21). K and J step
+    /// <summary>N and L, and G for the beacon (#183): the maintainer's choices on #181 and PR #667 (2026-11-21). With LB,
+    /// the D-pad's Left and Right step the list back and on, Up is where am I and Down the beacon: the maintainer's
+    /// by-ear choice on #2456 (2026-12-21; they were Up, Down, Left and Right, see SupersededBindings). K and J step
     /// the list from the keyboard (by ear 2026-11-22 on PR #667: the keyboard had no step), proposed: J and K sit by L as
     /// the cycle keys of FF6ScreenReader's <c>J</c>/<c>L</c> (docs/raw-sources/field-navigation-accessibility-mods-2026-11-16.md),
     /// and keep off the number row. Whether the game's own keyboard map uses J or K is [NEEDS VERIFICATION]: no source
@@ -89,7 +92,7 @@ public sealed record FieldBindings(
     /// (<c>0x47</c>), K (<c>0x4B</c>) and J (<c>0x4A</c>) among them: docs/raw-sources/pad-and-keyboard-state-2026-11-16.md.
     /// </summary>
     public static FieldBindings Default { get; } =
-        new(0x4E, 0x4C, 0x0400, 0x0040, 0x0010, 0x0080, 0x59, 0x0020, 0x4B, 0x4A);
+        new(0x4E, 0x4C, 0x0400, 0x0020, 0x0080, 0x0010, 0x59, 0x0040, 0x4B, 0x4A);
 
     /// <summary>The bindings the settings file's <c>keys.field</c> object names (#661), each missing or unusable one
     /// the default.</summary>
