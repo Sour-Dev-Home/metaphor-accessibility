@@ -28,6 +28,7 @@ public static partial class SettingsLayout
         new(Menus, "Screens",
             ["speech.menus", "speech.positions", "speech.itemMenu", "speech.skillMenu", "speech.partyMenu",
                 "speech.saveSlots", "speech.shopMenu", "speech.travelMap", "speech.travelMapList", "speech.travelMapTrips",
+                "speech.travelMapQuests",
                 "speech.calendar",
                 "speech.questList", "speech.questRowState", "speech.whereNow", "speech.bountyCounter", "speech.questStart", "speech.followerRankUp", "speech.archetypeTree", "speech.archetypeTreeList", "speech.nameEntry"],
             []),
