@@ -102,7 +102,9 @@ boss door. Whether the game reaches the end rooms some other way is [NEEDS VERIF
 on the floor (talks, `f_0182_032`'s three gimmicks), and bounties 16, 112 and 134 name their target's encounters
 (513, 522, 525), which `field-enemies.json` places as many ordinary spawns on the floor. Which spawn is the target is
 [NEEDS VERIFICATION]. These floors have no kind-6 point either, so the guide's side-dungeon part leads nowhere there (a floor never
-leads back out to its entrance).
+leads back out to its entrance). Since #2434 their ends, and those of quests 97 to 99 and 120, are read from the floors'
+scripts and the guide leads to them:
+[`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md).
 
 ## Steps
 

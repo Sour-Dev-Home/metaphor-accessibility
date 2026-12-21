@@ -29,6 +29,8 @@ public static class QuestsRun
     /// <summary>The usage line.</summary>
     public const string Usage = "usage: field-geometry --quests <cpk> [--check]";
 
+    private const string ClerkPath = "COMMON/field/source/script/npc/" + QuestTurnIns.ClerkScript + ".cnut";
+
     private const string Regenerate = "dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --quests base.cpk";
 
     /// <summary>Runs from <paramref name="root"/> with archive reads through <paramref name="read"/> and the archive's
@@ -105,7 +107,14 @@ public static class QuestsRun
         }
         var boardings = QuestReachLinks.Boardings(File.ReadAllText(Path.Combine(root, PlacementsPath)), World, links.Landings,
             (field, box) => Graph(field) is { } graph ? QuestReachLinks.StandingPoint(graph, box) : null);
-        var json = Quests.Write(quests, joins, (links.Talks, links.Landings, links.BossDoors, boardings));
+        // Where quests with no boss door of their own end on their floors (#2434), and the turn-ins the report calls
+        // don't give, with the bounty clerks (#2435).
+        var floorEnds = QuestFloorEnds.Read(scripts, read, World, Floors(quests, WorldFields(Path.Combine(root, DungeonMechanismsRun.MapsFolder))),
+            placements, chests);
+        var clerkScript = read(ClerkPath) is { } clerkBytes ? SquirrelScript.Read(clerkBytes) : null;
+        var tail = QuestFloorEnds.Write(floorEnds) + QuestTurnIns.Write(QuestTurnIns.Read(scripts, read, quests),
+            QuestTurnIns.Clerks(File.ReadAllText(Path.Combine(root, PlacementsPath)), clerkScript));
+        var json = Quests.Write(quests, joins, (links.Talks, links.Landings, links.BossDoors, boardings), tail);
         var dataPath = Path.Combine(root, DataPath);
         if (check)
         {
@@ -181,6 +190,28 @@ public static class QuestsRun
             }
         }
         return destinations;
+    }
+
+    /// <summary>Each side-dungeon floor among <paramref name="fields"/> with the quests whose target is its dungeon's
+    /// entrance: a floor is another field of the entrance's group whose number shares its tens (f_0178_041's is
+    /// f_0178_042), as <see cref="SideDungeonGuide"/> takes a dungeon.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlySet<int>> Floors(IReadOnlyList<Quest> quests, IReadOnlyList<string> fields)
+    {
+        ArgumentNullException.ThrowIfNull(quests);
+        ArgumentNullException.ThrowIfNull(fields);
+        var floors = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
+        foreach (var q in quests)
+        {
+            if (q.Destination is not { } entrance || MapIconPoints.FileOf(entrance) is not { } at || !SideDungeons.Holds(at.A))
+            {
+                continue;
+            }
+            foreach (var floor in fields.Where(f => f != entrance && MapIconPoints.FileOf(f) is { } other && other.A == at.A && other.B / 10 == at.B / 10))
+            {
+                (floors.TryGetValue(floor, out var ids) ? ids : floors[floor] = []).Add(q.Record.Id);
+            }
+        }
+        return floors.ToDictionary(pair => pair.Key, pair => (IReadOnlySet<int>)pair.Value, StringComparer.Ordinal);
     }
 
     // The fields with a world model file in the folder, by name.

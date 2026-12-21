@@ -76,25 +76,29 @@ public static class QuestReachLinks
     /// <summary>The quests a boss door's function names: the integer in the first cell of each
     /// <see cref="BossDoorCells"/> of the array it builds before calling <see cref="BossDoorCall"/>; null when it
     /// makes no such call or no array of whole integers.</summary>
-    public static IReadOnlyList<int>? BossQuests(SquirrelFunction function)
+    public static IReadOnlyList<int>? BossQuests(SquirrelFunction function) => BossQuests(function, BossDoorCall);
+
+    /// <summary>As <see cref="BossQuests(SquirrelFunction)"/>, for a helper <paramref name="call"/> that takes the same
+    /// array, such as the tower floors' <c>QuestDungeonBossDragon</c> (#2434).</summary>
+    public static IReadOnlyList<int>? BossQuests(SquirrelFunction function, string call)
     {
         ArgumentNullException.ThrowIfNull(function);
         var code = function.Code;
-        var call = -1;
-        for (var i = 0; i < code.Count && call < 0; i++)
+        var at = -1;
+        for (var i = 0; i < code.Count && at < 0; i++)
         {
-            if (code[i].Op == PrepCallK && function.Constants.ElementAtOrDefault(code[i].Arg1) as string == BossDoorCall)
+            if (code[i].Op == PrepCallK && function.Constants.ElementAtOrDefault(code[i].Arg1) as string == call)
             {
-                call = i;
+                at = i;
             }
         }
-        var start = Enumerable.Range(0, Math.Max(call, 0)).LastOrDefault(i => code[i].Op == NewObj && code[i].Arg3 == ArrayObject, -1);
-        if (call < 0 || start < 0)
+        var start = Enumerable.Range(0, Math.Max(at, 0)).LastOrDefault(i => code[i].Op == NewObj && code[i].Arg3 == ArrayObject, -1);
+        if (at < 0 || start < 0)
         {
             return null;
         }
         var cells = new List<int?>();
-        for (var i = start + 1; i < call; i++)
+        for (var i = start + 1; i < at; i++)
         {
             if (code[i].Op == AppendArray && code[i].Arg0 == code[start].Arg0)
             {
