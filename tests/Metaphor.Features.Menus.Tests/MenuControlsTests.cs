@@ -421,4 +421,26 @@ public sealed class MenuControlsTests
             announcer.Announce(new Announcement(IsOn ? "Reader on" : "Reader off", Interrupt: true));
         }
     }
+
+    // #2407: period, the details key's second key.
+    [Fact]
+    public void PeriodSpeaksTheDetailsAsF3DoesAndIsHidden()
+    {
+        Cursor(ItemClass, row: 2);
+
+        Assert.Empty(controls.Keys([0xBE]));
+
+        Assert.Equal("Details of item 3", announcer.Said[^1].Text);
+    }
+
+    // #2407: period, the details key's second key.
+    [Fact]
+    public void PeriodSpeaksTheDetailsAsF3DoesAndIsHidden()
+    {
+        Cursor(ItemClass, row: 2);
+
+        Assert.Empty(controls.Keys([0xBE]));
+
+        Assert.Equal("Details of item 3", announcer.Said[^1].Text);
+    }
 }

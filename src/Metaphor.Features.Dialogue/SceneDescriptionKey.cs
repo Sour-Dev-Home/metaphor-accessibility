@@ -17,8 +17,14 @@ public sealed record SceneDescriptionBindings(int Key, int Buttons)
         ArgumentNullException.ThrowIfNull(settings);
         return new(
             settings.Binding("dialogue", "detailsKey", Default.Key),
-            settings.Binding("dialogue", "detailsButtons", Default.Buttons));
+            settings.Binding("dialogue", "detailsButtons", Default.Buttons))
+        {
+            SecondKey = settings.Binding("dialogue", "detailsSecondKey", Default.SecondKey),
+        };
     }
+
+    /// <summary>The key's second binding (#2407, <see cref="Core.Input.SecondKey"/>): period.</summary>
+    public int SecondKey { get; init; } = Core.Input.SecondKey.Period;
 }
 
 /// <summary>The details key (#1563, ADR 0031): while the dialogue window holds a message, a press reads the scene
@@ -64,7 +70,8 @@ public sealed class SceneDescriptionKey : IWindowInputControls
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        var key = liveBindings().Key;
+        var live = liveBindings();
+        var key = Core.Input.SecondKey.Of(keys, live.Key, live.SecondKey);
         var now = held.Holds(keys, key);
         return Read(KeyPress.KeyboardSource, now) && now ? [.. keys.Where(k => k != key)] : keys;
     }

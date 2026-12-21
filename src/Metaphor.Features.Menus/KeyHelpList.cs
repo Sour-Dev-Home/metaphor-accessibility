@@ -200,7 +200,8 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
             {
                 CloseIfOver();
                 var down = held.Keys(keys);
-                var help = bindings().HelpKey;
+                var live = bindings();
+                var help = SecondKey.Of(keys, live.HelpKey, live.HelpSecondKey);
                 if (!open)
                 {
                     return help != 0 && down.Contains(help) && Open(Device(), null) ? [] : held.Hand(keys);

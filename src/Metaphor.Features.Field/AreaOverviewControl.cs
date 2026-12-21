@@ -37,8 +37,14 @@ public sealed record OverviewBindings(int Key, int DetailsKey, int Buttons, int 
             settings.Binding("field", "overviewKey", Default.Key),
             settings.Binding("field", "overviewDetailsKey", Default.DetailsKey),
             settings.Binding("field", "overviewButtons", Default.Buttons),
-            settings.Binding("field", "overviewDetailsButtons", Default.DetailsButtons));
+            settings.Binding("field", "overviewDetailsButtons", Default.DetailsButtons))
+        {
+            DetailsSecondKey = settings.Binding("field", "overviewDetailsSecondKey", Default.DetailsSecondKey),
+        };
     }
+
+    /// <summary>The details key's second binding (#2407, <see cref="SecondKey"/>): period.</summary>
+    public int DetailsSecondKey { get; init; } = SecondKey.Period;
 }
 
 /// <summary>The area overview key (#2169), testing: in free roam, a press says a short overview of the whole map

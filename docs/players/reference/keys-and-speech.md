@@ -28,7 +28,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Stop the speech | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
 | Say who is speaking, even with automatic speech off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
 | Say the line on screen, without its speaker, even with automatic speech off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
-| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` | `R3` | A dialogue window is open |
+| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` or `.` | `R3` | A dialogue window is open |
 | Turn automatic speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
@@ -38,9 +38,9 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
 | Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people and how many are shopkeepers (testing: `areaOverview`, `areaOverviewShops`) | `6` | `RB` held, then `Y` | Walking in the field |
-| Tell me more: describe the area, then its doors and exits, nearest first, with where each leads and whether you have been through it; the doors only with `areaOverview` on, a setting still being tested; nothing with `areaDescription` off | `F3` | `RB` held, then `X` | Walking in the field |
-| Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` | `RB` held, then `B` | Walking in the field |
-| Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` | `RB` held, then `L3` | Walking in the field |
+| Tell me more: describe the area, then its doors and exits, nearest first, with where each leads and whether you have been through it; the doors only with `areaOverview` on, a setting still being tested; nothing with `areaDescription` off | `F3` or `.` | `RB` held, then `X` | Walking in the field |
+| Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` or `,` | `RB` held, then `B` | Walking in the field |
+| Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` or `5` | `RB` held, then `L3` | Walking in the field |
 | Say the nearest enemy's fight: each enemy's level and what it is weak to (testing: `enemyWeaknesses`) | `Home` | `LB` held, then `A` | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Walk you to the thing you picked on the nearby list | `H` | `Y`, with `LB` held | Walking in the field |
@@ -52,8 +52,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Move the map cursor | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
-| Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
-| Read back the name you typed | `F4` | `R3` | The name entry screen |
+| Read more of the focused menu entry | `F3` or `.` | Right stick press (`R3`) | A menu is open |
+| Read back the name you typed | `F4` or `Delete` | `R3` | The name entry screen |
 | Jump the pin to the next or previous place, nearest first | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
 | Jump the pin to the objective's place, or the next objective's when this one has no map | `O` | `LB` held, then `Menu` | The travel map |
 | Jump the cursor to the next or previous archetype, in tree order | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
@@ -62,16 +62,16 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Up` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
-| Say what the enemy looks like; `F3` is the "tell me more" key here, as in menus and dialogue | `I` or `F3` | `LB` held, then `Y` | In a battle |
+| Say what the enemy looks like; `F3` is the "tell me more" key here, as in menus and dialogue | `I`, `F3` or `.` | `LB` held, then `Y` | In a battle |
 | Say party member 1, 2, 3 or 4, by party slot | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
-| Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
-| Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter` or `Space`, or the details key `F3` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at its start or a described moment |
+| Say the command wheel's commands and their keys | `F6` or `9` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
+| Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter` or `Space`, or the details key `F3` or `.` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at its start or a described moment |
 | Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
-| Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
-| Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
-| Say the mod's keys that work here | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
-| Say the game's keys for this screen, with your bindings, then the mod's | `F11` | `LT` and `RT` held, then `B`, except in the mod's settings menu, where `B` closes it | Anywhere in the game |
+| Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` or `\` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
+| Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` or backtick | `LT` and `RT` held, then `View` | Anywhere in the game |
+| Say the mod's keys that work here | `F1` or `/` | `LT` and `RT` held, then `Y` | Anywhere in the game |
+| Say the game's keys for this screen, with your bindings, then the mod's | `F11` or `Backspace` | `LT` and `RT` held, then `B`, except in the mod's settings menu, where `B` closes it | Anywhere in the game |
 
 With `keyHelpList` on (testing), the help key opens a list instead of saying one line: the actions that work where you
 are, the most useful first, with the keys of the device you last used and their place in the list, such as "Next thing
@@ -89,6 +89,18 @@ Configuration. They aren't read from the bar on screen, so the field's list
 names every prompt it can show, some of them for later chapters, and a screen may show a key they leave out. They name the mod's keys for that screen only; `F1` also says
 those that work anywhere. With `screenKeysOnOpen` on, a menu screen says the game's keys the first time it opens, in the button names of the device you last used (the mod's are
 a first-time tip too); "Replay tips" says them again.
+
+**Laptop keys.** Many laptops need `Fn` for the F-keys, so each F-key action a player uses has a second key that works
+as it is, with nothing to hold or turn on: `/` for the keys here (`F1`), backtick, the key above `Tab`, for the settings
+(`F2`), `.` to tell me more (`F3`), `Delete` to read the name back and `,` to guide you to a chest (both `F4`), `9` for
+the command wheel (`F6`), `\` to mark a moment (`F8`), `5` for the chests and items left (`F10`) and `Backspace` for this
+screen's keys (`F11`). Each is a key of its own: F2 changes it or clears it like any other, so clearing the
+F-key leaves it. If you had already given one of these keys to another action, your key keeps it and the second key
+is off. The punctuation keys are where the US layout puts them.
+On the name entry screen the punctuation keys and `Backspace` type, so there use `F1`, `F2`, `F8` and `F11`; `Delete`
+reads the name back. Reloading the sound files (`F5`), for people changing the mod, has no second key. The idea comes
+from aradix85's [game-accessibility-mod-primer](https://github.com/aradix85/game-accessibility-mod-primer) (CC BY 4.0).
+`[NEEDS VERIFICATION]` By ear with NVDA on, that the game does nothing with any of them.
 
 In the field, `J`, `K` and `L` are the mod's keys, so they no longer turn the game's camera from the keyboard. This is
 on purpose: the right stick and Reset Camera (`0`) still turn and reset it. The command wheel moved from `C` (the game's

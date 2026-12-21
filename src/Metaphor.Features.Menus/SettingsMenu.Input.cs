@@ -1,3 +1,5 @@
+using Metaphor.Core.Input;
+
 namespace Metaphor.Features.Menus;
 
 // The settings menu's keys and buttons: which press opens, moves, changes or closes it (#754, #959, #1098).
@@ -168,7 +170,8 @@ public sealed partial class SettingsMenu
         lock (gate)
         {
             var down = held.Keys(keys);
-            var openKey = bindings().SettingsKey;
+            var live = bindings();
+            var openKey = SecondKey.Of(keys, live.SettingsKey, live.SettingsSecondKey);
             if (!open)
             {
                 if (openKey != 0 && down.Contains(openKey))
@@ -180,7 +183,8 @@ public sealed partial class SettingsMenu
             }
             var shift = keys.Contains(LeftShift) || keys.Contains(RightShift);
             var steps = shift ? ShiftSteps : 1;
-            var more = details().DetailsKey;
+            var menu = details();
+            var more = SecondKey.Of(keys, menu.DetailsKey, menu.DetailsSecondKey);
             CaptureTimeout();
             // A key pressed with the Enter that starts a wait isn't its answer: only a later read's press is.
             var waiting = capturing is not null;

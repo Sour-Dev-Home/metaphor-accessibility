@@ -115,6 +115,7 @@ public sealed class MarkKey : IInputControls
         var now = settings();
         var on = now.IsOn(MenusFeature.MarkKey);
         var key = now.Binding("report", "markKey", DefaultKey);
+        key = SecondKey.Of(keys, key, MenuKeys.MarkSecondKey.From(now));
         var down = on && key != 0 && keys.Contains(key);
         var other = Interesting is null ? 0 : now.Binding("report", "interestingKey", DefaultInterestingKey);
         var otherDown = on && other != 0 && other != key && keys.Contains(other);

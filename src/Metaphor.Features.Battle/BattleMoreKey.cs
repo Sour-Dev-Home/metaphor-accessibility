@@ -26,13 +26,16 @@ public sealed class BattleMoreKey : IWindowInputControls
     /// <summary>The look key and chord of <paramref name="enemies"/> (<see cref="BattleEnemyHp.Look"/>), then the key
     /// <paramref name="key"/>, read on each input, that says <paramref name="enemies"/>' look while
     /// <paramref name="inBattle"/> says a battle is on and no dialogue message is up.</summary>
-    public BattleMoreKey(BattleEnemyHp enemies, Func<int> key, Func<bool> inBattle)
+    public BattleMoreKey(BattleEnemyHp enemies, Func<int> key, Func<bool> inBattle, Func<int>? second = null)
     {
         ArgumentNullException.ThrowIfNull(enemies);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(inBattle);
         look = enemies.Look;
-        this.key = new ScopedKey(() => 0, key, () => !message && inBattle(), enemies.LookAt);
+        this.key = new ScopedKey(() => 0, key, () => !message && inBattle(), enemies.LookAt)
+        {
+            Second = second ?? (() => 0),
+        };
     }
 
     /// <summary>Notes whether the dialogue window holds a message.</summary>

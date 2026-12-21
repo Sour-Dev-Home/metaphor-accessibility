@@ -13,7 +13,7 @@ public static class BattleKeys
     private const string NextEnemy = "Targeted enemy's HP and affinities, or the next enemy";
 
     /// <summary>Every key the project lists, all in a battle, each behind the setting that gates its control.</summary>
-    public static IReadOnlyList<KeyEntry> All { get; } =
+    public static IReadOnlyList<KeyEntry> All { get; } = KeyEntry.WithSecondKeys(
     [
         new(KeyPlaces.Battle, BattleFeature.BattleHits, new(
             "Say each party member's HP and the enemies hit so far",
@@ -38,12 +38,14 @@ public static class BattleKeys
             new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)
         {
             KeySaidFirst = new("battle", "detailsKey", Defaults.DetailsKey),
+            KeySecond = new("battle", "detailsSecondKey", Defaults.DetailsSecondKey),
         }),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
             "Tell me more: what the enemy looks like", new("battle", "detailsKey", Defaults.DetailsKey),
             new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)
         {
             SaidElsewhere = true,
+            KeySecond = new("battle", "detailsSecondKey", Defaults.DetailsSecondKey),
         }),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
             NextEnemy, Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
@@ -53,7 +55,10 @@ public static class BattleKeys
             "Every enemy's HP", Button: new("battle", "enemyHpButton", Defaults.EnemyHpButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleCommandWheel, new(
             "Say the command wheel's commands and their keys", new("battle", "commandWheelKey", Defaults.CommandWheelKey),
-            new("battle", "commandWheelButton", Defaults.CommandWheelButton), Hold)),
+            new("battle", "commandWheelButton", Defaults.CommandWheelButton), Hold)
+        {
+            KeySecond = new("battle", "commandWheelSecondKey", Defaults.CommandWheelSecondKey),
+        }),
         // #1094: held, not pressed, since a tap goes to the game's auto-battle.
         new(KeyPlaces.Battle, BattleFeature.BattleCommandWheel, new(
             "Hold to say the command wheel's commands and their buttons",
@@ -69,7 +74,7 @@ public static class BattleKeys
             "Party member keys: next detail", PartyKeyBindings.NextKey, PartyKeyBindings.NextButton, Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
             "Party member keys: detail before", PartyKeyBindings.PreviousKey, PartyKeyBindings.PreviousButton, Hold)),
-    ];
+    ]);
 
     private static BoundKey Hold => new("battle", "enemyHoldButtons", Defaults.EnemyHoldButtons);
 }

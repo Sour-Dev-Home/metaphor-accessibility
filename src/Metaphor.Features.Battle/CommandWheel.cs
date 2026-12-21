@@ -92,7 +92,10 @@ public sealed class CommandWheel : IInputControls
         hold = new PadHold(scene, time, () => HoldTime());
         key = new ScopedKey(
             () => 0, () => bindings().CommandWheelKey, scene.InBattle,
-            () => announcer.Announce(new Announcement(KeyboardLine(KeyNames), Interrupt: true)));
+            () => announcer.Announce(new Announcement(KeyboardLine(KeyNames), Interrupt: true)))
+        {
+            Second = () => bindings().CommandWheelSecondKey,
+        };
         chord = new ScopedKey(
             () => bindings() is var b && b.CommandWheelButton != 0 ? b.EnemyHoldButtons | b.CommandWheelButton : 0,
             () => 0,

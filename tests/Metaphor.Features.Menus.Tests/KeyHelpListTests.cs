@@ -571,4 +571,33 @@ public sealed class KeyHelpListTests : IGameInputState
             Said.Add(announcement);
         }
     }
+
+    // #2407: slash, the help's second key, opens and closes the list as F1 does.
+    [Fact]
+    public void SlashOpensAndClosesTheList()
+    {
+        settings.Load("""{ "speech": { "keyHelpList": true } }""");
+
+        Assert.Empty(Keys(0xBF));
+        Assert.True(list.BlocksKeys);
+        Keys();
+        Keys(0xBF);
+        Keys();
+
+        Assert.False(list.BlocksKeys);
+    }
+
+    // #2407: slash, the help's second key, opens and closes the list as F1 does.
+    [Fact]
+    public void SlashOpensAndClosesTheList()
+    {
+        settings.Load("""{ "speech": { "keyHelpList": true } }""");
+
+        Assert.Empty(Keys(0xBF));
+        Assert.True(list.BlocksKeys);
+        Keys();
+        Keys(0xBF);
+
+        Assert.False(list.BlocksKeys);
+    }
 }

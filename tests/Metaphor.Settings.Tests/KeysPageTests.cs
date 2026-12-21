@@ -113,7 +113,8 @@ public sealed class KeysPageTests
     public void EveryActionWithADefaultKeyIsOnARowOrListedWithAReason()
     {
         var named = Rows.SelectMany(spec => spec.Does).ToHashSet();
-        var left = Entries.Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null)
+        // A second key (#2407) is named on its F-key action's row, checked there.
+        var left = Entries.Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null && !entry.Key.IsSecondKey)
             .Where(entry => entry.Key.Key?.Default > 0 || entry.Key.Button?.Default > 0)
             .Select(entry => entry.Key.Does).Distinct()
             .Where(does => !named.Contains(does) && !NoRow.ContainsKey(does)).ToList();
@@ -145,6 +146,10 @@ public sealed class KeysPageTests
                     {
                         wrong.Add($"{rowStart}: keyboard cell lacks {KeyOnPage(key.Default)} ({name})");
                     }
+                    if (entry.Key.KeySecond is { } second && !Names(keyboard, KeyOnPage(second.Default)))
+                    {
+                        wrong.Add($"{rowStart}: keyboard cell lacks {KeyOnPage(second.Default)} ({name}, second key)");
+                    }
                     var chord = (entry.Key.Hold?.Default ?? 0) | (entry.Key.Button?.Default ?? 0);
                     if (entry.Key.Button is { Default: > 0 })
                     {
@@ -174,6 +179,11 @@ public sealed class KeysPageTests
     {
         0xDE => "'",
         0xBA => ";",
+        0xBC => ",",
+        0xBE => ".",
+        0xBF => "/",
+        0xC0 => "backtick",
+        0xDC => "\\",
         _ => BindingNames.KeyName(code),
     };
 

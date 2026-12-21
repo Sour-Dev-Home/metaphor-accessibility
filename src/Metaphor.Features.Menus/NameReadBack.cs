@@ -52,18 +52,15 @@ public sealed class NameReadBack : IInputControls
         // Ctrl and the key together (#585): a letter alone is typing. Either Ctrl's code: the game's key list holds the
         // left and right ones, 0xA2 and 0xA3, and skips 0x11 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md,
         // build 548ddc95).
-        var key = bindings().NameReadBackKey;
+        var live = bindings();
+        var key = SecondKey.Of(keys, live.NameReadBackKey, live.NameReadBackSecondKey);
         // F4 by default (#1575): your screen reader's Ctrl silenced Ctrl+R. A saved letter or digit still needs Ctrl.
-        var chord = key != 0 && keys.Contains(key) && (!TypesACharacter(key) || keys.Any(IsControl));
+        var chord = key != 0 && keys.Contains(key) && (!InputFrame.TypesACharacter(key) || keys.Any(IsControl));
         return Read(KeyboardSource, chord) ? [.. keys.Where(held => held != key)] : keys;
     }
 
     /// <summary>Whether <paramref name="key"/> is a Ctrl key's virtual-key code.</summary>
     private static bool IsControl(int key) => key is 0x11 or 0xA2 or 0xA3;
-
-    // The keys the name entry types (as InputFrame's): the letters, digits and brackets.
-    private static bool TypesACharacter(int key) =>
-        key is (>= 0x30 and <= 0x39) or (>= 0x41 and <= 0x5A) or 0xDB or 0xDD;
 
     // Records what the source holds, says the name on a press while the screen is up, and says whether to hide the
     // binding: held while the screen is up.
