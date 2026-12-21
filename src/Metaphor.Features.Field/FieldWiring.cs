@@ -218,7 +218,8 @@ internal sealed class FieldWiring
             () => settings.Current.IsOn(WalkFeature.RouteGapBridges),
             (a, b) => settings.Current.IsOn(WalkFeature.RouteCrossings) ? FieldLinks.ForCrossings(a, b) : null,
             crossings.Usable,
-            crossings.Ladders);
+            crossings.Ladders,
+            () => settings.Current.IsOn(WalkFeature.RouteMoves));
         // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
         // and round the spots blocked bumps confirmed (#2198), testing too.
         var bumpSpots = WalkWiring.BumpSpots(w);

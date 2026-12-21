@@ -41,6 +41,11 @@ internal static class BeaconText
     /// climbs it (docs/findings/ladders-join-the-warship-decks-static.md) [NEEDS VERIFICATION by ear].</summary>
     public const string LadderText = "Take the ladder here. Face the beep and interact";
 
+    /// <summary><see cref="CrossingText"/> at a walk-in volume that moves the player within the map (#2438,
+    /// <see cref="CrossingKind.Move"/>): no press, as <see cref="AutoJumpText"/>; the line comes as the player walks in
+    /// (docs/findings/optional-side-dungeons-static.md) [NEEDS VERIFICATION by ear].</summary>
+    public const string MoveText = "Going through. Walk on toward the beep";
+
     /// <summary>What is said at a crossing's spot, by what using it does.</summary>
     public static string TextFor(CrossingKind kind) => kind switch
     {
@@ -48,6 +53,7 @@ internal static class BeaconText
         CrossingKind.JumpDown => JumpDownText,
         CrossingKind.AutoJump => AutoJumpText,
         CrossingKind.Ladder => LadderText,
+        CrossingKind.Move => MoveText,
         _ => CrossingText,
     };
 

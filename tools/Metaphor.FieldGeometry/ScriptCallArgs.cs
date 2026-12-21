@@ -25,7 +25,8 @@ public readonly record struct ScriptCall(string Name, IReadOnlyList<object?> Arg
 /// <c>sqvm.cpp</c>. On game build 548ddc95… (Steam build 18330018).</summary>
 public static class ScriptCallArgs
 {
-    private const byte Load = 1, LoadInt = 2, LoadFloat = 3, DLoad = 4, TailCall = 5, Call = 6, PrepCallK = 8, LoadBool = 26;
+    private const byte Load = 1, LoadInt = 2, LoadFloat = 3, DLoad = 4, TailCall = 5, Call = 6, PrepCall = 7, PrepCallK = 8,
+        Move = 10, Return = 23, LoadNulls = 24, LoadBool = 26, DMove = 27, Jmp = 28, Jcmp = 29, Jz = 30;
 
     /// <summary>The function's calls by constant name, in order.</summary>
     public static IReadOnlyList<ScriptCall> Read(SquirrelFunction function)
@@ -80,6 +81,71 @@ public static class ScriptCallArgs
         }
         return calls;
     }
+
+    /// <summary>The function's calls by constant name, in <see cref="Read"/>'s order, each with the parameter (0 for the
+    /// first after <c>this</c>) each argument passes on unchanged: its register's last write before the call is a
+    /// <c>MOVE</c> from that parameter's register, which nothing before the move writes; null for any other argument.
+    /// As <c>SquirrelMapCalls</c> reads a wrapper's parameters (docs/raw-sources/squirrel-3-opcodes-2026-12-05.md,
+    /// docs/raw-sources/squirrel-3-register-writes-2026-12-09.md).</summary>
+    public static IReadOnlyList<(string Name, IReadOnlyList<int?> Parameters)> PassedOn(SquirrelFunction function)
+    {
+        ArgumentNullException.ThrowIfNull(function);
+        var code = function.Code;
+        var calls = new List<(string, IReadOnlyList<int?>)>();
+        var pending = new Dictionary<byte, int>();
+        for (var i = 0; i < code.Count; i++)
+        {
+            var ins = code[i];
+            if (ins.Op == PrepCallK)
+            {
+                pending[ins.Arg0] = i;
+                continue;
+            }
+            if (ins.Op is not (Call or TailCall) || !pending.Remove((byte)ins.Arg1, out var prep) ||
+                Constant(function, code[prep].Arg1) is not string name)
+            {
+                continue;
+            }
+            var parameters = new List<int?>();
+            for (var register = ins.Arg2 + 1; register < ins.Arg2 + ins.Arg3; register++)
+            {
+                parameters.Add(Parameter(function, prep, i, register));
+            }
+            calls.Add((name, parameters));
+        }
+        return calls;
+    }
+
+    // The parameter the register holds at instruction end, from its last write after start, as above.
+    private static int? Parameter(SquirrelFunction function, int start, int end, int register)
+    {
+        for (var k = end - 1; k > start; k--)
+        {
+            var ins = function.Code[k];
+            if (ins.Op == Move && ins.Arg0 == register)
+            {
+                var source = ins.Arg1;
+                return source >= 1 && source < function.Parameters &&
+                    !function.Code.Take(k).Any(earlier => Writes(earlier, source)) ? source - 1 : null;
+            }
+            if (Writes(ins, register))
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    // Whether an instruction may write the register, as SquirrelMapCalls reads it: its target for most opcodes,
+    // DLOAD's, DMOVE's and PREPCALL's second register, LOADNULLS's run; jumps and RETURN write none.
+    private static bool Writes(SquirrelInstruction ins, int register) => ins.Op switch
+    {
+        Return or Jmp or Jcmp or Jz => false,
+        DLoad or DMove => ins.Arg0 == register || ins.Arg2 == register,
+        PrepCall or PrepCallK => ins.Arg0 == register || ins.Arg3 == register,
+        LoadNulls => register >= ins.Arg0 && register < ins.Arg0 + (long)ins.Arg1,
+        _ => ins.Arg0 == register,
+    };
 
     private static object? Constant(SquirrelFunction function, int index) =>
         index >= 0 && index < function.Constants.Count ? function.Constants[index] : null;

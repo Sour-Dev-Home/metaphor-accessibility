@@ -121,10 +121,10 @@
         {"kind": 6, "index": 0, "variant": 1, "x": 18980.0, "z": 20929.0, "ground": true, "areas": [0], "levels": 1, "floor": -2100.0, "floorTop": -900.0, "lowest": false}
       ],
       "volumes": [
-        {"name": "collision_000", "function": "c000_stair", "kind": 1, "requires": null, "done": null, "at": [-8.3, -475.7, 13636.1], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
-        {"name": "collision_001", "function": "c001_stair", "kind": 1, "requires": null, "done": null, "at": [-13.3, -1896.2, 15402.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 10, "to": null},
-        {"name": "collision_002", "function": "c002_stair", "kind": 1, "requires": null, "done": null, "at": [7582.4, -451.0, 8003.7], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 1, "to": null},
-        {"name": "collision_003", "function": "c003_stair", "kind": 1, "requires": null, "done": null, "at": [9356.7, -1874.7, 8001.9], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_000", "function": "c000_stair", "kind": 1, "requires": null, "done": null, "at": [-8.3, -475.7, 13636.1], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null, "moves": 2},
+        {"name": "collision_001", "function": "c001_stair", "kind": 1, "requires": null, "done": null, "at": [-13.3, -1896.2, 15402.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 10, "to": null, "moves": 3},
+        {"name": "collision_002", "function": "c002_stair", "kind": 1, "requires": null, "done": null, "at": [7582.4, -451.0, 8003.7], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 1, "to": null, "moves": 5},
+        {"name": "collision_003", "function": "c003_stair", "kind": 1, "requires": null, "done": null, "at": [9356.7, -1874.7, 8001.9], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 0, "to": null, "moves": 4},
         {"name": "collision_004", "function": "c004_QUEST_021_talk_02", "kind": 1, "requires": "0x32b0", "done": null, "at": [4020.9, -2410.0, 14463.6], "size": [100.0, 1000.0, 100.0], "turn": -90.0, "area": 0, "to": null},
         {"name": "collision_005", "function": "c005_QUEST_021_talk_04", "kind": 1, "requires": "0x334f", "done": null, "at": [865.0, -1972.4, 17003.8], "size": [1000.0, 100.0, 100.0], "turn": -90.0, "area": 10, "to": null},
         {"name": "collision_006", "function": "c006_QUEST_021_talk_03", "kind": 1, "requires": "0x3331", "done": null, "at": [19015.2, -1754.0, 16699.6], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
