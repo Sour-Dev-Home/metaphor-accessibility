@@ -19,11 +19,11 @@
   - TravelPathRoadValue | 0x5e73f0 | .ecode | Menus | known only | Reads a path's road map id and its 1-to-3 value and jumps on to 0x5e6f60 with both. | finding
   - TravelPointRoadValue | 0x5e74a0 | .ecode | Menus | known only | Reads a point's road map id and its 1-to-3 value and jumps on to 0x5e6f60 with both. | finding
   - TravelRoadValueStub | 0x5e6f60 | .ecode | Menus | known only | One jump into protected code at 0x6c7e5a0 (.text1); not read. | finding
-  - TravelRouteDays | 0xf2e670 | .ecode | Menus | known only | A route's days: 1, plus 1 for each camp (point type 10) strictly between the route's start and its destination. | finding
+  - TravelRouteDays | 0xf2e670 | .ecode | Menus | hooked | A route's days: 1, plus 1 for each camp (point type 10) strictly between the route's start and its destination. | finding
   - TravelRouteStartInsert | 0x4f5e70 | .ecode | Menus | known only | Puts the start point back in front of a non-empty route, before the day count. | finding
   - ResrcInitLoad | 0x8994a0 | .ecode | Menus | known only | Loads the init tables by path, `MapShortcut.bin` and `shortcut_stop.cnut` among them. | finding; docs/findings/enemy-tables-affinities-exp-drops.md
   - FastTravelListBuild | 0x3bf680 | .ecode | Menus | known only | Builds the fast travel list from the map shortcut rows: flags, gate and each row's `shortcut_stop.cnut` check. | finding
-  - TravelRouteSelect | 0x4d8f90 | .ecode | Menus | known only | Builds the route to the pointed destination and stores its days at +0x34 of the travel map state. | finding
+  - TravelRouteSelect | 0x4d8f90 | .ecode | Menus | hooked | Builds the route to the pointed destination and stores its days at +0x34 of the travel map state. | finding
   - TravelRoutePoints | 0x4f4ec0 | .ecode | Menus | known only | Fills a route's point list from a candidate route, leaving out its start. | finding
   - TravelRouteSearch | 0x4f4200 | .ecode | Menus | known only | Depth-first search over shown paths from the destination to the current point; each route found is reversed. | finding
   - StoryFlagTest | 0x3b0ab0 | .ecode | Field | read | Tests story flag n; the travel tests call it. | docs/findings/story-flags-and-quests-for-the-trail-static.md
@@ -258,6 +258,25 @@ the schedule sets the trips' length (`data/calendar/schedule.json`). The only sc
 The walk's (#1871) "days by the travel data" disagreed with the schedule because it summed the 1-to-3 values. For
 the scripted trips, the schedule is the answer.
 
+### Dev-mode hooks
+
+For the by-ear check of the days (#2201), two development-only, read-only hooks, on the build above. Both functions
+lie in `.ecode` and start with their own prologues.
+
+- **`0x4d8f90`** takes seven arguments. Its prologue stores the second to fourth in their home slots, keeps the second's
+  low byte (`movzx r12d,dl`), passes it to `0x4f4ec0` as the destination, and reads the fifth (`[rbp+0x7740]`) and the
+  seventh (`[rbp+0x7750]`) from the stack. The region is the dword at the fifth's `+0x3a70`.
+- **The state isn't an argument.** It is the registry lookup's result, held in `r14`, so a hook on `0x4d8f90` alone
+  can't read `+0x34`. The value stored there is what `call 0xf2e670` returns (`mov [r14+0x34],eax`), so the second
+  hook observes `0xf2e670` (`int (route*, u32 region)`, two arguments). A scan of `.ecode` for `call rel32` finds it
+  called from `0x4d8f90`, `0x4b9ae0` and `0x4e7811`; the log says when a count had no pointed destination.
+- When the game runs `0x4d8f90` (as the pin moves, or only on a choice) is `[NEEDS VERIFICATION]` by ear; its callers
+  by the same scan are `0x4e873e`, `0xf3899c`, `0xf38a65` and `0xf3a94c`.
+- The line's days come from the fewest-camps route over the shown paths. Which of its up to four routes the game counts
+  is the player's choice, and they are ordered by a score that isn't read, so the fewest-camps route need not be among
+  them and the two can differ where routes differ in camps. The line doesn't apply `0xf354b0`'s hold on the unread
+  travel state.
+
 ## The data
 
 `tools/Metaphor.TravelNetwork base.cpk` writes `data/travel/<region>.json`, `fast-travel.json` and `index.json`, each with `format`,
@@ -337,6 +356,15 @@ and weren't followed.
 A `decompile 0x5e73f0` in step 6's session followed the jump into `.text1`. Its output isn't used or quoted here.
 Step 2's `decompile 0x5e6f60` did the same (see [Days](#days)). Apart from those two, nothing in `.text1`, `.xcode` or
 `.xtext` was decompiled.
+
+Dev-mode hooks, 2026-12-21 (#2201), same build. Ghidra wasn't installed on this machine.
+
+16. A throwaway program outside the repository (.NET 9, Iced 1.21.0) decoded `0x4d8f90`, `0xf2e670`, `0xf2f210` and
+    `0xf2f1f0` from the exe file, refusing any address outside `.ecode` and following no call or jump.
+17. A throwaway Python script read the section table and listed each `E8 rel32` in `.ecode` that targets `0xf2e670`
+    or `0x4d8f90`.
+18. `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --probes <exe>
+    tools/Metaphor.SignatureCheck/travel-days-probes.json`.
 
 ## Live-session checklist
 

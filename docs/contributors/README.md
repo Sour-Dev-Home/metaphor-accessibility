@@ -66,7 +66,8 @@ scripts/
   setup/                    onboard, WSL, docs tools, Claude Code launcher
 tools/                    dev-only programs: session log, session fixture, signature check, CPK extract, Ghidra scripts,
                           the walk viewer (`Metaphor.WalkView`: SVG pages of where a virtual walk went, from
-                          `Metaphor.FieldWalk --trace`), and the docs and slow-suite tool pins (docs/, slow/)
+                          `Metaphor.FieldWalk --trace`), the guidance demo's API (`Metaphor.GuidanceDemo`: the mod's routes and
+                          beep on a made-up map), and the docs and slow-suite tool pins (docs/, slow/)
 docs/                     players/, contributors/, findings/, raw-sources/, adr/, agents/ (see docs/README.md)
 ```
 

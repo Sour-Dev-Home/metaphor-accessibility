@@ -380,7 +380,7 @@ public sealed class TimeWalks
     // of the field the schedule then places the player on (row 86's trip ends on map 2, f_0001_002, while the capital's
     // point leads to f_0001_001). The schedule sets its length: scripted trips read no day count
     // (docs/findings/travel-network-static.md#days). The walk takes no free trips, whose days are 1 plus the camps on
-    // the route but its first stop and destination (leaving out the first stop is [NEEDS VERIFICATION]).
+    // the route strictly between its start and destination (#2195).
     private TimeStep? Travel(GameTime now, HashSet<int> flags, ref int? map)
     {
         var open = paths.Where(path => path.Open(flags.Contains)).ToList();

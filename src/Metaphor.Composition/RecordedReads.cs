@@ -55,6 +55,7 @@ public static class RecordedReads
             TextLanguage = () => b.Read("TextLanguage", null, reads.TextLanguage),
             Voice = () => b.Read("Voice", null, reads.Voice),
             StoryFlag = flag => b.Read("StoryFlag", RecordJson.Args(flag), () => reads.StoryFlag(flag)),
+            TravelPosition = () => b.Read("TravelPosition", null, reads.TravelPosition),
             PickupTaken = pickup => b.Read("PickupTaken", RecordJson.Args(pickup), () => reads.PickupTaken(pickup)),
             Bgm = () => b.Read("Bgm", null, reads.Bgm),
             CalendarEventLabels = (month, day) =>
