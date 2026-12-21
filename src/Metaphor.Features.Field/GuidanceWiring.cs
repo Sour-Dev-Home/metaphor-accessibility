@@ -1,5 +1,6 @@
 using Metaphor.Core;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Music;
 using Metaphor.Core.Navigation;
 
@@ -163,6 +164,9 @@ internal static class GuidanceWiring
                 MapIconPoints.FieldName(file.A, file.B), view.Units, context.QuestState, context.StoryFlag)
             : null;
         controls.QuestRoles = w.QuestRoles;
+        // The travel map's quests by destination (#2242), asked for by the menus' travel map while tested.
+        context.Provide<ITravelQuests>(new TravelQuests(
+            () => TravelQuests.Shipped(problem => log?.FieldRead(problem)), context.QuestState, context.StoryFlag));
         w.Controls = controls;
     }
 

@@ -30,6 +30,10 @@ public sealed class TravelMapDestination : ITravelMapDestination
     /// a null answer, for none.</summary>
     public Func<TravelPlace, string?>? Trip { get; init; }
 
+    /// <summary>The quests line for a destination (#2242, <see cref="TravelMapQuestLine"/>), said right after its
+    /// name; null, or a null answer, for none.</summary>
+    public Func<MessageReference?, string?>? Quests { get; init; }
+
     /// <summary>Called after each destination is said; the world map's first-time tip hangs on it (#1099), whose store
     /// says it once.</summary>
     public Action? FirstRead { get; init; }
@@ -81,7 +85,10 @@ public sealed class TravelMapDestination : ITravelMapDestination
     public string? Shown(TravelPlace? place, MessageReference? name, MessageReference? detail)
     {
         var now = clock();
-        var parts = new[] { TextOf(name), TextOf(detail) }.OfType<string>().ToList();
+        var named = TextOf(name);
+        // The quests follow the name they belong to, so without one they aren't said.
+        var quests = named is null ? null : Quests?.Invoke(name);
+        var parts = new[] { named, quests, TextOf(detail) }.OfType<string>().ToList();
         // The trip line only follows a destination that is said: alone it would name no place.
         if (parts.Count > 0 && place is { } at && Trip?.Invoke(at) is { Length: > 0 } trip)
         {

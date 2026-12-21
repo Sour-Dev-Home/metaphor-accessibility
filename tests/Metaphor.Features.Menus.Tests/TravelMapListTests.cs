@@ -126,6 +126,23 @@ public sealed class TravelMapListTests
         Assert.Equal(view.Jumps.Select(place => place.Name), jumpedNames);
     }
 
+    // #2242: the quests by state stand for the game's count where they are known.
+    [Fact]
+    public void AStepSaysTheQuestsByStateInPlaceOfTheCountWhereKnown()
+    {
+        var states = new TravelMapList(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => on)
+        {
+            QuestLine = (name, count) => count == 2 ? "quest to hand in" : null,
+        };
+        view.Pin = (0, 0);
+        states.Frame(view);
+        heardBefore = announcer.Said.Count;
+        Assert.True(states.Step(1));
+        states.Frame(view);
+
+        Assert.Equal("Fort, quest to hand in, 2 of 4", Assert.Single(Said()));
+    }
+
     [Fact]
     public void PreviousFromTheFirstWrapsSayingLast()
     {
