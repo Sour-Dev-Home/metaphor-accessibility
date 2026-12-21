@@ -17,7 +17,7 @@ place's name (#698). No code changes: one row in `data/fields/area-descriptions.
 
 ## 1. Find the row
 
-The file has one section per chapter (ADR 0016). Each row is one map:
+The file has one section per chapter (ADR 0016), then a `"side"` list of rows for side content that belongs to no chapter (side dungeons, the ferry). Each row is one map:
 
 ```json
 { "map": 137, "field": "f_0150_001", "place": "Sandstorm Barrens", "description": "" }
@@ -32,7 +32,7 @@ The file has one section per chapter (ADR 0016). Each row is one map:
 Chapter 1's 21 maps up to the mine's rest area are listed already, each with a draft to correct by ear
 ([how they were drafted](../../findings/chapter1-area-descriptions-after-the-first-boss-static.md)). For a map
 not in the file, add a row to its chapter's section, with a new
-section for a new chapter: `{ "chapter": 2, "maps": [ ... ] }`. A map id may appear only once in the whole file.
+section for a new chapter: `{ "chapter": 2, "maps": [ ... ] }`. A side-content map goes in the `"side"` list, never in a made-up chapter. A map id may appear only once in the whole file.
 
 ## 2. Write it
 

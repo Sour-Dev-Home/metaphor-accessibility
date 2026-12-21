@@ -133,8 +133,10 @@ public sealed class QuestDungeonWalks
     }
 
     /// <summary>The fixture for <paramref name="plan"/>, a leg of <paramref name="quest"/>'s loop that has a walk, with the
-    /// flags <paramref name="flags"/>. The way in and the floor walk with the quest accepted, the state the side dungeons'
-    /// guide leads by (<see cref="SideDungeonGuide.AcceptedState"/>); the talks with its state unread.</summary>
+    /// flags <paramref name="flags"/>, following the quest as if chosen on the quest list (#2240). The way in and the
+    /// floor walk with the quest accepted, the state the side dungeons' guide leads by
+    /// (<see cref="SideDungeonGuide.AcceptedState"/>); the giver with it obtained and not yet taken, the turn-in with it
+    /// ready (<see cref="FollowedQuest"/>).</summary>
     public FieldFixture Fixture(QuestDungeon quest, QuestLegPlan plan, IReadOnlyCollection<int> flags)
     {
         ArgumentNullException.ThrowIfNull(quest);
@@ -151,9 +153,13 @@ public sealed class QuestDungeonWalks
         {
             fixture = fixture with { World = new ThingAdded(fixture.World, goal.Map, added) };
         }
-        return plan.Leg is QuestLeg.WayIn or QuestLeg.End
-            ? fixture with { QuestStates = new Dictionary<int, int> { [quest.Quest] = SideDungeonGuide.AcceptedState } }
-            : fixture;
+        var state = plan.Leg switch
+        {
+            QuestLeg.Giver => FollowedQuest.ObtainedState,
+            QuestLeg.TurnIn => FollowedQuest.ReadyState,
+            _ => SideDungeonGuide.AcceptedState,
+        };
+        return fixture with { QuestStates = new Dictionary<int, int> { [quest.Quest] = state }, Followed = quest.Quest };
     }
 
     /// <summary>Walks every leg of each of <paramref name="quests"/>, each with a new player from

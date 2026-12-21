@@ -25,10 +25,13 @@ namespace Metaphor.FieldWalk;
 /// and fields' files from it in place of <paramref name="Waypoints"/>.</param>
 /// <param name="QuestStates">The quests' states the mod reads, by quest (#2424: a quest loop's way in and floor walk
 /// with their quest accepted); any other quest's reads as unread.</param>
+/// <param name="Followed">The quest the player chose on the quest list (#2240), which O follows from the start; none
+/// when null.</param>
 public sealed record FieldFixture(
     IWorldModel World, IFlagGraph Flags, Arrival Start, IReadOnlyList<ObjectiveRow>? Objectives = null,
     IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null, WalkGoal? Goal = null,
-    Func<Stream>? Archive = null, string? ModData = null, IReadOnlyDictionary<int, int>? QuestStates = null);
+    Func<Stream>? Archive = null, string? ModData = null, IReadOnlyDictionary<int, int>? QuestStates = null,
+    int? Followed = null);
 
 /// <summary>What reaching a row's target means on a test map (#1871): story flag <paramref name="Flag"/> set, by walking
 /// into a trigger or confirming on a door at (<paramref name="X"/>, <paramref name="Z"/>) on map
@@ -87,6 +90,11 @@ public sealed class VirtualField : IDisposable
             Composed.Events.Compiled(file);
         }
         background.RunPending();
+        // The quest chosen on the quest list, as the follow key there would (#2240): the menu isn't walked.
+        if (fixture.Followed is { } quest)
+        {
+            Composed.Context.Find<FollowedQuest>()?.Toggle(quest, null);
+        }
         Fixture = fixture;
         frame = new InputFrame(
             new NoWindow(), Composed.Screens, Composed.Context.Controls, watcher: null, padWatcher: null,

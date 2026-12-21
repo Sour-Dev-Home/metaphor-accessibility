@@ -147,9 +147,12 @@ internal static class CampScreensWiring
             // Where the giver is now, from the field's data (#2246), testing.
             WhereNow = context.Find<IPeopleWhereNow>,
             WhereNowOn = () => settings.Current.IsOn(CampMenusFeature.WhereNow),
+            MenusOpen = () => screens.MenusOpen,
         };
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
+        // The highlighted quest, for the field's follow key (#2240), which gates it on its own setting.
+        context.Provide<IQuestListFocus>(questFocus);
         // The bounty counter's rows by the quest names fetched, and each one's reward from the quest table, read on the
         // first input with them on, while tested; off, its rows say positions as before.
         var questRewards = new QuestRewardSource(
