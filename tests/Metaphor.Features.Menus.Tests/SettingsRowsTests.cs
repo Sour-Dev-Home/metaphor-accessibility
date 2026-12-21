@@ -437,7 +437,8 @@ public sealed class SettingsRowsTests
     [InlineData(SystemPage, 20, 19, "On, 20 of 20")]
     [InlineData(SystemPage, 24, 0, "On, 1 of 24")]
     [InlineData(SystemPage, 24, 1, "On, 2 of 24")]
-    [InlineData(SystemPage, 24, 2, "3 of 24")]
+    [InlineData(SystemPage, 24, 2, "On, 3 of 24")]
+    [InlineData(SystemPage, 24, 4, "On, 5 of 24")]
     [InlineData(SystemPage, 24, 11, "115, 12 of 24")]
     [InlineData(SystemPage, 24, 23, "On, 24 of 24")]
     [InlineData(SoundPage, 6, 0, "100, 1 of 6")]
@@ -450,7 +451,7 @@ public sealed class SettingsRowsTests
     [InlineData(GraphicsPage, 6, 2, "75%, 3 of 6")]
     [InlineData(GraphicsPage, 6, 3, "On, 4 of 6")]
     [InlineData(DisplayPage, 4, 3, "On, 4 of 4")]
-    [InlineData(DisplayPage, 4, 1, "2 of 4")]
+    [InlineData(DisplayPage, 4, 1, "1, 2 of 4")]
     public void EveryPinnedRowSaysItsValueOnFocusOnThisBuild(string page, int count, int index, string said)
     {
         Assert.Equal(said, SaidOnFocus(page, count, index, tested: true));
@@ -481,7 +482,7 @@ public sealed class SettingsRowsTests
         {
             TestedRowIds = () => tested,
         });
-        int[] onOrChoice = [3, 5, 6, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 29, 38, 39, 40, 41, 43, 47, 49, 50];
+        int[] onOrChoice = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 29, 38, 39, 40, 41, 43, 45, 47, 49, 50];
         var values = Enumerable.Range(0, SettingValues.Count)
             .Select(id => (id, onOrChoice.Contains(id) ? 1 : id == 17 ? 2 : id + 100)).ToArray();
 

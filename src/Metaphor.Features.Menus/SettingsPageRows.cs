@@ -28,8 +28,9 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// seen that way is left unnamed and says its position. Whether these names are the text drawn on screen is
     /// <c>[NEEDS VERIFICATION]</c>. A row's value ID is pinned by the one dword that moved as the row was changed
     /// (docs/raw-sources/settings-values-sessions-2026-11-21.md and, #1087,
-    /// docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md); on System every other row says no value until
-    /// it is changed (#770). Sound, Graphics and Display don't scroll, so no walk pins their rows: their names are the
+    /// docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md, and for #2463 and #2464
+    /// docs/raw-sources/settings-values-session-2026-12-21.md); on System every other row says no value until it is
+    /// changed (#770). Sound, Graphics and Display don't scroll, so no walk pins their rows: their names are the
     /// order each page fetches its labels in (#1087, docs/raw-sources/settings-page-names-sessions-2026-11-24-to-30.md),
     /// which on the title's System page matched the walk, and which agrees with each row's pinned setting. That this
     /// order is the rows' is <c>[NEEDS VERIFICATION]</c> by ear, so they are said only while tested
@@ -53,7 +54,10 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // by ear, as there). Rows 0–6 sit on the first screen, so moving among them fetches nothing; their names are
         // the order the page fetches them as it opens (session 2026-12-01b, 2231293 and 2235080 ms, #1087), which
         // keeps the title page's walked order (O_14, O_16, O_17, O_103) with the three battle rows before O_103. Said
-        // only while tested.
+        // only while tested. Rows 2-6 each moved one setting alone, 6 to 10 in row order, only between 0 and 1, and rows
+        // 1 and 9 moved 5 and 13 as pinned (session 2026-12-21, build 548ddc95, #2463); 6 and 10 are the title's
+        // Anime Subtitles and Confirmations. They say Off and On as the title's on/off rows; that 0 is Off is
+        // [NEEDS VERIFICATION] by ear. Row 18 (O_28, Change Difficulty) has never moved a setting, so it isn't pinned.
         new(Page: SettingsPages.SystemPage.Row, Total: 24, NameLabels:
         [
             "System_Option_14", "System_Option_16", "System_Option_17", "System_Option_18", "System_Option_19",
@@ -62,14 +66,14 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         ])
         {
             TestedNameRows = new HashSet<int> { 0, 1, 2, 3, 4, 5, 6 },
-            TestedIds = Pinned1087,
+            TestedIds = Pinned1087.Union([7, 8, 9]).ToHashSet(),
             ValueIds =
             [
-                3, 5, null, null, null, null, null, .. SharedSystemValues[..11], null, .. SharedSystemValues[11..],
+                3, 5, 6, 7, 8, 9, 10, .. SharedSystemValues[..11], null, .. SharedSystemValues[11..],
             ],
             ValueChoices =
             [
-                OnOff, OnOff, null, null, null, null, null, .. SharedSystemChoices[..11], null,
+                OnOff, OnOff, OnOff, OnOff, OnOff, OnOff, OnOff, .. SharedSystemChoices[..11], null,
                 .. SharedSystemChoices[11..],
             ],
         },
@@ -120,16 +124,27 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         },
 
         // Display: Resolution, Screen Mode, Monitor, V-Sync. Row 3 is a 0-or-1 row (47); that 0 is Off is
-        // [NEEDS VERIFICATION] by ear. Row 1 moves 44 and 45 together, so it isn't pinned.
+        // [NEEDS VERIFICATION] by ear. In session 2026-12-21 (build 548ddc95, #2464) row 0 alone moved 44, an index
+        // into a list of resolutions the game builds at run time (no message names them), and row 1 moved 45 between
+        // 0 and 1 and set 44 to 0 and back, so 45 is Screen Mode. Its words are case 0x2d's list in the value-widget
+        // switch (0xc18a90, docs/findings/graphics-value-names-static.md), entry n for value n: serials 11631, 11630,
+        // 11629, System_select_name_PC_13, _12, _11; heard by ear is [NEEDS VERIFICATION]. Resolution (44) and Monitor
+        // (no dword moved) aren't pinned: Resolution's words are a list the game builds at run time (case 0x2c), and
+        // Monitor's setting isn't known.
         new(Page: SettingsPages.DisplayPage.Row, Total: 4, NameLabels:
         [
             "System_subject_name_PC_42", "System_subject_name_PC_43", "System_subject_name_PC_44",
             "System_subject_name_PC_45",
         ])
         {
-            ValueIds = [null, null, null, 47],
-            TestedIds = Pinned1087,
-            ValueChoices = [null, null, null, OnOff],
+            ValueIds = [null, 45, null, 47],
+            TestedIds = Pinned1087.Union([45]).ToHashSet(),
+            ValueChoices =
+            [
+                null,
+                [new("System_select_name_PC_13"), new("System_select_name_PC_12"), new("System_select_name_PC_11")],
+                null, OnOff,
+            ],
             LearnsRowIds = false,
             NamesTested = true,
         },
