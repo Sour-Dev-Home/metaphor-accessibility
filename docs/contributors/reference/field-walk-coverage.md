@@ -343,14 +343,14 @@ One loop per quest or bounty whose target is an optional side dungeon (#2424, da
 
 ## Maps
 
-354 of 606 maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach 295 of its 314 ways on (94%).
+354 of 606 maps load with ground; routes from each one's first arrival, and from where the ways on, entry scripts, volume moves, action spots and crossable gaps so reached take the player, reach 304 of its 328 ways on (93%).
 
 | Reason | Maps |
 | --- | --- |
 | no files | 117 |
 | no arrival points in its file | 116 |
 | no .NAV or layout files, only a scene .layout | 113 |
-| no ways on | 59 |
+| no ways on | 50 |
 | no arrival on the ground | 25 |
 | no .NAV | 21 |
 | some ways on not reached | 11 |
@@ -659,33 +659,33 @@ What a walk would take to reach the 15 ways on no route reaches (#2349), by the 
 | 290 | f_0181_021 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 291 | f_0181_022 | failed | no | 0 | 0 | no files |
 | 292 | f_0181_023 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 293 | f_0173_031 | parsed | yes | 0 | 0 | no ways on |
+| 293 | f_0173_031 | parsed | yes | 1 | 1 |  |
 | 294 | f_0173_032 | parsed | yes | 1 | 1 |  |
-| 295 | f_0173_033 | parsed | yes | 0 | 0 | no ways on |
+| 295 | f_0173_033 | parsed | yes | 1 | 1 |  |
 | 296 | f_0181_041 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 297 | f_0181_042 | failed | no | 0 | 0 | no files |
 | 298 | f_0181_043 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 299 | f_0182_051 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 300 | f_0182_052 | failed | no | 0 | 0 | no files |
 | 301 | f_0182_053 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 302 | f_0174_011 | parsed | yes | 0 | 0 | no ways on |
+| 302 | f_0174_011 | parsed | yes | 1 | 1 |  |
 | 303 | f_0174_012 | parsed | yes | 1 | 1 |  |
-| 304 | f_0174_013 | parsed | yes | 0 | 0 | no arrival points in its file |
+| 304 | f_0174_013 | parsed | yes | 1 | 0 | no arrival points in its file |
 | 305 | f_0174_021 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 306 | f_0174_022 | failed | no | 0 | 0 | no files |
 | 307 | f_0174_023 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 308 | f_0182_031 | parsed | yes | 0 | 0 | no ways on |
+| 308 | f_0182_031 | parsed | yes | 1 | 1 |  |
 | 309 | f_0182_032 | parsed | yes | 1 | 1 |  |
-| 310 | f_0182_033 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 311 | f_0183_041 | parsed | yes | 0 | 0 | no ways on |
+| 310 | f_0182_033 | parsed | yes | 1 | 0 | no arrival points in its file |
+| 311 | f_0183_041 | parsed | yes | 1 | 1 |  |
 | 312 | f_0183_042 | parsed | yes | 1 | 1 |  |
-| 313 | f_0183_043 | parsed | yes | 0 | 0 | no arrival points in its file |
+| 313 | f_0183_043 | parsed | yes | 1 | 0 | no arrival points in its file |
 | 314 | f_0184_001 | parsed | yes | 1 | 1 |  |
 | 315 | f_0184_002 | parsed | yes | 1 | 1 |  |
 | 316 | f_0184_003 | parsed | yes | 1 | 0 | no arrival points in its file |
-| 317 | f_0175_011 | parsed | yes | 0 | 0 | no ways on |
+| 317 | f_0175_011 | parsed | yes | 1 | 1 |  |
 | 318 | f_0175_012 | parsed | yes | 1 | 1 |  |
-| 319 | f_0175_013 | parsed | yes | 0 | 0 | no arrival points in its file |
+| 319 | f_0175_013 | parsed | yes | 1 | 0 | no arrival points in its file |
 | 320 | f_0185_021 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 321 | f_0185_022 | failed | no | 0 | 0 | no files |
 | 322 | f_0185_023 | parsed | yes | 0 | 0 | no arrival points in its file |
@@ -698,9 +698,9 @@ What a walk would take to reach the 15 ways on no route reaches (#2349), by the 
 | 329 | f_0185_001 | parsed | yes | 1 | 1 |  |
 | 330 | f_0185_002 | parsed | yes | 1 | 1 |  |
 | 331 | f_0185_003 | parsed | yes | 1 | 0 | no arrival points in its file |
-| 332 | f_0181_011 | parsed | yes | 0 | 0 | no ways on |
+| 332 | f_0181_011 | parsed | yes | 1 | 1 |  |
 | 333 | f_0181_012 | parsed | yes | 1 | 1 |  |
-| 334 | f_0181_013 | parsed | yes | 0 | 0 | no arrival points in its file |
+| 334 | f_0181_013 | parsed | yes | 1 | 0 | no arrival points in its file |
 | 335 | f_0183_021 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 336 | f_0183_022 | failed | no | 0 | 0 | no files |
 | 337 | f_0183_023 | parsed | yes | 0 | 0 | no arrival points in its file |
@@ -728,7 +728,7 @@ What a walk would take to reach the 15 ways on no route reaches (#2349), by the 
 | 359 | f_0177_001 | parsed | yes | 1 | 1 |  |
 | 360 | f_0177_002 | parsed | yes | 1 | 1 |  |
 | 361 | f_0177_003 | parsed | yes | 0 | 0 | no ways on |
-| 362 | f_0178_011 | parsed | yes | 0 | 0 | no ways on |
+| 362 | f_0178_011 | parsed | yes | 1 | 1 |  |
 | 363 | f_0178_012 | parsed | yes | 1 | 0 | some ways on not reached |
 | 364 | f_0178_013 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 365 | f_0000_365 | failed | no | 0 | 0 | no files |
@@ -737,7 +737,7 @@ What a walk would take to reach the 15 ways on no route reaches (#2349), by the 
 | 368 | f_0000_368 | failed | no | 0 | 0 | no files |
 | 369 | f_0000_369 | failed | no | 0 | 0 | no files |
 | 370 | f_0000_370 | failed | no | 0 | 0 | no files |
-| 371 | f_0178_041 | parsed | yes | 0 | 0 | no ways on |
+| 371 | f_0178_041 | parsed | yes | 1 | 1 |  |
 | 372 | f_0178_042 | parsed | yes | 1 | 1 |  |
 | 373 | f_0178_043 | parsed | yes | 0 | 0 | no ways on |
 | 374 | f_0150_006 | parsed | yes | 0 | 0 | no ways on |

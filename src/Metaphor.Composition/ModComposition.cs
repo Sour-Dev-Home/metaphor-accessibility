@@ -216,6 +216,7 @@ public static class ModComposition
             TravelPosition = reads.TravelPosition,
             MissionKind = reads.MissionKind,
             PickupTaken = reads.PickupTaken,
+            QuestState = reads.QuestState,
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             Clock = reads.Clock,

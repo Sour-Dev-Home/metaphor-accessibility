@@ -43,12 +43,14 @@ chapters are that file's `chapter`, which it lists as unverified.
 `f_0185_001`, `f_0186_001`). On the other eight (`f_0173_031`, `f_0174_011`, `f_0175_011`, `f_0178_011`, `f_0178_041`,
 `f_0181_011`, `f_0182_031`, `f_0183_041`) the door's script loads the floor but no scene layout places it: the released
 world check's `door-half: door_000N loads a map, not placed` lines (`data/fields/world-check-released.txt`). Those eight
-ship no door in their field links (#2421).
+have no scene of their own; their door stands in the group's base scene, which the world model now reads
+([`side-dungeon-entrances-and-ends-static.md`](side-dungeon-entrances-and-ends-static.md), #2421).
 
 **Ends.** Twelve floors, in 11 groups, have a placed door whose script loads no map (`door-half: door_0002 placed, loads
 no map`; `f_0184_002` also `door_0003`, whose interact event sets `0x32ad`). The end rooms' `door_0001` loads the floor
 back (`one-way` lines), with no layout placing it on 8 of them and no arrival point at all on `f_0174_013`, `f_0175_013` and
-`f_0184_003`. How the end room is entered, and where the end battle stands, is [NEEDS VERIFICATION] (#2422).
+`f_0184_003`. The floor's door is the quest's boss door, whose battle runs in place, and no script loads the end rooms
+([`side-dungeon-entrances-and-ends-static.md`](side-dungeon-entrances-and-ends-static.md), #2422).
 
 **Kind-6 points.** The world-model files' markers give the eleven floors that have them one or two kind-6 points
 (variant 0 to 8), the nearest 2,400 to 3,000 units from the floor's door that loads no map: `f_0173_032` 2,400,

@@ -93,6 +93,24 @@ public sealed class ModCompositionTests
         Assert.False(composed.Context.PickupTaken(294));
     }
 
+    [Fact]
+    public void TheQuestStateReadReachesTheFeatures()
+    {
+        // #2421: the side dungeons' guide asks whether their quest is accepted.
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { QuestState = id => id == 5 ? 2 : null },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        Assert.Equal(2, composed.Context.QuestState(5));
+        Assert.Null(composed.Context.QuestState(6));
+    }
+
     // #1178: the movie subtitles compare the voice with the text language the hooks read.
     [Fact]
     public void TheTextLanguageReadReachesTheFeatures()

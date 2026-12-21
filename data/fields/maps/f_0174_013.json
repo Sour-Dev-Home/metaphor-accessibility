@@ -14,7 +14,7 @@
       "volumes": [],
       "arrivals": [],
       "doors": [
-        {"id": 1, "name": "door_0001", "label": null, "at": null, "to": {"map": 303, "position": 1, "field": "f_0174_012", "at": [-4000.5, 0.1, 20000.0]}}
+        {"id": 1, "name": "door_0001", "label": null, "at": [0.0, 0.0, -1000.0], "to": {"map": 303, "position": 1, "field": "f_0174_012", "at": [-4000.5, 0.1, 20000.0]}}
       ],
       "objects": []
     }

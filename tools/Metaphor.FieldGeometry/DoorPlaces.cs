@@ -7,7 +7,8 @@ namespace Metaphor.FieldGeometry;
 /// field's <c>.layout</c> or the prefabs it places (and theirs), with the prefabs' offsets added. Two checks hold the
 /// join on game build 548ddc95… (Steam build 18330018): a runtime door's logged position and label match its row's
 /// entry exactly, in the fort and in Grand Trad (docs/findings/field-door-positions-static.md). An id held by no entry,
-/// or by more than one, has no position.</summary>
+/// or by more than one, has no position. A side dungeon's map with no scene layout of its own (<see cref="SceneOf"/>)
+/// takes its group's base scene.</summary>
 public static class DoorPlaces
 {
     /// <summary>How deep prefabs placing prefabs are followed.</summary>
@@ -17,6 +18,21 @@ public static class DoorPlaces
 
     /// <summary>The field's scene layout.</summary>
     public static string ScenePath(int a, int b) => $"{Layout}{MapIconPoints.FieldName(a, b)}.layout";
+
+    /// <summary>The scene layout field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s doors stand in: its own; or, for a side dungeon's
+    /// map with none (<see cref="SideDungeons.Holds"/>), <c>f_&lt;a&gt;_00&lt;b mod 10&gt;</c>'s, the group's base scene
+    /// whose entrance or end room it varies (#2421). On game build 548ddc95… the 8 side-dungeon entrances with no scene
+    /// find their door there, 305 to 500 units from the arrival point the floor's way back lands on, and the scenes'
+    /// prefabs are an entrance's and a boss room's (docs/findings/side-dungeon-entrances-and-ends-static.md). That the
+    /// game loads that scene for the map is [NEEDS VERIFICATION: by ear]. Main-story maps keep their own or none.</summary>
+    public static string SceneOf(int a, int b, Func<string, byte[]?> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var own = ScenePath(a, b);
+        return SideDungeons.Holds(a) && b % 10 != b && read(own) is null && read(ScenePath(a, b % 10)) is not null
+            ? ScenePath(a, b % 10)
+            : own;
+    }
 
     /// <summary>A prefab's scene layout, by the file name a scene gives.</summary>
     public static string PrefabPath(string name) => $"{Layout}prefabs/{name}";
@@ -32,7 +48,7 @@ public static class DoorPlaces
     {
         ArgumentNullException.ThrowIfNull(read);
         var seen = new Dictionary<int, SceneEntry?>();
-        Walk(ScenePath(a, b), Vector3.Zero, 0, read, seen);
+        Walk(SceneOf(a, b, read), Vector3.Zero, 0, read, seen);
         return seen.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!.Value);
     }
 
