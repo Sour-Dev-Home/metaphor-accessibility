@@ -174,6 +174,37 @@ public sealed class WorldModelTests
         }
     }
 
+    // The --all pass into the repository's own folder writes the same report --guidance-report does (#2212).
+    [Fact]
+    public void TheRunIntoTheRepositoryWritesTheWholeGuidanceReport()
+    {
+        var root = Directory.CreateTempSubdirectory("world-model-root-");
+        try
+        {
+            var folder = Path.Combine(root.FullName, WorldModel.Folder);
+            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(Path.Combine(root.FullName, "data", "objectives"));
+            File.WriteAllText(Path.Combine(root.FullName, FieldEnemiesRun.DataPath), """
+                {"fields": [{"field": "f_0001_001", "spawns": [{"id": 0, "name": "enemy_000", "at": [0, 0, 0], "facing": 0,
+                  "variants": []}]}], "sight": [], "encounters": [], "enemies": []}
+                """);
+            var files = new Dictionary<string, CpkFile>
+            {
+                [NavMapFiles.ArchivePath] = Read(MapData((1, 1))),
+                [FieldGeometryBuilder.NavPath(1, 1)] = Read(FieldGeometryTests.Stairs()),
+            };
+
+            Assert.Equal(0, WorldModelRun.Run(Cache(files), folder, TextWriter.Null, TextWriter.Null));
+
+            using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, GuidanceReportRun.ReportPath)));
+            Assert.Equal("enemy_000", report.RootElement.GetProperty("enemyAreas")[0].GetProperty("unfilled")[0].GetString());
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void GenerateWithNoMapTableWritesNothing()
     {

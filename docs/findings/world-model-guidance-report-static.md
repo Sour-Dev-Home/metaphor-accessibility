@@ -51,6 +51,19 @@ markers are kinds 4 and 5 ([icon points](objective-map-icon-points-static.md)).
 | `walkable-no-file` | a map with no field file (failed or scene stage) that a script map call or a travel point loads as a field, with its loaders, from [`data/fields/failed-maps.json`](../../data/fields/failed-maps.json) | a map the player may walk on with no ground in the model ([failed maps](world-model-failed-maps-static.md), #2202) |
 | `no-sound-landmark` | a field of `data/fields/released-fields.txt` with no placed looping emitter, no crowd volume and no ambience bed of a source kind (crowd, indoor crowd, bell, sea, water, waterway, fire, vehicle, volcano) in [`data/fields/ambient/ambient.json`](../../data/fields/ambient/ambient.json), or missing from it; the detail names the bed's kinds | nothing to steer by ear ([ambient sounds](field-ambient-sounds-static.md#sound-landmarks-2259-2260), #2260) |
 | `quest-reach` | a quest's giver or target in `data/quests/quests.json` on a field with no world model file or navmesh, on a field no exit chain reaches from a travel destination or fast-travel point, off the walkable ground, on a group of areas nothing found joins, or with no position; the report's `quests` list gives every quest's two ends | a quest the guidance can't lead to ([side quests](side-quests-static.md), #2241) |
+| `enemy-sight` | a waypoint or objective marker inside the sight radius of an enemy that stands, with whether it is in that enemy's cone ([field enemies](field-enemies-static.md), #2212) | a target the player may be seen at |
+
+**Enemy areas** (#2212). The report's `enemyAreas` list has, per field of `data/fields/field-enemies.json` and walkable
+area (the world model's area of the spawn), the spawns by name as `standing`, `roaming` (kind 10 with no anchor,
+`[NEEDS VERIFICATION]` as in [the finding](field-enemies-static.md)) or `unfilled` (no placement row), and the least
+and most `sightRadius` and enemy `levels` over their rows. Rows are variants, so a spawn may both stand and roam, the
+levels take in later-visit rows, and the encounter behind a level is `[NEEDS VERIFICATION]`. A spawn counts as
+standing even when its rows name only empty encounters; whether the game places an enemy there is
+`[NEEDS VERIFICATION]`. For `enemy-sight`, a
+waypoint with a height counts enemies within 300 of it, a marker with a minimap floor those on that floor, and
+anything else any height. No walls are looked for between them `[NEEDS VERIFICATION]`. "Objective routes" here are
+the waypoints and objective markers: the path walked between them needs the navmesh, which the report doesn't read,
+so an enemy seeing only the way between two targets isn't flagged.
 
 **Chapters.** A chapter is a main mission (ADR 0016), so chapter 1 is objective rows 1 to 8 and chapter 2 rows 9 to
 18 ([chapter 2's steps](chapter2-story-steps-static.md)); `data/objectives/chapters.json` holds those ranges for the
@@ -133,3 +146,5 @@ matching the header.
 3. For #2049: `git show 825b9168^:data/objectives/waypoints.json > old.json`, then `--guidance-report --waypoints
    old.json` (it writes nothing) prints the row 7 line.
 4. `dotnet test tests/Metaphor.Features.Field.Tests --filter "FieldMarkersTests|GuidanceReportTests"`.
+5. #2212, 2026-12-21, the same SDK: `--guidance-report` lists 67 fields in `enemyAreas` (64 with a standing or roaming spawn) and prints 10 `enemy-sight`
+   lines on 4 fields (`f_0150_002`, `f_0155_005`, `f_0155_007`, `f_0161_002`): 7 waypoints and 3 markers.
