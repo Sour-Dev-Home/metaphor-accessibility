@@ -8,9 +8,9 @@ namespace Metaphor.Features.Battle;
 /// the mission kind is <see cref="BattleKind"/>, the highest set story flag of <see cref="FirstFlag"/> to
 /// <see cref="LastFlag"/> names a row of <c>Mission_Battle_Data.bin</c>, and flag <c>0x3b0b + n</c>'s row is the MD5 of
 /// <c>MissionText_Battle_n</c> for all 61 rows (read offline, game build 548ddc95…, Steam build 18330018;
-/// docs/findings/battle-objective-from-the-battle-flags.md). A flag stays set after its battle (logged),
-/// so only the kind can tell a battle with no objective. That it isn't <see cref="BattleKind"/> there is
-/// [NEEDS VERIFICATION]; nor is it checked that the game's box is there to show the objective.</summary>
+/// docs/findings/battle-objective-from-the-battle-flags.md). The kind is <see cref="BattleKind"/> in a battle with no
+/// objective too (logged); there no flag is set, as the game clears them all when a battle loads and only that battle's
+/// script sets its own. It isn't checked that the game's box is there to show the objective.</summary>
 public sealed class BattleObjective(
     Func<int?> missionKind, Func<int, bool?> storyFlag, IMessageLookup messages, TextCleaner cleaner)
 {
