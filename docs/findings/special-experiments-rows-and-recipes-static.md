@@ -54,18 +54,25 @@ when unused), and `0xffff`.
 
 ## The count step
 
-`0xe5c090` sets the screen up: the recipe number at `+0x3e0`, the most that can be made at `+0x3e8` (the least of 99
+`0xe5c090` (slot 17 of `AcademiaPurchaseNumSelectChoicePersona`) sets the screen up: it reads the recipe number at
+`+0x3e0`, which it doesn't write, into `0x390d80` and `0x390e50`, then writes the most that can be made at `+0x3e8` (the least of 99
 less the number held, and each needed item's held count over the count needed) and 1 at `+0x3e4`, or 0 when none can be.
 It registers an event function (vtable `0x21fc710`, whose call operator `0xe5bb40` jumps to `0xe5aa90`) that steps
 `+0x3e4` itself, so the mod reads the count there rather than from the cursor, as for the cooking count; that the
 cursor sends no input on a step is `[NEEDS VERIFICATION]` in play. `ExperimentCountListener` observes
 `0xe5aa90`, the same shape as `CookingCountStep`: `rcx` points at the slot holding the choice, `rdx` is the event.
+`0xe5bb40` adds 8 to `rcx` and loads `rdx` from `[rdx]` before the jump, and `0xe5aa90` reads the choice from
+`[rcx]`. A step is one up or one down and wraps: past `+0x3e8` it goes to 1, below 1 to `+0x3e8`; when `+0x3e8` is 1
+it returns without stepping. It reads `+0x3e4` and `+0x3e8` and never touches `+0x3e0`.
 
 **Not a stub.** `0xe5aa90` is in `.ecode`. Its first bytes are a function's prologue (`48 89 5C 24 08 48 89 74 24 10 57
 48 83 EC 20 48`), not a jump; it runs to its own `ret` and `int3` padding, and the hook's patch is in that prologue.
 The function's own body runs in `.ecode`, but it calls a helper (`0xe97500`) that jumps into `.text1` (`0xed27d50`),
 as `0xe667d0` does under `CookingCountStep`; the hook patches neither. The pattern
-in `hook-signatures.json` matches once on disk. This was read with Iced, not Ghidra.
+in `hook-signatures.json` matches once on disk. First read with Iced, then confirmed in Ghidra (below): the function
+runs from `0xe5aa90` to its last `ret` at `0xe5ad13`, all in `.ecode`, and its other callees (`0x7b3110`, `0xa80270`,
+`0xab4b20`, `0xab4a70`, `0x7ae890`, `0xe974e0`, `0xe5b470`) were not refused. Its one other reference is a data
+reference from `.xcode`, which the tooling doesn't follow (the exception directory is there).
 
 ## Why the other two say nothing
 
@@ -89,3 +96,8 @@ and the code sections after `.text1`, as `scripts/dev/ProtectedCode.psm1` does; 
    `tools/Metaphor.SignatureCheck --bytes <exe> 0xe5aa90 0x60`, then the same tool's signature check.
 2. `tools/Metaphor.CpkExtract` (`extract base.cpk COMMON/growth/source/bin/Experiment.bin
    COMMON/battle/table/MASK.bin`), and their records unpacked.
+3. The hook confirmed in Ghidra 12.2 on this build (2026-12-21, [how](../contributors/how-to/query-the-ghidra-project.md)):
+   `pwsh scripts/dev/ghidra.ps1 build` named `ExperimentCountStep` (it names only a pattern that matches once in its
+   section) at `0xe5aa90`; then `disasm`, `callers` and `callees` of `0xe5aa90`, `disasm 0xe5bb40`, `disasm 0xe97500`
+   (refused past its jump into `.text1`, as expected), `vtable 0x21fc710`, `offset` `0x3e0`, `0x3e4` and `0x3e8` in
+   `0xe5aa90` and in `0xe5c090`, `disasm 0xe5c090` and `rtti 0xe5c090`.
