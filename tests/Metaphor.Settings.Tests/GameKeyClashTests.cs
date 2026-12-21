@@ -66,14 +66,17 @@ public sealed class GameKeyClashTests
         [0x52] = KeyPlaces.Field | KeyPlaces.Battle,                                        // R: Lock On, Use Item
         [0x56] = KeyPlaces.Field,                                                           // V: Blade-ride, Engage
         [0x32] = Everywhere,
-        [0x39] = Everywhere,
+        // 9: action 56 only, Royal Virtues, a prompt of the field's bar alone (GamePrompts.Field, the game's own prompt
+        // lists, docs/findings/prompt-bar-sets-from-guide-tables.md). That a battle ignores it is [NEEDS VERIFICATION].
+        [0x39] = KeyPlaces.Field,
         [0x4E] = Everywhere,                                                                // N: Travellers' Voices (Common)
         [0x37] = Everywhere,
         [0x54] = KeyPlaces.Battle,                                                          // T: Analyse (61 unknown)
         [0x47] = KeyPlaces.Field,                                                           // G: Fae Sight
         [0x34] = Everywhere,
         [0x45] = Everywhere,
-        [0x35] = Everywhere,
+        // 5: action 92 only, Assist, on Key Configuration's Battle tab (GameKeyTable).
+        [0x35] = KeyPlaces.Battle,
     };
 
     // The overlaps left: the setting path and why it stands.

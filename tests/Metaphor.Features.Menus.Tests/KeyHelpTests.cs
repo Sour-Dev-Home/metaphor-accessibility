@@ -156,4 +156,13 @@ public sealed class KeyHelpTests
         Assert.Equal(LT | RT, Help.Pad(0, LT | RT | Y, made: true));
         Assert.Single(said.Said);
     }
+
+    // #2407: slash, the help's second key.
+    [Fact]
+    public void SlashSaysTheKeysAsF1Does()
+    {
+        Assert.Empty(Help.Keys([0xBF]));
+
+        Assert.Single(said.Said);
+    }
 }

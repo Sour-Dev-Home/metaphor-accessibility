@@ -59,7 +59,7 @@ public sealed class FirstBattleTipTests
         var line = Assert.Single(said.Said);
         Assert.False(line.Interrupt);
         Assert.Equal(
-            "In battle, F6, or LB with D-pad left on the pad says the command wheel, and so does holding R3 for 400 " +
+            "In battle, F6 or 9, or LB with D-pad left on the pad says the command wheel, and so does holding R3 for 400 " +
             "milliseconds.", line.Text);
     }
 
@@ -87,7 +87,7 @@ public sealed class FirstBattleTipTests
         Frames(tip, 3_000);
 
         Assert.Equal(
-            "In battle, G says the command wheel, and so does holding L3 for 700 milliseconds.",
+            "In battle, G or 9 says the command wheel, and so does holding L3 for 700 milliseconds.",
             Assert.Single(said.Said).Text);
     }
 

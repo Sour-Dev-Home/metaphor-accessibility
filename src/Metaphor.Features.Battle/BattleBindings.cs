@@ -1,3 +1,4 @@
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
@@ -131,6 +132,16 @@ public sealed record BattleBindings(
             settings.Binding("battle", "commandWheelHoldButton", Default.CommandWheelHoldButton),
             settings.Binding("battle", "hpMpButtons", Default.HpMpButtons),
             settings.Binding("battle", "enemyLookButton", Default.EnemyLookButton),
-            settings.Binding("battle", "detailsKey", Default.DetailsKey));
+            settings.Binding("battle", "detailsKey", Default.DetailsKey))
+        {
+            CommandWheelSecondKey = settings.Binding("battle", "commandWheelSecondKey", Default.CommandWheelSecondKey),
+            DetailsSecondKey = settings.Binding("battle", "detailsSecondKey", Default.DetailsSecondKey),
+        };
     }
+
+    /// <summary>The command wheel key's second binding (#2407, <see cref="SecondKey"/>): 9, free in a battle.</summary>
+    public int CommandWheelSecondKey { get; init; } = SecondKey.Nine;
+
+    /// <summary>The details key's second binding (#2407): period.</summary>
+    public int DetailsSecondKey { get; init; } = SecondKey.Period;
 }

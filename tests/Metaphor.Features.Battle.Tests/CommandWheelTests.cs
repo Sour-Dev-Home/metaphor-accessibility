@@ -269,4 +269,13 @@ public sealed class CommandWheelTests
 
         public bool MenusOpen() => false;
     }
+
+    // #2407: 9, the command wheel's second key.
+    [Fact]
+    public void InABattleNineSaysTheWheelAsF6Does()
+    {
+        Assert.Empty(wheel.Keys([0x39]));
+
+        Assert.Single(announcer.Said);
+    }
 }

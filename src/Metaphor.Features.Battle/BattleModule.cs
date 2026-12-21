@@ -261,7 +261,9 @@ public sealed class BattleModule : IFeatureModule
                 }.Says,
         };
         context.AddControls(settings.Input(BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks,
-            new BattleMoreKey(enemyHp, () => battleBindings().DetailsKey, context.BattleScene.InBattle))));
+            new BattleMoreKey(
+                enemyHp, () => battleBindings().DetailsKey, context.BattleScene.InBattle,
+                () => battleBindings().DetailsSecondKey))));
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyKeys, enemyHp.Keyboard)));
         context.AddControls(settings.Input(

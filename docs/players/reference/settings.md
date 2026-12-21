@@ -129,7 +129,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. | `true` |
 | `battleEnemyLooks` | In a battle, `I` or `F3`, the "tell me more" key, says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. | `true` |
-| `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Left`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
+| `battleCommandWheel` | In a battle, `F6` or `9`, or `LB` held with D-pad `Left`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". | `true` |
 | `battleConditions` | When a hit gives an enemy or party member a new condition, says the game's name for it: "Second enemy, Poison". When one ends, says which and on whom: "Poison ends, on Second enemy". Which name goes with which condition is still being checked. A condition the game has no name for is said by number, "Enemy, new condition 3". | `true` |
@@ -230,13 +230,13 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `speechMoves` | "Speech moved to the Windows voice" when your screen reader stops answering, and "Speech is back on NVDA" when it answers again, each said once on the new voice. | `true` |
 | `whatsNew` | After an update, one or two sentences at the title screen on what you would notice, said once, naming your own buttons. A fresh install hears the welcome instead. "Hear what's new" in the settings says it again. Still being tested. | testing, off |
 | `firstLaunchSetup` | After the welcome, the first time the game starts with the mod: says that speech works, asks for full or brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu runs it again from its Setup section. While it asks, the game gets no keys or buttons. | `true` |
-| `settingsMenu` | The mod's own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter or A turns a setting over, F or R3 says what it does, Delete or X puts a setting back to its default, and Escape or B closes. While it is open the game gets no keys or buttons. | `true` |
+| `settingsMenu` | The mod's own settings menu, opened with F2 or backtick, or LT and RT held then View on the pad, on any screen. Up and Down move, Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter or A turns a setting over, F or R3 says what it does, Delete or X puts a setting back to its default, and Escape or B closes. While it is open the game gets no keys or buttons. | `true` |
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. | `true` |
 | `settingsMenuQuietGame` | While the mod's settings menu is open, the game's own volume drops to about a third, so the menu is easier to hear, and comes back when it closes. The mod's sounds drop with it; your screen reader doesn't. If the game ends while it is lower, the next start puts it back; after removing the mod, the Windows volume mixer resets it. Needs `settingsMenu`. | `true` |
 | `soundLibrary` | In the mod's settings menu, under Sounds and volume, Hear the sounds lists every mod sound cue and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`. | `true` |
 | `keyRebinding` | In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs `settingsMenu`. | `true` |
-| `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
-| `screenKeys` | The screen keys key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the mod's keys that work there. Off leaves F11 to the game. | `true` |
+| `keyHelp` | The help key, F1 or slash, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
+| `screenKeys` | The screen keys key, F11 or Backspace: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the mod's keys that work there. Off leaves F11 and Backspace to the game. | `true` |
 | `keyHelpList` | The help key opens a list of the actions that work where you are, the most useful first, with the keys of the device you last used. Up and Down, or the D-pad, move one action at a time; Escape, your cancel button or the help key again closes it. The game gets no key or button while it is open, but it isn't paused: in the field enemies still move. It closes by itself when a battle or scene starts or the map or screen changes. Off, the help key says every key in one line. Needs `keyHelp`. Still being tested. | testing, off |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. | `true` |
 | `screenKeysOnOpen` | The first time a menu screen opens, after its own line, the game's keys for that screen, in the button names of the device you last used; "Replay tips" says them again. The mod's own keys are the first-time tip `menuKeysOnOpen` says; the screen keys key says both. | `true` |
@@ -269,7 +269,7 @@ the game.
 | `areaArrival` | The first time you arrive in an area, once you can move, its hand-written description is said, once. The areas you have arrived in are remembered between sessions; the mod can't tell one save from another. Areas with no description yet say nothing, and are described once one is written. Still being tested. | testing, off |
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. F3, or RB with X, the "tell me more" key, says it too, then the doors and exits with `areaOverview` on. | `true` |
 | `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, the "tell me more" key, says the area's description, then each door and exit, nearest first, with where it leads when known and whether you have been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
-| `collectables` | F4, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
+| `collectables` | F4 or comma, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10 or 5, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `enemyWeaknesses` | Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
 | `areaOverviewShops` | With `areaOverview` on, the overview also says how many of the people are shopkeepers: "4 people, 1 of them a shopkeeper": a person standing where someone whose talk opens a shop stands, by the game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted. Still being tested. | testing, off |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
@@ -372,7 +372,7 @@ Inside a `report` object, `true` or `false`: `{ "report": { "silentScreens": fal
 
 | Setting | What it does | Default |
 |---|---|---|
-| `markKey` | The mark key, F8: writes a numbered marker with the time to the report log and plays the mark sound; on the controller, hold LT and RT, then Menu, for a second. Off leaves F8 and the pad chord to the game. | `true` |
+| `markKey` | The mark key, F8 or backslash: writes a numbered marker with the time to the report log and plays the mark sound; on the controller, hold LT and RT, then Menu, for a second. Off leaves F8, backslash and the pad chord to the game. | `true` |
 | `silentScreens` | Lists in the report log each screen and each move in a menu that the mod said nothing for. | `true` |
 
 ## Sounds
@@ -920,11 +920,14 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `dialogue.stopKey` | In dialogue, stops the speech. | `"P"` |
 | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off. | `"O"` |
 | `dialogue.lineKey` | In dialogue, says the line on screen without its speaker. | `"U"` |
+| `dialogue.detailsKey`, `dialogue.detailsSecondKey` | In dialogue, describes the scene; the second is the laptop key, period. | `"F3"`, `"0xBE"` |
 | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"LT+RT+DpadDown"`, `"LT+RT+DpadLeft"`, `"LT+RT+DpadUp"` |
 | `dialogue.flagKey` | Flags the last scene description for fixing. | `"8"` |
 | `dialogue.flagButtons` | The same on the pad. | `"LT+RT+A"` |
 | `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F3"` |
+| `menus.detailsSecondKey` | The laptop key beside it, with no `Fn`: period. | `"0xBE"` |
 | `menus.nameReadBackKey` | Reads back the name you typed, on the name entry screen. | `"F4"` |
+| `menus.nameReadBackSecondKey` | The laptop key beside it, with no `Fn`: Delete. | `"Delete"` |
 | `menus.detailsButtons` | The same on the pad. | `"RS"` |
 | `battle.statusKey` | In a battle, says each party member's HP and the enemies hit so far. | `"B"` |
 | `battle.statusButtons` | The same on the pad, held; a tap reaches the game (Retry on `LS`). | `"LS"` |
@@ -938,6 +941,8 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `battle.hpMpKey` | In a battle, says each party member's HP and MP. | `"M"` |
 | `battle.hpMpButtons` | The same on the pad. | `"LT+RT+DpadRight"` |
 | `battle.enemyLookKey` | In a battle, says what the enemy looks like. | `"I"` |
+| `battle.detailsKey`, `battle.detailsSecondKey` | In a battle, says what the enemy looks like, the "tell me more" key; the second is the laptop key, period. | `"F3"`, `"0xBE"` |
+| `battle.commandWheelKey`, `battle.commandWheelSecondKey` | In a battle, says the command wheel's commands; the second is the laptop key, 9. | `"F6"`, `"9"` |
 | `battle.enemyLookButton` | With the battle's held button: the same. | `"Y"` |
 | `field.nearbyKey` | Speaks the whole nearby list. | `"N"` |
 | `field.nearbyButton` | With the held button: the same. | `"LS"` |
@@ -960,10 +965,13 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people and shopkeepers (`areaOverview`, `areaOverviewShops`). | `"6"` |
 | `field.overviewButtons` | The same on the pad. | `"RB+Y"` |
 | `field.overviewDetailsKey` | Says the area's doors and exits, with where each leads and whether you have been through it. | `"F3"` |
+| `field.overviewDetailsSecondKey` | The laptop key beside it, with no `Fn`: period. | `"0xBE"` |
 | `field.overviewDetailsButtons` | The same on the pad. | `"RB+X"` |
 | `field.collectablesGuideKey` | Guides you to the nearest chest not yet opened or item not yet taken in the whole area (`collectables`). | `"F4"` |
+| `field.collectablesGuideSecondKey` | The laptop key beside it, with no `Fn`: comma. | `"0xBC"` |
 | `field.collectablesGuideButtons` | The same on the pad. | `"RB+B"` |
 | `field.collectablesListKey` | Says every chest not yet opened and item not yet taken in the area, nearest first. | `"F10"` |
+| `field.collectablesListSecondKey` | The laptop key beside it, with no `Fn`: 5. | `"5"` |
 | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
 | `field.enemyWeaknessesKey` | Says the nearest field enemy's fight: each enemy's level and weaknesses (`enemyWeaknesses`). | `"Home"` |
 | `field.enemyWeaknessesButtons` | The same on the pad. | `"LB+A"` |
@@ -979,13 +987,17 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.identifyKey` | For the mod's developers; does nothing in a player's install. Logs the nearest thing for the names table. | `"I"` |
 | `field.recordWaypointKey` | For the mod's developers; does nothing in a player's install. Logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
 | `report.markKey` | Writes a marker to the report log. | `"F8"` |
+| `report.markSecondKey` | The laptop key beside it, with no `Fn`: backslash. | `"0xDC"` |
 | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"LT+RT+Start"` |
 | `menus.settingsMenuKey` | Opens or closes the mod's settings menu. | `"F2"` |
+| `menus.settingsMenuSecondKey` | The laptop key beside it, with no `Fn`: backtick, the key above `Tab`. | `"0xC0"` |
 | `menus.chordButtons` | Held on the pad for the settings menu's and the help's buttons. | `"LT+RT"` |
 | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |
 | `menus.helpKey` | Says the mod's keys that work where you are. | `"F1"` |
+| `menus.helpSecondKey` | The laptop key beside it, with no `Fn`: slash. | `"0xBF"` |
 | `menus.helpButton` | With the held buttons: the same. | `"Y"` |
 | `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's. | `"F11"` |
+| `menus.screenKeysSecondKey` | The laptop key beside it, with no `Fn`: Backspace. | `"Backspace"` |
 | `menus.screenKeysButton` | With the held buttons: the same. | `"B"` |
 | `menus.travelMapObjectiveKey` | On the travel map, jumps the pin to the objective's place. | `"O"` |
 | `menus.travelMapObjectiveButton` | With the travel map's held button (`menus.travelMapHoldButtons`, `"LB"`): the same. | `"Start"` |

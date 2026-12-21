@@ -16,8 +16,8 @@ public sealed class FirstLaunchSetupTests
     private const int PadA = 0x4000;
     private const int PadB = 0x2000;
 
-    private const string Where = "For the mod's settings, press F2, or LT and RT with View on the pad. You can " +
-        "run this setup again from there. Press F1, or LT and RT with Y on " +
+    private const string Where = "For the mod's settings, press F2 or backtick, or LT and RT with View on the pad. You can " +
+        "run this setup again from there. Press F1 or slash, or LT and RT with Y on " +
         "the pad for the mod's keys where you are.";
 
     private static readonly Screen Other = new("Main menu", "RootMenuChoice@ope@ui@app");
@@ -321,7 +321,7 @@ public sealed class FirstLaunchSetupTests
         settings.Load("""{ "speech": { "keyHelp": false } }""");
 
         Assert.Equal(
-            "For the mod's settings, press F2, or LT and RT with View on the pad. You can run this setup again " +
+            "For the mod's settings, press F2 or backtick, or LT and RT with View on the pad. You can run this setup again " +
             "from there.",
             FirstLaunchSetup.Where(settings.Current));
     }

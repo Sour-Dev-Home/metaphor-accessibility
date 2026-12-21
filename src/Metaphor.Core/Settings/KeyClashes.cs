@@ -29,7 +29,9 @@ public static class KeyClashes
         List<Claim<(int Code, bool WithCtrl)>> keys = [];
         List<Claim<int>> buttons = [];
         List<KeyClash> clashes = [];
-        foreach (var entry in entries)
+        // Second keys claim last (#2407), after every module's own, so a key the player saved for another action is
+        // never taken by a new default.
+        foreach (var entry in entries.OrderBy(entry => entry.Key.IsSecondKey))
         {
             if (entry.Key.Hidden || entry.Key.Fixed is not null || !settings.IsOn(entry.Feature))
             {

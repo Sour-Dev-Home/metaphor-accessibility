@@ -79,7 +79,8 @@ public sealed class FieldMoreKey : IInputControls
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        var key = bindings().DetailsKey;
+        var live = bindings();
+        var key = SecondKey.Of(keys, live.DetailsKey, live.DetailsSecondKey);
         var held = key != 0 && keys.Contains(key);
         bool pressed;
         lock (gate)

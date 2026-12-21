@@ -1,3 +1,4 @@
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -25,8 +26,18 @@ public sealed record SettingsMenuBindings(int SettingsKey, int ChordButtons, int
         ArgumentNullException.ThrowIfNull(settings);
         return new(
             MenuKeys.SettingsKey.From(settings), MenuKeys.ChordButtons.From(settings),
-            MenuKeys.SettingsButton.From(settings), MenuKeys.HelpKey.From(settings), MenuKeys.HelpButton.From(settings));
+            MenuKeys.SettingsButton.From(settings), MenuKeys.HelpKey.From(settings), MenuKeys.HelpButton.From(settings))
+        {
+            SettingsSecondKey = MenuKeys.SettingsSecondKey.From(settings),
+            HelpSecondKey = MenuKeys.HelpSecondKey.From(settings),
+        };
     }
+
+    /// <summary>The settings menu's second key (#2407): backtick.</summary>
+    public int SettingsSecondKey { get; init; }
+
+    /// <summary>The help's second key (#2407): slash.</summary>
+    public int HelpSecondKey { get; init; }
 }
 
 /// <summary>The menus project's keys, for the help key and the settings menu's key list (#868, #754). Every binding
@@ -44,6 +55,24 @@ public static class MenuKeys
 
     /// <summary><c>keys.menus.helpKey</c>.</summary>
     public static BoundKey HelpKey { get; } = new("menus", "helpKey", 0x70);
+
+    /// <summary><c>keys.menus.settingsMenuSecondKey</c> (#2407, <see cref="SecondKey"/>).</summary>
+    public static BoundKey SettingsSecondKey { get; } = new("menus", "settingsMenuSecondKey", SecondKey.Backtick);
+
+    /// <summary><c>keys.menus.helpSecondKey</c> (#2407).</summary>
+    public static BoundKey HelpSecondKey { get; } = new("menus", "helpSecondKey", SecondKey.Slash);
+
+    /// <summary><c>keys.menus.detailsSecondKey</c> (#2407).</summary>
+    public static BoundKey DetailsSecondKey { get; } = new("menus", "detailsSecondKey", SecondKey.Period);
+
+    /// <summary><c>keys.menus.nameReadBackSecondKey</c> (#2407): Delete, which types nothing on name entry.</summary>
+    public static BoundKey NameReadBackSecondKey { get; } = new("menus", "nameReadBackSecondKey", SecondKey.Delete);
+
+    /// <summary><c>keys.report.markSecondKey</c> (#2407).</summary>
+    public static BoundKey MarkSecondKey { get; } = new("report", "markSecondKey", SecondKey.Backslash);
+
+    /// <summary><c>keys.menus.screenKeysSecondKey</c> (#2407).</summary>
+    public static BoundKey ScreenKeysSecondKey { get; } = new("menus", "screenKeysSecondKey", SecondKey.Backspace);
 
     /// <summary><c>keys.menus.helpButton</c>.</summary>
     public static BoundKey HelpButton { get; } = new("menus", "helpButton", 0x1000);
@@ -130,12 +159,12 @@ public static class MenuKeys
             FixedKeys = "Shift with Page Down and Page Up",
             FixedPad = "RB and LB",
         },
-        new("Say what the setting does", DetailsKey, DetailsButtons),
+        new("Say what the setting does", DetailsKey, DetailsButtons) { KeySecond = DetailsSecondKey },
         new("Close the settings menu") { Fixed = "Escape, or B on the pad", FixedKeys = "Escape", FixedPad = "B" },
     ];
 
     /// <summary>The help key (#868), as the help says it and as a tutorial pop-up's hint names it (#806).</summary>
-    public static ModKey Help { get; } = new("Say the keys for where you are", HelpKey, HelpButton, ChordButtons);
+    public static ModKey Help { get; } = new("Say the keys for where you are", HelpKey, HelpButton, ChordButtons) { KeySecond = HelpSecondKey };
 
     /// <summary><c>keys.menus.screenKeysKey</c> (#1029): F11, free among the mod's keys and in no game default
     /// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md); F10 is Windows' menu key and F12 Steam's
@@ -150,7 +179,10 @@ public static class MenuKeys
     public static BoundKey ScreenKeysButton { get; } = new("menus", "screenKeysButton", 0x2000);
 
     /// <summary>The screen keys key (#1029), as the help says it.</summary>
-    public static ModKey ScreenKeys { get; } = new("Say the game's keys for this screen, then the mod's", ScreenKeysKey);
+    public static ModKey ScreenKeys { get; } = new("Say the game's keys for this screen, then the mod's", ScreenKeysKey)
+    {
+        KeySecond = ScreenKeysSecondKey,
+    };
 
     /// <summary>The screen keys chord (#1787), its own entry: it works outside the mod's settings menu only, where B is
     /// the menu's own (<c>KeyRebinding.SettingsMenuButtons</c>).</summary>
@@ -159,34 +191,53 @@ public static class MenuKeys
 
     /// <summary>The settings menu's open key (#754), as the help says it and as the first-launch setup names it (#876).
     /// </summary>
-    public static ModKey Settings { get; } = new("Open the mod's settings", SettingsKey, SettingsButton, ChordButtons);
+    public static ModKey Settings { get; } = new("Open the mod's settings", SettingsKey, SettingsButton, ChordButtons)
+    {
+        KeySecond = SettingsSecondKey,
+    };
 
     /// <summary>The key that turns automatic speech on or off (#2077): the dialogue's reader binding, which menus take
     /// too. Its settings names stay <c>dialogue.readerKey</c> and <c>readerButtons</c> so no file breaks.</summary>
     public static ModKey Reader { get; } = new(ReaderSwitchWords.Does, ReaderKey, ReaderButtons);
 
     /// <summary>Every key the project lists, by where it works.</summary>
-    public static IReadOnlyList<KeyEntry> All { get; } =
+    public static IReadOnlyList<KeyEntry> All { get; } = ClosingSettingsToo(KeyEntry.WithSecondKeys(
     [
         new(KeyPlaces.Anywhere, MenusFeature.SettingsMenu, Settings),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.KeyHelp, Help),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.ScreenKeys, ScreenKeys),
         new(KeyPlaces.Anywhere, MenusFeature.ScreenKeys, ScreenKeysPad),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.MarkKey,
-            new("Write a marker to the report log (pad: hold for 1 second)", MarkKey, MarkButtons)),
+            new("Write a marker to the report log (pad: hold for 1 second)", MarkKey, MarkButtons)
+            {
+                KeySecond = MarkSecondKey,
+            }),
         // R3 alone, so F2 can change it (#1166).
         new(KeyPlaces.Menu, MenusFeature.Menus, new("Read the focused item's details", DetailsKey, DetailsButtons)
         {
             ButtonRebindable = true,
+            KeySecond = DetailsSecondKey,
         }),
         new(KeyPlaces.Menu, MenusFeature.Menus, Reader),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,
-            new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)),
+            new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)
+            {
+                KeySecond = NameReadBackSecondKey,
+            }),
         new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapNext),
         new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapPrevious),
         new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapObjective),
         new(KeyPlaces.Menu, CampMenusFeature.ArchetypeTreeList, ArchetypeTreeNext),
         new(KeyPlaces.Menu, CampMenusFeature.ArchetypeTreeList, ArchetypeTreePrevious),
         .. SettingsMenuKeys.Select(key => new KeyEntry(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, key)),
+    ]));
+
+    // In the settings menu the settings key closes it, so F2 refuses the menu's own keys for its second key (#2407).
+    // Only the second key's entry takes the place: the help there names "Close the settings menu", not "Open".
+    private static IReadOnlyList<KeyEntry> ClosingSettingsToo(IReadOnlyList<KeyEntry> entries) =>
+    [
+        .. entries.Select(entry => entry.Key.IsSecondKey && entry.Key.Key == SettingsSecondKey
+            ? entry with { Places = entry.Places | KeyPlaces.SettingsMenu }
+            : entry),
     ];
 }

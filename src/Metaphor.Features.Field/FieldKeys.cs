@@ -28,7 +28,7 @@ public static class FieldKeys
     private static readonly BoundKey CategoryHold = new("field", "categoryHoldButtons", Defaults.CategoryHoldButtons);
 
     /// <summary>Every key the project lists, all in the field, each behind the feature whose keys it is.</summary>
-    public static IReadOnlyList<KeyEntry> All { get; } =
+    public static IReadOnlyList<KeyEntry> All { get; } = KeyEntry.WithSecondKeys(
     [
         new(KeyPlaces.Field, FieldFeature.Nearby, new(
             "Say the whole nearby list", new("field", "nearbyKey", Defaults.NearbyKey),
@@ -58,14 +58,23 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.AreaDescription, new(
             "Tell me more: describe the area, then its doors and exits",
             new("field", "overviewDetailsKey", Overview.DetailsKey),
-            new("field", "overviewDetailsButtons", Overview.DetailsButtons))),
+            new("field", "overviewDetailsButtons", Overview.DetailsButtons))
+        {
+            KeySecond = new("field", "overviewDetailsSecondKey", Overview.DetailsSecondKey),
+        }),
         new(KeyPlaces.Field, FieldFeature.Collectables, new(
             "Guide me to the nearest unopened chest or item in the area",
             new("field", "collectablesGuideKey", Collect.GuideKey),
-            new("field", "collectablesGuideButtons", Collect.GuideButtons))),
+            new("field", "collectablesGuideButtons", Collect.GuideButtons))
+        {
+            KeySecond = new("field", "collectablesGuideSecondKey", Collect.GuideSecondKey),
+        }),
         new(KeyPlaces.Field, FieldFeature.Collectables, new(
             "Say the chests and items left in the area", new("field", "collectablesListKey", Collect.ListKey),
-            new("field", "collectablesListButtons", Collect.ListButtons))),
+            new("field", "collectablesListButtons", Collect.ListButtons))
+        {
+            KeySecond = new("field", "collectablesListSecondKey", Collect.ListSecondKey),
+        }),
         new(KeyPlaces.Field, FieldFeature.EnemyWeaknesses, new(
             "Say the nearest enemy's level and weaknesses", new("field", "enemyWeaknessesKey", Weakness.Key),
             new("field", "enemyWeaknessesButtons", Weakness.Buttons))),
@@ -111,5 +120,5 @@ public static class FieldKeys
         {
             Hidden = true,
         }),
-    ];
+    ]);
 }

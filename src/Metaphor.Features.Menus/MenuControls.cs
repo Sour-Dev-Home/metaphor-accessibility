@@ -32,6 +32,12 @@ public sealed record MenuBindings(int DetailsButtons, int DetailsKey)
     /// maintainer's decision): R, since F types a letter there. The pad uses <see cref="DetailsButtons"/>.</summary>
     public int NameReadBackKey { get; init; } = 0x73;
 
+    /// <summary>The details key's second key (#2407, <see cref="SecondKey"/>): period.</summary>
+    public int DetailsSecondKey { get; init; } = SecondKey.Period;
+
+    /// <summary>The name read-back's second key (#2407): Delete.</summary>
+    public int NameReadBackSecondKey { get; init; } = SecondKey.Delete;
+
     /// <summary>The bindings the settings file's <c>keys.menus</c> object names (#661), each missing or unusable one
     /// the default, with the reader binding the wiring hands in from the dialogue's.</summary>
     public static MenuBindings From(ModSettings settings, int readerButtons, int readerKey)
@@ -44,6 +50,8 @@ public sealed record MenuBindings(int DetailsButtons, int DetailsKey)
             ReaderButtons = readerButtons,
             ReaderKey = readerKey,
             NameReadBackKey = settings.Binding("menus", "nameReadBackKey", 0x73),
+            DetailsSecondKey = MenuKeys.DetailsSecondKey.From(settings),
+            NameReadBackSecondKey = MenuKeys.NameReadBackSecondKey.From(settings),
         };
     }
 }
@@ -174,10 +182,11 @@ public sealed class MenuControls : IScreenObserver, IInputControls
     {
         ArgumentNullException.ThrowIfNull(keys);
         var bindings = liveBindings();
+        var details = SecondKey.Of(keys, bindings.DetailsKey, bindings.DetailsSecondKey);
         var hidden = Read(
-            KeyPress.KeyboardSource, detailsBinding.Holds(keys, bindings.DetailsKey),
+            KeyPress.KeyboardSource, detailsBinding.Holds(keys, details),
             toggleBinding.Holds(keys, bindings.ReaderKey));
-        return hidden ? [.. keys.Where(key => key != bindings.DetailsKey && key != bindings.ReaderKey)] : keys;
+        return hidden ? [.. keys.Where(key => key != details && key != bindings.ReaderKey)] : keys;
     }
 
     /// <summary>Records what <paramref name="source"/> holds, acts on each press, and says whether a menu is open, so

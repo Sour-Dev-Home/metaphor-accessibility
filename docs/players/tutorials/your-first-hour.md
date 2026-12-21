@@ -62,6 +62,8 @@ These are the ones to learn first. Keyboard keys are given first, then the contr
 - Mark a moment. If something was wrong or the mod said nothing, press `F8`, or hold `LT` and `RT`, then press `Menu`, for one
   second. It writes a note to the report log. [Report a problem](../how-to/install-the-mod.md#report-a-problem) says
   what to attach.
+- Laptop keys. If your F-keys need `Fn`, each has a second key: `.` for `F3`, backtick for `F2`, `\` for `F8`, and `/`
+  says the keys where you are, like `F1`. The [keys page](../reference/keys-and-speech.md#keys-and-buttons) lists all.
 
 The mod also says short tips as you go, once each, the first time you reach something: the first menu, the settings
 menu, a sound kind, the world map and the battle commands. `[NEEDS VERIFICATION]` By ear; see
