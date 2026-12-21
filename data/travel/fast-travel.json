@@ -527,7 +527,7 @@
       "id": 52,
       "map": 11,
       "field": "f_0003_004",
-      "released": false,
+      "released": true,
       "needs": [],
       "needsOff": [],
       "check": "check_OceanCTY"
@@ -606,7 +606,7 @@
       "id": 60,
       "map": 42,
       "field": "f_0013_010",
-      "released": false,
+      "released": true,
       "needs": [],
       "needsOff": [],
       "check": "check_OceanCTY"

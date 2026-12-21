@@ -39,14 +39,21 @@ internal static class ObjectiveWiring
                 problem => log?.FieldRead("objectives: " + problem)),
             () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
         var exits = FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background);
+        var rides = new Lazy<(IReadOnlyList<RideBoarding> Boardings, IReadOnlyList<RideLanding> Landings)>(
+            () => FerryRides.Shipped(problem => log?.FieldRead("quests: " + problem)));
+        (IReadOnlyList<RideBoarding> Boardings, IReadOnlyList<RideLanding> Landings) Rides() => rides.Value;
         return new ObjectiveGuide(
             context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog, context.Background)),
             objectiveData.Waypoints, navMeshes.Get,
-            // With no marker for the objective, the exit that leads on (#1215), or a lift there (#2224, testing).
+            // With no marker for the objective, the exit that leads on (#1215), or a lift (#2224, testing) or a ferry
+            // ride (#2440, testing) there; rides from data/quests/quests.json, built in, between released fields only.
             new ExitFallback(exits,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveExits),
-                new FieldLifts(mechanisms, () => settings.Current.IsOn(FieldFeature.ObjectiveLifts), mapName)),
+                new FieldLifts(mechanisms, () => settings.Current.IsOn(FieldFeature.ObjectiveLifts), mapName),
+                new FerryRides(Rides, fieldTables.FileOf,
+                    name => MapIconPoints.FileOf(name) is { } file && FieldLinks.For(file.A, file.B) is not null,
+                    () => settings.Current.IsOn(FieldFeature.ObjectiveFerries))),
             objectiveData.MarkerGates, targetFields,
             // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
             // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.

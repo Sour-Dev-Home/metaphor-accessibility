@@ -348,6 +348,10 @@ public sealed class QuestsTests
             Directory.CreateDirectory(Path.Combine(root, "data", "travel"));
             File.WriteAllText(Path.Combine(root, QuestsRun.ChaptersPath), """{"chapters": [{"chapter": 8, "rows": [62, 62]}]}""");
             File.WriteAllText(Path.Combine(root, QuestsRun.RowsPath), """{"rows": [{"row": 62, "starts": "0x11c7"}]}""");
+            Directory.CreateDirectory(Path.Combine(root, "data", "people"));
+            Directory.CreateDirectory(Path.Combine(root, "data", "fields"));
+            File.WriteAllText(Path.Combine(root, QuestsRun.PlacementsPath), """{"people": []}""");
+            File.WriteAllText(Path.Combine(root, WorldCheckRun.ReleasedList), "f_0184_001\n");
             File.WriteAllText(Path.Combine(root, QuestsRun.TravelFolder, "grand.json"),
                 """{"destinations": [{"id": 8, "map": 314, "field": "f_0184_001", "script": "Grand_GoTo_D3"}, {"id": 9, "map": -1}]}""");
             var files = new Dictionary<string, byte[]>
@@ -376,6 +380,10 @@ public sealed class QuestsTests
             Assert.Equal(1, QuestsRun.Run(["--check"], ReadFile, scripts.Keys, root, output, error));
             Assert.Contains("is stale", error.ToString(), StringComparison.Ordinal);
             Assert.Equal(2, QuestsRun.Run(["--bogus"], ReadFile, scripts.Keys, root, output, error));
+            // The placements, for the rides' boardings (#2440), are needed too.
+            File.Delete(Path.Combine(root, QuestsRun.PlacementsPath));
+            Assert.Equal(1, QuestsRun.Run([], ReadFile, scripts.Keys, root, output, error));
+            File.WriteAllText(Path.Combine(root, QuestsRun.PlacementsPath), """{"people": []}""");
             var chests = files[ChestTable.Path];
             files.Remove(ChestTable.Path);
             Assert.Equal(1, QuestsRun.Run([], ReadFile, scripts.Keys, root, output, error));

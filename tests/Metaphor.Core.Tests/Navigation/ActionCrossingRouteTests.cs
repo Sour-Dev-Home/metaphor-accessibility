@@ -284,7 +284,7 @@ public sealed class ActionCrossingRouteTests
     {
         Assert.Equal(8, FieldLinks.ForCrossings(151, 6)!.Crossings.Count);
         Assert.Same(FieldLinks.For(151, 6), FieldLinks.ForCrossings(151, 6));
-        Assert.Null(FieldLinks.ForCrossings(3, 4));
+        Assert.Null(FieldLinks.ForCrossings(13, 3));
         // Map 183's drop by the way down into the waterway waits for 0x2cfd (chapter 4, #2230); map 9's down_001 by the
         // southern ferry pier waits for 0x19d6 (chapter 6, #2232). The warship's ladders are shut by 0x2e04 and 0x2e05
         // (#2224). Map 187's ladder down into the cistern waits for 0x2d5a (#2369).

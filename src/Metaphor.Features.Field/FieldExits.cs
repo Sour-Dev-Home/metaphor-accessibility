@@ -52,9 +52,10 @@ public static class FieldExits
     /// <summary>What the beacon calls the exit: "Guiding to the exit that leads on".</summary>
     public const string TargetName = "the exit that leads on";
 
-    /// <summary>Whether <paramref name="target"/> is that exit, or a lift that leads on (#2224), so reaching it isn't
-    /// reaching the objective.</summary>
-    internal static bool LeadsOn(BeaconTarget target) => target.Unit.Name is TargetName or FieldLifts.TargetName;
+    /// <summary>Whether <paramref name="target"/> is that exit, or a lift (#2224) or ferry (#2440) that leads on, so
+    /// reaching it isn't reaching the objective.</summary>
+    internal static bool LeadsOn(BeaconTarget target) =>
+        target.Unit.Name is TargetName or FieldLifts.TargetName or FerryRides.TargetName;
 
     private const int First = 0x10;
     private const int HitCountAt = 0xc;

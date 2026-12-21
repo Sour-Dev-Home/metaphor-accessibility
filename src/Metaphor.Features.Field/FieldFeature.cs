@@ -108,6 +108,15 @@ public enum FieldFeature
         FieldLifts.HereText + FieldLifts.UnnamedStop + "\" when the name isn't known yet. Off, O works as before.")]
     ObjectiveLifts,
 
+    /// <summary>The objective key leading to a ferry that lands in the objective's area (#2440).</summary>
+    [SettingKey("field", "objectiveFerries", "Objective ferries", Testing = true, Order = 2146, Description = "Where " +
+        "`objectiveExits` or `objectiveStoryTriggers` looks for the way on, a ferry ride that lands in the area the " +
+        "objective is in counts too: O says \"Guiding to the ferry\", and auto-walk stops there. At the ferry the " +
+        "mod says \"" + FerryRides.HereText + "\"; pick the objective's area from the ferry's list. Only rides " +
+        "between areas the mod covers count. Read from the game's files and not yet checked by ear. Off, O works as " +
+        "before.")]
+    ObjectiveFerries,
+
     /// <summary>The objective key leading to a person the game hasn't loaded yet, from where the game's people tables
     /// place them (#2247).</summary>
     [SettingKey("field", "objectivePeople", "Objective people not in sight", Testing = true, Order = 2146,

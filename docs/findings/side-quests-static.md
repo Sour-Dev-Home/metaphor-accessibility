@@ -158,6 +158,20 @@ released. It is reached only from `f_0003_004` (map 11, not released either) by 
 `Col_ArenatoColiseum`. Releasing it alone would give the route planner a field no released exit reaches, so both would
 go together, with the ferry as a route the planner doesn't have yet. They are left out here.
 
+**Released with the ferry (#2440).** Both maps are now released. The fast-travel table already had points on maps 11 and
+42 (ids 52 and 60 in `data/travel/fast-travel.json`, both checked by `check_OceanCTY`), so the report counted the arena
+reachable before; released, quests 62, 66, 131 and 132 have both ends on released fields (27 of 57 quests before, 31
+after; "both reachable" stays 31 of 57, and `quest-reach` stays 8 lines on 7 fields). The `--quests` run now also
+records rides into every released field, with each ride's map, and `boardings`: where each ride's person is talked to,
+the kind-2 volume within 50 units of a person of `data/people/placements.json` whose talk script gives a ride and who
+has no flag, chapter or day gate. That finds seven volumes for `npc/npc_Watashi` on `f_0003_001` to `_004` (each within
+4 units of its person); its eighth person, on `f_0156_001`, is 195 units from that field's only talk volume and is left
+out, and no other ride's script has an ungated person in a talk volume. Map 11's volume, `collision_000`, is on no walk
+area (`"area": null`; the nearest arrival is about 760 units off), so whether the beacon can bring the player to it is
+`[NEEDS VERIFICATION]` by ear. The objective key's ferry setting
+(`field.objectiveFerries`, testing) offers each boarding's rides onto another released field as a way on. Which rides
+each person's list offers, and from when in the story, is `[NEEDS VERIFICATION]` by ear (#2440).
+
 ### Placing the targets with no position (#2426)
 
 27 targets stood on a known field with no position: quests 2, 4, 5, 29 to 31, 33, 35, 43, 54 to 56, 58, 59, 66, 67, 92,
@@ -274,3 +288,9 @@ this note. In Git Bash from the repository root:
    arrivals were read from `data/fields/maps/<field>.json` with a few lines of Python 3.12 outside the repository:
    the walk groups as `GuidanceIslands.Group` makes them (crossable gaps joined), each `gaps` row between two groups
    with its `across`, `rise` and `wall`, `nav.cells` and `nav.sourceTriangles`, and each `objects` person's `area`.
+7. For #2440: with `f_0003_004` and `f_0013_010` added to `data/fields/released-fields.txt`, the same `--quests` run
+   writes the `boardings` and each landing's `map`; then `--edges`, `--mechanisms`, `--field-enemies`, `--ambient` and
+   `--stealth` (each with `base.cpk`), `--check-world --released`, `--guidance-report`, and `dotnet run --project
+   tools/Metaphor.TravelNetwork -c Release -- base.cpk`. The people-to-volume distances were read from
+   `data/people/placements.json` and `data/fields/maps/<field>.json` with a few lines of Python 3.12 outside the
+   repository; the counts are the report's `quests` list, both ends `reachable` or `joined`, then both `released`.

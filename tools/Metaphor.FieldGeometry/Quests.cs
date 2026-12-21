@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using Metaphor.Features.Field;
 using static Metaphor.FieldGeometry.GeometryJson;
 
 namespace Metaphor.FieldGeometry;
@@ -147,11 +148,13 @@ public static class Quests
     }
 
     /// <summary>The quests as our JSON: a header, then a line per quest.</summary>
-    public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins) => Write(quests, joins, ([], [], []));
+    public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins) => Write(quests, joins, ([], [], [], []));
 
-    /// <summary>The data file's JSON with the talk volumes, rides and boss doors (#2428) after the quests.</summary>
+    /// <summary>The data file's JSON with the talk volumes, rides and boss doors (#2428) and the rides' boardings
+    /// (#2440) after the quests.</summary>
     public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins,
-        (IReadOnlyList<TalkVolume> Talks, IReadOnlyList<Landing> Landings, IReadOnlyList<BossDoor> BossDoors) links)
+        (IReadOnlyList<TalkVolume> Talks, IReadOnlyList<Landing> Landings, IReadOnlyList<BossDoor> BossDoors,
+            IReadOnlyList<RideBoarding> Boardings) links)
     {
         ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(joins);
@@ -163,7 +166,7 @@ public static class Quests
         {
             text.Append(i == 0 ? "\n    " : ",\n    ").Append(Line(quests[i], joins));
         }
-        return text.Append("\n  ]").Append(QuestReachLinks.Write(links.Talks, links.Landings, links.BossDoors)).Append("\n}\n").ToString();
+        return text.Append("\n  ]").Append(QuestReachLinks.Write(links.Talks, links.Landings, links.BossDoors, links.Boardings)).Append("\n}\n").ToString();
     }
 
     private static string Line(Quest q, QuestJoins joins)
