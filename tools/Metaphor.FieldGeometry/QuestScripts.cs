@@ -3,9 +3,11 @@ using Metaphor.Features.Field;
 namespace Metaphor.FieldGeometry;
 
 /// <summary>A script function that starts or ends a quest: the script (<c>npc/npc_QUEST_003_001</c> under the field
-/// scripts' folder, else its full archive path), the function, the call, and in how many scripts a function of that
-/// name makes the same constant call (a helper copied into each; 1 for a quest person's own call).</summary>
-public sealed record QuestStep(string Script, string Function, string Call, int Copies = 1);
+/// scripts' folder, else its full archive path), the function, the call, in how many scripts a function of that
+/// name makes the same constant call (a helper copied into each; 1 for a quest person's own call), and whether the
+/// call's quest number is only the people table's or the clerk's row's (<see cref="QuestScripts.ByTable"/>) rather than
+/// the script's own (<see cref="QuestScripts.ByScript"/>, #2427).</summary>
+public sealed record QuestStep(string Script, string Function, string Call, int Copies = 1, string By = QuestScripts.ByScript);
 
 /// <summary>An item a quest person's function takes from the bag: <c>AddBagItem</c> with a constant item and a constant
 /// negative count.</summary>
@@ -32,15 +34,25 @@ public sealed record QuestLoop(IReadOnlyList<QuestStep> Accepts, IReadOnlyList<Q
 /// <item>a call with the quest's number as a constant, in any script but the title screen's test menu
 /// (<c>COMMON/game/title/</c>), grouped by function name and call with the number of scripts holding a copy;</item>
 /// <item>in the quest's people's scripts (<c>QuestNpcLayout.bin</c>'s, or the bounty clerk's row function), a call with
-/// any first argument: those scripts read the quest's number from a variable, so which quest a variable call serves is
-/// read from the people table only <c>[NEEDS VERIFICATION]</c>. A function named for one of the calls is that helper's
-/// own copy and is left out.</item>
+/// this quest's number or a number the script doesn't show. The talks read the number from their script's
+/// <c>questID</c> slot, which <see cref="ScriptCallArgs.ReadScript"/> resolves (#2427), so such a call is
+/// <see cref="ByScript"/>; one whose number stays unknown (the clerk's, whose row functions take it as a parameter no
+/// script passes) is tied to the quest by the people table or the row only, <see cref="ByTable"/>
+/// <c>[NEEDS VERIFICATION]</c>. A function named for one of the calls is that helper's own copy and is left out.</item>
 /// </list>
 /// The calls' names are the game's script functions (<c>docs/findings/quests-and-bounties-static.md</c>,
 /// <c>docs/findings/script-function-calls-for-a-dev-jump-static.md</c> for <c>SeqCallBattle</c>). On game build
 /// 548ddc95… (Steam build 18330018).</summary>
 public sealed class QuestScripts
 {
+    /// <summary>A step whose quest number the script itself gives: a constant, or a slot or parameter it resolves to one.
+    /// </summary>
+    public const string ByScript = "script";
+
+    /// <summary>A step tied to the quest by the people table or the clerk's row only: its number is a variable the
+    /// script doesn't resolve <c>[NEEDS VERIFICATION]</c>.</summary>
+    public const string ByTable = "table";
+
     /// <summary>Calls that accept a quest.</summary>
     public static IReadOnlySet<string> AcceptCalls { get; } =
         new HashSet<string>(StringComparer.Ordinal) { "ACCEPT_QUEST", "Quest_Accept", "Bounty_Accept", "Quest_SetState_Accepted" };
@@ -70,12 +82,17 @@ public sealed class QuestScripts
     private QuestScripts(Dictionary<string, List<(string Function, IReadOnlyList<ScriptCall> Calls)>> byScript)
     {
         this.byScript = byScript;
-        byQuest = byScript.SelectMany(s => s.Value.SelectMany(f => f.Calls
+        // A helper's own copy (a function named for a call) takes its number from its callers, which count instead.
+        byQuest = byScript.SelectMany(s => s.Value.Where(f => !Helper(f.Function)).SelectMany(f => f.Calls
                 .Where(c => QuestSites.Calls.Contains(c.Name) || AcceptCalls.Contains(c.Name) || TurnInCalls.Contains(c.Name))
                 .Select(c => c.Number(0)).OfType<long>().Distinct()
                 .Select(n => (Quest: n, Fn: (s.Key, f.Function, f.Calls)))))
             .ToLookup(x => x.Quest, x => x.Fn);
     }
+
+    // A function named for one of the calls: that helper's own copy.
+    private static bool Helper(string function) =>
+        AcceptCalls.Contains(function) || TurnInCalls.Contains(function) || function == ReadyCall;
 
     /// <summary>The clerk's function for bounty counter row <paramref name="row"/> (the table's row index; row 0 is
     /// empty): <c>barrack_06</c> for row 6. In the 9 of 10 functions whose messages carry a quest number, it is the row's
@@ -99,8 +116,8 @@ public sealed class QuestScripts
             }
             var name = path.StartsWith(ScriptRoot, StringComparison.Ordinal) ? path[ScriptRoot.Length..^".cnut".Length] : path;
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            byScript[name] = [.. functions.Where(f => f.Name is not null && seen.Add(f.Name))
-                .Select(f => (f.Name!, ScriptCallArgs.Read(f)))];
+            byScript[name] = [.. ScriptCallArgs.ReadScript(functions).Where(f => f.Function.Name is not null && seen.Add(f.Function.Name))
+                .Select(f => (f.Function.Name!, f.Calls))];
         }
         return new(byScript);
     }
@@ -115,7 +132,7 @@ public sealed class QuestScripts
             .SelectMany(s => byScript.TryGetValue(s, out var fs) ? fs.Select(f => (Script: s, f.Function, f.Calls)) : [])
             .Concat(clerk is not null && byScript.TryGetValue(ClerkScript, out var clerkFns)
                 ? clerkFns.Where(f => f.Function == clerk).Select(f => (Script: ClerkScript, f.Function, f.Calls)) : [])
-            .Where(f => !AcceptCalls.Contains(f.Function) && !TurnInCalls.Contains(f.Function) && f.Function != ReadyCall)
+            .Where(f => !Helper(f.Function))
             .ToList();
         // A person's call counts with a variable first argument or this quest's number; another number is another quest's.
         bool Mine(ScriptCall c) => c.Number(0) is not { } n || n == quest;
@@ -126,11 +143,12 @@ public sealed class QuestScripts
         // step with their count, kept under the first script by name.
         List<QuestStep> Steps(Func<string, bool> call, bool ends = false)
         {
-            var mine = own.SelectMany(f => f.Calls.Where(c => call(c.Name) && Mine(c)).Select(c => new QuestStep(f.Script, f.Function, c.Name)))
-                .Distinct().ToList();
+            // A function's calls of one name are one step, by the table if any of them has no number.
+            var mine = own.SelectMany(f => f.Calls.Where(c => call(c.Name) && Mine(c)).Select(c => (Step: new QuestStep(f.Script, f.Function, c.Name), Known: c.Number(0) is not null)))
+                .GroupBy(x => x.Step).Select(g => g.All(x => x.Known) ? g.Key : g.Key with { By = ByTable }).ToList();
             var copied = constant.SelectMany(f => f.Calls.Where(c => call(c.Name) && c.Number(0) == quest)
                     .Select(c => new QuestStep(f.Script, f.Function, c.Name)))
-                .Distinct().Where(s => !mine.Contains(s)).ToList();
+                .Distinct().Where(s => !mine.Any(m => m with { By = ByScript } == s)).ToList();
             if (ends)
             {
                 ending.UnionWith(mine.Concat(copied).Select(s => (s.Script, s.Function)));
