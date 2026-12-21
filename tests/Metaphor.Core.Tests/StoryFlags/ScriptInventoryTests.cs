@@ -43,6 +43,15 @@ public sealed class ScriptInventoryTests
     }
 
     [Fact]
+    public void ACallOfSeveralArgumentsKeepsItsFirstTextArgument()
+    {
+        // Register("e_2", 0), as a gimmick registers the battle its enemies start (#2397).
+        var function = new SquirrelFunction("s_3", ["Register", "e_2"], [Prep(0, 3), Load(1, 4), LoadInt(0, 5), Call(3, 3)]);
+
+        Assert.Equal([new NamedCall("Register", CallArgument.Other, First: "e_2")], ScriptCalls.Read(function).Named);
+    }
+
+    [Fact]
     public void ATailCallIsACall()
     {
         var function = new SquirrelFunction("x", ["BitGet"], [Prep(0, 3), LoadInt(0x10, 4), Call(3, 2, op: ScriptSteps.TailCall)]);

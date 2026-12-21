@@ -118,7 +118,7 @@ public static class SweepCommand
         if (args[0] == "flag")
         {
             return row is { } flag && events is not null
-                ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer(), settings, transcript, output, error)
+                ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer, settings, transcript, output, error)
                 : Fail(error);
         }
         var stages = Sweep.Stages(walks, Dungeon.Walked, stagePlayer, error.WriteLine, settings);
@@ -157,7 +157,7 @@ public static class SweepCommand
         return Play(session, $"row {wanted}", player, transcript, output);
     }
 
-    private static int Flag(StageWalks stages, int wanted, IWalkPlayer player, string settings, bool transcript, TextWriter output, TextWriter error)
+    private static int Flag(StageWalks stages, int wanted, Func<IWalkPlayer> player, string settings, bool transcript, TextWriter output, TextWriter error)
     {
         if (stages.Plans.FirstOrDefault(plan => plan.Flag == wanted) is not { } plan)
         {
@@ -172,8 +172,24 @@ public static class SweepCommand
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"flag 0x{wanted:x}: {plan.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}); " +
             $"start on map {start.Map} ({start.X:0}, {start.Y:0}, {start.Z:0})"));
-        using var field = VirtualField.Start(stages.Fixture(plan), settings);
-        return Play(new WalkSession(field, Sweep.StageBudgetMilliseconds), $"flag 0x{wanted:x}", player, transcript, output);
+        foreach (var leg in plan.Legs ?? [])
+        {
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"  first {leg.Thing} on map {leg.Goal.Map} at ({leg.Goal.X:0}, {leg.Goal.Y:0}, {leg.Goal.Z:0}), for 0x{leg.Goal.Flag:x}"));
+        }
+        // Each leg with a new player, as the sweep walks it (#2397).
+        var walk = StageRun.Walk(stages, plan, player, settings, (summary, session) =>
+        {
+            if (transcript)
+            {
+                foreach (var entry in session.Transcript)
+                {
+                    output.WriteLine(entry.ToString());
+                }
+            }
+            output.Write(summary.ToText());
+        });
+        return walk.Reached ? 0 : 1;
     }
 
     private static int Play(WalkSession session, string name, IWalkPlayer player, bool transcript, TextWriter output)

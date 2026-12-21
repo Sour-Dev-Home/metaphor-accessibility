@@ -54,6 +54,10 @@ public enum ThingKind
     /// <c>.gmk</c> record by its name, which its field's gimmick script names a function for. Not among the field reads
     /// the mod is given.</summary>
     Gimmick,
+
+    /// <summary>A stealth section's enemy the player stuns by confirming near it (#2397, <see cref="SneakSections"/>): at
+    /// its spawn, by the spawn's name. Not among the field reads the mod is given.</summary>
+    Enemy,
 }
 
 /// <summary>A trigger's box on the ground: <paramref name="HalfX"/> and <paramref name="HalfZ"/> each way from its

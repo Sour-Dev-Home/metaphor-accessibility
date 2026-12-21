@@ -184,6 +184,9 @@ public sealed class FakeFieldGame
     /// <summary>Whether <paramref name="flag"/> is set.</summary>
     public bool Has(int flag) => flags.Contains(flag);
 
+    /// <summary>The story flags set now: where the next leg of a stage's walk starts from (#2397).</summary>
+    public IReadOnlyCollection<int> Flags => [.. flags];
+
     /// <summary>One frame of <paramref name="milliseconds"/> with <paramref name="keys"/> reaching the game: the movement
     /// keys walk the player along the camera's heading (W or Up ahead, A or Left to the left), stopped by any spot
     /// with no ground in step; a new press of confirm acts on the person or door in reach, or the action spot stood in. Walking into a trigger or onto a door
@@ -399,9 +402,10 @@ public sealed class FakeFieldGame
             }
             return;
         }
-        // A gimmick with a story to run, after any door or person (#2397). It takes a person's reach: it may stand on a
-        // wall or over water, off the ground the player walks; how near the game wants the player is [NEEDS VERIFICATION].
-        if (Map.Things.Where(thing => thing.Kind == ThingKind.Gimmick && thing.OnFloor(Y) && Ground(thing.X, thing.Z) <= TalkReach)
+        // A gimmick with a story to run, or a stealth section's enemy to stun, after any door or person (#2397). It takes a
+        // person's reach: it may stand on a wall or over water, off the ground the player walks; how near the game wants
+        // the player is [NEEDS VERIFICATION].
+        if (Map.Things.Where(thing => thing.Kind is ThingKind.Gimmick or ThingKind.Enemy && thing.OnFloor(Y) && Ground(thing.X, thing.Z) <= TalkReach)
             .OrderBy(thing => Ground(thing.X, thing.Z))
             .Select(thing => (Thing: thing, Changes: graph.Effects(Map.Id, thing.Id, TriggerKind.Interact, flags.Contains)))
             // One whose story has run already changes nothing, and leaves the confirm to a crossing or a menu.

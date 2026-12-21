@@ -46,9 +46,12 @@ public static class EventFolder
             }
             var hits = ScriptInventory.Kind(script) == "field/collision" && StoryEvents.FieldOf(script) is { } field &&
                 tables.Hits.TryGetValue(field, out var rows) ? rows : null;
-            var callers = ScriptInventory.Kind(script) == "field/gimmick" ? Callers(functions) : null;
+            var callers = ScriptInventory.Kind(script) is "field/gimmick" or "field/npc" ? Callers(functions) : null;
+            var registers = Registers(functions);
             events.AddRange(ScriptFolder.FromScript(script, functions, hits, ref unresolved, unknowns)
-                .Select(n => StoryEvents.For(n, tables, callers)));
+                .Select(n => StoryEvents.For(n, tables, callers) is var e && registers.TryGetValue(n.Function, out var battles)
+                    ? e with { Registers = battles }
+                    : e));
         }
         var placed = events.Where(e => e.Place?.Kind is not null).ToList();
         foreach (var group in events.Where(e => e.Place?.Kind is null).GroupBy(e => e.Trigger, StringComparer.Ordinal))
@@ -62,6 +65,20 @@ public static class EventFolder
             .ToList();
         return new(placed, distinct, scripts.Count, unreadable, new Dictionary<string, int>());
     }
+
+    /// <summary>The script call that registers an entry-script function as the battle a field's enemies start
+    /// (<c>gimmick_0155_007</c>'s <c>s_3</c> registers <c>e_2</c>, game build 548ddc95, #2397).</summary>
+    public const string RegisterBattle = "FldEntryEnemyCheckScript_Register";
+
+    // By function, the battles it registers by name (RegisterBattle's first argument), each once.
+    private static Dictionary<string, IReadOnlyList<string>> Registers(IReadOnlyList<SquirrelFunction> functions) =>
+        functions
+            .Where(f => f.Name is not null)
+            .Select(f => (f.Name, Battles: ScriptCalls.Read(f).Named.Where(call => call.Name == RegisterBattle)
+                .Select(call => call.First).OfType<string>().Distinct(StringComparer.Ordinal).ToList()))
+            .Where(pair => pair.Battles.Count > 0)
+            .GroupBy(pair => pair.Name!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.First().Battles, StringComparer.Ordinal);
 
     // By function, the functions of the same script that call it by name (ScriptCalls), each once.
     private static Dictionary<string, IReadOnlyList<string>> Callers(IReadOnlyList<SquirrelFunction> functions)

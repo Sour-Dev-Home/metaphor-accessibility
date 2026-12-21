@@ -19,6 +19,17 @@ public static class StealthSectionEntryScan
     /// <c>DNG_G_D7_NPC_TALKEDEVENT</c>, which calls <c>DNG_G_EnemySetUp_Sneak</c>, which registers.</summary>
     public const int Depth = 2;
 
+    /// <summary>The shared helper a sneak section's start registers each enemy with:
+    /// <c>DNG_G_EnemySetUp_Sneak(Hakken&lt;n&gt;, Break&lt;n&gt;, &lt;enemy table no&gt;)</c>.</summary>
+    public const string SetUp = "DNG_G_EnemySetUp_Sneak";
+
+    /// <summary>The shared helper an enemy's stun runs: <c>DNG_G_EnemyBreak_Sneak(&lt;table no&gt;, &lt;flag&gt;, ...)</c>,
+    /// which counts <see cref="Counter"/> down.</summary>
+    public const string Break = "DNG_G_EnemyBreak_Sneak";
+
+    /// <summary>The counter a sneak section's start sets to its enemies' number.</summary>
+    public const int Counter = 0xeb;
+
     /// <summary>Dungeon 7's three sneak sections: an NPC's talk on map 212 starts the first, the entry scene on maps 215
     /// and 217 the others; <c>DNG_G_EnemyBreak_Sneak</c> calls the map's <c>DNG_G_D7_&lt;n&gt;_EN_END</c> when the last
     /// enemy is stunned.</summary>
@@ -69,7 +80,36 @@ public static class StealthSectionEntryScan
             return null;
         }
         var maps = world.GetProperty("maps").EnumerateArray().Select(m => m.GetInt32()).ToList();
-        return new(field, maps, source.Script + " " + source.Start, [source.End], on, off);
+        return new(field, maps, source.Script + " " + source.Start, [source.End], on, off)
+        {
+            Count = startCalls.Where(c => c.Name == "CounterSet" && c.Number(0) == Counter).Select(c => c.Number(1))
+                .OfType<long>().Select(n => (int?)n).FirstOrDefault(),
+            Enemies = Enemies(field, startCalls, read),
+        };
+    }
+
+    // The enemies the start registers (#2397), each with its spawn by the placement table and its stun's flag by the
+    // field's entry script.
+    private static List<SneakEnemy> Enemies(string field, List<ScriptCall> startCalls, Func<string, byte[]?> read)
+    {
+        var rows = read(EnemyPlacementTable.Path) is { } table ? EnemyPlacementTable.Parse(table) : null;
+        var flags = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (read(ScriptDumpRun.ScriptPath("entry/entry_" + field[2..])) is { } bytes && SquirrelScript.Read(bytes) is { } functions)
+        {
+            foreach (var f in functions.Where(f => f.Name is not null))
+            {
+                if (ScriptCallArgs.Read(f).Where(c => c.Name == Break).Select(c => c.Number(1)).FirstOrDefault() is { } flag)
+                {
+                    flags.TryAdd(f.Name!, (int)flag);
+                }
+            }
+        }
+        return [.. startCalls.Where(c => c.Name == SetUp && c.Text(1) is not null && c.Number(2) is not null)
+            .Select(c => (Stun: c.Text(1)!, Table: (int)c.Number(2)!.Value))
+            .DistinctBy(e => e.Table)
+            .Select(e => new SneakEnemy(e.Table,
+                rows is not null && e.Table >= 0 && e.Table < rows.Count && rows[e.Table].Field == field ? rows[e.Table].Spawn : null,
+                e.Stun, flags.TryGetValue(e.Stun, out var flag) ? flag : null))];
     }
 
     // A function's calls, then those of each function of the script it calls, down to Depth calls deep.
