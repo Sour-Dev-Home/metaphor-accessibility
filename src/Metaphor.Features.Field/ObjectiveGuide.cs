@@ -204,9 +204,10 @@ public sealed class ObjectiveGuide
             return new(null, LoadingText);
         }
         var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
-        if (markers.Count == 0 && sideDungeons?.Invoke() == true)
+        if (markers.Count == 0 && places.Count == 0 && markerPoints.Open(field, row) && sideDungeons?.Invoke() == true)
         {
-            // A side dungeon's floor, where no row marks anything: the game's kind-6 point by the way to its end (#2420).
+            // A side dungeon's floor with no marker, waypoint or shut gate for the row: the game's kind-6 point by the way
+            // to its end (#2420).
             markers = [.. SideDungeons.Goals(loaded, a)];
         }
         var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);

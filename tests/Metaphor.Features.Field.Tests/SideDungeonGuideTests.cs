@@ -12,6 +12,7 @@ public sealed class SideDungeonGuideTests
     private readonly Dictionary<string, byte[]> archive = [];
     private (int A, int B) file = (180, 99);
     private bool on = true;
+    private List<ObjectiveWaypoint> waypoints = [];
 
     private ObjectiveGuide Guide() => new(
         flag => set.Contains(flag), () => rows, map => map == Map ? file : null,
@@ -20,7 +21,7 @@ public sealed class SideDungeonGuideTests
         {
             [MapIconPoints.FieldName(file.A, file.B)] = new(0, 0, 10, 10),
         }),
-        [], sideDungeons: () => on);
+        waypoints, sideDungeons: () => on);
 
     private void Points(params (int X, int Y, int Kind, int Index)[] points) =>
         archive[MapIconPoints.ArchivePath(file.A, file.B, 0)] = MapIconPointsTests.File(points);
@@ -65,6 +66,18 @@ public sealed class SideDungeonGuideTests
         var unit = Guide().Find(Map, At(0, 0)).Target!.Unit;
 
         Assert.Equal((3000f, 3000f), (unit.X, unit.Z));
+    }
+
+    [Fact]
+    public void TheRowsWaypointWinsOverAKindSixPoint()
+    {
+        // A hand-written waypoint for the current row (row 1) on a side dungeon's field still leads.
+        Points((100, 100, 6, 0));
+        waypoints = [new(MapIconPoints.FieldName(file.A, file.B), 1, 4000, 4000)];
+
+        var unit = Guide().Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((4000f, 4000f), (unit.X, unit.Z));
     }
 
     [Theory]
