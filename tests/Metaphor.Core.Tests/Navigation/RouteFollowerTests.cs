@@ -198,4 +198,166 @@ public sealed class RouteFollowerTests
 
         Assert.Null(follower.Step(new(0, -400, 1000), 100).Crossing);
     }
+
+    // #2457: the aim is the farthest corner a straight walk reaches. Open ground: every straight walk holds.
+    private static bool Open(Vector3 from, Vector3 to) => true;
+
+    // The L's inside corner is a wall: north is open only from x 800 on, a made-up wall at x < 800 north of z 100.
+    private static bool AroundTheL(Vector3 from, Vector3 to) => to.Z <= 100 || (from.X >= 800 && to.X >= 800);
+
+    [Fact]
+    public void InOpenGroundTheAimIsTheTargetFromTheStart()
+    {
+        var step = Following().Step(new(100, 0, 0), 100, Open);
+
+        Assert.Equal(new Vector3(1000, 0, 1000), step.Aim);
+        Assert.Null(step.Replan);
+    }
+
+    [Fact]
+    public void RoundABendTheAimIsTheBendUntilItIsPassed()
+    {
+        Following();
+
+        Assert.Equal(new Vector3(1000, 0, 0), follower.Step(new(100, 0, 0), 100, AroundTheL).Aim);
+        Assert.Equal(new Vector3(1000, 0, 0), follower.Step(new(600, 0, 0), 600, AroundTheL).Aim);
+        Assert.Equal(new Vector3(1000, 0, 1000), follower.Step(new(850, 0, 0), 900, AroundTheL).Aim);
+    }
+
+    [Fact]
+    public void OffTheRouteButClosingInOnWalkableGroundAsksForNoNewRoute()
+    {
+        Following();
+
+        // The player's own line to the target, 700 units off the route's first leg, closing in all the way.
+        for (var t = 1; t <= 9; t++)
+        {
+            var step = follower.Step(new(t * 100, 0, t * 100), t * 200, Open);
+            Assert.Null(step.Replan);
+            Assert.Equal(new Vector3(1000, 0, 1000), step.Aim);
+        }
+    }
+
+    [Fact]
+    public void AWalkOffEveryLegStillClosingInAsksForNoNewRoute()
+    {
+        Following();
+
+        // Up the left side first: 400 units off the line from the start to the target, yet closer to it each step.
+        for (var t = 1; t <= 6; t++)
+        {
+            Assert.Null(follower.Step(new(0, 0, t * 100), t * 200, Open).Replan);
+        }
+    }
+
+    [Fact]
+    public void AStraightWalkThatStopsReachingAnyCornerAsksForANewRouteOnce()
+    {
+        var clear = true;
+        Following();
+        Assert.Null(follower.Step(new(100, 0, 100), 100, (_, _) => clear).Replan);
+
+        clear = false;
+
+        // Standing where the walk stopped reaching it: no longer closing in.
+        Assert.Null(follower.Step(new(150, 0, 150), 200, (_, _) => clear).Replan);
+        Assert.Null(follower.Step(new(150, 0, 150), 200 + RouteFollower.BlockedMilliseconds - 1, (_, _) => clear).Replan);
+        Assert.Equal("blocked", follower.Step(new(150, 0, 150), 200 + RouteFollower.BlockedMilliseconds, (_, _) => clear).Replan);
+
+        // The new route is walked corner by corner from there: a walk the cells allow and the game doesn't never loops.
+        clear = true;
+        follower.Accept(LShape, new(150, 0, 150), 1300);
+        Assert.Equal(new Vector3(1000, 0, 0), follower.Step(new(160, 0, 150), 1400, (_, _) => clear).Aim);
+        Assert.Equal(new Vector3(1000, 0, 1000), follower.Step(new(400, 0, 150), 1500, (_, _) => clear).Aim);
+    }
+
+    [Fact]
+    public void AStraightWalkThatStopsReachingWhileClosingInAsksForNoNewRoute()
+    {
+        var clear = true;
+        Following();
+        follower.Step(new(100, 0, 100), 100, (_, _) => clear);
+        clear = false;
+
+        for (var t = 1; t <= 10; t++)
+        {
+            Assert.Null(follower.Step(new(100 + (t * 30), 0, 100 + (t * 30)), 100 + (t * 400), (_, _) => clear).Replan);
+        }
+    }
+
+    [Fact]
+    public void AWalkThatFlickersClearAgainAsksForNoNewRoute()
+    {
+        var clear = true;
+        Following();
+        follower.Step(new(100, 0, 100), 100, (_, _) => clear);
+        for (var t = 1; t <= 10; t++)
+        {
+            clear = t % 2 == 0;
+            Assert.Null(follower.Step(new(100 + (t * 20), 0, 100 + (t * 20)), 100 + (t * 400), (_, _) => clear).Replan);
+        }
+    }
+
+    [Fact]
+    public void AStraightWalkNeverLooksPastAStepTheCellsLeaveOut()
+    {
+        // Stairs the cells leave out: 300 up over 100 across, between the first corner and the next.
+        follower.Step(Start, 0);
+        follower.Accept(new(RouteOutcome.Found, [new(500, 0, 0), new(600, 300, 0), new(1000, 300, 0)], ""), Start, 0);
+
+        Assert.Equal(new Vector3(500, 0, 0), follower.Step(new(100, 0, 0), 100, Open).Aim);
+    }
+
+    [Fact]
+    public void OffTheRouteAndNoLongerClosingInAsksForANewRoute()
+    {
+        Following();
+        follower.Step(new(300, 0, 300), 100, Open);
+
+        Assert.Null(follower.Step(new(300, 0, 300), 100 + RouteFollower.StuckMilliseconds - 1, Open).Replan);
+        Assert.Equal("stuck", follower.Step(new(300, 0, 300), 100 + RouteFollower.StuckMilliseconds, Open).Replan);
+    }
+
+    [Fact]
+    public void WithNoCornerInAStraightWalkTheRouteIsFollowedAsBefore()
+    {
+        // A ledge between the player and every corner: the margin keeps the walk off it, so the aim stays on the route.
+        Following();
+
+        Assert.Equal(new Vector3(1000, 0, 0), follower.Step(new(100, 0, 0), 100, (_, _) => false).Aim);
+        Assert.Equal("off path", follower.Step(new(500, 0, -400), 200, (_, _) => false).Replan);
+    }
+
+    [Fact]
+    public void AStraightWalkNeverAimsPastALeadsEnd()
+    {
+        // #2021: the target past the lead is asked for again only once the player is at the lead's end.
+        var corner = Start + new Vector3(0, 0, 1000);
+        follower.Step(Start, 0);
+        follower.Accept(new RoutePlan(RouteOutcome.NoPath, [corner, new(5000, 0, 5000)], ""), Start, 0);
+
+        Assert.Equal(corner, follower.Step(Start, 100, Open).Aim);
+        Assert.Null(follower.Step(new(0, 0, 700), RouteFollower.RetryMilliseconds + 100, Open).Replan);
+    }
+
+    [Fact]
+    public void AfterAStuckRouteTheNextIsWalkedCornerByCornerUntilThePlayerMovesOn()
+    {
+        Following();
+        follower.Step(new(100, 0, 100), 0, Open);
+        Assert.Equal("stuck", follower.Step(new(100, 0, 100), RouteFollower.StuckMilliseconds, Open).Replan);
+        var at = RouteFollower.StuckMilliseconds + 100;
+        follower.Accept(LShape, new(100, 0, 100), at);
+
+        Assert.Equal(new Vector3(1000, 0, 0), follower.Step(new(150, 0, 100), at + 100, Open).Aim);
+        Assert.Equal(new Vector3(1000, 0, 1000), follower.Step(new(300, 0, 100), at + 200, Open).Aim);
+    }
+
+    [Fact]
+    public void AStraightWalkNeverAimsPastACrossingsSpot()
+    {
+        Cross();
+
+        Assert.Equal(Spot, follower.Step(new(0, 0, 200), 100, Open).Aim);
+    }
 }

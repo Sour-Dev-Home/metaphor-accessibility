@@ -64,6 +64,20 @@ public enum WalkFeature
         "with no wider way, or a route much longer off the edge, goes as before.")]
     RouteAroundLedges,
 
+    /// <summary>The beacon's beep on the farthest corner of its route a straight walk reaches (#2457).</summary>
+    [SettingKey("field", "beaconStraightAim", "Beep as far as you can walk straight", Testing = true, Order = 2151,
+        Description = "The guidance beep plays from the farthest point along its route you can walk to in a straight " +
+        "line: across open ground the place itself, and where the way bends, the bend. Leaving the route while you " +
+        "still get closer doesn't pull the beep back to it. One sound throughout; where it plays is the only signal.")]
+    BeaconStraightAim,
+
+    /// <summary>A blocked bump while guided marks the spot ahead blocked for the area visit (#2462).</summary>
+    [SettingKey("field", "routeAroundStuck", "Routes round where you got stuck", Testing = true, Order = 2151,
+        Description = "While the guidance beep guides, pushing into something the walking map misses, so the blocked " +
+        "bump plays, marks the spot just ahead as blocked until you leave the area, and the route goes round it. " +
+        "Pushing into a wall the map knows marks nothing.")]
+    RouteAroundStuck,
+
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
     [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +

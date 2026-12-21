@@ -5,6 +5,7 @@ field.areaOverviewShops | Shopkeepers in the area overview | off | testing
 field.autoWalk | Auto-walk | on | done
 field.autoWalkRoute | Auto-walk follows the route | off | testing
 field.beaconRumble | Guidance heartbeat rumble | off | testing
+field.beaconStraightAim | Beep as far as you can walk straight | off | testing
 field.behindMuffle | Behind muffle | on | done
 field.blockedBump | Blocked bump sound | on | done
 field.bumpRumble | Blocked bump rumble | off | testing
@@ -72,6 +73,7 @@ field.reach | Reach callouts | on | done
 field.routeAroundBumps | Routes round spots you bumped | off | testing
 field.routeAroundLedges | Routes keep off ledges | off | testing
 field.routeAroundProps | Routes round boxes | off | testing
+field.routeAroundStuck | Routes round where you got stuck | off | testing
 field.routeCrossings | Routes across breaks in the floor | on | done
 field.routeGapBridges | Routes to a ledge past other areas | off | testing
 field.routeLadders | Routes up and down ladders | off | testing

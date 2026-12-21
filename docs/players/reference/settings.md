@@ -310,7 +310,9 @@ the game.
 | `routeAroundProps` | Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which the game's walking map leaves out, keeping clear of them. When that finds no way, the route goes over the map alone, as before. Still being tested. | testing, off |
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
 | `routeAroundBumps` | For testing the mod only: when testing, the mod writes down where you bump into something the walking map and the box list miss. A spot you bump into from two directions at least 60 degrees apart is then kept clear of by routes and auto-walk, as boxes are. Needs `routeAroundProps` on. Delete, or RB with A on the pad, clears the spots near you and says how many. Still being tested. | testing, off |
+| `beaconStraightAim` | The guidance beep plays from the farthest point along its route you can walk to in a straight line: across open ground the place itself, and where the way bends, the bend. Leaving the route while you still get closer doesn't pull the beep back to it. One sound throughout; where it plays is the only signal. Still being tested. | testing, off |
 | `routeAroundLedges` | Routes and auto-walk keep a step back from the edges of ledges you could fall off, instead of running along their lip. The game's own drops and jumps the route needs are still taken, and a narrow path with no wider way, or a route much longer off the edge, goes as before. Still being tested. | testing, off |
+| `routeAroundStuck` | While the guidance beep guides, pushing into something the walking map misses, so the blocked bump plays, marks the spot just ahead as blocked until you leave the area, and the route goes round it. Pushing into a wall the map knows marks nothing. Still being tested. | testing, off |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, `fieldResultItems`. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
@@ -724,6 +726,8 @@ read as one list, without its group names.
   - `field.routeAroundProps`
   - `field.routeAroundBumps`
   - `field.routeAroundLedges`
+  - `field.beaconStraightAim`
+  - `field.routeAroundStuck`
   - `field.lockPause`
   - `field.turnPings`
   - `limits.field.turnPingDegrees`

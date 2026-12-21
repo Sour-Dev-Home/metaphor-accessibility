@@ -46,6 +46,14 @@ public sealed class RouteFollower
     /// 140 (docs/findings/field-action-spots-join-areas-static.md).</summary>
     public const double SpotRadius = 70;
 
+    /// <summary>How long a straight walk that reached a corner must reach none before a new route is asked for
+    /// (#2457): the mod's own choice, to tune by ear.</summary>
+    public const long BlockedMilliseconds = 1000;
+
+    /// <summary>The steepest leg a straight walk looks past, as rise over run: a steeper one is stairs, a gap or a drop
+    /// the cells leave out (#652), walked only as the route goes. The mod's own choice.</summary>
+    public const double MaxStraightSlope = 1;
+
     // How far above or below a crossing's spot the player may stand and still be at it.
     private const double SpotHeight = 150;
 
@@ -58,6 +66,13 @@ public sealed class RouteFollower
     private long acceptedAt;
     private double best;
     private long bestAt;
+    private bool straightClear;
+    private long? blockedSince;
+    // After a straight walk failed (blocked or stuck), the next route is walked corner by corner until the player is
+    // OffPathDistance from where it was planned, so a walk the cells allow and the game doesn't never loops.
+    private bool straightPaused;
+    private bool pauseNext;
+    private Vector2 pausedAt;
 
     /// <summary>Whether a route is being followed.</summary>
     public bool HasRoute => corners.Count > 0;
@@ -97,11 +112,20 @@ public sealed class RouteFollower
         legStart = Flat(from);
         best = double.PositiveInfinity;
         bestAt = now;
+        straightClear = false;
+        blockedSince = null;
+        (straightPaused, pauseNext, pausedAt) = (pauseNext, false, Flat(from));
     }
 
     /// <summary>Moves on to the player at <paramref name="player"/>: the corner to aim at, and whether to plan anew.
-    /// </summary>
-    public RouteStep Step(Vector3 player, long now)
+    /// With <paramref name="straight"/>, whether a straight walk joins two points (#2457), the aim is the farthest corner
+    /// still to walk that a straight walk from the player reaches, up to the next action crossing's spot, and the leg
+    /// walked is from the player to it: leaving the route while that walk holds is not off the path, so only no
+    /// progress toward it for <see cref="StuckMilliseconds"/> asks for a new route, as does the walk ceasing to reach
+    /// any corner after it did, with no progress for <see cref="BlockedMilliseconds"/> ("blocked"). Where no corner is
+    /// in a straight walk it follows the route as without, and so it does after a route asked for as blocked or stuck,
+    /// until the player is <see cref="OffPathDistance"/> from where it was planned.</summary>
+    public RouteStep Step(Vector3 player, long now, Func<Vector3, Vector3, bool>? straight = null)
     {
         var at = Flat(player);
         if (corners.Count == 0)
@@ -117,6 +141,28 @@ public sealed class RouteFollower
             }
             requested = true;
             return new(null, last is null ? "start" : "retry");
+        }
+        var blocked = false;
+        if (straightPaused && Vector2.Distance(at, pausedAt) > OffPathDistance)
+        {
+            straightPaused = false;
+        }
+        if (straight is null || straightPaused || CrossingHere() is not null)
+        {
+            blockedSince = null;
+        }
+        else
+        {
+            if (Straighten(player, now, straight))
+            {
+                (straightClear, blockedSince) = (true, null);
+            }
+            else if (straightClear)
+            {
+                // Held for BlockedMilliseconds, so a walk that flickers along a wall's border plans nothing.
+                blockedSince ??= now;
+                blocked = now - blockedSince >= BlockedMilliseconds;
+            }
         }
         var crossing = CrossingHere();
         while (index < corners.Count - 1 && (crossing is null
@@ -156,7 +202,13 @@ public sealed class RouteFollower
             (best, bestAt) = (distance, now);
         }
         string? why = null;
-        if (SegmentDistance(at, legStart, Flat(aim)) > OffPathDistance)
+        if (blocked && now - bestAt >= BlockedMilliseconds)
+        {
+            // Only after one was reached, and only once the player is no longer closing in: asking each time a walk
+            // along a wall's border stops reaching the corner planned 64 routes in one virtual walk and lost it.
+            why = "blocked";
+        }
+        else if (SegmentDistance(at, legStart, Flat(aim)) > OffPathDistance)
         {
             why = "off path";
         }
@@ -170,7 +222,48 @@ public sealed class RouteFollower
             why = "retry";
         }
         requested = why is not null;
+        pauseNext = straight is not null && why is "blocked" or "stuck";
         return new(aim, why);
+    }
+
+    // Aims at the farthest corner up to the next crossing's spot that a straight walk from player reaches, as the leg
+    // from the player, and says whether one was; leaves the route as it was when none is reached.
+    private bool Straighten(Vector3 player, long now, Func<Vector3, Vector3, bool> straight)
+    {
+        // A lead part of the way (#2021) ends at the target past a break: its next plan waits until the player is there.
+        var end = last == RouteOutcome.NoPath ? Math.Max(index, corners.Count - 2) : corners.Count - 1;
+        for (var at = 0; at < crossings.Count; at++)
+        {
+            if (crossings[at].Corner >= index)
+            {
+                end = Math.Min(end, crossings[at].Corner);
+            }
+        }
+        for (var corner = index + 1; corner <= end; corner++)
+        {
+            var (from, to) = (corners[corner - 1], corners[corner]);
+            if (Math.Abs(to.Y - from.Y) > MaxStraightSlope * Vector2.Distance(Flat(from), Flat(to)))
+            {
+                end = corner - 1;
+                break;
+            }
+        }
+        for (var corner = end; corner >= index; corner--)
+        {
+            if (!straight(player, corners[corner]))
+            {
+                continue;
+            }
+            if (corner > index)
+            {
+                index = corner;
+                best = double.PositiveInfinity;
+                bestAt = now;
+            }
+            legStart = Flat(player);
+            return true;
+        }
+        return false;
     }
 
     // The crossing whose spot is the corner aimed at, or null.
