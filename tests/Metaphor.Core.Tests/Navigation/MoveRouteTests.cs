@@ -52,6 +52,20 @@ public sealed class MoveRouteTests
         Assert.Equal(RouteOutcome.NoPath, Planner(json).Plan(1, Lower, Upper).Outcome);
     }
 
+    // A move whose volume waits for a story flag ("requires") is used only once the flag is set, as a crossing's.
+    [Theory]
+    [InlineData(false, RouteOutcome.NoPath)]
+    [InlineData(true, RouteOutcome.Found)]
+    public void AMoveThatWaitsForAFlagIsUsedOnceItIsSet(bool set, RouteOutcome outcome)
+    {
+        var json = Field().Replace("\"moves\":1}", "\"moves\":1,\"requires\":\"0x1234\"}", StringComparison.Ordinal);
+        var planner = new NavRoutePlanner(map => (0, map), (_, _) => Task.FromResult<WalkGraph?>(Mesh()),
+            crossings: (_, _) => FieldLinks.Parse(new MemoryStream(Encoding.UTF8.GetBytes(json)))["x"],
+            usable: flag => flag is null || (set && flag == 0x1234), moves: () => true);
+
+        Assert.Equal(outcome, planner.Plan(1, Lower, Upper).Outcome);
+    }
+
     [Fact]
     public void ThePairedMovesNameTheirVolumesAndArrivals()
     {

@@ -13,9 +13,11 @@ public sealed class PlayerMovesTests
 
     // A helper with parameters (this, position, way) whose move call takes the position, moved in unchanged:
     // the closure in register 3, this in 4, the argument in 5.
-    private static SquirrelFunction Helper(string name, string move, byte from = 1, bool overwritten = false) =>
+    private static SquirrelFunction Helper(
+        string name, string move, byte from = 1, bool overwritten = false, SquirrelInstruction? before = null) =>
         new(name, [move], [
             .. overwritten ? new SquirrelInstruction[] { new(7, LoadInt, 1, 0, 0) } : [],
+            .. before is { } first ? new[] { first } : [],
             new(0, PrepCallK, 3, 0, 4),
             new(from, Move, 5, 0, 0),
             new(3, Call, 6, 4, 2),
@@ -66,6 +68,27 @@ public sealed class PlayerMovesTests
         Assert.Equal(0, moves["c000_stair"]);
         Assert.False(moves.ContainsKey("c001_stair"));
         Assert.False(moves.ContainsKey("c002_stair"));
+    }
+
+    // An instruction before the move that may write the position's register leaves it unknown: DLOAD's and DMOVE's
+    // second target, PREPCALL's this register, LOADNULLS's run; a jump writes none, nor one to another register.
+    // Each as (arg1, op, arg0, arg2, arg3).
+    [Theory]
+    [InlineData(0, 4, 2, 1, 0, false)]
+    [InlineData(0, 27, 2, 1, 0, false)]
+    [InlineData(0, 7, 2, 0, 1, false)]
+    [InlineData(2, 24, 0, 0, 0, false)]
+    [InlineData(0, 28, 1, 0, 0, true)]
+    [InlineData(7, 2, 2, 0, 0, true)]
+    public void AnInstructionThatMayWriteThePositionFirstLeavesItUnknown(
+        int arg1, byte op, byte arg0, byte arg2, byte arg3, bool read)
+    {
+        var moves = FieldGeometryBuilder.PlayerMoves([
+            Helper("stair_Helper", "FldSetPlayerPos", before: new(arg1, op, arg0, arg2, arg3)),
+            Caller("c000_stair", "stair_Helper", 3, 0),
+        ]);
+
+        Assert.Equal(read, moves.ContainsKey("c000_stair"));
     }
 
     [Fact]

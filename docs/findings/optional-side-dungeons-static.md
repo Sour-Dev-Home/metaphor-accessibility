@@ -64,8 +64,9 @@ the volume that moves the player back to the level the first one left (`c000_sta
 arrival 3, at `y` -1,687, 140 units from `c001_stair`, which calls `stair_QuestDungeon(2, 1)`). That the argument is an
 arrival index, as chapter 3's note reads `FldPlayerSetPos`, and that the game sets the player down there, are read from
 the data [NEEDS VERIFICATION: by ear]. With the testing setting `routeMoves` a route takes a pair's volumes as crossings
-(walk in, no press) and the walk tool moves the player through them; a move with no volume back beside its arrival (a
-death plane, a push-back stop) or one that needs a press is never taken (`FieldLinks.PairedMoves`).
+(walk in, no press) and the walk tool moves the player through them, each once the story flag its volume waits for
+(`requires`) is set; a move with no volume back beside its arrival (a death plane, a push-back stop) or one that needs a
+press is never taken (`FieldLinks.PairedMoves`).
 
 With it, the quest loops' floor's end is reached on 9 of 21 floors, up from 6, and 51 of 100 legs, up from 48: 294, 318
 and 330 now reach the boss door. Three floors still stall, each [NEEDS VERIFICATION: by ear]:
@@ -75,20 +76,28 @@ and 330 now reach the boss door. Three floors still stall, each [NEEDS VERIFICAT
   stops, near (353, 19159), the small areas 46 and 55 end in ledges that drop 1,881 to 2,014 units (`data/fields/edges/`),
   down to area 0's height; whether the game lets the player drop there is unknown. Area 0 joins area 1 by nothing either;
   the lever `gimmick_001` works `gimmick_000`, on area 0.
-- **333** (`f_0181_012`, bounty 80): the warps join every level, but the route then leads up a walkway one navmesh cell
-  wide at `x` 6,000, `z` 6,700 to 7,250, where the walk's ground holds all along (a probe of its `GroundAt`). The
-  follow-the-mod walker paces across its mouth, between `x` 5,835 and 6,183 at `z` 6,709, for the rest of its 600 s:
-  a walker that turns by the beep's pan doesn't line up with a strip that narrow. How wide it is in the game is unknown.
-- **345** (`f_0186_002`, quest 113): drops take the player from area 2 to 5 to 0 (`y` -3,939), and the boss door stands
+- **333** (`f_0181_012`, bounty 80): all 10 warps wait for flag `0x3343` (their `.hittbl` rows' `requires`). The
+  floor's own script reads it once, in `pre_fadein_init` of `fini_0181_012`, to show the effects whose layout name holds
+  `hide_`; no script the tools read sets it (its value, 13123, is a constant in only that script and `fini_0030_001`),
+  so what turns the warps on is unknown, and with it unset the route has no way between the levels. With the flag
+  taken as set (a run before the gate was read), the route then leads up a walkway one navmesh cell wide at `x` 6,000,
+  `z` 6,700 to 7,250, where the walk's ground holds all along (a probe of its `GroundAt`), and the follow-the-mod walker
+  paces across its mouth, between `x` 5,835 and 6,183 at `z` 6,709, for the rest of its 600 s. How wide it is in the
+  game is unknown.
+- **345** (`f_0186_002`, quest 113): drops take the player from area 2 to 5 to 0 (`y` -3,970 to -3,934), and the boss door stands
   on area 6 (`y` -6,568 to -6,544). Nothing in the data joins area 0 to the lower areas 1, 16 or 6. The one candidate is
   `gimmick_004`, on area 0 at (-4000, -3937, 0): the same model as the two lever-worked gimmicks, whose animation the
-  gimmick script's `setup` sets after reading quest 113's state.
+  gimmick script's `setup` sets (`FldGmcSetAnim`) after reading quest 113's state (`Quest_GetStatus(113)`).
 
 To repeat: steps 1 and 2, then `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --all` and
-`-- --guidance-report`, then the sweep (step 7; its Quest dungeons section) and `-- quest <n> --trace <dir>` for 8, 14,
-21, 80, 88 and 113, the traces read with `tools/Metaphor.WalkView`.
-The helper calls: `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk
-COMMON/field/source/script/collision/f_0173_032.cnut c000_stair stair_QuestDungeon`.
+`-- --guidance-report`, then the sweep (step 7; its Quest dungeons section, from #2424) and `-- quest <n> --trace <dir>`
+for 8, 14, 21, 80, 88 and 113, the traces read with `tools/Metaphor.WalkView`. The scripts: `dotnet run --project
+tools/Metaphor.FieldGeometry -c Release -- --script-dump base.cpk <script> <function>...` with
+`COMMON/field/source/script/collision/f_0173_032.cnut c000_stair c001_stair stair_QuestDungeon`,
+`COMMON/field/source/script/collision/f_0181_012.cnut c000_warp T3N10_warp`,
+`COMMON/field/source/script/init/fini_0181_012.cnut pre_fadein_init` and
+`COMMON/field/source/script/gimmick/gimmick_0186_002.cnut setup`; the flag's other scripts by a search of the extracted
+scripts for the 4-byte little-endian 13123.
 
 **Kind-6 points.** The world-model files' markers give the eleven floors that have them one or two kind-6 points
 (variant 0 to 8), the nearest 2,400 to 3,000 units from the floor's door that loads no map: `f_0173_032` 2,400,

@@ -121,8 +121,9 @@ public sealed class RealMapsTests
     }
 
     // #2438: the side dungeons' stairs are walk-in volumes that move the player to an arrival in another area, each
-    // with one back beside where it lands; the walk moves the player through them as through a jump on entry. A move
-    // with no volume back beside its arrival (a death plane) stays a trigger alone.
+    // with one back beside where it lands; the walk moves the player through them as through a jump on entry, once the
+    // story flag the volume waits for is set. A move with no volume back beside its arrival (a death plane) stays a
+    // trigger alone.
     [Fact]
     public void AStairWithOneBackMovesThePlayerToItsArrival()
     {
@@ -136,7 +137,8 @@ public sealed class RealMapsTests
                 {"index": 2, "at": [0, 0, 5000], "area": 0}],
               "volumes": [
                 {"name": "down", "kind": 1, "at": [0, 0, 1000], "size": [1000, 100, 100], "turn": 0, "area": 0, "to": null, "moves": 1},
-                {"name": "up", "kind": 1, "at": [0, -900, 1300], "size": [1000, 100, 100], "turn": 0, "area": 1, "to": null, "moves": 0},
+                {"name": "up", "kind": 1, "at": [0, -900, 1300], "size": [1000, 100, 100], "turn": 0, "area": 1, "to": null, "moves": 0,
+                 "requires": "0x1234"},
                 {"name": "death", "kind": 1, "at": [0, -900, 3000], "size": [1000, 100, 100], "turn": 0, "area": 1, "to": null, "moves": 2}]}]}
             """);
 
@@ -146,6 +148,8 @@ public sealed class RealMapsTests
         Assert.Equal(["down", "up"], moves.Select(move => move.Id));
         Assert.Equal((true, new Arrival(7, 0, -900, 1500)), (moves[0].Auto, moves[0].Lands));
         Assert.True(moves[0].Holds(400, 1040) && moves[0].OnFloor(-200));
+        // One that waits for a story flag keeps it.
+        Assert.Equal((null, 0x1234), (moves[0].Requires, moves[1].Requires));
         // Each stays a trigger too.
         Assert.Equal(3, things.Count(thing => thing.Kind == ThingKind.Trigger));
     }

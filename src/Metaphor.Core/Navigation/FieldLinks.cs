@@ -311,7 +311,8 @@ public sealed class FieldLinks
             Vector3.Distance(back.At, m.Land) <= BackWithin)).Select(m => (m.Volume, m.Arrival))];
     }
 
-    // The paired moves as crossings; a volume or an arrival without a position or a size is left out.
+    // The paired moves as crossings, each waiting for its volume's story flag ("requires": map 333's warps, 0x3343); a
+    // volume or an arrival without a position or a size is left out.
     private static List<ActionCrossing> MovesOf(JsonElement field)
     {
         var paired = PairedMoves(field);
@@ -329,7 +330,7 @@ public sealed class FieldLinks
                 Point(volume, "at") is { } at && Point(volume, "size") is { } size &&
                 Point(arrivals[move.Arrival], "at") is { } land)
             {
-                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, null, CrossingKind.Move));
+                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, Flag(volume, "requires").Flag, CrossingKind.Move));
             }
         }
         return crossings;

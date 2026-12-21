@@ -166,7 +166,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
         var spots = crossings(a, b);
         List<ActionCrossing> open = spots is null ? []
             : [.. spots.Crossings.Concat(spots.Ladders).Where(c => usable(c.Flag) && (c.Kind != CrossingKind.Ladder || ladders(c.Shut))),
-                .. moves() ? spots.Moves : []];
+                .. moves() ? spots.Moves.Where(c => usable(c.Flag)) : []];
         if ((graph.NearestCell(start, vertical, StartRadiusCells) ?? ActionCrossings.StartAt(graph, start, open, spots?.Holes ?? [], vertical))
             is not { } first)
         {

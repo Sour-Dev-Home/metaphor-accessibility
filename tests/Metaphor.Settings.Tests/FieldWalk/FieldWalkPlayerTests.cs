@@ -269,6 +269,26 @@ public sealed class FieldWalkPlayerTests
         Assert.Equal("9 j1 (0, 900)", Sweep.Crossed(game));
     }
 
+    // #2438: a move on entry that waits for a story flag (map 333's warps) doesn't move the player while it is unset.
+    [Fact]
+    public void AJumpOnEntryThatWaitsForAFlagDoesNothingWithoutIt()
+    {
+        var game = new FakeFieldGame(
+            new InMemoryWorldModel(new WorldMap(
+                9, "Climb", 9002, 1, [new Ground(-300, 0, 300, 1000, 0), new Ground(-300, 1400, 300, 2000, 0)],
+                [new PlacedThing("j1", ThingKind.Crossing, 0, 0, 900, Box: new Box(100, 100), Rise: 100,
+                    Lands: new Arrival(9, 0, 0, 1500), Auto: true, Requires: 0x1234)])),
+            new InMemoryFlagGraph([]), new Arrival(9, 0, 0, 500));
+
+        for (var i = 0; i < 200; i++)
+        {
+            game.Frame([WalkKeys.W], 20);
+        }
+
+        Assert.Empty(game.Crossed);
+        Assert.True(game.Z < 1400);
+    }
+
     // #2394: the route keeps out of a jump-off spot (map 223's o_j: a kind 6 spot that lands on no walkable area) and walks
     // round it. Without the mark the same spot is walked into, and the jump starts.
     [Fact]

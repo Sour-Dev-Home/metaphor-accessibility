@@ -271,8 +271,6 @@ public sealed class FieldFilesWorld : IWorldModel
                 {
                     Kind = ThingKind.Crossing,
                     Leads = null,
-                    Requires = null,
-                    Done = null,
                     Prompt = false,
                     Auto = true,
                     Lands = new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z),
