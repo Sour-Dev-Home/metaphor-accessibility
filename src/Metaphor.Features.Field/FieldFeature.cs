@@ -152,6 +152,15 @@ public enum FieldFeature
         "floor. Read from the game's files and not yet checked by ear.")]
     ObjectiveSideDungeons,
 
+    /// <summary>The follow key on the game's quest list (#2239, #2240): O follows the quest chosen there instead of the
+    /// story (<see cref="FollowedQuest"/>, <see cref="QuestFollowGuide"/>, <see cref="QuestFollowKey"/>).</summary>
+    [SettingKey("field", "followQuest", "Follow a quest", Testing = true, Order = 2148,
+        Description = "On the game's quest list, P, or LB with X on the pad, follows the highlighted quest: O then leads " +
+        "to its next step instead of the story's. Not yet taken, its giver; taken, its target, or the area it is in; " +
+        "ready, whoever takes it in. Press it again on that quest to go back to the story; when the quest is done, O goes " +
+        "back by itself and says so. Kept until the game closes. Read from the game's files and not yet checked by ear.")]
+    FollowQuest,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +

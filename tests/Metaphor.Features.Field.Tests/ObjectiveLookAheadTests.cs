@@ -141,6 +141,39 @@ public sealed class ObjectiveLookAheadTests
         Assert.True(places.Find().Ahead);
     }
 
+    // #2240: while a quest is followed, the travel map's objective key heads for its step's fields instead.
+    [Fact]
+    public void AFollowedQuestsStepFieldsWinOverTheStory()
+    {
+        var links = TravelPlaceLinks.Parse("""
+            { "places": [ { "field": "f_0001_002", "region": 0, "place": 3 }, { "field": "f_0005_001", "region": 1, "place": 9 } ] }
+            """);
+        var index = new ObjectiveFieldIndex(Points(), [new("f_0001_002", 2, 0, 0)], []);
+        IReadOnlyList<string>? followed = ["f_0005_001", "f_0006_001"];
+        var places = new ObjectivePlaces(AtRow(2), () => rows, index, links, () => null) { Followed = () => followed };
+
+        Assert.Equal([new TravelPlace(1, 9)], places.Find().Places);
+        followed = ["f_0006_001"];
+        Assert.Equal(ObjectivePlaces.NoQuestPlaceText, places.Find().Text);
+        followed = [];
+        Assert.Equal(ObjectivePlaces.NoQuestStepText, places.Find().Text);
+        followed = null;
+        Assert.Equal([new TravelPlace(0, 3)], places.Find().Places);
+    }
+
+    [Fact]
+    public void AFollowedQuestsStepInTheAreaTheMapWasOpenedFromIsSaid()
+    {
+        var links = TravelPlaceLinks.Parse("""{ "places": [ { "field": "f_0005_001", "region": 1, "place": 9 } ] }""");
+        var index = new ObjectiveFieldIndex(Points(), [], []);
+        var places = new ObjectivePlaces(AtRow(2), () => rows, index, links, () => "f_0005_001")
+        {
+            Followed = () => ["f_0005_001"],
+        };
+
+        Assert.Equal(ObjectivePlaces.QuestHereText, places.Find().Text);
+    }
+
     [Fact]
     public void ACurrentRowsTargetWhoseGateIsShutIsLookedPast()
     {

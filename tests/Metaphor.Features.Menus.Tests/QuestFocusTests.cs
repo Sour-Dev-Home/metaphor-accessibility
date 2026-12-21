@@ -113,6 +113,39 @@ public sealed class QuestFocusTests
         Assert.Equal(["Wolf Hunt, 1 of 4"], Said());
     }
 
+    // #2240: the follow key acts on the highlighted quest, by its number and the game's name for it.
+    [Fact]
+    public void TheHighlightedQuestIsItsNumberAndName()
+    {
+        Assert.Null(details.Focused());
+
+        ListView();
+        Cursor(ListClass, 0, count: 4);
+        Cursor(ListClass, 1, count: 4, Move);
+        ListView();
+        Cursor(ListClass, 1, count: 4);
+
+        Assert.Equal(new FocusedQuest(1, "Old Ruins"), details.Focused());
+    }
+
+    [Fact]
+    public void AKeysAnswerIsSaidThroughTheMenusSpeech()
+    {
+        details.Answer("Back to the story");
+
+        Assert.Equal(["Back to the story"], Said());
+    }
+
+    [Fact]
+    public void LeavingTheListLeavesNoQuestHighlighted()
+    {
+        ListView();
+        Cursor(ListClass, 0, count: 4);
+        Cursor(MainMenuClass, 0, count: 6);
+
+        Assert.Null(details.Focused());
+    }
+
     [Fact]
     public void AMoveThatFetchesTheViewAgainNamesTheNewRow()
     {

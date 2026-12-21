@@ -80,6 +80,7 @@ public sealed class ObjectiveGuide
     private readonly SoundLandmarks? sounds;
     private readonly StageNeeds? needs;
     private readonly SideDungeonGuide? sideDungeons;
+    private readonly QuestFollowGuide? followed;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -102,7 +103,8 @@ public sealed class ObjectiveGuide
     /// marker or waypoint (#2410). While <paramref name="sideDungeons"/> is on, a side dungeon's field with no marker,
     /// waypoint or story trigger for the row leads, with its quest accepted, into the floor from the entrance or to the
     /// floor's boss door (#2421, #2422); else, unless its quest is read as not accepted, to its kind-6 points
-    /// (<see cref="SideDungeons"/>, #2420).</summary>
+    /// (<see cref="SideDungeons"/>, #2420). While <paramref name="followed"/> follows a quest chosen on the quest list,
+    /// its step leads instead of the story's (#2240).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
@@ -110,7 +112,7 @@ public sealed class ObjectiveGuide
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
         Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null,
         ObjectivePeople? people = null, SoundLandmarks? sounds = null, StageNeeds? needs = null,
-        SideDungeonGuide? sideDungeons = null)
+        SideDungeonGuide? sideDungeons = null, QuestFollowGuide? followed = null)
     {
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -131,6 +133,7 @@ public sealed class ObjectiveGuide
         this.sounds = sounds;
         this.needs = needs;
         this.sideDungeons = sideDungeons;
+        this.followed = followed;
         this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
@@ -153,7 +156,9 @@ public sealed class ObjectiveGuide
         }
         _ = toWorld.Loading;
         people?.Warm();
-        if (map() is { } id && fieldOf(id) is { } file)
+        var read = map();
+        followed?.Poll(read);
+        if (read is { } id && fieldOf(id) is { } file)
         {
             _ = points.For(file.A, file.B);
             fallback.Poll(file);
@@ -168,6 +173,11 @@ public sealed class ObjectiveGuide
     // As Find; without route the story guess goes by the straight line at once, for the sonar and a route's next point.
     private ObjectiveAnswer Find(int? map, FieldPose pose, bool route)
     {
+        // A quest the player chose on the quest list leads instead of the story (#2240); with none, nothing changes.
+        if (followed?.Find(map, pose) is { } quest)
+        {
+            return quest;
+        }
         if (objectives() is not { } table || MainMissionFlags.CurrentIndex(storyFlag, table) is not { } row)
         {
             return new(null, NoObjectiveText);

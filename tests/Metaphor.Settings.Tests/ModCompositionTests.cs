@@ -28,6 +28,16 @@ public sealed class ModCompositionTests
                 typeof(FieldModule), typeof(UpdatesModule)],
             FeatureModules.Create().Select(module => module.GetType()));
 
+    // #2240: the quest list hands its highlighted quest to the field's follow key, and the field follows it.
+    [Fact]
+    public void TheQuestListsFocusReachesTheFieldsFollowKey()
+    {
+        var context = Compose(new RecordingAnnouncer()).Context;
+
+        Assert.IsType<QuestFocus>(context.Find<IQuestListFocus>());
+        Assert.NotNull(context.Find<FollowedQuest>());
+    }
+
     [Fact]
     public void ComposedOverFakeReadsEveryPortTheHooksCallOnIsProvided()
     {
