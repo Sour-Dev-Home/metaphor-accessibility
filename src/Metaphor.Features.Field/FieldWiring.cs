@@ -211,6 +211,8 @@ internal sealed class FieldWiring
             () => settings.Current.IsOn(WalkFeature.RouteLadders));
         w.Crossings = crossings;
         context.AddControls(crossings);
+        // Every route's cells, with the jump-off spots blocked (#2394): not a setting, since they drop the player off a ledge.
+        var floors = new JumpOffGraphs(navMeshes.Load, (a, b) => FieldLinks.ForCrossings(a, b)?.JumpOffs ?? []);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         NavRoutePlanner Planner(Func<int, int, Task<WalkGraph?>?> load) => new(navFiles, load, FieldLinks.For,
             () => settings.Current.IsOn(WalkFeature.RouteGapBridges),
@@ -220,7 +222,7 @@ internal sealed class FieldWiring
         // Routes round the props the cells leave walkable (#2189), testing, falling back to the cells alone.
         // and round the spots blocked bumps confirmed (#2198), testing too.
         var bumpSpots = WalkWiring.BumpSpots(w);
-        var props = new PropGraphs(navMeshes.Load, PropFootprints.For, bumpSpots);
+        var props = new PropGraphs(floors.Load, PropFootprints.For, bumpSpots);
         IRoutePlanner AroundProps(Func<int, int, Task<WalkGraph?>?> aroundProps, Func<int, int, Task<WalkGraph?>?> cells) =>
             new PropRoutePlanner(Planner(aroundProps), Planner(cells), () => settings.Current.IsOn(WalkFeature.RouteAroundProps));
         // And a step back from the ledges (#2218), testing, but by the game's own drops and jumps, planned as before
@@ -228,9 +230,9 @@ internal sealed class FieldWiring
         LedgeGraphs Ledges(Func<int, int, Task<WalkGraph?>?> load) =>
             new(load, FieldLedges.For, (a, b) => FieldLedges.Intended(FieldLinks.ForCrossings(a, b)));
         var ledgedProps = Ledges(props.Load);
-        var ledged = Ledges(navMeshes.Load);
+        var ledged = Ledges(floors.Load);
         var walked = new LedgeRoutePlanner(
-            AroundProps(ledgedProps.Load, ledged.Load), AroundProps(props.Load, navMeshes.Load),
+            AroundProps(ledgedProps.Load, ledged.Load), AroundProps(props.Load, floors.Load),
             () => settings.Current.IsOn(WalkFeature.RouteAroundLedges));
         // A target none of those reaches is aimed at from inside its prompt box (#2368): round the props and off the
         // ledges as the settings say, and over the cells alone when that reaches no cell of the box.
@@ -239,9 +241,9 @@ internal sealed class FieldWiring
             var round = settings.Current.IsOn(WalkFeature.RouteAroundProps);
             return settings.Current.IsOn(WalkFeature.RouteAroundLedges)
                 ? (round ? ledgedProps.Load(a, b) : ledged.Load(a, b))
-                : round ? props.Load(a, b) : navMeshes.Load(a, b);
+                : round ? props.Load(a, b) : floors.Load(a, b);
         }
-        w.Routes = new PromptBoxRoutePlanner(walked, [Planner(Chosen), Planner(navMeshes.Load)], PromptBoxes.ForMap);
+        w.Routes = new PromptBoxRoutePlanner(walked, [Planner(Chosen), Planner(floors.Load)], PromptBoxes.ForMap);
         return w;
     }
 }

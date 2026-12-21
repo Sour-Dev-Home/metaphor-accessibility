@@ -243,7 +243,9 @@ public sealed class FieldFilesWorld : IWorldModel
                 Box: new Box(size.X / 2, size.Y / 2, crossing.GetProperty("turn").GetDouble()),
                 Requires: crossing.GetProperty("kind").GetInt32() == 6 ? null : Flag(crossing, "flag"), Rise: size.Z / 2,
                 Lands: new Arrival(maps[0].GetInt32(), land.X, land.Y, land.Z),
-                Auto: crossing.GetProperty("kind").GetInt32() == 6)
+                Auto: crossing.GetProperty("kind").GetInt32() == 6,
+                JumpsOff: crossing.GetProperty("kind").GetInt32() == 6 &&
+                    !(crossing.TryGetProperty("landArea", out var area) && area.ValueKind == JsonValueKind.Number))
             : null;
 
     // The hole in a gap's floor (#1580), or null.
