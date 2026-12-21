@@ -35,6 +35,11 @@ internal sealed class ObjectiveFallback(
         }
     }
 
+    /// <summary>Whether the story guess, while on, has a next trigger on map <paramref name="map"/>'s field
+    /// <paramref name="file"/> (#2421): a main-story step here, which a side dungeon's guidance leaves to it.</summary>
+    public bool StoryTriggerHere(int map, (int A, int B) file) =>
+        story?.Places(map, file, storyFlag)?.Any(place => place.Trigger is not null) == true;
+
     /// <summary>The story guess's answer, else the exit fallback's, or null to say what is said without them. The story
     /// guess plans routes only with <paramref name="route"/>, and then only in the answer's
     /// <see cref="ObjectiveAnswer.Choice"/>.</summary>

@@ -266,6 +266,24 @@ internal sealed class GameDataRead : IReadsGlobal
         GatherPoint.Taken(bit, FlagBanks(), address => ModuleMemoryReader.ReadPointer((nint)address),
             FieldUnitReads.ReadByte);
 
+    /// <summary>Quest or bounty <paramref name="id"/>'s state (#2421): the <c>u16</c> at <c>+0</c> of its record,
+    /// <c>G + 0x247b4 + id × 0x18</c> (<c>0x3b1340</c>), 0 none, 1 obtained, 2 accepted, 3 ready to debrief, 4 completed,
+    /// 5 expired (docs/findings/story-flags-and-quests-for-the-trail-static.md, game build 548ddc95…). The same block as
+    /// the story flags, read only; null outside the 135 records or while <c>G</c> is unknown.</summary>
+    public int? QuestState(int id)
+    {
+        if (id is < 0 or >= Core.Logging.PlaythroughProbeLayout.QuestCount)
+        {
+            return null;
+        }
+        var bytes = new byte[sizeof(ushort)];
+        return Data() is { } data && ModuleMemoryReader.ReadBytes(
+            data + Core.Logging.PlaythroughProbeLayout.QuestRecordsOffset +
+            (id * Core.Logging.PlaythroughProbeLayout.QuestRecordSize), bytes)
+            ? BitConverter.ToUInt16(bytes)
+            : null;
+    }
+
     private nint? Data() =>
         global != 0 && ModuleMemoryReader.ReadPointer(global) is { } data && data != 0 ? data : null;
 

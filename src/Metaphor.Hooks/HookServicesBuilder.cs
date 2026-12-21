@@ -106,6 +106,7 @@ internal static class HookServicesBuilder
                 ? new Core.Menus.TravelPlace(keys.Counter30, keys.Counter31)
                 : null,
             PickupTaken = gameData.PickupTaken,
+            QuestState = gameData.QuestState,
             // Read only, never hooked; each call walks the sound object list afresh (BgmObjectRead).
             Bgm = bgmObject.State,
             CalendarEventLabels = calendarEvents.Shown,

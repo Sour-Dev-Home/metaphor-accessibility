@@ -165,6 +165,10 @@ public sealed class FeatureContext
     /// can't be read.</summary>
     public Func<int, bool?> PickupTaken { get; init; } = _ => null;
 
+    /// <summary>A quest or bounty's state by id (#2421): 0 none, 1 obtained, 2 accepted, 3 ready to debrief, 4 completed,
+    /// 5 expired; null when it can't be read.</summary>
+    public Func<int, int?> QuestState { get; init; } = _ => null;
+
     /// <summary>The <c>Calendar_Message</c> labels the Calendar's day panel shows for a month and day (#193,
     /// <see cref="Menus.CalendarEvents"/>), or null when unread; never null itself.</summary>
     public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;

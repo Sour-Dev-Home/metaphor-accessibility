@@ -23,7 +23,7 @@
         {"index": 2, "at": [-891.8, -0.2, 1963.5], "area": 0}
       ],
       "doors": [
-        {"id": 1, "name": "door_0001", "label": null, "at": null, "to": {"map": 303, "position": 0, "field": "f_0174_012", "at": [0.0, 0.1, -0.1]}}
+        {"id": 1, "name": "door_0001", "label": null, "at": [0.0, 0.0, 3000.0], "to": {"map": 303, "position": 0, "field": "f_0174_012", "at": [0.0, 0.1, -0.1]}}
       ],
       "objects": [
         {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_002", "at": [-318.4, 0.0, 1715.5], "area": 0, "raw": null, "script": "npc_T03_N5_Hulkenberg", "messages": "dng_npc_T03_N5_Hulkenberg", "function": "talk01"},

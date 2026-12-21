@@ -28,7 +28,8 @@ public sealed class QuestGivers
     /// <summary>The file's name.</summary>
     public const string FileName = "quests.json";
 
-    private const string Resource = "Metaphor.Features.Field.quests.json";
+    /// <summary>The built-in file's resource name.</summary>
+    public const string Resource = "Metaphor.Features.Field.quests.json";
 
     // The quest record's appear and leave flags, under "opens".
     private static readonly string[] StoryKeys = ["appears", "leaves"];
