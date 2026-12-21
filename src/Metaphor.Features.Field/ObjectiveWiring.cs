@@ -53,7 +53,7 @@ internal static class ObjectiveWiring
                 new FieldLifts(mechanisms, () => settings.Current.IsOn(FieldFeature.ObjectiveLifts), mapName),
                 new FerryRides(Rides, fieldTables.FileOf,
                     name => MapIconPoints.FileOf(name) is { } file && FieldLinks.For(file.A, file.B) is not null,
-                    () => settings.Current.IsOn(FieldFeature.ObjectiveFerries))),
+                    () => settings.Current.IsOn(FieldFeature.ObjectiveFerries), mapName)),
             objectiveData.MarkerGates, targetFields,
             // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
             // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.

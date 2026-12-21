@@ -91,7 +91,7 @@ internal sealed class ObjectiveFallback(
     private ObjectiveAnswer GuideOn(
         FieldPose pose, FieldExit way, IReadOnlyList<FieldExit> lifts, IReadOnlyList<FieldExit> rides) =>
         lifts.Contains(way) ? GuideToLift(pose, way)
-        : rides.Contains(way) ? GuideToUse(pose, way, FerryRides.TargetName, FerryRides.HereText)
+        : rides.Contains(way) ? GuideToUse(pose, way, FerryRides.TargetName, exits!.Rides!.Here(way.To.Map))
         : Guide(pose, new(way.X, way.Y, way.Z), FieldExits.TargetName);
 
     // As Guide, to a lift toward exit.To's map: at it, the lift's own line (FieldLifts.Here) instead of AtExitText.
