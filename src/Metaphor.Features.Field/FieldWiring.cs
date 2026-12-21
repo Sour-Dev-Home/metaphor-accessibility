@@ -130,6 +130,10 @@ internal sealed class FieldWiring
     /// (#2246) and the area overview's shopkeepers (#2169) share it.</summary>
     public Lazy<PeoplePlacements> Placements { get; set; } = new(() => PeoplePlacements.Empty);
 
+    /// <summary>Who gives or takes a quest in a view (#2429, <see cref="QuestPeople"/>), made by
+    /// <see cref="GuidanceWiring.BuildControls"/>: the nearby list and the area overview share it.</summary>
+    public Func<FieldView, Func<FieldUnit, QuestRole>?>? QuestRoles { get; set; }
+
     /// <summary>The field's own controls, made by <see cref="GuidanceWiring.BuildControls"/>; null until then, which the
     /// navigation floor reads as no guiding beep.</summary>
     public FieldControls? Controls { get; set; }

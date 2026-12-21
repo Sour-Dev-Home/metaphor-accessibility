@@ -19,14 +19,16 @@ public sealed record NearbyThing(
     /// <summary>"Chest, 4 steps ahead-left, in reach": its name or kind, distance and direction, and with
     /// <paramref name="sayHeight"/> "above" or "below" past <see cref="Nearby.HeightThreshold"/> (#650). Exits merged
     /// into one row say how many ways there are: "Dorm, 2 ways, nearest 3 steps ahead" (#956). With
-    /// <paramref name="compass"/> the direction is a compass point instead (#700, <see cref="Nearby.Compass"/>).</summary>
-    public string Text(bool sayHeight = false, bool compass = false)
+    /// <paramref name="compass"/> the direction is a compass point instead (#700, <see cref="Nearby.Compass"/>).
+    /// <paramref name="role"/> follows the name: "Name, quest giver, 4 steps ahead" (#2429); none when null.</summary>
+    public string Text(bool sayHeight = false, bool compass = false, string? role = null)
     {
         var steps = Nearby.Steps(Distance);
         var ways = Ways > 1 ? string.Create(CultureInfo.InvariantCulture, $" {Ways} ways, nearest") : "";
         var direction = compass ? Nearby.Compass(Bearing + Ahead) : Nearby.Direction(Bearing);
+        var said = role is null ? Unit.Spoken : Unit.Spoken + ", " + role;
         var text = string.Create(CultureInfo.InvariantCulture,
-            $"{Unit.Spoken},{ways} {steps} {(steps == 1 ? "step" : "steps")} {direction}");
+            $"{said},{ways} {steps} {(steps == 1 ? "step" : "steps")} {direction}");
         if (sayHeight && Nearby.HeightWord(Height) is { } height)
         {
             text += ", " + height;

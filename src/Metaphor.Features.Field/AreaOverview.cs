@@ -17,9 +17,11 @@ public static class AreaOverview
     /// was gone through (<see cref="VisitedExits"/>). With <paramref name="openedKnown"/> false (the opened-chests
     /// setting off, so <see cref="OpenedChestsGate"/> reads every chest closed), the chests are only counted.
     /// <paramref name="shopkeeper"/> says which people are shopkeepers ("4 people, 1 of them a shopkeeper"); none when
-    /// null.</summary>
+    /// null. <paramref name="quest"/> says who gives or takes a quest now (#2429, <see cref="QuestPeople"/>): "4 people,
+    /// 1 quest giver"; none when null.</summary>
     public static string Summary(
-        FieldView view, Func<FieldUnit, bool> visited, bool openedKnown, Func<FieldUnit, bool>? shopkeeper = null)
+        FieldView view, Func<FieldUnit, bool> visited, bool openedKnown, Func<FieldUnit, bool>? shopkeeper = null,
+        Func<FieldUnit, QuestRole>? quest = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(visited);
@@ -44,7 +46,11 @@ public static class AreaOverview
         if (people.Count > 0)
         {
             var keepers = shopkeeper is null ? 0 : people.Count(person => shopkeeper(person.Unit));
-            parts.Add(Count(people.Count, "person", "people") + Keepers(people.Count, keepers));
+            var givers = quest is null ? 0 : people.Count(person => quest(person.Unit).HasFlag(QuestRole.Gives));
+            var takers = quest is null ? 0 : people.Count(person => quest(person.Unit).HasFlag(QuestRole.Takes));
+            parts.Add(Count(people.Count, "person", "people") + Keepers(people.Count, keepers) +
+                Quest(people.Count, givers, ("a quest giver", "quest giver", "quest givers")) +
+                Quest(people.Count, takers, ("takes a quest", "takes a quest", "take quests")));
         }
         AddCount(parts, things, NearbyKind.Enemy, "enemy", "enemies");
         AddCount(parts, things, NearbyKind.Examine, "thing to examine", "things to examine");
@@ -117,6 +123,14 @@ public static class AreaOverview
         : keepers == total ? (total == 2 ? ", both shopkeepers" : ", all shopkeepers")
         : keepers == 1 ? ", 1 of them a shopkeeper"
         : string.Create(CultureInfo.InvariantCulture, $", {keepers} of them shopkeepers");
+
+    // How many of the people give or take a quest (#2429): ", 1 quest giver", ", 2 quest givers", or for one alone
+    // ", a quest giver"; nothing for none.
+    private static string Quest(int total, int count, (string Alone, string Single, string Plural) word) =>
+        count == 0 ? ""
+        : total == 1 ? ", " + word.Alone
+        : count == 1 ? ", 1 " + word.Single
+        : string.Create(CultureInfo.InvariantCulture, $", {count} {word.Plural}");
 
     // How many of the chests are opened, as Left.
     private static string Opened(int total, int opened) =>
