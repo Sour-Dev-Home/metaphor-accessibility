@@ -32,18 +32,21 @@ describing work (rule 8 in [`AGENTS.md`](../../AGENTS.md#ground-rules)).
    its output.
 3. Run the narrow test file while iterating, then the full suite once. Read the summary line of each; a trimmed pipe
    can hide a failed start.
-4. Run each long command (`check.sh full`, the script test suites) alone in its own call. In a subagent, a Bash or
-   PowerShell call moves to the background after 180 s whatever its timeout, so wait for its completion notification
-   and read the output then. Never poll: no sleep loops, no re-reading its output file. `full`,
+4. Run each long command (`check.sh affected` or `full`, the script test suites) alone in its own call. In a
+   subagent, a Bash or PowerShell call moves to the background after 180 s whatever its timeout, so wait for its
+   completion notification and read the output then. Never poll: no sleep loops, no re-reading its output file. `full`, `affected`,
    `tests/check/test-check.sh` and `scripts/check/run-pester.sh` write their progress to the clone's live log,
    `<git dir>/check-live-log`, where the maintainer follows it (`tail -f`, or `bash scripts/check/check-status.sh`). Run them
    as they are; never redirect them to a private temp file. A hook (`.claude/hooks/refuse-log-polling.sh`) refuses a
    sleep loop that waits on a log file.
-5. Go through the [pre-review checklist](../coding-standards.md#pre-review-checklist). Hand back verified: the narrow tests, then `full`, both passed and their summaries read. If a run can't finish, say
-   which and why; don't hand back to be nudged.
+5. Go through the [pre-review checklist](../coding-standards.md#pre-review-checklist). Hand back verified: the narrow
+   tests, then `bash scripts/check.sh affected`, both passed and their summaries read. `affected` runs only what a
+   change in one [scope](../contributors/reference/checks.md#affected-only-check) reaches, and `full` for anything else
+   (a trial approved on 2026-12-20, reviewed after a week). If a run can't finish, say which and why; don't hand back
+   to be nudged.
 
-`check.sh full` records a pass for the index's tree (`git write-tree`) in your clone's git dir, and `full` or `pre-push`
-on that same tree prints `reused the recorded pass for tree <hash>` and skips the 10-15 minutes
+`check.sh full` records a pass for the index's tree (`git write-tree`) in your clone's git dir, and `full`,
+`affected` or `pre-push` on that same tree prints `reused the recorded pass for tree <hash>` and skips the 10-15 minutes
 ([details](../contributors/reference/checks.md#recorded-pass)). Don't rerun `full` on a tree it has passed. On a merge
 whose parents' trees have passes, `full` runs only what both sides' changes reach, so run it after each merge from
 `main` too.
@@ -108,7 +111,7 @@ holds one. Passing by ear means a flip PR that removes `Testing = true` and rege
   checkout, so you work on a local branch with another name): `bash scripts/dev/pr-auto.sh --pr <number> [timeout]`
   pushes your `HEAD` to that PR's head branch, then waits and turns auto-merge on as above. A plain run would find no
   PR and stop (#2323).
-- Run `bash scripts/check.sh full`, then push: the pre-push hook reuses the recorded pass
+- Run `bash scripts/check.sh affected`, then push: the pre-push hook reuses the recorded pass
   ([why](../contributors/reference/checks.md#recorded-pass)).
 - Check every push's own exit code (`git push ...; echo $?`), never a pipe's or an echo after it: a pre-push hook that
   fails or times out on the build lock leaves the branch unpushed while the command looks quiet.

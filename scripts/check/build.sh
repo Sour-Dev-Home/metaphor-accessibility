@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # check.sh's build and tests (ADR 0013): test selection, the pre-push build and tests, full's .NET checks, and the slow
 # and signatures stages. Sourced by scripts/check.sh only; it uses report and die from report.sh, and cached_pass,
-# record_pass, full_kinds, full_tree, take_lock and timed_step from run.sh.
+# record_pass, full_kinds, full_tree, take_lock and timed_step from run.sh, and pre_push_stage affected_pass_ok and
+# affected_why from affected.sh, which check.sh loads for pre-push.
 #
 # Run globals: full_dotnet_checks reads `solution` and `full_tree_id`, which main sets; pre_push_stage sets `reused`,
 # which main resets (its `root` and `solution` are local), and writes in main's `tmp`; both read `failures`, which
@@ -367,11 +368,12 @@ run_selected_pester() {
 # commit not fetched), it builds and tests the whole solution.
 pre_push_stage() {
   local zero=0000000000000000000000000000000000000000 local_ref local_sha remote_ref remote_sha base
-  local changed="" unknown=0 pushed=0 root solution trees=() tree cached=1 selection="" built=0
+  local changed="" unknown=0 pushed=0 root solution trees=() shas=() tree i cached=1 selection="" built=0 kind=""
   while read -r local_ref local_sha remote_ref remote_sha; do
     [ -n "$local_sha" ] && [ "$local_sha" != "$zero" ] || continue # a deleted branch pushes nothing
     pushed=1
     trees+=("$(git rev-parse "$local_sha^{tree}" 2> /dev/null || echo none)")
+    shas+=("$local_sha")
     base="$remote_sha"
     if [ "$base" = "$zero" ]; then
       base="$(git merge-base "$local_sha" origin/main 2> /dev/null)" || base=""
@@ -403,13 +405,24 @@ pre_push_stage() {
       return 0
     fi
   fi
-  for tree in "${trees[@]}"; do
+  # An affected pass (scripts/check/affected.sh, #2414) stands in only while the pushed commit's change since origin/main
+  # is still eligible for it; otherwise this push needs a full or pre-push pass, as before the trial.
+  for i in "${!trees[@]}"; do
+    tree="${trees[i]}"
     # shellcheck disable=SC2046 # full_kinds prints separate words
-    cached_pass "$tree" $(full_kinds) pre-push || cached=0
+    cached_pass "$tree" $(full_kinds) pre-push && continue
+    if [ "$unknown" -eq 0 ] && cached_pass "$tree" affected; then
+      if affected_pass_ok "$tree" "${shas[i]}"; then
+        kind="affected "
+        continue
+      fi
+      echo "pre-push: the affected pass for tree $tree doesn't cover this push ($affected_why), so it builds and tests"
+    fi
+    cached=0
   done
   if [ "$cached" -eq 1 ]; then
     reused=reused
-    echo "pre-push: reused the recorded pass for tree ${trees[*]}; no build or tests ran"
+    echo "pre-push: reused the recorded ${kind}pass for tree ${trees[*]}; no build or tests ran"
     return 0
   fi
   take_lock nowait

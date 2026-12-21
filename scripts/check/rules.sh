@@ -345,7 +345,7 @@ scan_files() {
     emit "${found_private[i]:-}"
   done
   case "$stage" in
-    rules | full)
+    rules | full | affected)
       if [ "$scan_scope" = all ]; then
         echo "scan: every tracked file (${#paths[@]}) in $((SECONDS - scan_started)) s"
       else

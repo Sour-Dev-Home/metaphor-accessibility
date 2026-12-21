@@ -44,11 +44,13 @@ shuffled code).
    with findings at file:line tagged CONFIRMED or PLAUSIBLE. Wait for it in the turn, fix every CONFIRMED bug, and list what you left in the
    report. It comes before the PR because auto-merge queues the PR at once (#1042), and before the full run so its
    fixes don't force a second one.
-5. **One full run**: stage everything (`git add -A`), then run `bash scripts/check.sh full` alone in its own call and
-   read its summary. It records the pass for that staged tree. Any later edit or `git add` makes a new tree that runs
-   in full again, so finish every change first.
-6. **In the security-review scope** (`scripts/ci/security-stamp.sh`): start `security-reviewer` in the foreground on
-   that same staged tree and wait for its stamp before you commit. It reads the full's summary
+5. **One check run**: stage everything (`git add -A`), then run `bash scripts/check.sh affected` alone in its own call
+   and read its summary. A change in one [scope](../contributors/reference/checks.md#affected-only-check) runs only
+   what it reaches; any other runs `full` by itself (a trial from 2026-12-20). It records the pass for that staged
+   tree. Any later edit or `git add` makes a new tree that runs again, so finish every change first.
+6. **In the security-review scope** (`scripts/ci/security-stamp.sh`), where `affected` always runs `full`: start
+   `security-reviewer` in the foreground on that same staged tree and wait for its stamp before you commit. It reads
+   the full's summary
    (`check-full-summary.<tree>` beside the pass record in the git folder) and starts no run; the stamp refuses without a
    recorded full for the staged tree.
    Never hand back staged, unstamped changes
