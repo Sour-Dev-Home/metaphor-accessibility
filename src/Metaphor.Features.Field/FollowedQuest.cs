@@ -121,9 +121,13 @@ public sealed class FollowedQuest
         return $"Following {called}. Next: {StepOf(route, state).Said}";
     }
 
-    /// <summary>The followed quest's step now, or null while none is followed.</summary>
+    /// <summary>The followed quest's step now, or null while none is followed or it is finished: the story leads again
+    /// at once, before <see cref="Poll"/> drops the choice.</summary>
     public FollowStep? Step() =>
-        Followed is { } quest && routes.Value.Of(quest) is { } route ? StepOf(route, questState(quest)) : null;
+        Followed is { } quest && routes.Value.Of(quest) is { } route && questState(quest) is var state &&
+        state is not (CompletedState or ExpiredState)
+            ? StepOf(route, state)
+            : null;
 
     /// <summary>The fields the followed quest's step is on, for the travel map's objective key, or null while none is
     /// followed.</summary>

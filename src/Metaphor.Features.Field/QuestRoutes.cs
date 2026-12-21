@@ -111,7 +111,12 @@ public sealed class QuestRoutes
                     : [];
                 var target = quest.GetProperty("target");
                 var turnIn = bounty ? clerks : TakenInBy(quest, people);
-                var closing = turnIn.Count > 0 ? QuestClosing.Talk : closings.GetValueOrDefault(id, QuestClosing.Unknown);
+                // With no talk and no turnIns row, a turn-in step in a script that no person runs (an init or event
+                // script, as quest 19's) is an event that ends it.
+                var closing = turnIn.Count > 0 ? QuestClosing.Talk
+                    : closings.TryGetValue(id, out var known) ? known
+                    : EndsInScript(quest) ? QuestClosing.Event
+                    : QuestClosing.Unknown;
                 byQuest[id] = new QuestRoute(
                     id, bounty, bounty ? clerks : [.. people.SelectMany(Spots)],
                     giver.ValueKind == JsonValueKind.Object && giver.TryGetProperty("follower", out var follower) &&
@@ -168,6 +173,12 @@ public sealed class QuestRoutes
         }
         return [];
     }
+
+    // Whether a turn-in step names a script that isn't a person's (npc/).
+    private static bool EndsInScript(JsonElement quest) =>
+        quest.GetProperty("ends").TryGetProperty("turnIn", out var turnIns) && turnIns.ValueKind == JsonValueKind.Array &&
+        turnIns.EnumerateArray().Select(turnIn => Text(turnIn, "script")).OfType<string>()
+            .Any(script => !script.StartsWith("npc/", StringComparison.Ordinal));
 
     // Each quest's closing with no turn-in talk (#2435): a follower's rank-up or an event.
     private static Dictionary<int, QuestClosing> Closings(JsonElement root)

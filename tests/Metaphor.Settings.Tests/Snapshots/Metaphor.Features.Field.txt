@@ -33,6 +33,7 @@ field.examineReach | Examine reach callouts | on | done
 field.fieldResult | Field Result box | on | done
 field.fieldResultItems | Field Result items | off | testing
 field.fieldStrikes | Field strike callouts | on | done
+field.followQuest | Follow a quest | off | testing
 field.gateWaits | What locked doors wait for | off | testing
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done

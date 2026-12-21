@@ -155,8 +155,23 @@ public sealed class ObjectiveLookAheadTests
         Assert.Equal([new TravelPlace(1, 9)], places.Find().Places);
         followed = ["f_0006_001"];
         Assert.Equal(ObjectivePlaces.NoQuestPlaceText, places.Find().Text);
+        followed = [];
+        Assert.Equal(ObjectivePlaces.NoQuestStepText, places.Find().Text);
         followed = null;
         Assert.Equal([new TravelPlace(0, 3)], places.Find().Places);
+    }
+
+    [Fact]
+    public void AFollowedQuestsStepInTheAreaTheMapWasOpenedFromIsSaid()
+    {
+        var links = TravelPlaceLinks.Parse("""{ "places": [ { "field": "f_0005_001", "region": 1, "place": 9 } ] }""");
+        var index = new ObjectiveFieldIndex(Points(), [], []);
+        var places = new ObjectivePlaces(AtRow(2), () => rows, index, links, () => "f_0005_001")
+        {
+            Followed = () => ["f_0005_001"],
+        };
+
+        Assert.Equal(ObjectivePlaces.QuestHereText, places.Find().Text);
     }
 
     [Fact]

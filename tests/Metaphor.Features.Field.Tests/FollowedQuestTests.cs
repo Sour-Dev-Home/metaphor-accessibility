@@ -10,7 +10,7 @@ public sealed class FollowedQuestTests
 {
     /// <summary>Quest 1: a giver on f_0001_001 whose script takes it in, a proven target on f_0002_001. Quest 2: a
     /// bounty, at the clerks. Quest 3: a follower's, ended by a rank-up. Quest 4: a guessed target, its destination
-    /// f_0003_001 only.</summary>
+    /// f_0003_001 only. Quest 5: a follower's, ended by an event script.</summary>
     internal const string Json = """
         {
           "format": 1,
@@ -34,7 +34,11 @@ public sealed class FollowedQuestTests
               "giver": { "follower": null, "people": [] },
               "target": { "proof": "guessed", "map": 50, "field": "f_0003_001",
                 "places": [ { "field": "f_0003_001", "at": [1.0, 2.0, 3.0] } ], "sites": [] },
-              "ends": { "turnIn": [] } }
+              "ends": { "turnIn": [] } },
+            { "id": 5, "kind": "quest",
+              "giver": { "follower": 8, "people": [] },
+              "target": { "proof": "guessed", "map": 60, "field": "f_0007_001", "places": [], "sites": [] },
+              "ends": { "turnIn": [ { "script": "init/fini_0007_002", "function": "init", "call": "Quest_SetState_Completed" } ] } }
           ],
           "turnIns": [ { "quest": 3, "kind": "follower", "follower": 7, "rank": 2 } ],
           "clerks": [ { "field": "f_0006_001", "name": "npc_clerk", "at": [10.0, 0.0, 20.0], "function": "talk01" } ]
@@ -110,6 +114,29 @@ public sealed class FollowedQuestTests
         Assert.Contains("follower gives it", giving.Said, StringComparison.Ordinal);
         Assert.False(ready.Leads);
         Assert.Contains("rank-up", ready.Said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATurnInInAScriptNoPersonRunsIsAnEvent()
+    {
+        var ready = FollowedQuest.StepOf(Routes.Of(5)!, FollowedQuest.ReadyState);
+
+        Assert.Equal(QuestClosing.Event, Routes.Of(5)!.Closing);
+        Assert.False(ready.Leads);
+        Assert.StartsWith("an event ends it", ready.Said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFinishedQuestHasNoStepBeforeThePollDropsIt()
+    {
+        states[1] = 2;
+        var follow = Follow();
+        follow.Toggle(1, "Made-up Quest");
+
+        states[1] = FollowedQuest.CompletedState;
+
+        Assert.Null(follow.Step());
+        Assert.Null(follow.Fields());
     }
 
     [Fact]
