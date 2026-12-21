@@ -45,12 +45,13 @@ public static class Quests
 
     /// <summary>Values read from the data only, not from the game's code or a session. The appear and leave flags, the
     /// hiding pairs, the calendar gates and <c>spawns</c> are proven from <c>0x55d5e0</c> and <c>0x55ce20</c> (#2249). A
-    /// start or end step whose script gives its quest number is the script's own (#2427), so <c>starts</c> and
-    /// <c>ends</c> are not listed: <c>handsIn</c> stands for a negative count taking the item, <c>flags</c> for the
-    /// ending's flags being the quest's own. Writing adds <c>by</c> when a step's <c>by</c> is
-    /// <c>table</c>.</summary>
+    /// start or end step whose script gives its quest number (<c>by: script</c>, #2427) still rests on two readings no
+    /// session has confirmed: that a talk's <c>this</c> is its script's top-level object, and that the engine calls a
+    /// helper with no number the script doesn't pass; so <c>starts</c> and <c>ends</c> stay listed until a by-ear check
+    /// (#2437). <c>handsIn</c> stands for a negative count taking the item, <c>flags</c> for the ending's flags being
+    /// the quest's own. Writing adds <c>by</c> when a step's <c>by</c> is <c>table</c>.</summary>
     public static IReadOnlyList<string> Unverified { get; } =
-        ["chapter", "giver", "virtue", "enemies", "at", "handsIn", "flags", "places"];
+        ["chapter", "giver", "virtue", "enemies", "at", "starts", "ends", "handsIn", "flags", "places"];
 
     private const int BountyType = 4;
 

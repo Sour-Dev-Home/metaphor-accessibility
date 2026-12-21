@@ -68,6 +68,14 @@ public sealed class QuestScripts
     /// (<see cref="ClerkFunction"/>).</summary>
     public const string ClerkScript = "npc/npc_BARRACK";
 
+    /// <summary>Functions left out as dev leftovers. <c>collision/f_1101_003</c>'s <c>script_skip_sample</c> accepts,
+    /// sets ready and reports quest 1 by a local; no script calls it, the one hit volume that runs it stands at the
+    /// field's origin on no walk area (<c>data/fields/maps/f_1101_003.json</c>), and its event is named
+    /// <c>script_sample</c> (docs/findings/side-quests-static.md, #2427). That the player can't reach it is a judgement
+    /// from those three <c>[NEEDS VERIFICATION]</c>.</summary>
+    public static IReadOnlySet<(string Script, string Function)> DevLeftovers { get; } =
+        new HashSet<(string, string)> { ("collision/f_1101_003", "script_skip_sample") };
+
     private const string ScriptRoot = "COMMON/field/source/script/";
     private const string TitleScripts = "COMMON/game/title/";
     private const string BagCall = "AddBagItem";
@@ -116,7 +124,8 @@ public sealed class QuestScripts
             }
             var name = path.StartsWith(ScriptRoot, StringComparison.Ordinal) ? path[ScriptRoot.Length..^".cnut".Length] : path;
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            byScript[name] = [.. ScriptCallArgs.ReadScript(functions).Where(f => f.Function.Name is not null && seen.Add(f.Function.Name))
+            byScript[name] = [.. ScriptCallArgs.ReadScript(functions)
+                .Where(f => f.Function.Name is not null && seen.Add(f.Function.Name) && !DevLeftovers.Contains((name, f.Function.Name)))
                 .Select(f => (f.Function.Name!, f.Calls))];
         }
         return new(byScript);

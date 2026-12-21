@@ -24,7 +24,7 @@ nothing here has been heard in the game. "Chapter" is our word for a main missio
 | | Count of 57 (47 quests, 10 bounties) |
 |---|---|
 | A giver found: a placed person, the clerk, a field script or a follower | 53 (38 placed, 8 a script, 7 a follower); 4 none |
-| A start found (`starts.accept`) | 43 (1 in, 131 out with #2427) |
+| A start found (`starts.accept`) | 42 (131 out with #2427) |
 | An end found (`ends.ready` or `ends.turnIn`) | 42 (37 a report or completion, 20 a ready call; 41, 35 and 15 before #2427) |
 | A target with a position | 53: 25 from a site or person (52's cut off); 13 placed from their scripts (#2426: 6 a person, 3 enemy spawns, 1 a door, 1 a chest, 2 several kinds) and 15 at their field's first arrival, a fallback; 4 on a field with no world model file |
 | A chapter | 28 (unchanged from [the quest note](quests-and-bounties-static.md)) |
@@ -122,13 +122,15 @@ That a talk's `this` is the object its script's top level filled is read from th
 scripts that have one now resolve, each to the number in its script's name, and none is left unknown; the
 `Quest_GetStatus` reads of other quests (`npc/npc_QUEST_003_001` reads 6) keep their own constants.
 
-New steps on build 548ddc95, before → after #2427 (`quests.json`): starts 43 → 43, ends 41 → 42, report or completion 35
-→ 37, ready 15 → 20, givers 53 → 53 (the generator's giver doesn't read the calls). Every start and end step is
-`by: script`; none is the people table's. The changes:
+New steps on build 548ddc95, before → after #2427 (`quests.json`): starts 43 → 42, ends 41 → 42, report or completion 35
+→ 36, ready 15 → 20, givers 53 → 53 (the generator's giver doesn't read the calls). Every start and end step is
+`by: script`; none is the people table's. They stay in the file's `unverified` list all the same: each rests on the
+two readings above (a talk's `this`, and no other number from the engine), which no session has confirmed; the by-ear
+step is on #2437. The changes:
 
 | Quest | Change | From |
 |---|---|---|
-| 1 | a start, a ready and a report, and battle 601 | `collision/f_1101_003:script_skip_sample`, run by a hit volume of that name at the field's origin, on no walk area; its event is `script_sample`, so whether the player can reach it is `[NEEDS VERIFICATION]` |
+| 1 | none: `collision/f_1101_003:script_skip_sample` would give a start, a ready, a report and battle 601, but the generator leaves it out as a dev leftover (`QuestScripts.DevLeftovers`): no script calls it, the one hit volume that runs it stands at the field's origin on no walk area, and its event is `script_sample`; that the player can't reach it is a judgement from those `[NEEDS VERIFICATION]` | — |
 | 12 | a second start | the clerk's `talk01` |
 | 10, 14, 16, 21, 46, 63, 80, 112, 134 | a second report | the clerk's `talk01` |
 | 46, 63, 80, 112, 134 | a ready step | a town person's `talk01` (`npc/npc_T01_N6` for 46, `npc/npc_T03_N5` 63, `npc/npc_T03_N10` 80, `npc/npc_T05_N3` 112, `npc/npc_T05_N4` 134), each with a local |
@@ -155,7 +157,7 @@ second report, in `npc/npc_NEWS`, comes first by name).
   them ready, so they may end in the engine or an event's own data `[NEEDS VERIFICATION]`.
 - **131:** no call passes 131 at all.
 
-**No start found** for 14, by the same search: the follower quests 8, 18, 27, 88, 89 and 113 and quest 19 (a follower
+**No start found** for 15, by the same search: quest 1 (a door script sets it ready; see the left-out function below); the follower quests 8, 18, 27, 88, 89 and 113 and quest 19 (a follower
 giver; no call in any script but the title test menu, their followers' included, accepts one of their numbers); 59 and 100 (a script ends
 them, nothing accepts them by number: they may open without an accept `[NEEDS VERIFICATION]`); and 4, 29,
 33, 35 and 131 for the reasons above.
@@ -342,7 +344,7 @@ What the mod guides today, from the player docs (`docs/players/reference/keys-an
 this note. In Git Bash from the repository root:
 
 1. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --quests base.cpk` prints `57 quests, 10 bounties,
-   40 targets proven, 28 with a chapter, 43 with an accept, 42 with an end (41 before #2427), 28 targets placed from their scripts (15 by
+   40 targets proven, 28 with a chapter, 42 with an accept (43 before #2427), 42 with an end (41 before #2427), 28 targets placed from their scripts (15 by
    an arrival only), 4 left unplaced` and writes `data/quests/quests.json`; then
    `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` writes the report and prints
    `total quest-reach: 8 lines on 7 fields` among its totals (14 lines on 11 fields before #2428, 37 on 24 before

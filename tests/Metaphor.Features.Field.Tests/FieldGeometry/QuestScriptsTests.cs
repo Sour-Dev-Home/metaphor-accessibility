@@ -113,8 +113,8 @@ public sealed class QuestScriptsTests
         using var doc = JsonDocument.Parse(json);
         // The made-up talks pass a number their script doesn't show, so their steps are the people table's (#2427).
         var unverified = doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()).ToList();
-        Assert.DoesNotContain("starts", unverified);
-        Assert.DoesNotContain("ends", unverified);
+        Assert.Contains("starts", unverified);
+        Assert.Contains("ends", unverified);
         Assert.Contains("by", unverified);
         var quest = Assert.Single(doc.RootElement.GetProperty("quests").EnumerateArray());
         Assert.Equal("talk01", quest.GetProperty("starts").GetProperty("accept")[0].GetProperty("function").GetString());
@@ -188,7 +188,26 @@ public sealed class QuestScriptsTests
         var json = Quests.Write(Quests.Build(records, [], people, [], joins, SlotScripts()), joins);
 
         using var doc = JsonDocument.Parse(json);
-        Assert.DoesNotContain("by", doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()));
+        var unverified = doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.DoesNotContain("by", unverified);
+        // Steps the script resolves stay unverified until a session confirms the readings they rest on (#2437).
+        Assert.Contains("starts", unverified);
+        Assert.Contains("ends", unverified);
+    }
+
+    [Fact]
+    public void TheDevSampleFunctionIsLeftOut()
+    {
+        var scripts = new Dictionary<string, byte[]>
+        {
+            [Root + "collision/f_1101_003.cnut"] = Script(Fn("script_skip_sample", ("ACCEPT_QUEST", [7L]), ("REPORT_QUEST", [7L])),
+                Fn("c001", ("REPORT_QUEST", [7L]))),
+        };
+
+        var loop = QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p)).For(7, []);
+
+        Assert.Empty(loop.Accepts);
+        Assert.Equal([new QuestStep("collision/f_1101_003", "c001", "REPORT_QUEST")], loop.TurnIns);
     }
 
     // A QUEST table holding quest 7 alone: a type 3 row whose +0x1a is its own index, everything else unset.
