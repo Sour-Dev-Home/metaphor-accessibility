@@ -209,6 +209,35 @@ public sealed class AreaDescriptionsTests
     // Chapter 11's new maps (#2237, docs/findings/chapter11-story-steps-static.md): the last dungeon, f_0162_001 to _010.
     private static readonly int[] ChapterElevenMaps = [577, 578, 579, 580, 581, 582, 583, 584, 585, 586];
 
+    // The 47 released side-dungeon maps (#2423, docs/findings/optional-side-dungeons-static.md): the 17 entrances, the 12
+    // floors with a boss door and the floors without one, and the end rooms. Map ids only.
+    private static readonly int[] SideDungeonMaps =
+    [
+        245, 246, 248, 254, 255, 269, 270, 272, 273, 284, 285, 286, 293, 294, 295, 302, 303, 304, 308, 309, 310, 311, 312,
+        313, 314, 315, 316, 317, 318, 319, 329, 330, 331, 332, 333, 334, 344, 345, 346, 359, 360, 361, 362, 363, 371, 372,
+        373,
+    ];
+
+    // The two maps the ferry's ride reaches (#2440), released with it and not side dungeons.
+    private static readonly int[] FerryMaps = [11, 42];
+
+    [Fact]
+    public void EverySideDungeonMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.Equal(47, SideDungeonMaps.Distinct().Count());
+        Assert.All(SideDungeonMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
+    [Fact]
+    public void EveryFerryMapListedHasADraftDescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All(FerryMaps, map => Assert.True(!string.IsNullOrWhiteSpace(shipped.Of(map)) && shipped.IsDraft(map)));
+    }
+
     [Fact]
     public void EveryChapterElevenMapListedHasADraftDescription()
     {
@@ -301,7 +330,7 @@ public sealed class AreaDescriptionsTests
         Assert.Empty(problems);
         Assert.Equal(ChapterOneMaps.Concat(ChapterThreeMaps).Concat(ChapterFourMaps).Concat(ChapterFiveMaps).Concat(ChapterSixMaps)
             .Concat(ChapterSevenMaps).Concat(ChapterEightMaps).Concat(ChapterNineMaps).Concat(ChapterTenMaps)
-            .Concat(ChapterElevenMaps).Order(),
+            .Concat(ChapterElevenMaps).Concat(SideDungeonMaps).Concat(FerryMaps).Order(),
             shipped.Maps.Order());
     }
 
