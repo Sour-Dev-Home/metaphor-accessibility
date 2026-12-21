@@ -128,17 +128,18 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // into a list of resolutions the game builds at run time (no message names them), and row 1 moved 45 between
         // 0 and 1 and set 44 to 0 and back, so 45 is Screen Mode. Its words are case 0x2d's list in the value-widget
         // switch (0xc18a90, docs/findings/graphics-value-names-static.md), entry n for value n: serials 11631, 11630,
-        // 11629, System_select_name_PC_13, _12, _11; heard by ear is [NEEDS VERIFICATION]. Resolution (44) and Monitor
-        // (no dword moved) aren't pinned: Resolution's words are a list the game builds at run time (case 0x2c), and
-        // Monitor's setting isn't known.
+        // 11629, System_select_name_PC_13, _12, _11; heard by ear is [NEEDS VERIFICATION]. Resolution (44) indexes a
+        // list the game builds at run time (case 0x2c), read from memory (DisplayModeIds,
+        // docs/findings/display-mode-list-static.md). Monitor (no dword moved) isn't pinned: its setting isn't known.
         new(Page: SettingsPages.DisplayPage.Row, Total: 4, NameLabels:
         [
             "System_subject_name_PC_42", "System_subject_name_PC_43", "System_subject_name_PC_44",
             "System_subject_name_PC_45",
         ])
         {
-            ValueIds = [null, 45, null, 47],
-            TestedIds = Pinned1087.Union([45]).ToHashSet(),
+            ValueIds = [44, 45, null, 47],
+            TestedIds = Pinned1087.Union([44, 45]).ToHashSet(),
+            DisplayModeIds = new HashSet<int> { 44 },
             ValueChoices =
             [
                 null,
@@ -243,6 +244,10 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// <summary>Whether <paramref name="id"/> is pinned to one of these rows, counting <see cref="TestedIds"/> only when
     /// <paramref name="tested"/>.</summary>
     public bool Pins(int id, bool tested) => ValueIds.Contains(id) && (tested || !TestedIds.Contains(id));
+
+    /// <summary>The setting IDs in <see cref="ValueIds"/> whose value is an index into the game's display-mode list
+    /// (<see cref="Core.Menus.DisplayMode"/>, #2464), said as the mode it picks; empty when none was given.</summary>
+    public IReadOnlySet<int> DisplayModeIds { get; init; } = new HashSet<int>();
 
     /// <summary>The setting IDs in <see cref="ValueIds"/> said only while their speech is tested
     /// (<see cref="MenusFeature.SettingsValues"/>); empty when none was given.</summary>

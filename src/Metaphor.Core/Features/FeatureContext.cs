@@ -169,6 +169,10 @@ public sealed class FeatureContext
     /// 5 expired; null when it can't be read.</summary>
     public Func<int, int?> QuestState { get; init; } = _ => null;
 
+    /// <summary>The game's display mode at an index of its list (#2464, <see cref="Menus.DisplayMode"/>), or null when
+    /// it can't be read.</summary>
+    public Func<int, Menus.DisplayMode?> DisplayMode { get; init; } = _ => null;
+
     /// <summary>The <c>Calendar_Message</c> labels the Calendar's day panel shows for a month and day (#193,
     /// <see cref="Menus.CalendarEvents"/>), or null when unread; never null itself.</summary>
     public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;

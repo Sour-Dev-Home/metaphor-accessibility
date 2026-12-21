@@ -58,6 +58,7 @@ public static class RecordedReads
             TravelPosition = () => b.Read("TravelPosition", null, reads.TravelPosition),
             PickupTaken = pickup => b.Read("PickupTaken", RecordJson.Args(pickup), () => reads.PickupTaken(pickup)),
             QuestState = quest => b.Read("QuestState", RecordJson.Args(quest), () => reads.QuestState(quest)),
+            DisplayMode = index => b.Read("DisplayMode", RecordJson.Args(index), () => reads.DisplayMode(index)),
             Bgm = () => b.Read("Bgm", null, reads.Bgm),
             CalendarEventLabels = (month, day) =>
                 b.Read("CalendarEventLabels", RecordJson.Args(month, day), () => reads.CalendarEventLabels(month, day)),

@@ -43,6 +43,10 @@ public sealed class SettingsFocus : IScreenObserver
     /// </summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 
+    /// <summary>The game's display mode at an index of its list (#2464, <see cref="Core.Menus.DisplayMode"/>), which
+    /// Resolution says; null when unread, and then the index is said.</summary>
+    public Func<int, DisplayMode?> DisplayMode { get; init; } = _ => null;
+
     /// <summary>The game's live bindings, for the key the first-launch brightness screen's hint names.</summary>
     public BoundKeys BoundKeys { get; init; } = BoundKeys.Defaults;
 
@@ -133,7 +137,10 @@ public sealed class SettingsFocus : IScreenObserver
         ArgumentNullException.ThrowIfNull(tabs);
         this.announcer = announcer;
         text = new SettingsText(messages, cleaner);
-        pageRows = new SettingsRowSpeech(messages, cleaner, rows, () => TestedRowIds(), () => LearnRowIds());
+        pageRows = new SettingsRowSpeech(messages, cleaner, rows, () => TestedRowIds(), () => LearnRowIds())
+        {
+            DisplayMode = index => DisplayMode(index),
+        };
         keyConfig = new KeyConfigSpeech(text, tabs, () => KeyBindings(), key => KeyName(key));
         settle = clock.CreateTimer(_ => SaySettled(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
