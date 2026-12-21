@@ -1,4 +1,7 @@
+using System.Numerics;
 using System.Text.Json;
+using Metaphor.Core.Navigation;
+using Metaphor.Core.Tests.Navigation;
 using Metaphor.FieldGeometry;
 
 namespace Metaphor.Features.Field.Tests.FieldGeometry;
@@ -71,13 +74,14 @@ public sealed class QuestReachLinksTests
             new HashSet<int> { 1014 }, new HashSet<string> { "f_0003_003" });
 
         Assert.Equal([new TalkVolume("f_0013_010", "collision_001", 1014)], talks);
-        Assert.Equal([new Landing("f_0003_003", 4, "npc/npc_ferry", "jump_club", 10)], landings);
+        Assert.Equal([new Landing("f_0003_003", 4, "npc/npc_ferry", "jump_club", 10, "Func_CallField_MapID")], landings);
         Assert.Empty(doors);
         var json = QuestReachLinks.Write(talks, landings, [new BossDoor("f_0186_002", "door_0002", [113])], []);
         using var doc = JsonDocument.Parse("{\"quests\": []" + json + "}");
         Assert.Equal("collision_001", doc.RootElement.GetProperty("talks")[0].GetProperty("volume").GetString());
         Assert.Equal(4, doc.RootElement.GetProperty("landings")[0].GetProperty("position").GetInt32());
         Assert.Equal(10, doc.RootElement.GetProperty("landings")[0].GetProperty("map").GetInt32());
+        Assert.Equal("Func_CallField_MapID", doc.RootElement.GetProperty("landings")[0].GetProperty("call").GetString());
         Assert.Equal(113, doc.RootElement.GetProperty("bossDoors")[0].GetProperty("quests")[0].GetInt32());
     }
 
@@ -87,7 +91,7 @@ public sealed class QuestReachLinksTests
         {"field": "f_0001_001", "volumes": [
           {"name": "collision_001", "kind": 1, "at": [100.0, 0.0, 100.0]},
           {"name": "collision_002", "kind": 2, "at": [400.0, 0.0, 100.0]},
-          {"name": "collision_003", "kind": 2, "at": [103.0, 5.0, 97.0]},
+          {"name": "collision_003", "kind": 2, "at": [103.0, 5.0, 97.0], "size": [80.0, 60.0, 50.0], "turn": 0.0},
           {"name": "collision_004", "kind": 2, "at": null}]}
         """).RootElement;
 
@@ -147,4 +151,55 @@ public sealed class QuestReachLinksTests
         Assert.Equal([new RideBoarding("f_0001_001", "collision_003", new(103, 5, 97), "npc/npc_boat")],
             FerryRides.Parse("{\"quests\": []" + json + "}").Boardings);
     }
+
+    // A person whose talk volume's centre is off the walk data is boarded where the standing point says, given the
+    // volume's box; with no point, at its centre.
+    [Fact]
+    public void ABoardingIsAtTheStandingPointWhenThereIsOne()
+    {
+        PromptBox? seen = null;
+        var boardings = QuestReachLinks.Boardings(Person("npc_boat"), f => f == "f_0001_001" ? BoardingWorld : null, [Ride],
+            (field, box) => (seen = box) is not null && field == "f_0001_001" ? new Vector3(130, 5, 110) : null);
+
+        Assert.Equal([new RideBoarding("f_0001_001", "collision_003", new(130, 5, 110), "npc/npc_boat")], boardings);
+        Assert.Equal(new PromptBox(new(103, 5, 97), 40, 30, 50), seen);
+        Assert.Equal(new Vector3(103, 5, 97),
+            Assert.Single(QuestReachLinks.Boardings(Person("npc_boat"), f => f == "f_0001_001" ? BoardingWorld : null, [Ride],
+                (_, _) => null)).At);
+    }
+
+    // 32 by 32 cells of 10 units, walkable only from column 20 (x 200) on.
+    private static WalkGraph Shore()
+    {
+        const int size = 32;
+        var layer = NavBytes.Layer.Open(0, 0, size, 10);
+        var areas = new byte[size * size];
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                areas[x + (y * size)] = (byte)(x >= 20 ? 63 : 0);
+            }
+        }
+        return new WalkGraph(NavMeshFile.Parse(NavBytes.File([(layer with { Areas = areas }).Entry()], cellSize: 10,
+            tileCells: size))!);
+    }
+
+    [Fact]
+    public void AVolumeWhoseCentreIsOffTheWalkDataIsStoodInAtItsNearestWalkableGround()
+    {
+        var box = new PromptBox(new(50, 0, 165), 200, 50, 50);
+
+        var at = QuestReachLinks.StandingPoint(Shore(), box);
+
+        Assert.NotNull(at);
+        Assert.True(box.Holds(at.Value));
+        Assert.Equal((205f, 165f), (at.Value.X, at.Value.Z));
+    }
+
+    [Theory]
+    [InlineData(250f, 200f)] // its centre is on walkable ground
+    [InlineData(50f, 50f)] // no walkable ground inside it
+    public void AVolumeOnOrAwayFromTheWalkDataHasNoStandingPoint(float x, float halfX) =>
+        Assert.Null(QuestReachLinks.StandingPoint(Shore(), new PromptBox(new(x, 0, 160), halfX, 50, 50)));
 }

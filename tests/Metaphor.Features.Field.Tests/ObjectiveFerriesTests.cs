@@ -19,9 +19,12 @@ public sealed class ObjectiveFerriesTests
     private readonly HashSet<string> released = ["f_0001_002", "f_0001_003", "f_0001_004"];
     private readonly List<RideBoarding> boardings = [new("f_0001_002", "collision_009", new(300, 50, 300), Script)];
 
-    // The boat's script lands on map 9 (f_0001_004) at arrival 2, and on map 7 itself.
+    // The boat's script lands on map 9 (f_0001_004) at arrival 2, and on map 7 itself, both by boat.
     private readonly List<RideLanding> landings =
-        [new("f_0001_004", 9, 2, Script), new("f_0001_002", Map, 0, Script)];
+        [new("f_0001_004", 9, 2, Script, FerryRides.FerryCall), new("f_0001_002", Map, 0, Script, FerryRides.FerryCall)];
+
+    // The game's name for each map; none known by default.
+    private readonly Dictionary<int, string> names = [];
 
     private StoryTriggers table = StoryTriggers.Empty;
     private bool ridesOn = true;
@@ -34,7 +37,8 @@ public sealed class ObjectiveFerriesTests
         new FittedMapToWorld(new Dictionary<string, MapConversion>()), [],
         exits: new ExitFallback(
             new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())),
-            () => exits, Rides: new FerryRides(() => (boardings, landings), FieldOf, released.Contains, () => ridesOn)),
+            () => exits, Rides: new FerryRides(
+                () => (boardings, landings), FieldOf, released.Contains, () => ridesOn, names.GetValueOrDefault)),
         story: new StoryTriggerGuess(table, (_, _) => new Dictionary<string, IReadOnlyList<Vector3>>(), () => story));
 
     // The objective's marker is on map 9's field.
@@ -65,6 +69,39 @@ public sealed class ObjectiveFerriesTests
         Assert.Null(answer.Target);
         Assert.Equal("Ferry here. Talk and ride toward the objective", answer.Text);
         Assert.Equal(FerryRides.TargetName, answer.Exit!.Unit.Name);
+    }
+
+    [Fact]
+    public void AtTheFerryItNamesTheStop()
+    {
+        MarkerOnMap9();
+        names[9] = "Made-up Quay";
+
+        var answer = Guide().Find(Map, At(300, 50, 300));
+
+        Assert.Equal("Ferry here. Ride to Made-up Quay", answer.Text);
+    }
+
+    // A ride the same person gives by another call (a dungeon's way back) isn't the ferry, so O doesn't offer it.
+    [Fact]
+    public void ARideByAnotherCallIsNotTheFerry()
+    {
+        MarkerOnMap9();
+        landings[0] = landings[0] with { Call = "MAP_CHANGE" };
+
+        var guide = Guide();
+
+        Assert.Null(guide.Find(Map, At(0, 50, 0)).Target);
+        Assert.DoesNotContain("collision_009->9", guide.Describe("key", Map, At(0, 50, 0)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARideWhoseCallIsUnknownIsNotTheFerry()
+    {
+        MarkerOnMap9();
+        landings[0] = landings[0] with { Call = null };
+
+        Assert.Null(Guide().Find(Map, At(0, 50, 0)).Target);
     }
 
     // Reaching the ferry on the walk says the same line: it is a way on, not the objective.
@@ -152,12 +189,19 @@ public sealed class ObjectiveFerriesTests
         var (readBoardings, readLandings) = FerryRides.Parse("""
             {"format": 1, "quests": [],
              "boardings": [{"field": "f_0001_002", "volume": "collision_009", "at": [300.0, 50.0, 300.0], "script": "npc/npc_boat"}],
-             "landings": [{"field": "f_0001_004", "map": 9, "position": 2, "script": "npc/npc_boat", "function": "go"}]}
+             "landings": [{"field": "f_0001_004", "map": 9, "position": 2, "script": "npc/npc_boat", "function": "go", "call": "MAP_CHANGE_BOAT"},
+                          {"field": "f_0001_003", "map": 8, "position": 0, "script": "npc/npc_boat", "function": "back", "call": null}]}
             """);
 
         Assert.Equal([new RideBoarding("f_0001_002", "collision_009", new(300, 50, 300), Script)], readBoardings);
-        Assert.Equal([new RideLanding("f_0001_004", 9, 2, Script)], readLandings);
+        Assert.Equal([new RideLanding("f_0001_004", 9, 2, Script, FerryRides.FerryCall), new RideLanding("f_0001_003", 8, 0, Script, null)],
+            readLandings);
     }
+
+    [Fact]
+    public void ALandingWithoutItsCallIsRefused() => Assert.Throws<FormatException>(() => FerryRides.Parse("""
+        {"boardings": [], "landings": [{"field": "f_0001_004", "map": 9, "position": 2, "script": "npc/npc_boat"}]}
+        """));
 
     [Fact]
     public void AQuestsFileWithoutBoardingsIsRefused() =>
@@ -170,13 +214,15 @@ public sealed class ObjectiveFerriesTests
         var shipped = FerryRides.Shipped(problem => Assert.Fail(problem));
         static bool Released(string name) =>
             MapIconPoints.FileOf(name) is { } file && Metaphor.Core.Navigation.FieldLinks.For(file.A, file.B) is not null;
-        var rides = new FerryRides(() => shipped, map => map == 10 ? (3, 3) : null, Released, () => true);
+        var rides = new FerryRides(() => shipped, map => map == 10 ? (3, 3) : null, Released, () => true, _ => null);
 
         var from10 = rides.From(10);
 
         Assert.Contains(from10, ride => ride.To == new MapCall(11, 1));
         Assert.All(shipped.Boardings, boarding => Assert.True(Released(boarding.Field), boarding.Field));
         Assert.All(from10, ride => Assert.Contains(shipped.Landings, landing => landing.Map == ride.To.Map && Released(landing.Field)));
+        Assert.Contains(shipped.Landings, landing => landing.Call == FerryRides.FerryCall);
+        Assert.Contains(shipped.Landings, landing => landing.Call is not null && landing.Call != FerryRides.FerryCall);
     }
 
     private static StoryTriggers StoryTowardMap9() => new(0x1165, 0x1170,
