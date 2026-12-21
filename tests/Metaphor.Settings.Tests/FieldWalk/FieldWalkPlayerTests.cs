@@ -269,6 +269,35 @@ public sealed class FieldWalkPlayerTests
         Assert.Equal("9 j1 (0, 900)", Sweep.Crossed(game));
     }
 
+    // #2394: the route keeps out of a jump-off spot (map 223's o_j: a kind 6 spot that lands on no walkable area) and walks
+    // round it. Without the mark the same spot is walked into, and the jump starts.
+    [Fact]
+    public void TheRouteWalksRoundAJumpOffSpot()
+    {
+        var hall = TestMaps.Square with
+        {
+            World = new InMemoryWorldModel(new WorldMap(
+                3, "Market Square", 9002, 1, [new Ground(-600, -200, 600, 1200, 0)],
+                [
+                    new PlacedThing("o_j1", ThingKind.Crossing, 0, 0, 500, Box: new Box(300, 100), Rise: 500,
+                        Lands: new Arrival(3, 0, 0, 100), Auto: true, JumpsOff: true),
+                    new PlacedThing("scene-0", ThingKind.Trigger, 0, 0, 1000, Radius: 100),
+                ])),
+            Flags = new InMemoryFlagGraph(
+                [TestMaps.EnterTheInn],
+                new FlagEvent(3, "scene-0", TriggerKind.WalkIn, [new FlagChange(TestMaps.SpeakToTheInnkeeper, true)])),
+            Waypoints = [(3, 0, 0, 1000)],
+            Goal = new WalkGoal(TestMaps.SpeakToTheInnkeeper, 3, 0, 1000),
+        };
+        using var field = VirtualField.Start(hall);
+        var session = new WalkSession(field, 60_000);
+
+        new ScriptedRoutePlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Empty(session.Game.Crossed);
+    }
+
     // A confirm in a jump on entry's box does nothing: the game starts it on entry alone.
     [Fact]
     public void AConfirmInAJumpOnEntrysBoxDoesNotCross()
