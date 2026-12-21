@@ -213,6 +213,7 @@ public static class ModComposition
             VoiceLanguage = reads.VoiceLanguage,
             TextLanguage = reads.TextLanguage,
             StoryFlag = reads.StoryFlag,
+            TravelPosition = reads.TravelPosition,
             MissionKind = reads.MissionKind,
             PickupTaken = reads.PickupTaken,
             CalendarEventLabels = reads.CalendarEventLabels,

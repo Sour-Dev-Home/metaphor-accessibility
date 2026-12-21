@@ -91,6 +91,9 @@ public sealed record GameReads
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
+    /// <summary>The travel map region and point the player is at (#2201); null when unread.</summary>
+    public Func<Core.Menus.TravelPlace?> TravelPosition { get; init; } = () => null;
+
     /// <summary>Reads one pickup's gather bit by number (#1584); null when it can't be read.</summary>
     public Func<int, bool?> PickupTaken { get; init; } = _ => null;
 

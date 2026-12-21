@@ -93,6 +93,9 @@ public sealed record ModPorts
     /// <summary>The travel map's list.</summary>
     public ITravelMapList? TravelMapList { get; init; }
 
+    /// <summary>The travel map's dev-mode days check.</summary>
+    public ITravelDaysCheck? TravelDays { get; init; }
+
     /// <summary>The Archetype tree's list.</summary>
     public IArchetypeTreeList? ArchetypeTreeList { get; init; }
 
@@ -137,6 +140,7 @@ public sealed record ModPorts
             StoryPopups = context.Find<StoryPopups>(),
             TravelMap = context.Find<TravelMapDestination>(),
             TravelMapList = context.Find<TravelMapList>(),
+            TravelDays = context.Find<TravelDaysCheck>(),
             ArchetypeTreeList = context.Find<ArchetypeTreeList>(),
             FieldMapName = context.Find<FieldMapName>(),
             SaveSlotRows = context.Find<SaveSlotRows>(),

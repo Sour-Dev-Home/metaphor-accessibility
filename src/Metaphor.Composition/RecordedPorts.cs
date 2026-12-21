@@ -64,6 +64,7 @@ public static class RecordedPorts
             StoryPopups = ports.StoryPopups is { } stories ? new Stories(stories, r) : null,
             TravelMap = ports.TravelMap is { } destination ? new Destination(destination, r) : null,
             TravelMapList = ports.TravelMapList is { } mapList ? new MapList(mapList, r) : null,
+            TravelDays = ports.TravelDays is { } days ? new Days(days, r) : null,
             ArchetypeTreeList = ports.ArchetypeTreeList is { } tree ? new Tree(tree, r) : null,
             FieldMapName = ports.FieldMapName is { } mapName ? new MapName(mapName, r) : null,
             SaveSlotRows = ports.SaveSlotRows is { } rows ? new SaveRows(rows, r) : null,
@@ -336,6 +337,27 @@ public static class RecordedPorts
         {
             Call(r, "StoryPopups.WindowUpdated", window, id, page, shown);
             inner.WindowUpdated(window, id, page, shown);
+        }
+    }
+
+    private sealed class Days(ITravelDaysCheck inner, IRecorder r) : ITravelDaysCheck
+    {
+        public void Pointed(int? region, int destination)
+        {
+            Call(r, "TravelDays.Pointed", region, destination);
+            inner.Pointed(region, destination);
+        }
+
+        public void Counted(int region, int days)
+        {
+            Call(r, "TravelDays.Counted", region, days);
+            inner.Counted(region, days);
+        }
+
+        public void Done()
+        {
+            Call(r, "TravelDays.Done");
+            inner.Done();
         }
     }
 

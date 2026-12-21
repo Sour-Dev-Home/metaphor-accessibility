@@ -102,6 +102,9 @@ internal static class HookServicesBuilder
             TextLanguage = textLanguage.Read,
             Voice = () => window.Read() is > 0 ? voiceController.Read() : null,
             StoryFlag = gameData.StoryFlag,
+            TravelPosition = () => gameData.WeatherKeys() is { } keys
+                ? new Core.Menus.TravelPlace(keys.Counter30, keys.Counter31)
+                : null,
             PickupTaken = gameData.PickupTaken,
             // Read only, never hooked; each call walks the sound object list afresh (BgmObjectRead).
             Bgm = bgmObject.State,
@@ -213,6 +216,7 @@ internal static class HookServicesBuilder
             MapJumps = devMode.IsOn ? ports.MapJumps : null,
             MovieCuePause = ports.MovieCuePause,
             TravelMapList = ports.TravelMapList,
+            TravelDays = ports.TravelDays,
             ArchetypeTreeList = ports.ArchetypeTreeList,
             MissionKind = missionKind,
             MissionTable = missionTable,

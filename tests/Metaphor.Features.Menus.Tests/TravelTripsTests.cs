@@ -4,8 +4,8 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Menus.Tests;
 
-/// <summary>The travel map's trip line (#2201): whether a destination is open, from the travel data's shape
-/// (docs/findings/travel-network-static.md). Made-up data and file text only.</summary>
+/// <summary>The travel map's trip line (#2201): a trip's days and whether a destination is open, from the travel data's
+/// shape (docs/findings/travel-network-static.md). Made-up data and file text only.</summary>
 [Trait("Category", "Unit")]
 public sealed class TravelTripsTests
 {
@@ -34,16 +34,16 @@ public sealed class TravelTripsTests
 
     private bool? Flag(int flag) => flags.TryGetValue(flag, out var set) ? set : null;
 
-    // #2201: a trip's days depend on the route from where the player is (0xf2e670), so a destination has none of its
-    // own; the line said "1 day" or "2 days" from the road value before.
+    // #2201: a trip's days depend on the route from where the player is (0xf2e670), so with the start unknown a
+    // destination has none; the line said "1 day" or "2 days" from the road value before.
     [Fact]
-    public void AnOpenDestinationSaysOpenAndNoDays()
+    public void AnOpenDestinationWithNoKnownStartSaysOpenAndNoDays()
     {
         flags[10] = true;
         flags[11] = false;
 
-        Assert.Equal("open", trips.Line(new TravelPlace(0, 0), Flag));
-        Assert.Equal("open", trips.Line(new TravelPlace(0, 1), Flag));
+        Assert.Equal("open", trips.Line(new TravelPlace(0, 0), null, Flag));
+        Assert.Equal("open", trips.Line(new TravelPlace(0, 1), null, Flag));
         Assert.Empty(problems);
     }
 
@@ -53,17 +53,17 @@ public sealed class TravelTripsTests
         flags[10] = true;
         flags[11] = true;
 
-        Assert.Equal("closed", trips.Line(new TravelPlace(0, 1), Flag));
-        Assert.Equal("closed", trips.Line(new TravelPlace(0, 3), Flag));
+        Assert.Equal("closed", trips.Line(new TravelPlace(0, 1), null, Flag));
+        Assert.Equal("closed", trips.Line(new TravelPlace(0, 3), null, Flag));
     }
 
     [Fact]
     public void AnUnreadFlagOrAnUnknownPlaceSaysNothing()
     {
-        Assert.Null(trips.Line(new TravelPlace(0, 1), Flag));
-        Assert.Null(trips.Line(new TravelPlace(0, 2), Flag));
-        Assert.Null(trips.Line(new TravelPlace(0, 9), Flag));
-        Assert.Null(trips.Line(new TravelPlace(1, 0), _ => true));
+        Assert.Null(trips.Line(new TravelPlace(0, 1), null, Flag));
+        Assert.Null(trips.Line(new TravelPlace(0, 2), null, Flag));
+        Assert.Null(trips.Line(new TravelPlace(0, 9), null, Flag));
+        Assert.Null(trips.Line(new TravelPlace(1, 0), null, _ => true));
     }
 
     [Fact]
@@ -72,8 +72,8 @@ public sealed class TravelTripsTests
         var broken = TravelTrips.Parse(new Dictionary<int, string> { [0] = "{ \"destinations\": 3 }", [1] = Region },
             problems.Add);
 
-        Assert.Null(broken.Line(new TravelPlace(0, 0), _ => true));
-        Assert.Equal("open", broken.Line(new TravelPlace(1, 0), _ => true));
+        Assert.Null(broken.Line(new TravelPlace(0, 0), null, _ => true));
+        Assert.Equal("open", broken.Line(new TravelPlace(1, 0), null, _ => true));
         Assert.Single(problems);
     }
 
@@ -82,7 +82,7 @@ public sealed class TravelTripsTests
     {
         var none = TravelTrips.Load(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), problems.Add);
 
-        Assert.Null(none.Line(new TravelPlace(0, 0), _ => true));
+        Assert.Null(none.Line(new TravelPlace(0, 0), null, _ => true));
         Assert.Single(problems);
     }
 
@@ -103,7 +103,7 @@ public sealed class TravelTripsTests
         var shipped = TravelTrips.Load(Path.Combine(RepositoryRoot(), "data", "travel"), problems.Add);
 
         Assert.Empty(problems);
-        Assert.Equal("open", shipped.Line(new TravelPlace(0, 0), _ => null));
+        Assert.Equal("open", shipped.Line(new TravelPlace(0, 0), null, _ => null));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class TravelTripsTests
         files.Observe(new MessageFileCompiled("EN/message/Test_Places.msg", 4, "@Test_Place_000\n{\nHarbour\n}"));
         var destination = new TravelMapDestination(files, announcer, new TextCleaner(TextCleanerRules.None), () => 0)
         {
-            Trip = place => trips.Line(place, Flag),
+            Trip = place => trips.Line(place, null, Flag),
         };
 
         destination.Shown(new TravelPlace(0, 0), new MessageReference(4, 0), null);
@@ -130,7 +130,7 @@ public sealed class TravelTripsTests
         var destination = new TravelMapDestination(
             new MessageFilesById(), announcer, new TextCleaner(TextCleanerRules.None), () => 0)
         {
-            Trip = place => trips.Line(place, Flag),
+            Trip = place => trips.Line(place, null, Flag),
         };
 
         Assert.Null(destination.Shown(new TravelPlace(0, 0), new MessageReference(4, 0), null));
@@ -142,7 +142,7 @@ public sealed class TravelTripsTests
     {
         var on = false;
         var loads = 0;
-        var line = TravelTrips.Gated(() => on, () => { loads++; return trips; }, _ => true);
+        var line = TravelTrips.Gated(() => on, () => { loads++; return trips; }, () => null, _ => true);
 
         Assert.Null(line(new TravelPlace(0, 0)));
         Assert.Equal(0, loads);

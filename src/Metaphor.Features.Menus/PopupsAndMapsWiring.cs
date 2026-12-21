@@ -80,7 +80,8 @@ internal static class PopupsAndMapsWiring
             context.Clock)
         {
             Trip = TravelTrips.Gated(
-                () => settings.Current.IsOn(CampMenusFeature.TravelMapTrips), () => trips.Value, context.StoryFlag),
+                () => settings.Current.IsOn(CampMenusFeature.TravelMapTrips), () => trips.Value,
+                context.TravelPosition, context.StoryFlag),
             FirstRead = () =>
             {
                 if (settings.Current.IsOn(CampMenusFeature.TravelMap))
@@ -89,6 +90,13 @@ internal static class PopupsAndMapsWiring
                 }
             },
         });
+        // The dev-mode days check (#2201): only the development-only hooks call it.
+        var everyRegion = new Lazy<TravelTrips>(() => TravelTrips.Load(
+            Path.Combine(context.ModFolder, "data", "travel"), problem => context.Log?.MapSeen("trips", problem),
+            TravelDaysCheck.Files));
+        context.Provide(new TravelDaysCheck(
+            () => everyRegion.Value, context.StoryFlag, context.TravelPosition,
+            line => context.Log?.MapSeen("days", line)));
         context.Provide(new FieldMapName(
             context.Output(MenusFeature.PlaceNames).Through(reader), context.Cleaner,
             context.Output(MenusFeature.FieldMapPlace).Through(reader)));

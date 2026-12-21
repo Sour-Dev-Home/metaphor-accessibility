@@ -339,6 +339,10 @@ internal sealed record HookServices
     /// </summary>
     public ITravelMapList? TravelMapList { get; init; }
 
+    /// <summary>The dev-mode travel days check (#2201): its development-only hooks log through it; null for none.
+    /// </summary>
+    public ITravelDaysCheck? TravelDays { get; init; }
+
     /// <summary>The Archetype Tree's list (#1728): the tree's frame hook hands it each frame; null for none.</summary>
     public IArchetypeTreeList? ArchetypeTreeList { get; init; }
 

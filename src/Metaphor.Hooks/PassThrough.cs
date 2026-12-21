@@ -25,6 +25,7 @@ internal abstract class PassThrough
         IObserves4 observer => new Adapter4(hook, observer),
         IObserves5 observer => new Adapter5(hook, observer),
         IObserves6 observer => new Adapter6(hook, observer),
+        IObserves7 observer => new Adapter7(hook, observer),
         IObserves1WithResult observer => new Adapter1WithResult(hook, observer),
         IObserves2WithDouble observer => new Adapter2WithDouble(hook, observer),
         IObserves4WithDouble observer => new Adapter4WithDouble(hook, observer),
@@ -229,6 +230,49 @@ internal abstract class PassThrough
             {
             }
             return hook!.OriginalFunction(first, second, third, fourth, fifth, sixth);
+        }
+    }
+
+    private sealed class Adapter7 : PassThrough
+    {
+        private delegate nint Function(
+            nint first, nint second, nint third, nint fourth, nint fifth, nint sixth, nint seventh);
+
+        private readonly IObserves7 observer;
+        private readonly Function callback;
+        private IHook<Function>? hook;
+
+        public Adapter7(IGameHook hook, IObserves7 observer)
+            : base(hook)
+        {
+            this.observer = observer;
+            callback = OnCall;
+        }
+
+        private protected override void Activate(IReloadedHooks hooks, nint address)
+        {
+            hook = hooks.CreateHook(callback, address);
+            hook.Activate();
+        }
+
+        private nint OnCall(nint first, nint second, nint third, nint fourth, nint fifth, nint sixth, nint seventh)
+        {
+            try
+            {
+                observer.Observe(first, second, third, fourth, fifth, sixth, seventh);
+            }
+            catch (Exception)
+            {
+            }
+            var result = hook!.OriginalFunction(first, second, third, fourth, fifth, sixth, seventh);
+            try
+            {
+                observer.Returned();
+            }
+            catch (Exception)
+            {
+            }
+            return result;
         }
     }
 
