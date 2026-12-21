@@ -80,6 +80,15 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     /// entry of its own, marked <see cref="SaidElsewhere"/>, which F2 rebinds.</summary>
     public BoundKey? KeySaidFirst { get; init; }
 
+    /// <summary>The laptop-friendly second key of an F-key action (#2407, <see cref="Input.SecondKey"/>), said after
+    /// the F-key: "F1 or slash". It has an entry of its own (<see cref="KeyEntry.WithSecondKeys"/>), which F2 rebinds
+    /// and the clash checks read. Where <see cref="KeySaidFirst"/> is set, it is that key's second.</summary>
+    public BoundKey? KeySecond { get; init; }
+
+    /// <summary>A second key's own entry (<see cref="KeyEntry.WithSecondKeys"/>): the same action as its F-key's, so
+    /// it takes no pad chords and no place of its own in the key list.</summary>
+    public bool IsSecondKey { get; init; }
+
     /// <summary>Another entry says this one's key (<see cref="KeySaidFirst"/>), so the help key and the key lists leave
     /// it out (#2319); it is still bound, rebound and checked for clashes as listed.</summary>
     public bool SaidElsewhere { get; init; }
@@ -131,9 +140,18 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
         var key = Key is null ? 0 : Key.From(settings);
         var own = key == 0 ? null : (HoldOrTap ? "hold " : "") + (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
         var first = KeySaidFirst is null ? 0 : KeySaidFirst.From(settings);
-        return first == 0 || first == key ? own
-            : own is null ? BindingNames.SpokenKey(first)
-            : $"{BindingNames.SpokenKey(first)} or {own}";
+        var second = KeySecond is null ? 0 : KeySecond.From(settings);
+        var other = second == 0 ? null : BindingNames.SpokenKey(second);
+        string?[] names = KeySaidFirst is null
+            ? [own, other]
+            : [first == 0 || first == key ? null : BindingNames.SpokenKey(first), other, own];
+        var said = names.OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        return said.Count switch
+        {
+            0 => null,
+            1 => said[0],
+            _ => $"{string.Join(", ", said.SkipLast(1))} or {said[^1]}",
+        };
     }
 
     private string? PadName(ModSettings settings)
@@ -144,9 +162,22 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     }
 
     /// <summary>Every binding it reads.</summary>
-    public IEnumerable<BoundKey> Bindings => new[] { Key, KeySaidFirst, Button, Hold }.OfType<BoundKey>();
+    public IEnumerable<BoundKey> Bindings => new[] { Key, KeySaidFirst, KeySecond, Button, Hold }.OfType<BoundKey>();
 }
 
 /// <summary>A mod key and where it works, behind its feature's setting (#868): the help key says it only while
 /// <see cref="Feature"/> is on and the player is in one of its <see cref="Places"/>.</summary>
-public sealed record KeyEntry(KeyPlaces Places, Enum Feature, ModKey Key);
+public sealed record KeyEntry(KeyPlaces Places, Enum Feature, ModKey Key)
+{
+    /// <summary><paramref name="entries"/>, then one entry for each second key (<see cref="ModKey.KeySecond"/>).
+    /// </summary>
+    public static IReadOnlyList<KeyEntry> WithSecondKeys(params IReadOnlyList<KeyEntry> entries) =>
+    [
+        .. entries,
+        .. entries.Where(entry => entry.Key.KeySecond is not null && entry.Key.KeySaidFirst is null)
+            .Select(entry => entry with
+            {
+                Key = new ModKey($"{entry.Key.Does}, second key", entry.Key.KeySecond) { SaidElsewhere = true, IsSecondKey = true },
+            }),
+    ];
+}

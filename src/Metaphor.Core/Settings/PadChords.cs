@@ -86,7 +86,9 @@ public static class PadChords
         foreach (var entry in entries)
         {
             var key = entry.Key;
-            if (key.Hidden || key.Fixed is not null || (key.Button is null && (key.Key is null || key.WithCtrl)))
+            // A second key's own entry (#2407) is no action of its own: the F-key's takes the chords.
+            if (key.Hidden || key.Fixed is not null || (key.Button is null && (key.Key is null || key.WithCtrl ||
+                    key.IsSecondKey)))
             {
                 continue;
             }

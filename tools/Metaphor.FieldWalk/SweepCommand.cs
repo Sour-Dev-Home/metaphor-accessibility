@@ -15,6 +15,7 @@ public static class SweepCommand
         "       Metaphor.FieldWalk flag <a walked dungeon flag, 0x3c0c on> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>] [--trace <dir>]\n" +
         "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>] [--field <settings>] [--trace <dir>]\n" +
         "       Metaphor.FieldWalk similarity <sessions folder>\n" +
+        "       Metaphor.FieldWalk needs --events <story-events.json> --out <data/fields/stage-needs.json>\n" +
         "       --trace: write each walk's steps and maps to <dir>, for tools/Metaphor.WalkView\n" +
         "       --field: the field settings a walk has on, such as routeCrossings,shutDoors; \"\" for the defaults";
 
@@ -31,6 +32,10 @@ public static class SweepCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (args is ["needs", ..] && (!args.Contains("--events") || !args.Contains("--out")))
+        {
+            return Fail(error);
+        }
         if (args.Length > 0 && args[0] == "sweep" && !args.Contains("--events"))
         {
             // Without the story events, rows whose guidance rests on them read as unreachable: a quietly lower count.
@@ -112,6 +117,11 @@ public static class SweepCommand
             }
         }
         var walks = RealWalks.Load(data, game, events);
+        if (args[0] == "needs")
+        {
+            File.WriteAllText(outFile!, StageNeedsTable.Json(StageNeedsTable.Of(walks, Path.Combine(data, "fields")), Build(data, 64)));
+            return 0;
+        }
         if (args[0] != "sweep")
         {
             output.WriteLine($"settings: {settings}");
@@ -238,10 +248,10 @@ public static class SweepCommand
     }
 
     // The game build the row setters name, shortened.
-    private static string Build(string data)
+    private static string Build(string data, int length = 8)
     {
         var rows = File.ReadAllText(Path.Combine(data, "objectives", "row-setters.json"));
         var at = rows.IndexOf("\"build\": \"", StringComparison.Ordinal);
-        return at < 0 ? "?" : rows.Substring(at + 10, 8);
+        return at < 0 ? "?" : rows.Substring(at + 10, length);
     }
 }

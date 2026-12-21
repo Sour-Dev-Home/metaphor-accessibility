@@ -108,6 +108,16 @@ public static class BindingNames
                 return "semicolon";
             case 0xDE:
                 return "apostrophe";
+            case 0xBC:
+                return "comma";
+            case 0xBE:
+                return "period";
+            case 0xBF:
+                return "slash";
+            case 0xC0:
+                return "backtick";
+            case 0xDC:
+                return "backslash";
         }
         return KeyNames.GetValueOrDefault(code) ?? string.Create(CultureInfo.InvariantCulture, $"key {code}");
     }

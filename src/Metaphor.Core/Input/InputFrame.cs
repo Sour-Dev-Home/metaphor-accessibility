@@ -309,14 +309,15 @@ public sealed class InputFrame
     // WM_CHAR, WM_DEADCHAR, WM_SYSCHAR, WM_SYSDEADCHAR, WM_UNICHAR and WM_IME_CHAR (WinUser.h, Windows SDK).
     private static bool CarriesACharacter(uint message) => message is 0x102 or 0x103 or 0x106 or 0x107 or 0x109 or 0x286;
 
-    /// <summary>Whether a key types a character in a name: the letters, the digits and the brackets, the bindable keys
-    /// that do (the settings file's key names, <see cref="Settings.BindingNames"/>, #661). F1 to F12 don't.</summary>
     // Either Ctrl's virtual-key code: the game's key list holds the left and right ones (0xA2, 0xA3) and skips 0x11
     // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95).
     private static bool IsControl(int key) => key is 0x11 or 0xA2 or 0xA3;
 
-    private static bool TypesACharacter(int key) =>
-        key is (>= 0x30 and <= 0x39) or (>= 0x41 and <= 0x5A) or 0xDB or 0xDD;
+    /// <summary>Whether a key types in a name: the letters, the digits, the punctuation and Backspace (name entry takes
+    /// each as a character message, docs/findings/name-entry-enter-is-a-window-character.md, so keeping the key from the
+    /// keyboard read would not stop it typing). F1 to F12 and Delete don't.</summary>
+    public static bool TypesACharacter(int key) =>
+        key is 0x08 or (>= 0x30 and <= 0x39) or (>= 0x41 and <= 0x5A) or (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDE);
 
     private static IInputControls[] Ordered(
         IInputControls report, IInputControls menus, IWindowInputControls dialogue, IInputControls field)

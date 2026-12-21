@@ -38,7 +38,7 @@ public sealed class KeyHelpListWiringTests
     {
         var everywhere = Enum.GetValues<KeyListContext>().SelectMany(KeyListOrder.Of).ToHashSet();
         var missing = All
-            .Where(entry => !entry.Key.Hidden && !entry.Key.ForDevelopers)
+            .Where(entry => !entry.Key.Hidden && !entry.Key.ForDevelopers && !entry.Key.IsSecondKey)
             .SelectMany(entry => Contexts(entry.Places)
                 .Where(context => !KeyListOrder.Of(context).Contains(KeyListOrder.Id(entry.Key))
                     && !(OneScreen(entry.Feature) && everywhere.Contains(KeyListOrder.Id(entry.Key))))

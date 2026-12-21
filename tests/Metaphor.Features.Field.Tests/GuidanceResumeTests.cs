@@ -36,6 +36,7 @@ public sealed class GuidanceResumeTests
     private readonly Dictionary<string, byte[]> archive = [];
     private bool loading;
     private bool liftsOn;
+    private bool needsOn;
     private bool running;
     private readonly FieldControls controls;
     private readonly AutoWalk walk;
@@ -53,7 +54,8 @@ public sealed class GuidanceResumeTests
             new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, work => loading ? markers.Task : Task.FromResult(work())),
             FittedMapToWorld.Empty, waypoints,
             exits: new(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())), () => true,
-                new FieldLifts(Lift, () => liftsOn, map => map == 9 ? "Upper Hall" : null)), free: free);
+                new FieldLifts(Lift, () => liftsOn, map => map == 9 ? "Upper Hall" : null)), free: free,
+            needs: new StageNeeds(() => Need, () => needsOn, _ => { }));
         var reads = new TimedRunQuietGate(field, () => running);
         controls = new FieldControls(
             () => FieldBindings.Default, feature => !off.Contains(feature), reads,
@@ -72,6 +74,25 @@ public sealed class GuidanceResumeTests
            "script": "gimmick/gimmick_0001_002", "function": "gimmick_002",
            "needs": {"flags": [], "items": [], "quests": [], "side": false}, "sets": [], "targets": [], "maps": [7, 9]}]}]}
         """);
+
+    private const string Need = """
+        {"needs": [{"map": 7, "kind": "lever", "on": ["0x1166"], "off": ["0x3c3d"],
+          "things": [{"flag": "0x2d30", "at": [0, 0, 2000]}]}]}
+        """;
+
+    // #2410: the arrived line names the need, and is still an arrival when guidance comes back.
+    [Fact]
+    public void ComingBackWithinReachOfANeededThingSaysSoAndEnds()
+    {
+        needsOn = true;
+        Press(KeyO);
+        Assert.Equal(["Guiding to Lever, 1 left"], Said());
+
+        Interrupted(meanwhile: () => field.Pose = new FieldPose(0, 0, 2000, 0));
+
+        Assert.Equal("Already at the objective: Lever, 1 left", Said()[^1]);
+        Assert.False(controls.Guiding);
+    }
 
     // #2224: with the objective's marker (and, to guide to there, a waypoint) on map 9, O leads to the lift; reaching it says what to choose, auto-walk's key
     // says it again, and guidance carries on once the ride has loaded map 9.

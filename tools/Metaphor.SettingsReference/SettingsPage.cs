@@ -197,11 +197,14 @@ public static class SettingsPage
         | `dialogue.stopKey` | In dialogue, stops the speech. | `"P"` |
         | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off. | `"O"` |
         | `dialogue.lineKey` | In dialogue, says the line on screen without its speaker. | `"U"` |
+        | `dialogue.detailsKey`, `dialogue.detailsSecondKey` | In dialogue, describes the scene; the second is the laptop key, period. | `"F3"`, `"0xBE"` |
         | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"LT+RT+DpadDown"`, `"LT+RT+DpadLeft"`, `"LT+RT+DpadUp"` |
         | `dialogue.flagKey` | Flags the last scene description for fixing. | `"8"` |
         | `dialogue.flagButtons` | The same on the pad. | `"LT+RT+A"` |
         | `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F3"` |
+        | `menus.detailsSecondKey` | The laptop key beside it, with no `Fn`: period. | `"0xBE"` |
         | `menus.nameReadBackKey` | Reads back the name you typed, on the name entry screen. | `"F4"` |
+        | `menus.nameReadBackSecondKey` | The laptop key beside it, with no `Fn`: Delete. | `"Delete"` |
         | `menus.detailsButtons` | The same on the pad. | `"RS"` |
         | `battle.statusKey` | In a battle, says each party member's HP and the enemies hit so far. | `"B"` |
         | `battle.statusButtons` | The same on the pad, held; a tap reaches the game (Retry on `LS`). | `"LS"` |
@@ -215,6 +218,8 @@ public static class SettingsPage
         | `battle.hpMpKey` | In a battle, says each party member's HP and MP. | `"M"` |
         | `battle.hpMpButtons` | The same on the pad. | `"LT+RT+DpadRight"` |
         | `battle.enemyLookKey` | In a battle, says what the enemy looks like. | `"I"` |
+        | `battle.detailsKey`, `battle.detailsSecondKey` | In a battle, says what the enemy looks like, the "tell me more" key; the second is the laptop key, period. | `"F3"`, `"0xBE"` |
+        | `battle.commandWheelKey`, `battle.commandWheelSecondKey` | In a battle, says the command wheel's commands; the second is the laptop key, 9. | `"F6"`, `"9"` |
         | `battle.enemyLookButton` | With the battle's held button: the same. | `"Y"` |
         | `field.nearbyKey` | Speaks the whole nearby list. | `"N"` |
         | `field.nearbyButton` | With the held button: the same. | `"LS"` |
@@ -237,10 +242,13 @@ public static class SettingsPage
         | `field.overviewKey` | Says what the whole area holds: doors gone through or not, chests opened, people and shopkeepers (`areaOverview`, `areaOverviewShops`). | `"6"` |
         | `field.overviewButtons` | The same on the pad. | `"RB+Y"` |
         | `field.overviewDetailsKey` | Says the area's doors and exits, with where each leads and whether you have been through it. | `"F3"` |
+        | `field.overviewDetailsSecondKey` | The laptop key beside it, with no `Fn`: period. | `"0xBE"` |
         | `field.overviewDetailsButtons` | The same on the pad. | `"RB+X"` |
         | `field.collectablesGuideKey` | Guides you to the nearest chest not yet opened or item not yet taken in the whole area (`collectables`). | `"F4"` |
+        | `field.collectablesGuideSecondKey` | The laptop key beside it, with no `Fn`: comma. | `"0xBC"` |
         | `field.collectablesGuideButtons` | The same on the pad. | `"RB+B"` |
         | `field.collectablesListKey` | Says every chest not yet opened and item not yet taken in the area, nearest first. | `"F10"` |
+        | `field.collectablesListSecondKey` | The laptop key beside it, with no `Fn`: 5. | `"5"` |
         | `field.collectablesListButtons` | The same on the pad. | `"RB+LS"` |
         | `field.enemyWeaknessesKey` | Says the nearest field enemy's fight: each enemy's level and weaknesses (`enemyWeaknesses`). | `"Home"` |
         | `field.enemyWeaknessesButtons` | The same on the pad. | `"LB+A"` |
@@ -256,13 +264,17 @@ public static class SettingsPage
         | `field.identifyKey` | For the mod's developers; does nothing in a player's install. Logs the nearest thing for the names table. | `"I"` |
         | `field.recordWaypointKey` | For the mod's developers; does nothing in a player's install. Logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
         | `report.markKey` | Writes a marker to the report log. | `"F8"` |
+        | `report.markSecondKey` | The laptop key beside it, with no `Fn`: backslash. | `"0xDC"` |
         | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"LT+RT+Start"` |
         | `menus.settingsMenuKey` | Opens or closes the mod's settings menu. | `"F2"` |
+        | `menus.settingsMenuSecondKey` | The laptop key beside it, with no `Fn`: backtick, the key above `Tab`. | `"0xC0"` |
         | `menus.chordButtons` | Held on the pad for the settings menu's and the help's buttons. | `"LT+RT"` |
         | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |
         | `menus.helpKey` | Says the mod's keys that work where you are. | `"F1"` |
+        | `menus.helpSecondKey` | The laptop key beside it, with no `Fn`: slash. | `"0xBF"` |
         | `menus.helpButton` | With the held buttons: the same. | `"Y"` |
         | `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's. | `"F11"` |
+        | `menus.screenKeysSecondKey` | The laptop key beside it, with no `Fn`: Backspace. | `"Backspace"` |
         | `menus.screenKeysButton` | With the held buttons: the same. | `"B"` |
         | `menus.travelMapObjectiveKey` | On the travel map, jumps the pin to the objective's place. | `"O"` |
         | `menus.travelMapObjectiveButton` | With the travel map's held button (`menus.travelMapHoldButtons`, `"LB"`): the same. | `"Start"` |

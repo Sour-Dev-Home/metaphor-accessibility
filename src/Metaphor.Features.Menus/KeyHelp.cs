@@ -81,7 +81,8 @@ public sealed class KeyHelp : IWindowInputControls
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        var key = bindings().HelpKey;
+        var live = bindings();
+        var key = SecondKey.Of(keys, live.HelpKey, live.HelpSecondKey);
         lock (gate)
         {
             var pressed = key != 0 && keys.Contains(key) && !keysBefore.Contains(key);

@@ -55,6 +55,7 @@ field.nearbyHeight | Nearby height | off | testing
 field.objectiveExits | Objective exits | on | done
 field.objectiveGuidance | Objective guidance | on | done
 field.objectiveLifts | Objective lifts | off | testing
+field.objectiveNeeds | Objective levers, talks and enemies | off | testing
 field.objectivePeople | Objective people not in sight | off | testing
 field.objectiveSoundLandmarks | Objective sound landmarks | off | testing
 field.objectiveStoryTriggers | Objective story triggers | on | done

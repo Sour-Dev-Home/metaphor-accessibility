@@ -39,6 +39,10 @@ public sealed class KeyClashAuditTests
         ["battle.partySlot4Key"] = "As partySlot1Key; 4 is no battle key in the game's table, so it acts at once.",
         ["field.overviewKey"] = "6 says the area overview (#2169), testing: no game action has 6, and a press by " +
             "mistake only speaks.",
+        ["field.collectablesListSecondKey"] = "5 lists the chests and items (#2407): the game's only 5 is Assist, " +
+            "in a battle.",
+        ["battle.commandWheelSecondKey"] = "9 says the command wheel (#2407): the game's only 9 is Royal Virtues, " +
+            "in the field.",
     };
 
     // #1739: no mod key, whether it shares by hold or tap or not, takes a key the game holds or repeats (movement, cursor
@@ -198,7 +202,8 @@ public sealed class KeyClashAuditTests
     {
         var padded = Active.Where(entry => PadMask(entry.Key) != 0).ToList();
         var missing = Active
-            .Where(entry => entry.Key.Key is { Default: not 0 })
+            // A second key (#2407) is its F-key's action, whose own entry has the pad binding.
+            .Where(entry => entry.Key.Key is { Default: not 0 } && !entry.Key.IsSecondKey)
             .Where(entry => PadMask(entry.Key) == 0 && !padded.Any(other =>
                 other.Key.Does == entry.Key.Does && KeyClashes.Overlap(other.Places, entry.Places)))
             .Select(entry => $"{entry.Key.Key!.Group}.{entry.Key.Key.Name}")

@@ -125,6 +125,13 @@ public enum FieldFeature
         "for it on the way. Where those sounds sit is read from the game's files and not yet checked by ear.")]
     ObjectiveSoundLandmarks,
 
+    /// <summary>The objective key leading to what a dungeon stage still needs done (#2410).</summary>
+    [SettingKey("field", "objectiveNeeds", "Objective levers, talks and enemies", Testing = true, Order = 2147,
+        Description = "In a few dungeon stages something must be done before the objective: levers to pull, people to " +
+        "talk to, or enemies to sneak up on. O then leads to the nearest one left and says how many, such as \"Lever, " +
+        "2 left\". Where they are is read from the game's files and not yet checked by ear.")]
+    ObjectiveNeeds,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
@@ -286,9 +293,9 @@ public enum FieldFeature
     /// <summary>The chests and items keys (#2171, <see cref="CollectablesControl"/>), testing until a by-ear session
     /// hears them on a mine floor with a chest out of range.</summary>
     [SettingKey("field", "collectables", "Chests and items in the area", Testing = true, Order = 2027, Description =
-        "F4, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet " +
+        "F4 or comma, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet " +
         "taken anywhere in the area, however far, or says \"Nothing left to find here\". Then the auto-walk key " +
-        "walks you there. F10, or RB with L3, says them all, nearest first, with distance and direction. Chests count " +
+        "walks you there. F10 or 5, or RB with L3, says them all, nearest first, with distance and direction. Chests count " +
         "as opened only with `openedChests` on.")]
     Collectables,
 

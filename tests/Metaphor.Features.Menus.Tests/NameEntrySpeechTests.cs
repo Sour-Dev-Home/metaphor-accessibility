@@ -426,4 +426,17 @@ public sealed class NameEntrySpeechTests
         Assert.False(speech.Typing());
         Assert.True(speech.OnScreen());
     }
+
+    // #2407: Delete, which types nothing, is the read-back's second key.
+    [Fact]
+    public void DeleteReadsTheNameBack()
+    {
+        var said = new RecordingAnnouncer();
+        var readBack = new NameReadBack(speech.ReadBack, said, () => MenuBindings.Default);
+        Frame("Ada");
+
+        Assert.Empty(readBack.Keys([0x2E]));
+
+        Assert.Equal("Ada", Assert.Single(said.Said).Text);
+    }
 }

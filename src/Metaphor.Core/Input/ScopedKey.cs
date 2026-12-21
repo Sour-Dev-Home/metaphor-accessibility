@@ -16,6 +16,10 @@ public sealed class ScopedKey(
     private readonly KeyPress press = new(BindingMatch.Alone);
     private bool scoped;
 
+    /// <summary>The key's second binding (#2407, <see cref="SecondKey"/>), read on every keyboard read; 0 for none.
+    /// </summary>
+    public Func<int> Second { get; init; } = () => 0;
+
     public int Pad(int pad, int buttons, bool made)
     {
         if (!made)
@@ -28,7 +32,7 @@ public sealed class ScopedKey(
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        return Read(KeyPress.KeyboardSource, press.Holds(keys, key())) ? [] : keys;
+        return Read(KeyPress.KeyboardSource, press.Holds(keys, SecondKey.Of(keys, key(), Second()))) ? [] : keys;
     }
 
     // Whether this read is the key held in the scope, so hidden from the game.

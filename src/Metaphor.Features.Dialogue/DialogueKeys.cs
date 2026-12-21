@@ -12,7 +12,7 @@ public static class DialogueKeys
 
     /// <summary>Every key the project lists, all in dialogue: the repeat and reader keys behind the dialogue's setting,
     /// the context keys behind <see cref="DialogueFeature.DialogueKeys"/>.</summary>
-    public static IReadOnlyList<KeyEntry> All { get; } =
+    public static IReadOnlyList<KeyEntry> All { get; } = KeyEntry.WithSecondKeys(
     [
         new(KeyPlaces.Dialogue, DialogueFeature.Dialogue, new(
             "Repeat the last line",
@@ -35,9 +35,12 @@ public static class DialogueKeys
         new(KeyPlaces.Dialogue, DialogueFeature.SceneDescriptions, new(
             "Describe the scene",
             new("dialogue", "detailsKey", SceneDescriptionBindings.Default.Key),
-            new("dialogue", "detailsButtons", SceneDescriptionBindings.Default.Buttons))),
+            new("dialogue", "detailsButtons", SceneDescriptionBindings.Default.Buttons))
+        {
+            KeySecond = new("dialogue", "detailsSecondKey", SceneDescriptionBindings.Default.SecondKey),
+        }),
         // The flag key (#1021), anywhere, since a movie's card is said with no dialogue window up.
         new(KeyPlaces.Anywhere, DialogueFeature.DescriptionFlags, new(
             "Flag the last description", DescriptionFlagKey.Binding, DescriptionFlagKey.ButtonsBinding)),
-    ];
+    ]);
 }
