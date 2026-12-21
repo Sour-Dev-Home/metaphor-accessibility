@@ -37,7 +37,8 @@ public sealed class StraightWalks(
         {
             return false;
         }
-        if (!Line(graph, start, goal))
+        if (graph.WallStart(start) is not { } first || graph.WallStart(goal) is not { } last ||
+            !PathFinder.Clear(graph, first, last))
         {
             return false;
         }
@@ -49,6 +50,10 @@ public sealed class StraightWalks(
         }
         across = Vector2.Normalize(across) * (SideCells * graph.File.CellSize);
         var side = new Vector3(across.X, 0, across.Y);
+        // At the floors the line itself is on: at the points' own heights 311 of 715 tests on map 565 found no cells
+        // beside open ground, at the floors none (#2482: Metaphor.FieldWalk flag 0x3c54, straight aim on, build
+        // 548ddc95).
+        (start.Y, goal.Y) = (graph.Centre(first).Y, graph.Centre(last).Y);
         return Beside(graph, start + side, goal + side) && Beside(graph, start - side, goal - side);
     }
 
@@ -57,9 +62,6 @@ public sealed class StraightWalks(
 
     /// <summary>How far, in cells, the two lines beside the walk's own lie from it.</summary>
     public const int SideCells = 2;
-
-    private static bool Line(WalkGraph graph, Vector3 start, Vector3 goal) =>
-        graph.WallStart(start) is { } first && graph.WallStart(goal) is { } last && PathFinder.Clear(graph, first, last);
 
     // A side line: its ends on cells of their own (within the climb, as the ground is), never moved to the nearest, so
     // beside a way narrower than the lines lie apart it is no straight walk and the route's corners are walked.
