@@ -68,6 +68,8 @@ internal static class ObjectiveWiring
             // The levers, talks or sneak enemies a stage still needs, from data/fields/stage-needs.json (#2410),
             // testing: built in, read on first use.
             new StageNeeds(StageNeeds.Shipped, () => settings.Current.IsOn(FieldFeature.ObjectiveNeeds),
-                problem => log?.FieldRead("stage needs: " + problem)));
+                problem => log?.FieldRead("stage needs: " + problem)),
+            // A side dungeon's end, from the game's kind-6 icon points there (#2420), testing.
+            () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons));
     }
 }

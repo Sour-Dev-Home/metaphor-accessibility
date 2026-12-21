@@ -68,6 +68,12 @@ public sealed class ShippedFieldLinksTests
     // Chapter 11's fields (docs/findings/chapter11-story-steps-static.md): f_0162_001 to _010, the last dungeon.
     private static readonly int[] ChapterElevenMaps = [577, 578, 579, 580, 581, 582, 583, 584, 585, 586];
 
+    // The optional side dungeons' maps (#2420, docs/findings/optional-side-dungeons-static.md): f_0170 to f_0186 but
+    // f_0176, each map whose world-model file has an arrival, a door or an object; the empty variants stay out.
+    private static readonly int[] SideDungeonMaps = [245, 246, 248, 254, 255, 269, 270, 272, 273, 284, 285, 286, 293, 294,
+        295, 302, 303, 304, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 329, 330, 331, 332, 333, 334, 344,
+        345, 346, 359, 360, 361, 362, 363, 371, 372, 373];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -78,7 +84,7 @@ public sealed class ShippedFieldLinksTests
             if (map is >= FirstDungeonMap and <= LastDungeonMap || ChapterThreeMaps.Contains(map) ||
                 ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
                 ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) ||
-                ChapterTenMaps.Contains(map) || ChapterElevenMaps.Contains(map) ||
+                ChapterTenMaps.Contains(map) || ChapterElevenMaps.Contains(map) || SideDungeonMaps.Contains(map) ||
                 FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
@@ -196,6 +202,17 @@ public sealed class ShippedFieldLinksTests
         Assert.All(ChapterElevenMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
         // Its ways on are walk-in volumes (w_1, w_2), not doors, so the world model places no door on these floors.
         Assert.All(ChapterElevenMaps, map => Assert.Empty(FieldLinks.ForMap(map)!.Doors));
+    }
+
+    [Fact]
+    public void TheSideDungeonsShipWithTheirWaysIn()
+    {
+        Assert.All(SideDungeonMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
+        // An entrance's way into its floor where the world model places it: map 359's door_0002 to 360 and map 329's
+        // door_0001 to 330. Map 302's door_0001 loads 303 but no layout places it, so it ships no door (a gap of #2420).
+        Assert.Contains(FieldLinks.ForMap(359)!.Doors, door => door.Name == "door_0002" && door.ToMap == 360);
+        Assert.Contains(FieldLinks.ForMap(329)!.Doors, door => door.Name == "door_0001" && door.ToMap == 330);
+        Assert.Empty(FieldLinks.ForMap(302)!.Doors);
     }
 
     [Fact]

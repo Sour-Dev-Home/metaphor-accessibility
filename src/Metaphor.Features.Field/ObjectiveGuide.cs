@@ -79,6 +79,7 @@ public sealed class ObjectiveGuide
     private readonly ObjectivePeople? people;
     private readonly SoundLandmarks? sounds;
     private readonly StageNeeds? needs;
+    private readonly Func<bool>? sideDungeons;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -98,14 +99,16 @@ public sealed class ObjectiveGuide
     /// hasn't loaded leads to where they are placed now, or says when they stand there (#2247). With
     /// <paramref name="sounds"/>, a target by a loud looping sound is named with it (#2259). With
     /// <paramref name="needs"/>, on a map whose stage still needs things done, the nearest of them leads before any
-    /// marker or waypoint (#2410).</summary>
+    /// marker or waypoint (#2410). While <paramref name="sideDungeons"/> says so, a side dungeon's field with no marker for
+    /// the row leads to its kind-6 points (<see cref="SideDungeons"/>, #2420).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
         Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null,
-        ObjectivePeople? people = null, SoundLandmarks? sounds = null, StageNeeds? needs = null)
+        ObjectivePeople? people = null, SoundLandmarks? sounds = null, StageNeeds? needs = null,
+        Func<bool>? sideDungeons = null)
     {
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -125,6 +128,7 @@ public sealed class ObjectiveGuide
         this.people = people;
         this.sounds = sounds;
         this.needs = needs;
+        this.sideDungeons = sideDungeons;
         this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
@@ -200,6 +204,11 @@ public sealed class ObjectiveGuide
             return new(null, LoadingText);
         }
         var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
+        if (markers.Count == 0 && sideDungeons?.Invoke() == true)
+        {
+            // A side dungeon's floor, where no row marks anything: the game's kind-6 point by the way to its end (#2420).
+            markers = [.. SideDungeons.Goals(loaded, a)];
+        }
         var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);
         string? noPath = null;
         var waypointPlaces = places.Count;

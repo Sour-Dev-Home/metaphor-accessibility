@@ -297,6 +297,7 @@ the game.
 | `objectiveSoundLandmarks` | When the objective's target is within about 5 steps of a fire or running water the game places on the map, O says so after the target, such as "Guiding to the objective, by the fire", so you can listen for it on the way. Where those sounds sit is read from the game's files and not yet checked by ear. Still being tested. | testing, off |
 | `objectiveStoryTriggers` | When the current objective has no marker or waypoint in this area, O guides to the next story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), such as the rest area's, O says "Use the rest menu". Otherwise O works as before. | `true` |
 | `objectiveNeeds` | In a few dungeon stages something must be done before the objective: levers to pull, people to talk to, or enemies to sneak up on. O then leads to the nearest one left and says how many, such as "Lever, 2 left". Where they are is read from the game's files and not yet checked by ear. Still being tested. | testing, off |
+| `objectiveSideDungeons` | In the optional dungeons a quest sends you to, where the story's objective has no marker, O leads to the point the game's map marks on the dungeon's floor, near the way to its end. Where that point leads is read from the game's files and not yet checked by ear. Still being tested. | testing, off |
 | `routeGapBridges` | When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the walking map leaves out, and you're in an area further away, the route leads on through the areas between and down or up to it, instead of saying there's no path and pointing straight. Still being tested. | testing, off |
 | `routeCrossings` | When a break in a dungeon's floor is the only thing between you and the guidance beep's target, the route leads to the spot where the game lets you cross. There the mod says "Crossing here. Face the beep and interact to go across", or that it's a jump up or down, the beep plays from the other side, and guidance carries on once you're over. If the break is only a narrow gap in level floor, the beep leads straight on over it, with nothing to press. | `true` |
 | `routeLadders` | When a ladder is the way to the guidance beep's target, such as between the warship's decks, the route leads to its end, as it does across a break in the floor. There the mod says "Take the ladder here. Face the beep and interact", the beep plays from the other end, and guidance carries on once you're there. A ladder the story has shut isn't used. Still being tested. | testing, off |
@@ -705,6 +706,7 @@ read as one list, without its group names.
   - `field.objectivePeople`
   - `field.objectiveSoundLandmarks`
   - `field.objectiveNeeds`
+  - `field.objectiveSideDungeons`
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeLadders`

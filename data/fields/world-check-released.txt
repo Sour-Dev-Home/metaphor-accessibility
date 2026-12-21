@@ -253,3 +253,50 @@ f_0161_008 door-half: door_0001 loads a map, not placed
 f_0161_010 door-half: door_0002 placed, loads no map
 f_0161_010 door-half: door_0003 placed, loads no map
 f_0162_003 off-ground: 1 of 7 gather
+f_0173_031 door-half: door_0001 loads a map, not placed
+f_0173_032 door-half: door_0002 placed, loads no map
+f_0173_033 door-half: door_0001 loads a map, not placed
+f_0173_033 one-way: door_0001 to f_0173_032, which has no exit back
+f_0174_011 door-half: door_0001 loads a map, not placed
+f_0174_012 door-half: door_0002 placed, loads no map
+f_0174_013 door-half: door_0001 loads a map, not placed
+f_0174_013 one-way: door_0001 to f_0174_012, which has no exit back
+f_0175_011 door-half: door_0001 loads a map, not placed
+f_0175_012 door-half: door_0002 placed, loads no map
+f_0175_013 door-half: door_0001 loads a map, not placed
+f_0175_013 one-way: door_0001 to f_0175_012, which has no exit back
+f_0177_001 door-half: door_0001 placed, loads no map
+f_0177_002 door-half: door_0002 placed, loads no map
+f_0177_003 door-half: door_0001 loads a map, not placed
+f_0177_003 one-way: door_0001 to f_0177_002, which has no exit back
+f_0178_011 door-half: door_0002 loads a map, not placed
+f_0178_012 door-half: door_0002 placed, loads no map
+f_0178_012 off-ground: 1 of 4 gather
+f_0178_012 off-ground: 2 of 2 chest
+f_0178_041 door-half: door_0001 loads a map, not placed
+f_0178_042 door-half: door_0002 placed, loads no map
+f_0178_043 door-half: door_0001 loads a map, not placed
+f_0178_043 one-way: door_0001 to f_0178_042, which has no exit back
+f_0180_002 door-half: door_0002 placed, loads no map
+f_0180_002 off-ground: 3 of 9 examine
+f_0181_011 door-half: door_0001 loads a map, not placed
+f_0181_012 door-half: door_0002 placed, loads no map
+f_0181_013 door-half: door_0001 loads a map, not placed
+f_0181_013 one-way: door_0001 to f_0181_012, which has no exit back
+f_0182_031 door-half: door_0001 loads a map, not placed
+f_0182_032 off-ground: 1 of 3 examine
+f_0182_033 door-half: door_0001 loads a map, not placed
+f_0182_033 one-way: door_0001 to f_0182_032, which has no exit back
+f_0183_041 door-half: door_0001 loads a map, not placed
+f_0183_042 door-half: door_0002 placed, loads no map
+f_0183_043 door-half: door_0001 loads a map, not placed
+f_0183_043 one-way: door_0001 to f_0183_042, which has no exit back
+f_0184_002 door-half: door_0002 placed, loads no map
+f_0184_002 door-half: door_0003 placed, loads no map
+f_0184_002 off-ground: 1 of 1 examine
+f_0184_003 one-way: door_0001 to f_0184_002, which has no exit back
+f_0185_002 door-half: door_0002 placed, loads no map
+f_0185_002 off-ground: 2 of 2 examine
+f_0185_003 one-way: door_0001 to f_0185_002, which has no exit back
+f_0186_002 door-half: door_0002 placed, loads no map
+f_0186_003 one-way: door_0001 to f_0186_002, which has no exit back
