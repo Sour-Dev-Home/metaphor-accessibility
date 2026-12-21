@@ -16,6 +16,10 @@ internal sealed class SettingsRowSpeech(
     Func<bool> testedRowIds,
     Func<bool> learnRowIds)
 {
+    /// <summary>The game's display mode at an index of its list, for the rows whose value is one
+    /// (<see cref="SettingsPageRows.DisplayModeIds"/>, #2464); null when unread.</summary>
+    public Func<int, DisplayMode?> DisplayMode { get; init; } = _ => null;
+
     private readonly Lock gate = new();
 
     // The focused row's value as last said, so a change says only a new value (#96).
@@ -72,7 +76,8 @@ internal sealed class SettingsRowSpeech(
                 return false;
             }
             lastValue = value;
-            pendingValue = ValueText(PageRows(page, change.Total), change.Index, value);
+            // Under the lock, so a newer value or a drop can't be overtaken; a display mode is one bounded read.
+            pendingValue = ValueText(pageRows, change.Index, value);
             return true;
         }
     }
@@ -101,14 +106,20 @@ internal sealed class SettingsRowSpeech(
     private SettingsPageRows? PageRows(int page, int? total) =>
         total is { } count ? rows.FirstOrDefault(known => known.Page == page && known.Total == count) : null;
 
-    // The value as said (#734): the row's choice name where the page names the row's choices, else the number; null when
-    // there is no value. A name is the game's message text, or the table's fixed text, and the number when neither is
+    // The value as said (#734): a display mode's width by height on a row whose value indexes the game's mode list
+    // (#2464), else the row's choice name where the page names the row's choices, else the number; null when there is
+    // no value. A name is the game's message text, or the table's fixed text, and the number when neither is
     // found (docs/findings/settings-value-names.md).
     private string? ValueText(SettingsPageRows? pageRows, int index, int? value)
     {
         if (value is not { } number)
         {
             return null;
+        }
+        if (pageRows is not null && RowId(pageRows, index) is { } id && pageRows.DisplayModeIds.Contains(id)
+            && DisplayMode(number) is { } mode)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{mode.Width} by {mode.Height}");
         }
         if (pageRows?.Choice(index, number) is { } choice)
         {

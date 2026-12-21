@@ -217,6 +217,7 @@ public static class ModComposition
             MissionKind = reads.MissionKind,
             PickupTaken = reads.PickupTaken,
             QuestState = reads.QuestState,
+            DisplayMode = reads.DisplayMode,
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             Clock = reads.Clock,

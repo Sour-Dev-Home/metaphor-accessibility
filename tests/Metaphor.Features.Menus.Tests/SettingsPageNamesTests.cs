@@ -36,6 +36,7 @@ public sealed class SettingsPageNamesTests
     private readonly MenuScreens screens = new(SettingsFocus.Screens);
     private readonly FakeClock clock = new();
     private bool tested = true;
+    private Func<int, DisplayMode?> modes = _ => null;
 
     public SettingsPageNamesTests()
     {
@@ -46,6 +47,7 @@ public sealed class SettingsPageNamesTests
             KeyConfigTab.Steam18330018, clock)
         {
             TestedRowIds = () => tested,
+            DisplayMode = index => modes(index),
         });
         var files = new MessageEvents();
         files.ObserveFiles(library);
@@ -159,6 +161,69 @@ public sealed class SettingsPageNamesTests
         Cursor(DisplayPage, 4, 1, Values((45, value)));
 
         Assert.Equal($"Fake System_subject_name_PC_43, {mode}, 2 of 4", announcer.Said[^1].Text);
+    }
+
+    // #2464: Resolution (setting 44) is an index into the game's display-mode list, read from memory; said as width by
+    // height on reaching the row.
+    [Fact]
+    public void ResolutionSaysTheModeItsIndexPicks()
+    {
+        modes = index => index == 3 ? new DisplayMode(1234, 567) : null;
+
+        Cursor(DisplayPage, 4, 0, Values((44, 3)));
+
+        Assert.Equal("Fake System_subject_name_PC_42, 1234 by 567, 1 of 4", announcer.Said[^1].Text);
+    }
+
+    // A change is said once it has been still (#735), as the mode the new index picks.
+    [Fact]
+    public void ChangingResolutionSaysTheNewMode()
+    {
+        modes = index => new DisplayMode(1000 + index, 500 + index);
+        Cursor(DisplayPage, 4, 0, Values((44, 3)));
+
+        Cursor(DisplayPage, 4, 0, Values((44, 2)));
+        clock.Advance(TimeSpan.FromMilliseconds(200));
+
+        Assert.Equal("1002 by 502", announcer.Said[^1].Text);
+    }
+
+    // An unread list (the global not located, a failed read, an entry that isn't a mode) says nothing new: the index.
+    [Fact]
+    public void AnUnreadModeSaysTheIndex()
+    {
+        Cursor(DisplayPage, 4, 0, Values((44, 7)));
+
+        Assert.Equal("Fake System_subject_name_PC_42, 7, 1 of 4", announcer.Said[^1].Text);
+    }
+
+    // Behind testing, like the page's other values: off, Resolution says its position and nothing is read.
+    [Fact]
+    public void WithoutTheTestedSettingResolutionSaysItsPosition()
+    {
+        tested = false;
+        var asked = false;
+        modes = _ =>
+        {
+            asked = true;
+            return new DisplayMode(1234, 567);
+        };
+
+        Cursor(DisplayPage, 4, 0, Values((44, 3)));
+
+        Assert.Equal("1 of 4", announcer.Said[^1].Text);
+        Assert.False(asked);
+    }
+
+    // The mode list is Resolution's alone: another row's value is never looked up in it.
+    [Fact]
+    public void OtherRowsDontReadTheModeList()
+    {
+        modes = _ => new DisplayMode(1234, 567);
+
+        Cursor(DisplayPage, 4, 3, Values((47, 1)));
+
+        Assert.Equal("Fake System_subject_name_PC_45, On, 4 of 4", announcer.Said[^1].Text);
     }
 
     // Untested, those seven rows say their position alone, while row 7 on, pinned by the walk, keeps its name.

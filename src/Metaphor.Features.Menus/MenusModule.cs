@@ -166,6 +166,7 @@ public sealed class MenusModule : IFeatureModule
             KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
             KeyName = context.KeyName,
             BoundKeys = context.BoundKeys,
+            DisplayMode = context.DisplayMode,
         });
         // Key Configuration's "press a key" prompt when a rebind starts (#564), while tested.
         var keyPrompt = new KeyConfigPrompt(
