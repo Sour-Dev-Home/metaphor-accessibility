@@ -58,9 +58,14 @@ internal sealed class NearbyListControl
     public FieldView? ReadNamed() => field.Read() is { } view ? names.Apply(view) : null;
 
     /// <summary>The list of <paramref name="shown"/> within the radius setting, read on each use, without passers-by
-    /// while <see cref="FieldFeature.HidePassersBy"/> is on (#1405).</summary>
+    /// while <see cref="FieldFeature.HidePassersBy"/> is on (#1405). Everything leaves enemies out; they stay in
+    /// Enemies (#2460, the maintainer's by-ear decision of 2026-12-21: in a dungeon they crowded the list).</summary>
     public IReadOnlyList<NearbyThing> Things(FieldView view, NearbyCategory shown) =>
-        Nearby.List(Shown(view), shown, radius());
+        Nearby.List(Listed(Shown(view), shown), shown, radius());
+
+    private static FieldView Listed(FieldView view, NearbyCategory shown) => shown == NearbyCategory.Everything
+        ? view with { Units = [.. view.Units.Where(unit => unit.Says != NearbyKind.Enemy)] }
+        : view;
 
     /// <summary>Who gives or takes a quest in a view (#2429, <see cref="QuestPeople"/>), read only while
     /// <see cref="FieldFeature.QuestPeople"/> is on; none when null.</summary>

@@ -15,7 +15,8 @@ public enum FieldFeature
 
     /// <summary>The nearby list's categories and their keys (#697, #661).</summary>
     [SettingKey("field", "nearbyCategories", "Nearby categories", Order = 2010, Description = "The nearby list's " +
-        "categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`.")]
+        "categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. Everything leaves enemies out; they are " +
+        "in Enemies.")]
     NearbyCategories,
 
     /// <summary>"Where am I" (#181).</summary>
