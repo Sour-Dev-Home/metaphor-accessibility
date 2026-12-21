@@ -134,6 +134,14 @@ public static class OwnerStates
     /// them.</summary>
     public static IReadOnlyList<OwnerStateSpan> ShopResults { get; } = [new(0x3e0, 0x60)];
 
+    /// <summary>Special Experiments' top menu's entries (+0x3e0, count +0x3e8, from +0x3f0)
+    /// (docs/findings/special-experiments-rows-and-recipes-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ExperimentTop { get; } = [new(0x3e0, 0x18)];
+
+    /// <summary>A Special Experiments list's recipes (+0x3e8, count +0x3f0, from +0x3f8), the first three of its rows'
+    /// records (+0x4c8, count +0x4d0, from +0x4d8), and the list's kind (+0x818).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ExperimentRecipes { get; } = [new(0x3e8, 0x120), new(0x808, 0x14)];
+
     /// <summary>The cooking quantity step's dish, counts and limits (+0x3e0 to +0x40c).</summary>
     public static IReadOnlyList<OwnerStateSpan> CookingQuantity { get; } = [new(0x3e0, 0x30)];
 }

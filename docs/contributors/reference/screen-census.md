@@ -59,7 +59,7 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `AcademiaClassGetCharaSel@ope@ui@app` | voiced | `ArchetypeTreeFocus.CharacterPick (Archetype Tree)` | choice, vtable 0x21eac68 | 8
 
-- `AcademiaClassSelectChoice@ope@ui@app` | partly | `named in Metaphor.Features.Menus/ArchetypeTreeFocus.cs` | choice, vtable 0x21f7130 | 0
+- `AcademiaClassSelectChoice@ope@ui@app` | partly | `named in Metaphor.Features.Menus/ArchetypeTreeScreens.cs` | choice, vtable 0x21f7130 | 0
 
 - `AcademiaCustomSkillCharaSel@ope@ui@app` | voiced | `SkillInheritFocus.Characters (Inherit skills)` | choice, vtable 0x21ea398 | 0
 
@@ -69,15 +69,15 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `AcademiaSelectCustomSlot@ope@ui@app` | voiced | `SkillInheritFocus.Slots (Skill slot)` | choice, vtable 0x21f4008 | 0
 
-- `AcademiaShopChoicePersona@ope@ui@app` | unhandled | none | choice, vtable 0x21f8bf8 | 0
+- `AcademiaShopChoicePersona@ope@ui@app` | voiced | `SpecialExperimentsFocus.Masks (Masks to make)` | choice, vtable 0x21f8bf8 | 0
 
-- `AcademiaShopChoiceSummon@ope@ui@app` | unhandled | none | choice, vtable 0x21f97c8 | 0
+- `AcademiaShopChoiceSummon@ope@ui@app` | voiced | `SpecialExperimentsFocus.Vessels (Vessels to make)` | choice, vtable 0x21f97c8 | 0
 
-- `AcademiaShopConfirmChoicePersona@ope@ui@app` | unhandled | none | choice, vtable 0x21fa808 | 0
+- `AcademiaShopConfirmChoicePersona@ope@ui@app` | voiced | `SpecialExperimentsFocus.MaskConfirm (Make this mask?)` | choice, vtable 0x21fa808 | 0
 
-- `AcademiaShopConfirmChoiceSummon@ope@ui@app` | unhandled | none | choice, vtable 0x21fb3c8 | 0
+- `AcademiaShopConfirmChoiceSummon@ope@ui@app` | voiced | `SpecialExperimentsFocus.VesselConfirm (Make this vessel?)` | choice, vtable 0x21fb3c8 | 0
 
-- `AcademiaShopTopChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f59b0 | 0
+- `AcademiaShopTopChoice@ope@ui@app` | voiced | `SpecialExperimentsFocus.Top (Special Experiments)` | choice, vtable 0x21f59b0 | 0
 
 - `AcademiaTopChoice@ope@ui@app` | voiced | `AkademeiaMenuFocus.Screen (Akademeia)` | choice, vtable 0x21f2e18 | 0
 

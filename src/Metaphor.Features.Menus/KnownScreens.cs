@@ -33,6 +33,7 @@ public static class KnownScreens
         CookingConfirmFocus.Screen,
         CookingQuantityFocus.Screen,
         .. SkillInheritFocus.Screens,
+        .. SpecialExperimentsFocus.Screens,
         ArchetypeTreeFocus.CharacterPick,
         ArchetypeChangeFocus.Screen,
         LevelUpFocus.Screen,
