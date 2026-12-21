@@ -194,7 +194,7 @@ public sealed class ActionCrossingRouteTests
     }
 
     // Map 169's stair ends (#1580), map 184's two by the rest area's door (#2230), and the village's and the temple
-    // entrance's (maps 12 and 203, #2233).
+    // entrance's (maps 12 and 203, #2233), and the side dungeon floor f_0181_012's two (map 333, #2420).
     [Fact]
     public void OnlyTheseFieldsShipHoles()
     {
@@ -205,7 +205,7 @@ public sealed class ActionCrossingRouteTests
             .Select(parts => (A: int.Parse(parts[1], CultureInfo.InvariantCulture), B: int.Parse(parts[2], CultureInfo.InvariantCulture)))
             .Where(field => FieldLinks.ForCrossings(field.A, field.B)!.Holes.Count > 0);
 
-        Assert.Equal([(4, 1), (153, 14), (155, 2), (157, 1)], shipped);
+        Assert.Equal([(4, 1), (153, 14), (155, 2), (157, 1), (181, 12)], shipped);
     }
 
     // Standing in a spot, or just landed, the player is off the cells: further than a route otherwise starts from.

@@ -57,6 +57,7 @@ field.objectiveGuidance | Objective guidance | on | done
 field.objectiveLifts | Objective lifts | off | testing
 field.objectiveNeeds | Objective levers, talks and enemies | off | testing
 field.objectivePeople | Objective people not in sight | off | testing
+field.objectiveSideDungeons | Objective in side dungeons | off | testing
 field.objectiveSoundLandmarks | Objective sound landmarks | off | testing
 field.objectiveStoryTriggers | Objective story triggers | on | done
 field.openedChests | Opened chests as objects | on | done
