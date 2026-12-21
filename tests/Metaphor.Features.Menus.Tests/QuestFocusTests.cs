@@ -129,6 +129,14 @@ public sealed class QuestFocusTests
     }
 
     [Fact]
+    public void AKeysAnswerIsSaidThroughTheMenusSpeech()
+    {
+        details.Answer("Back to the story");
+
+        Assert.Equal(["Back to the story"], Said());
+    }
+
+    [Fact]
     public void LeavingTheListLeavesNoQuestHighlighted()
     {
         ListView();

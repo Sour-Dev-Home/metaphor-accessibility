@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
@@ -30,7 +31,9 @@ public sealed record FollowStep(
 /// Completed or expired, it goes back to the story: said when seen happening, on the same map as the state before it,
 /// which was accepted or ready; quietly otherwise, as after a load into a save where it's finished. The choice is kept for
 /// the session only: the mod reads nothing that tells one save from another (as <see cref="VisitedAreas"/> says), so
-/// it can't keep it per save. Safe to call from any thread.</summary>
+/// it can't keep it per save. The line back to the story waits for free roam (rule 19), as the turn-in ends in a talk.
+/// Safe to call from any thread.</summary>
+[FeatureSetting<FieldFeature>(FieldFeature.FollowQuest)]
 public sealed class FollowedQuest
 {
     /// <summary>Said when the followed quest completes.</summary>
@@ -61,17 +64,23 @@ public sealed class FollowedQuest
     private readonly Func<int, int?> questState;
     private readonly Func<bool> isOn;
     private readonly IAnnouncer? speech;
+    private readonly FreeRoamGate? roam;
     private readonly Lock gate = new();
     private int? chosen;
     private int? lastState;
     private int? lastMap;
+    private string? pending;
 
     /// <param name="routes">The quests' places, read on first use.</param>
     /// <param name="questState">A quest's live state by number, null when unread.</param>
     /// <param name="isOn">Whether following is on, read at each use: off, nothing is followed.</param>
     /// <param name="speech">Where the line back to the story is said; nothing when null.</param>
-    public FollowedQuest(Func<QuestRoutes> routes, Func<int, int?> questState, Func<bool> isOn, IAnnouncer? speech = null)
+    /// <param name="roam">The free-roam gate the line waits for; said at once when null.</param>
+    public FollowedQuest(
+        Func<QuestRoutes> routes, Func<int, int?> questState, Func<bool> isOn, IAnnouncer? speech = null,
+        FreeRoamGate? roam = null)
     {
+        this.roam = roam;
         ArgumentNullException.ThrowIfNull(routes);
         this.routes = new(routes);
         this.questState = questState ?? throw new ArgumentNullException(nameof(questState));
@@ -116,7 +125,7 @@ public sealed class FollowedQuest
         }
         lock (gate)
         {
-            (chosen, lastState, lastMap) = (quest, state, null);
+            (chosen, lastState, lastMap, pending) = (quest, state, null, null);
         }
         return $"Following {called}. Next: {StepOf(route, state).Said}";
     }
@@ -137,32 +146,42 @@ public sealed class FollowedQuest
     /// saying so only when seen happening (<see cref="FollowedQuest"/>).</summary>
     public void Poll(int? map)
     {
-        if (Followed is not { } quest || questState(quest) is not { } state)
+        if (Followed is { } quest && questState(quest) is { } state)
+        {
+            lock (gate)
+            {
+                if (chosen == quest && state is CompletedState or ExpiredState)
+                {
+                    var seen = lastState is AcceptedState or ReadyState && map is not null && lastMap == map;
+                    chosen = null;
+                    pending = seen ? state == CompletedState ? DoneText : ExpiredText : null;
+                }
+                else if (chosen == quest)
+                {
+                    (lastState, lastMap) = (state, map);
+                }
+            }
+        }
+        Say();
+    }
+
+    // The line back to the story, once the player roams freely again.
+    private void Say()
+    {
+        string? said;
+        lock (gate)
+        {
+            said = pending;
+        }
+        if (said is null || roam?.Open() == false)
         {
             return;
         }
-        string? said = null;
         lock (gate)
         {
-            if (chosen != quest)
-            {
-                return;
-            }
-            if (state is CompletedState or ExpiredState)
-            {
-                var seen = lastState is AcceptedState or ReadyState && map is not null && lastMap == map;
-                chosen = null;
-                said = seen ? state == CompletedState ? DoneText : ExpiredText : null;
-            }
-            else
-            {
-                (lastState, lastMap) = (state, map);
-            }
+            pending = null;
         }
-        if (said is not null)
-        {
-            speech?.Announce(new Announcement(said, Interrupt: false));
-        }
+        speech?.Announce(new Announcement(said, Interrupt: false));
     }
 
     /// <summary>Quest <paramref name="route"/>'s step at state <paramref name="state"/> (null when unread).</summary>

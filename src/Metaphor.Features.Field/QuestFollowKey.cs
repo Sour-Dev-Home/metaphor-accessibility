@@ -1,4 +1,3 @@
-using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
@@ -7,7 +6,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The follow key on the game's quest list (#2240): P, or the field's hold buttons (LB) with X, follows the
 /// highlighted quest with O, or goes back to the story when it is the one followed (<see cref="FollowedQuest.Toggle"/>),
-/// and says the answer. It acts only while the quest list (<see cref="IQuestListFocus"/>) names a highlighted quest, and
+/// and hands the answer to the quest list to say (<see cref="IQuestListFocus.Answer"/>). It acts only while the quest list (<see cref="IQuestListFocus"/>) names a highlighted quest, and
 /// keeps its key and its button from the game only then; elsewhere every read passes unchanged, so the game's own confirm
 /// and keys keep their jobs. A press is an up-to-down edge on any pad or the keyboard. Any of the game's threads may call
 /// it.</summary>
@@ -30,20 +29,16 @@ public sealed class QuestFollowKey : IInputControls
     private readonly Func<IQuestListFocus?> focus;
     private readonly FollowedQuest follow;
     private readonly Func<ModSettings> settings;
-    private readonly IAnnouncer speech;
 
     /// <param name="focus">The quest list's highlighted quest, asked at each read; null while the menus provide none.
     /// </param>
     /// <param name="follow">The quest followed.</param>
     /// <param name="settings">The settings in force, read at each read: the key, button and hold bindings.</param>
-    /// <param name="speech">Where the answer is said.</param>
-    public QuestFollowKey(
-        Func<IQuestListFocus?> focus, FollowedQuest follow, Func<ModSettings> settings, IAnnouncer speech)
+    public QuestFollowKey(Func<IQuestListFocus?> focus, FollowedQuest follow, Func<ModSettings> settings)
     {
         this.focus = focus ?? throw new ArgumentNullException(nameof(focus));
         this.follow = follow ?? throw new ArgumentNullException(nameof(follow));
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        this.speech = speech ?? throw new ArgumentNullException(nameof(speech));
     }
 
     /// <summary>The hold buttons to keep from the game now: the chord's, while the quest list is up.</summary>
@@ -84,13 +79,13 @@ public sealed class QuestFollowKey : IInputControls
         {
             pressed = press.Update(source, held);
         }
-        if (!held || focus()?.Focused() is not { } quest)
+        if (!held || focus() is not { } list || list.Focused() is not { } quest)
         {
             return false;
         }
         if (pressed)
         {
-            speech.Announce(new Announcement(follow.Toggle(quest.Quest, quest.Name), Interrupt: true) { Kind = SpeechKind.Key });
+            list.Answer(follow.Toggle(quest.Quest, quest.Name));
         }
         return true;
     }

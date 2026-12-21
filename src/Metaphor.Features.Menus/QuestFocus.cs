@@ -100,6 +100,13 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
         return new FocusedQuest(quest, serials.TextOf(serial, cleaner));
     }
 
+    /// <summary>Says a key's answer about the highlighted quest (#2240), through the menus' speech.</summary>
+    public void Answer(string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        announcer.Announce(new Announcement(text, Interrupt: true) { Kind = SpeechKind.Key });
+    }
+
     /// <summary>Speaks a row on entering the list or moving its focus, and an opened quest on opening.</summary>
     public void Observe(ScreenEvent change)
     {

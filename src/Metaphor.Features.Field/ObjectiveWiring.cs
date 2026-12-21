@@ -47,11 +47,12 @@ internal static class ObjectiveWiring
         // data/quests/quests.json, built in, read on first use; its live state from the quest records (#2433).
         var followOn = () => settings.Current.IsOn(FieldFeature.FollowQuest);
         var followOutput = context.Output(FieldFeature.FollowQuest);
+        // The line back to the story waits for free roam; the key's answer is the quest list's to say.
         var follow = new FollowedQuest(
             () => QuestRoutes.Shipped(problem => log?.FieldRead("quests: " + problem)), context.QuestState, followOn,
-            followOutput.Now);
+            followOutput.Now, new FreeRoamGate(field));
         context.Provide(follow);
-        var followKey = new QuestFollowKey(context.Find<IQuestListFocus>, follow, () => settings.Current, followOutput.Now);
+        var followKey = new QuestFollowKey(context.Find<IQuestListFocus>, follow, () => settings.Current);
         context.AddControls(settings.Input(FieldFeature.FollowQuest, followKey));
         context.AddShoulderHold(() => followOn() ? followKey.HeldButtons() : 0, inMenus: true);
         var followed = new QuestFollowGuide(

@@ -211,6 +211,39 @@ public sealed class FollowedQuestTests
     }
 
     [Fact]
+    public void TheLineBackToTheStoryWaitsForFreeRoam()
+    {
+        var field = new RoamField { Roaming = false };
+        states[1] = FollowedQuest.ReadyState;
+        var follow = new FollowedQuest(
+            () => Routes, quest => states.GetValueOrDefault(quest), () => true, new Recording(said), new FreeRoamGate(field));
+        follow.Toggle(1, "Made-up Quest");
+        follow.Poll(10);
+
+        states[1] = FollowedQuest.CompletedState;
+        follow.Poll(10);
+        Assert.Null(follow.Followed);
+        Assert.Empty(said);
+
+        field.Roaming = true;
+        follow.Poll(10);
+        Assert.Equal(FollowedQuest.DoneText, Assert.Single(said).Text);
+    }
+
+    private sealed class RoamField : IFieldReads
+    {
+        public bool Roaming { get; set; } = true;
+
+        public bool InFreeRoam() => Roaming;
+
+        public FieldView? Read() => null;
+
+        public int? MapId() => null;
+
+        public FieldPose? ReadPose() => null;
+    }
+
+    [Fact]
     public void AQuestFinishedOnAnotherMapAfterALoadFallsBackQuietly()
     {
         states[1] = FollowedQuest.ReadyState;

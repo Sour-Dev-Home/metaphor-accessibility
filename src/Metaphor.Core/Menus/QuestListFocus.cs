@@ -12,4 +12,8 @@ public interface IQuestListFocus
 {
     /// <summary>The highlighted quest while the quest list is open and its row is known, else null.</summary>
     FocusedQuest? Focused();
+
+    /// <summary>Says <paramref name="text"/>, a key's answer about the highlighted quest, through the menus' speech: the
+    /// list speaks on its own screen, the field module never does there (rule 19).</summary>
+    void Answer(string text);
 }
