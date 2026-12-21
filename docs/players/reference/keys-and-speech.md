@@ -56,6 +56,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Read back the name you typed | `F4` or `Delete` | `R3` | The name entry screen |
 | Jump the pin to the next or previous place, nearest first | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
 | Jump the pin to the objective's place, or the next objective's when this one has no map | `O` | `LB` held, then `Menu` | The travel map |
+| Follow the highlighted quest with `O` instead of the story, saying its name and next step; again on that quest, go back to the story (testing: `followQuest`) | `P` | `LB` held, then `X` | The quest list |
 | Jump the cursor to the next or previous archetype, in tree order | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
@@ -246,6 +247,14 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   floor above, no path found" (or "below"), or "No path found to the objective" on the marker's own floor (#2048).
   On days the game leaves to you, with no place to go for the story, it says "Your time is free; no set place to go" and
   leaves guidance to something you picked on (#2111).
+- Testing, with `followQuest` on: on the game's quest list, `P`, or `LB` held then `X`, follows the highlighted quest:
+  "Following", the quest's name, then its next step, such as "Next: talk to the giver". `O` then leads to that step
+  instead of the story's: the giver (the bounty clerk for a bounty) until you take it, then its target, or the area it
+  is in when only that is known, then whoever takes it in. Where the step isn't in the area you are in, `O` says so,
+  such as "Talk to the giver, not in this area", and the travel map's `O` jumps to its area. A quest that ends at a
+  follower's rank-up says so instead of leading. Press it again on that quest to go back to the story: "Back to the
+  story". When the quest is done, `O` goes back by itself: "Quest done, back to the story". The choice lasts until the
+  game closes; after loading a save where the quest is finished, `O` quietly follows the story again (#2240).
 - Testing, with `objectiveNeeds` on: where a dungeon stage needs something done first, `O` leads to the nearest thing
   left and says how many, such as "Lever, 2 left", "Talk to everyone here, 3 left" or "Sneak enemies left: 5". At it
   already: "Already at the objective:", then the same words (#2410).

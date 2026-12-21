@@ -17,7 +17,7 @@ namespace Metaphor.Features.Menus;
 /// <c>CampQuestDetailChoice</c>, fetches its name with flags 10 and one of its texts from
 /// <see cref="MessageSerials.QuestTexts"/> with flags 7 (docs/findings/quest-message-serials-static.md).</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.QuestList)]
-public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
+public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails, IQuestListFocus
 {
     /// <summary>The flags the list fetches its row names with.</summary>
     public const int RowNameFlags = 9;
@@ -50,6 +50,7 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private readonly QuestRowGroups groups;
     private int? title;
     private int? description;
+    private int? focused;
 
     /// <param name="serials">The game's messages by serial.</param>
     /// <param name="announcer">Where the lines are said: the menus' speech.</param>
@@ -79,10 +80,38 @@ public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// given.</summary>
     public Func<bool> WhereNowOn { get; init; } = static () => false;
 
+    /// <summary>Whether the menus are open, read at each <see cref="Focused"/>; open when not given.</summary>
+    public Func<bool> MenusOpen { get; init; } = static () => true;
+
+    /// <summary>The list's highlighted quest (#2240): its number and name, while the list is the screen entered and the
+    /// menus are open, and its row's name was fetched; else null.</summary>
+    public FocusedQuest? Focused()
+    {
+        int? index;
+        lock (gate)
+        {
+            index = focused;
+        }
+        if (index is not { } at || !MenusOpen() || rows.SerialAt(at) is not { } serial ||
+            QuestNumber(serials.FindBySerial(serial)?.Label) is not { } quest)
+        {
+            return null;
+        }
+        return new FocusedQuest(quest, serials.TextOf(serial, cleaner));
+    }
+
     /// <summary>Speaks a row on entering the list or moving its focus, and an opened quest on opening.</summary>
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
+        lock (gate)
+        {
+            // The list's focus, for the follow key (#2240): kept while the list is entered, gone when it's left.
+            if (change.Screen == List)
+            {
+                focused = change.Change == ScreenChange.Left || change.Index < 0 ? null : change.Index;
+            }
+        }
         if (change.Change == ScreenChange.Left || change.Index < 0)
         {
             return;

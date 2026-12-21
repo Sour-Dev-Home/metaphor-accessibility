@@ -61,6 +61,7 @@ public sealed class KeysPageTests
         ("Jump the pin to the next or previous place", ["On the travel map, jump to the next place",
             "On the travel map, jump to the place before"], true),
         ("Jump the pin to the objective's place", ["On the travel map, jump to the objective's place"], true),
+        ("Follow the highlighted quest", ["On the quest list, follow the highlighted quest with the objective key, or go back to the story"], true),
         ("Jump the cursor to the next or previous archetype", ["On the Archetype Tree, jump to the next archetype",
             "On the Archetype Tree, jump to the archetype before"], true),
         ("Say each party member's HP and the enemies", ["Say each party member's HP and the enemies hit so far"], true),

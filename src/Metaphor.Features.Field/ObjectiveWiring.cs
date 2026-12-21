@@ -33,12 +33,38 @@ internal static class ObjectiveWiring
         context.Provide<IPeopleWhereNow>(new WhereNow(
             () => placements.Value, () => QuestGivers.Shipped(problem => log?.FieldRead("quests: " + problem)), today,
             context.StoryFlag, mapName));
+        var exits = FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background);
+        // In a side dungeon (#2420, #2421, #2422, #2434), testing: with its quest accepted, the way in from the entrance,
+        // the floor's boss door or the nearest thing that ends the quest there, from the shipped doors, the script exits
+        // and data/quests/quests.json; else the game's kind-6 icon points there.
+        var sideDungeons = new SideDungeonGuide(
+            () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons), (a, b) => FieldLinks.For(a, b)?.Doors,
+            exits.For, fieldTables.FileOf, context.QuestState,
+            () => SideDungeonGuide.ShippedQuests(problem => log?.FieldRead("quests: " + problem)),
+            () => SideDungeonGuide.ShippedBossQuests(problem => log?.FieldRead("boss doors: " + problem)),
+            () => SideDungeonGuide.ShippedFloorEnds(problem => log?.FieldRead("floor ends: " + problem)));
+        // A quest chosen on the game's quest list leads O instead of the story (#2239, #2240), testing: its places from
+        // data/quests/quests.json, built in, read on first use; its live state from the quest records (#2433).
+        var followOn = () => settings.Current.IsOn(FieldFeature.FollowQuest);
+        var followOutput = context.Output(FieldFeature.FollowQuest);
+        var follow = new FollowedQuest(
+            () => QuestRoutes.Shipped(problem => log?.FieldRead("quests: " + problem)), context.QuestState, followOn,
+            followOutput.Now);
+        context.Provide(follow);
+        var followKey = new QuestFollowKey(context.Find<IQuestListFocus>, follow, () => settings.Current, followOutput.Now);
+        context.AddControls(settings.Input(FieldFeature.FollowQuest, followKey));
+        context.AddShoulderHold(() => followOn() ? followKey.HeldButtons() : 0, inMenus: true);
+        var followed = new QuestFollowGuide(
+            follow, fieldTables.FileOf, exits.For, (a, b) => FieldLinks.For(a, b)?.Doors, context.StoryFlag, sideDungeons,
+            exits.Loading);
         context.Provide<IObjectivePlaces>(new ObjectivePlaces(
             context.StoryFlag, () => fieldTables.Objectives, targetFields,
             TravelPlaceLinks.Load(Path.Combine(context.ModFolder, "data", "objectives"),
                 problem => log?.FieldRead("objectives: " + problem)),
-            () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
-        var exits = FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background);
+            () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null)
+        {
+            Followed = follow.Fields,
+        });
         var rides = new Lazy<(IReadOnlyList<RideBoarding> Boardings, IReadOnlyList<RideLanding> Landings)>(
             () => FerryRides.Shipped(problem => log?.FieldRead("quests: " + problem)));
         (IReadOnlyList<RideBoarding> Boardings, IReadOnlyList<RideLanding> Landings) Rides() => rides.Value;
@@ -77,14 +103,6 @@ internal static class ObjectiveWiring
             // testing: built in, read on first use.
             new StageNeeds(StageNeeds.Shipped, () => settings.Current.IsOn(FieldFeature.ObjectiveNeeds),
                 problem => log?.FieldRead("stage needs: " + problem)),
-            // In a side dungeon (#2420, #2421, #2422, #2434), testing: with its quest accepted, the way in from the entrance,
-            // the floor's boss door or the nearest thing that ends the quest there, from the shipped doors, the script exits
-            // and data/quests/quests.json; else the game's kind-6 icon points there.
-            new SideDungeonGuide(
-                () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons), (a, b) => FieldLinks.For(a, b)?.Doors,
-                exits.For, fieldTables.FileOf, context.QuestState,
-                () => SideDungeonGuide.ShippedQuests(problem => log?.FieldRead("quests: " + problem)),
-                () => SideDungeonGuide.ShippedBossQuests(problem => log?.FieldRead("boss doors: " + problem)),
-                () => SideDungeonGuide.ShippedFloorEnds(problem => log?.FieldRead("floor ends: " + problem))));
+            sideDungeons, followed);
     }
 }

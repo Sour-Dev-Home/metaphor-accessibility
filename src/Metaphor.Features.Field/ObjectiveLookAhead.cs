@@ -92,9 +92,22 @@ public sealed class ObjectivePlaces(
     private readonly TravelPlaceLinks links = links ?? throw new ArgumentNullException(nameof(links));
     private readonly Func<string?> here = here ?? throw new ArgumentNullException(nameof(here));
 
+    /// <summary>Said when the followed quest's step has no travel map place.</summary>
+    public const string NoQuestPlaceText = "The quest's area has no travel map place yet";
+
+    /// <summary>The fields of the followed quest's step (#2240), or null while the story is followed: their places come
+    /// first then. None when not given.</summary>
+    public Func<IReadOnlyList<string>?> Followed { get; init; } = static () => null;
+
     /// <inheritdoc/>
     public ObjectivePlaceAnswer Find()
     {
+        if (Followed() is { } quest)
+        {
+            var at = here();
+            var found = quest.Where(field => field != at).Select(links.PlaceOf).OfType<TravelPlace>().Distinct().ToList();
+            return new(found, false, found.Count == 0 ? NoQuestPlaceText : null);
+        }
         if (objectives() is not { } table || MainMissionFlags.CurrentIndex(storyFlag, table) is not { } row)
         {
             return new([], false, ObjectiveGuide.NoObjectiveText);
