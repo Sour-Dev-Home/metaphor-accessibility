@@ -63,7 +63,7 @@ public sealed record QuestDungeonWalk(QuestDungeon Dungeon, IReadOnlyList<QuestL
 
 /// <summary>The loops of the quest dungeons (#2424) over real maps: giver, travel point, way in, the floor's end door and
 /// turn-in, each walked by the sweep's player with the mod's guidance, as <see cref="StageWalks"/> walks a dungeon's
-/// stages. The floor's end is its placed door that loads no map, the quest's own site first when it has one
+/// stages. The floor's end is its placed door that loads no map, the first by name where there are two
 /// (docs/findings/optional-side-dungeons-static.md, "Ends"); that the end battle stands there is [NEEDS VERIFICATION]
 /// (#2422). The travel map is a menu, so its leg is the point's release in <c>data/travel/</c>, and the walk in starts
 /// at the entrance's first arrival on ground; that the point loads that arrival is [NEEDS VERIFICATION]. The story
@@ -177,7 +177,7 @@ public sealed class QuestDungeonWalks
             string.Create(CultureInfo.InvariantCulture, $"{quest.Kind} {quest.Quest}, {Name(plan.Leg)}"), walker.Name, session);
         played?.Invoke(summary, session);
         return new(plan.Leg, summary.Reached, true, false, start.Map, goal.Map, field.Game.Map.Id, summary.Milliseconds,
-            summary.ObjectivePresses, summary.Reached ? Sweep.WalkedOn(session) : Sweep.Reason(session, summary),
+            summary.ObjectivePresses, summary.Reached ? Sweep.WalkedOn(session) : Sweep.Reason(session, summary, "the leg's thing"),
             Sweep.Crossed(field.Game));
     }
 
@@ -220,7 +220,7 @@ public sealed class QuestDungeonWalks
             start, way.Id, null);
     }
 
-    // The floor's end: its placed door that loads no map, one of the quest's sites first (map 315's door_0003), from where
+    // The floor's end: its placed door that loads no map, the first by name (door_0002 of map 315's two), from where
     // the way in leads, or the floor's first arrival when no placed way does.
     private QuestLegPlan End(QuestDungeon quest, WorldMap? floor, Arrival? into)
     {
@@ -229,8 +229,7 @@ public sealed class QuestDungeonWalks
             return new(QuestLeg.End, null, null, null, $"no floor after {quest.Entrance} in the world model");
         }
         var end = floor.Things.Where(thing => thing.Kind == ThingKind.Door && thing.Leads is null)
-            .OrderBy(thing => quest.Sites.Contains(thing.Id) || quest.Sites.Contains(walks.World.FunctionOf(floor.Id, thing.Id) ?? "") ? 0 : 1)
-            .ThenBy(thing => thing.Id, StringComparer.Ordinal).FirstOrDefault();
+            .OrderBy(thing => thing.Id, StringComparer.Ordinal).FirstOrDefault();
         if (end is null)
         {
             return new(QuestLeg.End, null, null, null, Text($"map {floor.Id} places no door that loads no map, and its end battle isn't placed"));

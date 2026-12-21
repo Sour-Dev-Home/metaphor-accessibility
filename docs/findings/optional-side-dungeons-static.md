@@ -98,7 +98,31 @@ The ways on are the sweep's per-map routes (its Maps section) over the group's m
 arrival, how many of the volumes and doors that lead to another map a route reaches. The three not reached: map 363
 (`f_0178_012`, "some ways on not reached") and the end rooms `f_0184_003` and `f_0185_003`, which have no arrival point
 to start from. Releasing the 47 changes no line of the sweep's output: its coverage page is the same as on `main`.
-Stages planned and reached are 0 for every group: the sweep plans stages only from dungeon flags.
+Stages planned and reached are 0 for every group: the sweep plans stages only from dungeon flags. The quest loops below
+walk these dungeons instead.
+
+**Quest loops (#2424).** The sweep now walks, for each of the 21 quests and bounties, a loop of five legs: the giver,
+the travel point, the way in, the floor's end and the turn-in (the coverage page's Quest dungeons section, settings with
+`objectiveSideDungeons` on). Each leg starts on its own: a talk from its map's first arrival that reaches the person, the
+way in from the entrance's first arrival, the floor from where the way in leads or, with no placed way in, from the floor
+field's first arrival. A leg is reached when the player sets off its thing (a talk, the volume or door, the floor's
+first door that loads no map). The travel point counts as reached when `data/travel/` marks it released; that it sets
+the player down at the entrance's first arrival is [NEEDS VERIFICATION]. A bounty's giver and turn-in are taken as the
+capital barracks' clerk (`npc_0011_007_BARRACK_01`), which is [NEEDS VERIFICATION] (#2435). The legs start with every
+step flag up to the first row of the quest's chapter in `quests.json`, or the last chapter's when it has none.
+
+No loop goes round: 27 of 100 legs reached, 6 of the 56 with a walk. Where they stop, by leg:
+
+| Leg | Reached | Stops | Why |
+| --- | --- | --- | --- |
+| Giver | 0 of 16 (5 are a follower's) | 16 | O has nothing to lead to (14), or leads to the main row's target on the giver's map (quests 41, 120): #2240 |
+| Travel point | 21 of 21 | 0 | all 17 points are released |
+| Way in | 0 of 21 | 5 loops (follower quests) | 9 entrances (11 quests) give no guidance to their placed way in; the 8 with none placed (10 quests) have no walk (#2421) |
+| Floor's end | 6 of 21 | | reached on maps 303, 312, 360 and 372; the time ran out on 7 floors (on map 285 its summary says the guidance led into walls; the other 6 aren't read here), and map 330, with no kind-6 point, gives no guidance (#2422); 5 floors place no such door (#2434) |
+| Turn-in | 0 of 21 | | as the giver (13); 8 quests' data name no turn-in talk (#2435) |
+
+Every leg's reason is in the coverage page's second Quest dungeons table. How the walk would give the guide a quest
+state, once the guide reads one, is #2436.
 
 ## Steps
 
@@ -122,3 +146,5 @@ Stages planned and reached are 0 for every group: the sweep plans stages only fr
    a position and no `to`.
 7. Walks: `dotnet run --project tools/Metaphor.FieldWalk -c Release -- sweep --events out/sf/story-events.json --out
    out/sweep.md`, then the Maps table's rows for the groups' fields.
+8. Quest loops: the same sweep's Quest dungeons section; one loop with its walks' summaries:
+   `dotnet run --project tools/Metaphor.FieldWalk -c Release -- quest 42 --events out/sf/story-events.json`.

@@ -8,7 +8,7 @@ namespace Metaphor.Settings.Tests.FieldWalk;
 [Trait("Category", "Unit")]
 public sealed class QuestDungeonsTests
 {
-    // Quest 40: a giver on map 3, whose script takes it in; its target's site is the floor's door_0003. Bounty 16: the
+    // Quest 40: a giver on map 3, whose script takes it in. Bounty 16: the
     // barracks clerk's. Quest 8: a follower's, whose travel point isn't released. Quest 1's target is no side dungeon.
     private const string Quests = """
         {"format": 1, "quests": [
@@ -42,7 +42,6 @@ public sealed class QuestDungeonsTests
         Assert.Equal(new QuestPerson("f_0003_002", "npc_000"), quest.Giver);
         Assert.Equal(quest.Giver, quest.TurnIn);
         Assert.Equal((170, 2), (quest.Group, quest.Chapter));
-        Assert.Equal(["door_0003"], quest.Sites);
     }
 
     [Fact]
@@ -59,8 +58,8 @@ public sealed class QuestDungeonsTests
         Assert.True(plans[1].Given);
         Assert.Equal(1, plans[1].Start!.Map);
         Assert.Equal(("w_2", 1, false), (plans[2].Thing, plans[2].Goal!.Map, plans[2].Goal!.Confirm));
-        // The quest's own site wins over door_0002, and the walk starts where w_2 leads.
-        Assert.Equal(("door_0003", 2, true), (plans[3].Thing, plans[3].Goal!.Map, plans[3].Goal!.Confirm));
+        // The first of the two doors that load no map, from where w_2 leads.
+        Assert.Equal(("door_0002", 2, true), (plans[3].Thing, plans[3].Goal!.Map, plans[3].Goal!.Confirm));
         Assert.Equal(new Arrival(2, 40, 0, 200), plans[3].Start);
         Assert.Equal(plans[0].Goal, plans[4].Goal);
     }
@@ -166,6 +165,21 @@ public sealed class QuestDungeonsTests
         Assert.Contains("0 of 1 loops go round; 2 of 4 legs reached (50%), 1 of the 2 with a walk.", table, StringComparison.Ordinal);
         Assert.Contains("| quest 8 | f_0170 | - | - | released | failed | reached | no walk | way in | the mod gave no guidance |", table, StringComparison.Ordinal);
         Assert.Contains("| quest 8 | way in | 1 | 1 | failed | 1 | 2.1 | 3 |  | the mod gave no guidance |", table, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALegTheModSaysItReachedNamesTheThingThatDidntFire()
+    {
+        // The guidance stops at the hall's bend, (0, 900), short of the shrine's trigger.
+        using var field = VirtualField.Start(TestMaps.Bend with { Waypoints = [(6, 0, 0, 900)] });
+        var session = new WalkSession(field, 20_000);
+        var player = new FollowTheModPlayer();
+        player.Play(session);
+
+        var why = Sweep.Reason(session, WalkSummary.Of("bend", player.Name, session), "the leg's thing");
+
+        Assert.False(session.Reached);
+        Assert.StartsWith("the mod said it was at the objective, but the leg's thing didn't fire there (", why, StringComparison.Ordinal);
     }
 
     [Fact]

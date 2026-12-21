@@ -20,10 +20,9 @@ public sealed record QuestPerson(string Field, string Name);
 /// <param name="TravelMap">The map the travel map's point for it loads, or null when the file names none.</param>
 /// <param name="TravelOpen">Whether <c>data/travel/</c> marks that point released.</param>
 /// <param name="TurnIn">Who takes it in, or null when its data names no turn-in talk.</param>
-/// <param name="Sites">The functions of its target's sites, to tell the floor's end door among several.</param>
 public sealed record QuestDungeon(
     int Quest, string Kind, int? Chapter, string Entrance, QuestPerson? Giver, int? Follower, int? TravelMap, bool TravelOpen,
-    QuestPerson? TurnIn, IReadOnlyList<string> Sites)
+    QuestPerson? TurnIn)
 {
     /// <summary>The bounty counter's clerk: row 23's talk, in the capital's barracks
     /// (docs/findings/objective-row-23-bounty-clerk-static.md, game build 548ddc95). That a bounty of a side dungeon is
@@ -77,10 +76,7 @@ public sealed record QuestDungeon(
             found.Add(new(
                 quest.GetProperty("id").GetInt32(), kind, Number(quest, "chapter"), entrance,
                 kind == "bounty" ? BountyClerk : people.Select(person => person.Person).FirstOrDefault(),
-                Number(giver, "follower"), map, open, TakenInBy(quest, kind, people),
-                target.TryGetProperty("sites", out var sites) && sites.ValueKind == JsonValueKind.Array
-                    ? [.. sites.EnumerateArray().Select(site => Text(site, "function")).OfType<string>()]
-                    : []));
+                Number(giver, "follower"), map, open, TakenInBy(quest, kind, people)));
         }
         return found;
     }

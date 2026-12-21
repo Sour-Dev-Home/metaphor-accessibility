@@ -378,16 +378,17 @@ public static partial class Sweep
             CultureInfo.InvariantCulture, $"{used.Map} {used.Spot.Id} ({used.Spot.X:0}, {used.Spot.Z:0})")));
     }
 
-    // Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said in
-    // quotes (which may be the game's text) left out.
-    internal static string Reason(WalkSession session, WalkSummary summary)
+    /// <summary>Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said
+    /// in quotes (which may be the game's text) left out. <paramref name="target"/> names what the walk had to set off:
+    /// a quest loop's leg ends at a talk or a door, not a row's trigger (#2424).</summary>
+    public static string Reason(WalkSession session, WalkSummary summary, string target = "the row's trigger")
     {
         var why = session.GaveUp ?? (session.Elapsed >= session.BudgetMilliseconds ? "the time budget ran out" : summary.Why ?? "unknown");
         why = Quoted().Replace(why, "\"…\"");
         // The mod's guidance ended at a spot that isn't in the trigger: the commonest way a real row fails.
         return session.Transcript.Any(entry => entry.Kind == EntryKind.Said &&
                 entry.Text.StartsWith(Features.Field.ObjectiveGuide.ArrivedText, StringComparison.Ordinal))
-            ? "the mod said it was at the objective, but the row's trigger didn't fire there (" + why + ")"
+            ? "the mod said it was at the objective, but " + target + " didn't fire there (" + why + ")"
             : why;
     }
 
