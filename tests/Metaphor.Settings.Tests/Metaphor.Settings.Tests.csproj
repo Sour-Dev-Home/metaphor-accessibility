@@ -32,6 +32,8 @@
     <ProjectReference Include="..\..\src\Metaphor.Composition\Metaphor.Composition.csproj" />
     <!-- The virtual walk of the field (#1871): its fake game, test maps, players and summaries. -->
     <ProjectReference Include="..\..\tools\Metaphor.FieldWalk\Metaphor.FieldWalk.csproj" />
+    <!-- The walk viewer (#2401): its pages from a trace. -->
+    <ProjectReference Include="..\..\tools\Metaphor.WalkView\Metaphor.WalkView.csproj" />
   </ItemGroup>
 
 </Project>
