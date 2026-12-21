@@ -221,6 +221,15 @@ public enum FieldFeature
         "screen, so they stay the same however the camera turns. North is the top of the game's map.")]
     Compass,
 
+    /// <summary>Directions from the player's facing as clock hours (#2450, <see cref="Directions"/>).</summary>
+    [SettingKey("field", "clockHours", "Clock directions", Testing = true, Order = 2215, Description = "Directions " +
+        "from where you face are said as clock hours, 12 ahead, 3 right, 6 behind and 9 left, such as \"Door, 2 " +
+        "o'clock, 5 steps\" or \"Opening at 9 o'clock\"; off, as words such as \"5 steps ahead-left\" or \"Opening on " +
+        "the left\". In the four-way and stick scans, the nearby list, the area overview, the map cursor, the enemy " +
+        "warning, the side path, drop and stairs callouts and what a door waits for. Compass directions (`compass`), " +
+        "when on, still take the nearby list's rows.")]
+    ClockHours,
+
     /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).
     /// </summary>
     [SettingKey("field", "landmarks", "Landmarks", Order = 2340, Description = "A quiet chime " +

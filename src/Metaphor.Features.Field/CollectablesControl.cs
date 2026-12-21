@@ -138,7 +138,7 @@ public sealed class CollectablesControl : IInputControls
     }
 
     /// <summary>What the list key says now, or that the area can't be read.</summary>
-    public string List() => Read(Collectables.List)!;
+    public string List() => Read(view => Collectables.List(view, isOn(FieldFeature.ClockHours)))!;
 
     /// <summary>Starts guidance toward the nearest unopened chest or untaken pickup and returns the line to say instead,
     /// or null when the beacon says "Guiding to" itself.</summary>

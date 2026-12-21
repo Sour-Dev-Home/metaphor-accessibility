@@ -49,6 +49,14 @@ public sealed class CollectablesTests
     }
 
     [Fact]
+    public void WithClockHoursTheListSaysEachHour()
+    {
+        Assert.Equal(
+            "Chests and items, 2: Item, 12 o'clock, 5 steps. Chest, 12 o'clock, 90 steps.",
+            Collectables.List(View(Chest(9000), Pickup(500)), clock: true));
+    }
+
+    [Fact]
     public void TheListSaysEachWithItsDistance()
     {
         Assert.Equal(

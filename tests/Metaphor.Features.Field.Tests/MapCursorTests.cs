@@ -106,6 +106,17 @@ public sealed class MapCursorTests
         Assert.Equal("Wall, 10 steps left", Said()[^1]);
     }
 
+    // #2450: with clock hours on, the cursor's direction from you is an hour.
+    [Fact]
+    public void WithClockHoursTheCursorSaysItsHour()
+    {
+        options = new CursorOptions(Clock: true);
+
+        Hold(Left, Left);
+
+        Assert.Equal("Wall, 9 o'clock, 10 steps", Said()[^1]);
+    }
+
     [Fact]
     public void AnIconPointAtTheCursorIsSaid()
     {

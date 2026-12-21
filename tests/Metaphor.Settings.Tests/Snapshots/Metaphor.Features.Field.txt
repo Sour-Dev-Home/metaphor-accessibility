@@ -10,6 +10,7 @@ field.blockedBump | Blocked bump sound | on | done
 field.bumpRumble | Blocked bump rumble | off | testing
 field.cameraTilt | Camera tilt | on | done
 field.checkPrompts | Things to check as examine points | on | done
+field.clockHours | Clock directions | off | testing
 field.collectables | Chests and items in the area | off | testing
 field.compass | Compass directions | on | done
 field.cornerAdvice | Corner advice | on | done

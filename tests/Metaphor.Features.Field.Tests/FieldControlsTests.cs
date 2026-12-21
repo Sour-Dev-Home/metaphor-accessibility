@@ -347,6 +347,20 @@ public sealed class FieldControlsTests
         Assert.Equal(["Place not known yet", "Can't read the field"], Said());
     }
 
+    // #2450: with clock hours on, N's rows say each thing's hour before its steps.
+    [Fact]
+    public void WithClockHoursNSaysEachHour()
+    {
+        field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Chest, 0, 0, 400), new(FieldKind.Door, 300, 0, 0)]);
+        var clocked = new FieldControls(
+            () => FieldBindings.Default, feature => feature is not FieldFeature.Compass, field, place, announcer, cues,
+            () => now);
+
+        clocked.Keys([KeyN]);
+
+        Assert.Equal("2 nearby. Door, 9 o'clock, 3 steps. Chest, 12 o'clock, 4 steps", Said().Single());
+    }
+
     [Fact]
     public void NothingNearbySaysSo()
     {

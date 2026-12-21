@@ -53,7 +53,10 @@ internal static class EnemyCuesWiring
             () => settings.Current.IsOn(FieldFeature.EnemyClose), walking,
             map => stealth.Value.Live(map, context.StoryFlag),
             () => EnemyCloseWarning.RangeSlider.From(settings.Current),
-            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null, note);
+            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null, note)
+        {
+            ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+        };
         context.AddControls(close);
         return new EnemyCues(enemyPulse, close);
     }

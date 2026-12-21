@@ -90,7 +90,7 @@ public sealed class StickScanTests
         scan.Keys([KeyU]);
 
         Assert.Equal(
-            ["Ahead: Door, 5 steps ahead. Left: Chest, 3 steps left. Nothing right. Behind: Person, 20 steps behind"],
+            ["Ahead: Door, 5 steps ahead. Left: Chest, 3 steps left. Behind: Person, 20 steps behind"],
             Said());
         Assert.Empty(handed);
     }
@@ -108,7 +108,7 @@ public sealed class StickScanTests
         padded.Pad(0, RB | RightThumb, made: true);
 
         Assert.Equal(
-            ["Ahead: Door, 5 steps ahead. Left: Chest, 3 steps left. Nothing right. Behind: Person, 20 steps behind"],
+            ["Ahead: Door, 5 steps ahead. Left: Chest, 3 steps left. Behind: Person, 20 steps behind"],
             Said());
         Assert.Equal(RightThumb, padded.Pad(0, RightThumb, made: true));
     }
@@ -122,6 +122,58 @@ public sealed class StickScanTests
 
         Assert.Equal([KeyU], scan.Keys([KeyU]));
         Assert.Empty(Said());
+    }
+
+    // #2450: the four-way scan names only the ways with something, and "Nothing around" when none has.
+    [Fact]
+    public void TheFourWayScanWithNothingAroundSaysSoOnce()
+    {
+        field.View = new FieldView(0, 0, 0, Math.PI, [], CameraHeading: 0);
+
+        scan.Keys([KeyU]);
+
+        Assert.Equal(["Nothing around"], Said());
+    }
+
+    [Fact]
+    public void TheFourWayScanWithOneThingSaysOneLine()
+    {
+        field.View = new FieldView(0, 0, 0, Math.PI, [new(FieldKind.Chest, 300, 0, 0)], CameraHeading: 0);
+
+        scan.Keys([KeyU]);
+
+        Assert.Equal(["Left: Chest, 3 steps left"], Said());
+    }
+
+    // A thing on the line between two ways is in both cones; it is said once, by the first way.
+    [Fact]
+    public void AThingBetweenTwoWaysIsSaidOnce()
+    {
+        field.View = new FieldView(0, 0, 0, Math.PI, [new(FieldKind.Chest, 300, 0, 300)], CameraHeading: 0);
+
+        scan.Keys([KeyU]);
+
+        Assert.Equal(["Ahead: Chest, 4 steps ahead-left"], Said());
+    }
+
+    [Fact]
+    public void WithClockHoursTheFourWayScanSaysEachRowByItsHour()
+    {
+        on.Add(FieldFeature.ClockHours);
+
+        scan.Keys([KeyU]);
+
+        Assert.Equal(["Door, 12 o'clock, 5 steps. Chest, 9 o'clock, 3 steps. Person, 6 o'clock, 20 steps"], Said());
+    }
+
+    [Fact]
+    public void WithClockHoursTheStickSaysNothingByTheHour()
+    {
+        on.Add(FieldFeature.ClockHours);
+
+        scan.Sticks(0, RB, Right(1, 0));
+
+        Assert.Equal(["Nothing at 3 o'clock"], Said());
     }
 
     private sealed class ScanField : IFieldReads

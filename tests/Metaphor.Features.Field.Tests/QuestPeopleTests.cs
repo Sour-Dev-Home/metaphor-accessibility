@@ -177,7 +177,7 @@ public sealed class QuestPeopleTests
         var field = new NavField { Units = [Giver with { Z = 100 }, Clerk with { Z = 300 }] };
         var announcer = new RecordingAnnouncer();
         var controls = new FieldControls(
-            () => FieldBindings.Default, feature => feature == FieldFeature.QuestPeople ? on : feature != FieldFeature.Compass,
+            () => FieldBindings.Default, feature => feature == FieldFeature.QuestPeople ? on : feature is not (FieldFeature.Compass or FieldFeature.ClockHours),
             field, new FieldPlace(new TextCleaner(TextCleanerRules.None)), announcer, new RecordingCues(), () => 1000)
         {
             QuestRoles = _ => unit => unit.Name == "Testa" || unit.Name == "Gaia" ? QuestRole.Gives : QuestRole.None,

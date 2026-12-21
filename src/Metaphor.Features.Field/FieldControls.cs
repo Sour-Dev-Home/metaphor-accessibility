@@ -87,7 +87,11 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         StunCallouts? stuns = null, TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null,
         RoutePings? routePings = null, ObjectiveGuide? objective = null, FieldStrikes? strikes = null,
         Func<bool>? fieldIdle = null)
-        : this(() => bindings, feature => feature is not (FieldFeature.Compass or FieldFeature.HidePassersBy or FieldFeature.GuidanceResume), field, place, announcer, cues, milliseconds, log, names, reach, mission,
+        : this(
+            () => bindings,
+            feature => feature is not (FieldFeature.Compass or FieldFeature.HidePassersBy or FieldFeature.GuidanceResume
+                or FieldFeature.ClockHours),
+            field, place, announcer, cues, milliseconds, log, names, reach, mission,
             storyFlag, routes, stuns, tilt, sonar, walls, routePings, objective, strikes, fieldIdle: fieldIdle)
     {
         ArgumentNullException.ThrowIfNull(bindings);

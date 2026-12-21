@@ -99,6 +99,10 @@ public sealed class EnemyCloseWarning : IInputControls
         roam = new FreeRoamGate(field);
     }
 
+    /// <summary>Whether the side is said as a clock hour (#2450, <see cref="FieldFeature.ClockHours"/>), read on each
+    /// warning; words when not set.</summary>
+    public Func<bool> ClockHours { get; init; } = () => false;
+
     /// <summary>Whether an enemy is close right now, so auto-walk stands still. Read without the gate, so auto-walk
     /// never waits on it.</summary>
     public bool Close => close;
@@ -159,7 +163,8 @@ public sealed class EnemyCloseWarning : IInputControls
                 close = nearest is not null;
                 if (nearest is { } enemy && (!was || (walks && !pausedSaid)))
                 {
-                    var side = Nearby.Direction(CameraFrame.Bearing(view.Pose, enemy.Unit.X, enemy.Unit.Z));
+                    var side = Directions.Word(
+                        CameraFrame.Bearing(view.Pose, enemy.Unit.X, enemy.Unit.Z), ClockHours());
                     say = (walks ? "Auto-walk paused, enemy close, " : "Enemy close, ") + side;
                     pausedSaid = walks;
                     logged = string.Create(CultureInfo.InvariantCulture,

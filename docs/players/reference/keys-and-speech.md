@@ -32,7 +32,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Turn automatic speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
-| Say the nearest thing ahead, left, right and behind | `U` | `RB` held, then `R3` | Walking in the field |
+| Say the nearest thing ahead, left, right and behind, only the ways with something, or "Nothing around" | `U` | `RB` held, then `R3` | Walking in the field |
 | Step to the next thing on that list | `K` | `LB` held, then D-pad `Right` | Walking in the field |
 | Step to the previous thing | `J` | `LB` held, then D-pad `Left` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Up` | Walking in the field |

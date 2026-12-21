@@ -21,14 +21,16 @@ public sealed record NearbyThing(
     /// into one row say how many ways there are: "Dorm, 2 ways, nearest 3 steps ahead" (#956). With
     /// <paramref name="compass"/> the direction is a compass point instead (#700, <see cref="Nearby.Compass"/>).
     /// <paramref name="role"/> follows the name: "Name, quest giver, 4 steps ahead" (#2429); none when null.</summary>
-    public string Text(bool sayHeight = false, bool compass = false, string? role = null)
+    public string Text(bool sayHeight = false, bool compass = false, string? role = null, bool clock = false)
     {
         var steps = Nearby.Steps(Distance);
         var ways = Ways > 1 ? string.Create(CultureInfo.InvariantCulture, $" {Ways} ways, nearest") : "";
-        var direction = compass ? Nearby.Compass(Bearing + Ahead) : Nearby.Direction(Bearing);
+        var where = compass
+            ? string.Create(CultureInfo.InvariantCulture,
+                $"{steps} {(steps == 1 ? "step" : "steps")} {Nearby.Compass(Bearing + Ahead)}")
+            : Directions.Steps(steps, Bearing, clock);
         var said = role is null ? Unit.Spoken : Unit.Spoken + ", " + role;
-        var text = string.Create(CultureInfo.InvariantCulture,
-            $"{said},{ways} {steps} {(steps == 1 ? "step" : "steps")} {direction}");
+        var text = $"{said},{ways} {where}";
         if (sayHeight && Nearby.HeightWord(Height) is { } height)
         {
             text += ", " + height;
@@ -228,23 +230,9 @@ public static class Nearby
         _ => "Everything",
     };
 
-    /// <summary>One of eight directions for a bearing, left positive: ahead, ahead-left, left, behind-left, behind,
-    /// behind-right, right, ahead-right.</summary>
-    public static string Direction(double bearing)
-    {
-        var sector = (int)Math.Round(Normalised(bearing) / (Math.PI / 4));
-        return sector switch
-        {
-            0 => "ahead",
-            1 => "ahead-left",
-            2 => "left",
-            3 => "behind-left",
-            -1 => "ahead-right",
-            -2 => "right",
-            -3 => "behind-right",
-            _ => "behind",
-        };
-    }
+    /// <summary>One of eight words for a <paramref name="bearing"/> (radians, left positive): "ahead", "ahead-left"
+    /// and so on; <see cref="Directions"/> says it as a clock hour too (#2450).</summary>
+    public static string Direction(double bearing) => Directions.Word(bearing, clock: false);
 
     /// <summary>One of eight compass points for a heading on the map's own axes (#700): north is +Z and west +X, the
     /// minimap's up and left (a minimap point's world <c>x</c> falls as it moves right and its <c>z</c> as it moves down,
