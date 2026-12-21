@@ -91,7 +91,7 @@ internal static class GuidanceQuests
                 Place(field, at, name, what, fields, mechanisms, reached, releasedFields);
             // The giver: the giver rows, else the people whose script accepts it (the bounty clerk), else a follower.
             var giverEnds = Array(giver, "people").SelectMany(p => People(p, At)).ToList();
-            var accepts = Array(q.GetProperty("starts"), "accept").Select(s => s.GetProperty("script").GetString() ?? "").ToList();
+            var accepts = (q.TryGetProperty("starts", out var starts) ? Array(starts, "accept") : []).Select(s => s.GetProperty("script").GetString() ?? "").ToList();
             if (giverEnds.Count == 0)
             {
                 var scripts = accepts.Where(s => s.StartsWith("npc/", StringComparison.Ordinal)).Select(s => s[4..]).ToHashSet(StringComparer.Ordinal);
@@ -125,7 +125,7 @@ internal static class GuidanceQuests
                 targetEnd.Field is { } tf && IsDungeon(tf, dungeons),
                 giverEnd, travelRow is { } t1 ? Inv($"{t1.Item1} {t1.Item2}") : null,
                 travelRow is { } t2 && destinations.TryGetValue(t2, out var d) ? d.Released : null,
-                targetEnd, TurnIn(q.GetProperty("ends"))));
+                targetEnd, q.TryGetProperty("ends", out var ends) ? TurnIn(ends) : "unknown"));
         }
         return found;
     }
@@ -185,6 +185,10 @@ internal static class GuidanceQuests
         if (area is not { } a)
         {
             return End(OffGround, $"{where}, over no walkable area");
+        }
+        if (!f.Areas.Any(x => x.Id == a))
+        {
+            return End(OffGround, Inv($"{where}, on area {a}, which the field's file doesn't hold"));
         }
         if (GuidanceIslands.Group(f) is not { } walk || walk.Of(a) is not { } group || group == walk.Main)
         {

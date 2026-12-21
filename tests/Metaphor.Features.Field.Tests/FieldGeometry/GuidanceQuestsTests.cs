@@ -105,6 +105,45 @@ public sealed class GuidanceQuestsTests
     }
 
     [Fact]
+    public void AnEndCountsByItsBestPlaceAndEachOtherStatusHasItsReason()
+    {
+        var town = Town.Replace("\"objects\": [", "\"objects\": [{\"kind\": \"npc\", \"name\": \"npc_ghost\", \"at\": [200, 0, 200], \"area\": 7}, ",
+            StringComparison.Ordinal);
+        var unplacedPerson = """{"map": 1, "field": "f_0001_001", "name": "npc_away", "script": "", "talks": [], "at": [], "slots": [], "weekdays": "11111", "weather": "1111", "spawns": true}""";
+        var quests = "{\"quests\": [" + string.Join(", ",
+            // A giver over no ground; a target with an island place and a reachable one; turned in by a field script.
+            Quest(6, "quest", Person("f_0001_001", "npc_far", "5000, 0, 5000"), "null", "",
+                Target("f_0001_001", people: Person("f_0001_002", "npc_target", "2100, 500, 100") + ", " + Person("f_0001_001", "npc_giver", "100, 0, 100")),
+                Step("init/fini_0001_001")),
+            // No giver at all; a target person with no position.
+            Quest(7, "quest", "", "null", "", Target("f_0001_001", people: unplacedPerson), ""),
+            // A target field with no navmesh.
+            Quest(8, "quest", "", "null", "", Target("f_0002_001"), ""),
+            // A giver the world model puts on an area its file doesn't hold.
+            Quest(9, "quest", Person("f_0001_001", "npc_ghost", "200, 0, 200"), "null", "", Target("f_0001_001"), "")) + "]}";
+        var inputs = Inputs() with
+        {
+            Models = new Dictionary<string, string>(Inputs().Models)
+            {
+                ["f_0001_001"] = town,
+                ["f_0002_001"] = """{"fields": [{"field": "f_0002_001", "maps": [5]}]}""",
+            },
+            Quests = quests,
+        };
+
+        var (lines, found) = GuidanceReport.Report(inputs);
+
+        Assert.Equal(
+            ["6 off-ground reachable script", "7 none unplaced unknown", "8 none no-ground unknown", "9 off-ground unplaced unknown"],
+            found.Select(q => $"{q.Quest} {q.Giver.Status} {q.Target.Status} {q.TurnIn}"));
+        Assert.Contains(lines, l => l.Detail == "quest 9 giver: off-ground, person npc_ghost: at (200, 200), on area 7, which the field's file doesn't hold");
+        Assert.Contains(lines, l => l.Detail == "quest 8 target: no-ground, its destination: no navmesh");
+        Assert.Contains(lines, l => l.Detail == "quest 6 giver: off-ground, person npc_far: at (5000, 5000), over no walkable area");
+        // A giver with no field makes no line.
+        Assert.DoesNotContain(lines, l => l.Detail.StartsWith("quest 7 giver", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AFastTravelPointsFieldIsAWayIn()
     {
         var inputs = Inputs() with

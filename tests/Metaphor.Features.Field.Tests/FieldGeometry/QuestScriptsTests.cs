@@ -21,6 +21,11 @@ public sealed class QuestScriptsTests
             // The helper's own copy, and a copied helper that ends another quest by its number.
             Fn("REPORT_QUEST", ("Quest_SetState_Completed", [null])),
             Fn("common_clear", ("Quest_SetState_ReadyToDebrief", [9L]))),
+        // A second person of the quest: a report talk of the same name is its own step, and a flag its accept talk
+        // turns on isn't an ending's.
+        [Root + "npc/npc_QUEST_007_002.cnut"] = Script(
+            Fn("talk01", ("BitOn", [0x300L])),
+            Fn("talk03", ("REPORT_QUEST", [null]))),
         // A field script that sets quest 7 ready, copied into two scripts, beside a battle.
         [Root + "init/fini_0170_002.cnut"] = Script(
             Fn("post_fadein_init", ("SeqCallBattle", [600L]), ("Quest_SetState_ReadyToDebrief", [7L]), ("BitOn", [0x200L]))),
@@ -43,10 +48,11 @@ public sealed class QuestScriptsTests
     [Fact]
     public void APersonsTalksAcceptAndReportTheQuestAndTheConstantCallsEndIt()
     {
-        var loop = Read().For(7, ["npc/npc_QUEST_007_001"]);
+        var loop = Read().For(7, ["npc/npc_QUEST_007_001", "npc/npc_QUEST_007_002"]);
 
         Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk01", "ACCEPT_QUEST")], loop.Accepts);
-        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk03", "REPORT_QUEST")], loop.TurnIns);
+        Assert.Equal([new QuestStep("npc/npc_QUEST_007_001", "talk03", "REPORT_QUEST"), new QuestStep("npc/npc_QUEST_007_002", "talk03", "REPORT_QUEST")],
+            loop.TurnIns);
         // The same function in two scripts is one step with two copies; the helper's own copy, another quest's number
         // and the title menu are left out.
         Assert.Equal([new QuestStep("collision/f_0170_002", "post_fadein_init", QuestScripts.ReadyCall, 2)], loop.Ready);
@@ -66,6 +72,20 @@ public sealed class QuestScriptsTests
         Assert.Equal(["barrack_03"], loop.TurnIns.Select(s => s.Function));
         Assert.Equal([0x501b], loop.HandsIn.Select(h => h.Item));
         Assert.Empty(loop.Ready);
+    }
+
+    [Fact]
+    public void ABountysCounterRowPicksTheClerksFunctionInTheQuestsFile()
+    {
+        var scripts = Scripts();
+        var records = QuestTable.Parse(QuestRecordBytes(12))!;
+        var joins = new QuestJoins(_ => null, _ => null, _ => [], _ => null, []);
+
+        var quest = Assert.Single(Quests.Build(records, [new BountyRow(3, 12, null)], [], [], joins,
+            QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p))));
+
+        Assert.Equal(["barrack_03"], quest.Loop!.Accepts.Select(s => s.Function));
+        Assert.Equal(["barrack_03"], quest.Loop.TurnIns.Select(s => s.Function));
     }
 
     [Fact]

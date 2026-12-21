@@ -27,8 +27,8 @@ nothing here has been heard in the game. "Chapter" is our word for a main missio
 | An end found (`ends.ready` or `ends.turnIn`) | 41 (35 a report or completion, 15 a ready call) |
 | A target with a position | 24; 27 on a known field with no position, 4 on a field with no world model file, 1 cut off, 1 none |
 | A chapter | 28 (unchanged from [the quest note](quests-and-bounties-static.md)) |
-| Giver and target both reachable on the walk data | 17 |
-| Leads into a dungeon (`f_0150`–`f_0199`, or a field with a dungeon marker) | 29 (20 quests, 9 bounties) |
+| Giver and target both reachable on the walk data (one target through a join) | 17 |
+| Leads into a dungeon (`f_0150`–`f_0199`, a judgement from the numbering `[NEEDS VERIFICATION]`, or a field with a dungeon marker) | 29 (20 quests, 9 bounties) |
 
 Giver statuses: 33 reachable, 4 on an island, 1 off the ground, 8 a script, 7 a follower, 4 none. Target statuses: 23
 reachable, 1 joined, 27 unplaced, 4 no file, 1 cut off, 1 none. The report's `quest-reach` lines are the 37 flagged
@@ -54,7 +54,8 @@ generator therefore counts:
   quest (`common_D6_clear_yugata`, `Quest_SetState_ReadyToDebrief(0xc)`, in quest 40's script) is too;
 - anywhere (every `.cnut` but the title screen's test menu, `COMMON/game/title/`), a call with the quest's number as a
   constant, grouped by function and call with a count of the scripts holding a copy: quest 12's
-  `common_D6_clear_yugata` is in 776 scripts.
+  `common_D6_clear_yugata` is in 776 scripts, and quest 111's `KillTime_HotSpring_Play` in a field script and a
+  person's. A person's own calls stay one step per script.
 
 The 19 quests reported at a quest person's talk are all reported in `talk03`; 22 are accepted in `talk01`, and the
 arena's three in `Arena_QuestAccept_Ctrl` (step 3). Quests 30 to 32 are accepted by a constant call in the scheduler (`schedule_01_06.cnut`,
@@ -71,11 +72,12 @@ accept and report; that the clerk calls it for that row is read from the names o
 **Items taken.** `AddBagItem` with a constant item and a negative constant count in a people function is listed in
 `ends.handsIn`; that a negative count takes the item away is read from the data only `[NEEDS VERIFICATION]`. 10 of the 17
 quests with a needed item (`+0x38`) take that item (quest 3's `talk03` takes `0x5001` × 1); quests 4, 18, 30 to 32, 35
-and 91 have no such call found. Item `0x1a3` × 1 is taken in 11 quests' talks (40, 41, 42, 66, 92, 111, 114, 115, 120,
+and 91 have no such call found by the same scan. Item `0x1a3` × 1 is taken in 11 quests' talks (40, 41, 42, 66, 92, 111, 114, 115, 120,
 131, 132); what it is is not known `[NEEDS VERIFICATION]`.
 
-**Battles.** No quest's people function, and no function that reads a quest by constant, calls `SeqCallBattle` with a
-constant (none of the 57); the arena's (`npc_QUEST_Arena`) passes a variable. The 21 `defeat` quests' targets are field
+**Battles.** None of the 672 `SeqCallBattle` calls in all the scripts passes a constant encounter (step 2 with
+`SeqCallBattle`: every argument prints as `_`), the arena's (`npc_QUEST_Arena`) among them, so no quest's battle is
+found this way. The 21 `defeat` quests' targets are field
 encounters (`target.enemies[].encounters`), as the quest note says, so `ends.battles` is empty in every quest.
 
 **Flags.** `ends.flags` lists the constant `BitOn` calls in the ending functions found: 20 quests have some (quest 1's
@@ -83,7 +85,7 @@ encounters (`target.enemies[].encounters`), as the quest note says, so `ends.bat
 completion is not shown; completion itself is the state record (state 4,
 [calendar note](calendar-date-time-and-quests-static.md#3-quests)).
 
-**No end found** for 16: the follower quests 8, 18, 88, 89 and 113 (their followers' scripts, such as
+**No end found** for 16, by the same scan that finds the other 41's (the control): the follower quests 8, 18, 88, 89 and 113 (their followers' scripts, such as
 `npc/03_Hulkenberg`, read quests by variable), quest 131 (the arena's third row), quests 4, 29, 33, 35 and 59 (no people
 script and no constant call), and the town-script quests 52, 54 to 56 and 58.
 

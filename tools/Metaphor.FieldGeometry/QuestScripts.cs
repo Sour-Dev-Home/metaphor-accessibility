@@ -2,15 +2,18 @@ using Metaphor.Features.Field;
 
 namespace Metaphor.FieldGeometry;
 
-/// <summary>A script function that starts or ends a quest: the script (<c>npc/npc_QUEST_003_001</c>), the function, the
-/// call, and in how many scripts a function of that name makes the same call (a helper copied into each).</summary>
+/// <summary>A script function that starts or ends a quest: the script (<c>npc/npc_QUEST_003_001</c> under the field
+/// scripts' folder, else its full archive path), the function, the call, and in how many scripts a function of that
+/// name makes the same constant call (a helper copied into each; 1 for a quest person's own call).</summary>
 public sealed record QuestStep(string Script, string Function, string Call, int Copies = 1);
 
 /// <summary>An item a quest person's function takes from the bag: <c>AddBagItem</c> with a constant item and a constant
 /// negative count.</summary>
 public sealed record QuestHandIn(int Item, int Count, string Script, string Function);
 
-/// <summary>A battle a quest's script starts: <c>SeqCallBattle</c> with a constant encounter.</summary>
+/// <summary>A battle a quest's script starts: <c>SeqCallBattle</c> with a constant encounter. None of the game's 672
+/// <c>SeqCallBattle</c> calls passes a constant on build 548ddc95 (docs/findings/side-quests-static.md), so none is
+/// found there.</summary>
 public sealed record QuestBattle(int Encounter, string Script, string Function);
 
 /// <summary>What starts and ends one quest in the scripts (#2241): the functions that accept it, set it ready to
@@ -117,19 +120,28 @@ public sealed class QuestScripts
         // A person's call counts with a variable first argument or this quest's number; another number is another quest's.
         bool Mine(ScriptCall c) => c.Number(0) is not { } n || n == quest;
         var constant = byQuest[quest].ToList();
-        List<QuestStep> Steps(Func<string, bool> call)
+        // Every function that ends the quest, before copies are grouped, for the flags.
+        var ending = new HashSet<(string Script, string Function)>();
+        // A person's step is its own; a constant call's copies (one function name and call in several scripts) are one
+        // step with their count, kept under the first script by name.
+        List<QuestStep> Steps(Func<string, bool> call, bool ends = false)
         {
-            var steps = own.SelectMany(f => f.Calls.Where(c => call(c.Name) && Mine(c)).Select(c => new QuestStep(f.Script, f.Function, c.Name)))
-                .Concat(constant.SelectMany(f => f.Calls.Where(c => call(c.Name) && c.Number(0) == quest)
-                    .Select(c => new QuestStep(f.Script, f.Function, c.Name))))
+            var mine = own.SelectMany(f => f.Calls.Where(c => call(c.Name) && Mine(c)).Select(c => new QuestStep(f.Script, f.Function, c.Name)))
                 .Distinct().ToList();
-            return [.. steps.GroupBy(s => (s.Function, s.Call))
-                .Select(g => g.OrderBy(s => s.Script, StringComparer.Ordinal).First() with { Copies = g.Select(s => s.Script).Distinct().Count() })
+            var copied = constant.SelectMany(f => f.Calls.Where(c => call(c.Name) && c.Number(0) == quest)
+                    .Select(c => new QuestStep(f.Script, f.Function, c.Name)))
+                .Distinct().Where(s => !mine.Contains(s)).ToList();
+            if (ends)
+            {
+                ending.UnionWith(mine.Concat(copied).Select(s => (s.Script, s.Function)));
+            }
+            return [.. mine.Concat(copied.GroupBy(s => (s.Function, s.Call))
+                    .Select(g => g.OrderBy(s => s.Script, StringComparer.Ordinal).First() with { Copies = g.Select(s => s.Script).Distinct().Count() }))
                 .OrderBy(s => s.Script, StringComparer.Ordinal).ThenBy(s => s.Function, StringComparer.Ordinal).ThenBy(s => s.Call, StringComparer.Ordinal)];
         }
         var accepts = Steps(AcceptCalls.Contains);
-        var ready = Steps(n => n == ReadyCall);
-        var turnIns = Steps(TurnInCalls.Contains);
+        var ready = Steps(n => n == ReadyCall, ends: true);
+        var turnIns = Steps(TurnInCalls.Contains, ends: true);
         var handsIn = own.SelectMany(f => f.Calls.Where(c => c.Name == BagCall && c.Number(0) is not null && c.Number(1) is < 0)
                 .Select(c => new QuestHandIn((int)c.Number(0)!.Value, (int)-c.Number(1)!.Value, f.Script, f.Function)))
             .Distinct().OrderBy(h => h.Script, StringComparer.Ordinal).ThenBy(h => h.Function, StringComparer.Ordinal).ThenBy(h => h.Item).ToList();
@@ -137,7 +149,6 @@ public sealed class QuestScripts
             .SelectMany(f => f.Calls.Where(c => c.Name == BattleCall && c.Number(0) is not null)
                 .Select(c => new QuestBattle((int)c.Number(0)!.Value, f.Script, f.Function)))
             .Distinct().OrderBy(b => b.Encounter).ThenBy(b => b.Script, StringComparer.Ordinal).ThenBy(b => b.Function, StringComparer.Ordinal).ToList();
-        var ending = ready.Concat(turnIns).Select(s => (s.Script, s.Function)).ToHashSet();
         var flags = own.Concat(constant).Where(f => ending.Contains((f.Script, f.Function)))
             .SelectMany(f => f.Calls.Where(c => c.Name == FlagCall && c.Number(0) is not null).Select(c => (int)c.Number(0)!.Value))
             .Distinct().Order().Select(QuestSites.Hex).ToList();
