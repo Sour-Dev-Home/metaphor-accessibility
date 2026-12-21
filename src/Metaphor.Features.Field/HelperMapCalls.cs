@@ -51,6 +51,37 @@ public static class HelperMapCalls
         return calls;
     }
 
+    /// <summary>The call that makes <paramref name="function"/>'s map call <paramref name="call"/> (#2440): the map
+    /// call, or the script's own wrapper of it (a ferry's <c>MAP_CHANGE_BOAT</c>), that loads that map and position in
+    /// the function itself or in the named functions it calls, up to <see cref="Depth"/> calls deep, nearest first; null
+    /// when none of them does.</summary>
+    public static string? LoaderOf(IReadOnlyList<SquirrelFunction> functions, string function, MapCall call)
+    {
+        ArgumentNullException.ThrowIfNull(functions);
+        var loads = SquirrelMapCalls.Loads(functions).Where(l => l.Map == call.Map && l.Position == call.Position)
+            .ToLookup(l => l.Function, StringComparer.Ordinal);
+        var named = new Dictionary<string, SquirrelFunction>(StringComparer.Ordinal);
+        foreach (var each in functions)
+        {
+            if (each.Name is { } name)
+            {
+                named.TryAdd(name, each);
+            }
+        }
+        var seen = new HashSet<string>(StringComparer.Ordinal) { function };
+        var frontier = new List<string> { function };
+        for (var depth = 0; depth <= Depth && frontier.Count > 0; depth++)
+        {
+            if (frontier.SelectMany(at => loads[at]).FirstOrDefault() is { Callee: { } loader })
+            {
+                return loader;
+            }
+            frontier = [.. frontier.Where(named.ContainsKey).SelectMany(at => Callees(named[at]))
+                .Where(c => !IsLoader(c) && named.ContainsKey(c) && seen.Add(c))];
+        }
+        return null;
+    }
+
     // The one map call the function reaches within Depth calls, or null for none, several or one it can't name.
     private static MapCall? Reached(string name, SquirrelFunction start,
         Dictionary<string, SquirrelFunction> named, Dictionary<string, MapCall> own)

@@ -93,7 +93,20 @@ public static class QuestsRun
         ends.UnionWith(WorldCheckRun.Released(root));
         var links = QuestReachLinks.Read(scripts, read, World, FieldOf,
             quests.Select(q => q.Record.Npc).OfType<int>().ToHashSet(), ends);
-        var boardings = QuestReachLinks.Boardings(File.ReadAllText(Path.Combine(root, PlacementsPath)), World, links.Landings);
+        // A talk volume whose centre is off the walk data is boarded at the walkable ground inside it (#2440).
+        var graphs = new Dictionary<string, WalkGraph?>(StringComparer.Ordinal);
+        WalkGraph? Graph(string field)
+        {
+            if (!graphs.TryGetValue(field, out var graph))
+            {
+                graph = MapIconPoints.FileOf(field) is { } file && read(FieldGeometryBuilder.NavPath(file.A, file.B)) is { } nav &&
+                    NavMeshFile.Parse(nav) is { } mesh ? new WalkGraph(mesh) : null;
+                graphs[field] = graph;
+            }
+            return graph;
+        }
+        var boardings = QuestReachLinks.Boardings(File.ReadAllText(Path.Combine(root, PlacementsPath)), World, links.Landings,
+            (field, box) => Graph(field) is { } graph ? QuestReachLinks.StandingPoint(graph, box) : null);
         // Where quests with no boss door of their own end on their floors (#2434), and the turn-ins the report calls
         // don't give, with the bounty clerks (#2435).
         var floorEnds = QuestFloorEnds.Read(scripts, read, World, Floors(quests, WorldFields(Path.Combine(root, DungeonMechanismsRun.MapsFolder))),
