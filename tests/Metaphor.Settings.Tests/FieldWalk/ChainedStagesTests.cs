@@ -167,7 +167,49 @@ public sealed class ChainedStagesTests
         var plan = Stages(folder.Path, talks).Plans.Single(plan => plan.Flag == 0x3c2f);
 
         Assert.Equal(["npc_002", "npc_001"], plan.Legs!.Select(leg => leg.Thing));
+        var need = StageNeedsTable.FromPlans([plan]).Single();
+        Assert.Equal(StageNeedsTable.Talk, need.Kind);
+        Assert.Equal([0x2e43, 0x2e44, 0x2e45], need.Things.Select(thing => thing.Flag));
         Assert.Equal(("interact", 0x3c30, 0f), (plan.Trigger, plan.Goal!.Flag, plan.Goal.X));
+    }
+
+    [Fact]
+    public void TheNeedsTableHoldsAStagesLeversWhileItsFlagIsTheTopOne()
+    {
+        using var folder = new Folder();
+
+        var need = StageNeedsTable.FromPlans(Stages(folder.Path, Levers()).Plans).Single();
+
+        Assert.Equal((7, StageNeedsTable.Lever), (need.Map, need.Kind));
+        Assert.Equal([0x3c2f], need.On);
+        Assert.Equal([0x3c30], need.Off);
+        Assert.Equal([(0x2d30, 0f), (0x2d31, 250f)], need.Things.Select(thing => (thing.Flag, thing.X)));
+        Assert.Contains("""{"map": 7, "kind": "lever", "on": ["0x3c2f"], "off": ["0x3c30"], "things": [{"flag": "0x2d30", "at": [0, 0, 0]}""",
+            StageNeedsTable.Json([need], "test"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheNeedsTablePlacesAPersonWhereTheyStandNotWhereTheWalkStood()
+    {
+        var talk = new StageLeg(new WalkGoal(0x2e43, 7, 10, 20, Y: -288), "npc_000", ThingKind.Person) { Place = (11, -380, 140) };
+        var plan = new StagePlan(0x3c2f, 1, "interact", talk.Goal, null, [], null, Legs: [talk]) { Next = 0x3c30 };
+
+        var thing = StageNeedsTable.FromPlans([plan]).Single().Things.Single();
+
+        Assert.Equal(new NeedThing(0x2e43, 11, -380, 140), thing);
+    }
+
+    [Fact]
+    public void TheNeedsTableListsTheSneakEnemiesWhileTheirSectionIsUnderWay()
+    {
+        var section = new SneakSection("f_0009_001", [0x2e62], [0x2e15], [new("enemy_001", 0, 0, 0, 0x2e40), new("enemy_002", 0, 0, 0, 0x2e3f)]);
+
+        var need = StageNeedsTable.FromSections([section], s => s.Enemies.Select(enemy => (7, new NeedThing(enemy.Flag, 1, 2, 3)))).Single();
+
+        Assert.Equal((7, StageNeedsTable.Sneak), (need.Map, need.Kind));
+        Assert.Equal([0x2e62], need.On);
+        Assert.Equal([0x2e15], need.Off);
+        Assert.Equal([0x2e3f, 0x2e40], need.Things.Select(thing => thing.Flag));
     }
 
     // Map 7's init sets 0x3c2e and volume c_1 0x3c2f; battle e_end needs the levers' 0x2d30 and 0x2d31. Each lever is
@@ -192,9 +234,30 @@ public sealed class ChainedStagesTests
         return new StageWalks(new RealWalks(RealMapsTests.DataFolder(), world, null, events), dungeon);
     }
 
+    // The shipped table (data/fields/stage-needs.json) has map 189's three levers while 0x3c3c is set: the whole mod,
+    // with the setting on, says so.
+    [Fact]
+    public void TheWholeModsObjectiveKeyReadsTheShippedNeeds()
+    {
+        using var folder = new Folder();
+        WriteMap(folder.Path, 250, people: false, map: 189);
+        var world = FieldFilesWorld.Load(folder.Path, (_, _) => null);
+        var dungeon = new Dungeon("made up", 0x3c2e, 0x3c30, [41, 41, 41], "f_0009_001", "c_end", "made_up_clear");
+        var stages = new StageWalks(new RealWalks(RealMapsTests.DataFolder(), world, null, Levers()), dungeon);
+        var plan = stages.Plans.Single(plan => plan.Flag == 0x3c2f);
+        var fixture = stages.Fixture(new WalkGoal(0x3c3d, 189, 5000, 0), new Arrival(189, 0, 0, 0), [.. plan.Flags, 0x1165, 0x3c3c]);
+        // One objective row, its flag set: the objective key needs a current row.
+        using var field = VirtualField.Start(fixture with { Objectives = [new(0x1165, "A0")] }, Sweep.SettingsWith("objectiveNeeds"));
+
+        field.Hold(100, Metaphor.Features.Field.FieldBindings.Default.ObjectiveKey);
+        field.Hold(1000);
+
+        Assert.Contains(field.Said, said => said.Text == "Guiding to Lever, 3 left");
+    }
+
     // Map 7 (f_0009_001): levers s_1 at x 0 and s_2 at `leverTwoAt`, or people at x 0, 400 and 200 (a person in reach
     // takes the confirm before a lever), volume c_1 at x 0 and c_end far off.
-    private static void WriteMap(string folder, float leverTwoAt, bool people)
+    private static void WriteMap(string folder, float leverTwoAt, bool people, int map = 7)
     {
         var placed = people
             ? """
@@ -206,11 +269,11 @@ public sealed class ChainedStagesTests
               {"kind": "examine", "source": ".gmk", "name": "s_1", "at": [0, 0, 0]},
               {"kind": "examine", "source": ".gmk", "name": "s_2", "at": [{{leverTwoAt}}, 0, 0]}
               """;
-        File.WriteAllText(Path.Combine(folder, "index.json"), """
-            {"maps": [{"map": 7, "field": "f_0009_001", "status": "parsed", "reasons": []}]}
+        File.WriteAllText(Path.Combine(folder, "index.json"), $$"""
+            {"maps": [{"map": {{map}}, "field": "f_0009_001", "status": "parsed", "reasons": []}]}
             """);
         File.WriteAllText(Path.Combine(folder, "f_0009_001.json"), $$"""
-            {"format": 2, "fields": [{"field": "f_0009_001", "maps": [7], "doors": [],
+            {"format": 2, "fields": [{"field": "f_0009_001", "maps": [{{map}}], "doors": [],
               "volumes": [{"name": "c_1", "function": "c_1", "at": [0, 0, 0], "size": [100, 100, 100], "turn": 0, "to": null},
                           {"name": "c_end", "function": "c_end", "at": [5000, 0, 0], "size": [100, 100, 100], "turn": 0, "to": null}],
               "objects": [{{placed}}],

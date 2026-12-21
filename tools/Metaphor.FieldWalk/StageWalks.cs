@@ -18,11 +18,25 @@ namespace Metaphor.FieldWalk;
 /// event needs and the stage's start hasn't (#2397); none for a stage of one walk.</param>
 public sealed record StagePlan(
     int Flag, int Row, string Trigger, WalkGoal? Goal, Arrival? Start, IReadOnlyCollection<int> Flags, string? Problem,
-    bool OnArrival = false, IReadOnlyList<StageLeg>? Legs = null);
+    bool OnArrival = false, IReadOnlyList<StageLeg>? Legs = null)
+{
+    /// <summary>The dungeon flag its ending event sets (#2410): the stage is the time <see cref="Flag"/> is the top one and
+    /// this one isn't set.</summary>
+    public int Next { get; init; }
+
+    /// <summary>The ending thing as one more thing needed (#2410), when its own run sets one of the flags the ending event
+    /// needs: map 212's fourth talk; else null.</summary>
+    public StageLeg? Ending { get; init; }
+}
 
 /// <summary>One thing a stage's walk goes to before its ending event (#2397): <paramref name="Goal"/> sets one of the
 /// flags that event needs, by the function <paramref name="Thing"/> names (a lever's <c>s_3</c>, an NPC's talk).</summary>
-public sealed record StageLeg(WalkGoal Goal, string Thing);
+public sealed record StageLeg(WalkGoal Goal, string Thing, ThingKind Kind = ThingKind.Gimmick)
+{
+    /// <summary>Where the thing itself stands (#2410), which <see cref="Goal"/>'s approach point may miss by a floor's
+    /// height: map 212's <c>npc_000</c> stands at -380, its nearest walkable cell at -288.</summary>
+    public (float X, float Y, float Z) Place { get; init; }
+}
 
 /// <summary>One walk for each dungeon flag of a <see cref="Dungeon"/> (#2037), over the story events of #1870 (game build
 /// 548ddc95). Each starts where its flag was set, not at whichever arrival reaches its target, so a map no way leads
@@ -111,7 +125,7 @@ public sealed class StageWalks
             else
             {
                 var (plan, after, loaded) = Plan(flag, next, row, at, moved, ends, start);
-                plans.Add(plan);
+                plans.Add(plan with { Next = next });
                 (at, moved, previous) = (after, loaded, ends);
                 Pass(flags, ends.Record, next);
                 // What the legs set stays set (map 189's levers, #2397).
@@ -206,9 +220,12 @@ public sealed class StageWalks
         var target = ends.Record.Sets.Contains(next) ? next : ends.Record.Sets[0];
         var goal = new WalkGoal(target, map.Id, x, z, Confirm: kind == TriggerKind.Interact, Y: y);
         var from = lands is null ? first : at;
+        // The ending thing's own flag, when the event needs it (#2410).
+        var last = own.Intersect(unmet).Order().Select(need => new StageLeg(goal with { Flag = need }, ends.Record.Function ?? thing.Id, thing.Kind) { Place = (thing.X, thing.Y, thing.Z) })
+            .FirstOrDefault();
         return (from is null
                 ? new(flag, row, trigger, null, null, flags, $"map {map.Id} has no arrival on its ground")
-                : new(flag, row, trigger, goal, from, flags, null, Legs: legs.Count > 0 ? legs : null),
+                : new StagePlan(flag, row, trigger, goal, from, flags, null, Legs: legs.Count > 0 ? legs : null) { Ending = last },
             loaded ?? (thing.Leads is { } leads && world.Map(leads.Map) is not null ? leads : new(map.Id, x, y, z)),
             loaded is not null);
     }
@@ -241,7 +258,10 @@ public sealed class StageWalks
             var (x, y, z) = RealWalks.Approach(near.Map, near.Thing);
             var flag = near.Record.Sets.First(left.Contains);
             legs.Add(new(new(flag, near.Map.Id, x, z, Confirm: StoryFlagGraph.Kind(near.Record) == TriggerKind.Interact, Y: y),
-                near.Record.Function ?? near.Thing.Id));
+                near.Record.Function ?? near.Thing.Id, near.Thing.Kind)
+            {
+                Place = (near.Thing.X, near.Thing.Y, near.Thing.Z),
+            });
             left.ExceptWith(near.Record.Sets);
             at = new Arrival(near.Map.Id, x, y, z);
         }

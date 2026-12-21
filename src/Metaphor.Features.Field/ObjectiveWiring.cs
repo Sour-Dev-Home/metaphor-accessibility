@@ -64,6 +64,10 @@ internal static class ObjectiveWiring
             // A loud looping sound by the target, from data/fields/ambient/ambient.json (#2259), testing: built in, read
             // on first use.
             new SoundLandmarks(() => SoundEmitters.Shipped(problem => log?.FieldRead("ambient: " + problem)),
-                () => settings.Current.IsOn(FieldFeature.ObjectiveSoundLandmarks)));
+                () => settings.Current.IsOn(FieldFeature.ObjectiveSoundLandmarks)),
+            // The levers, talks or sneak enemies a stage still needs, from data/fields/stage-needs.json (#2410),
+            // testing: built in, read on first use.
+            new StageNeeds(StageNeeds.Shipped, () => settings.Current.IsOn(FieldFeature.ObjectiveNeeds),
+                problem => log?.FieldRead("stage needs: " + problem)));
     }
 }

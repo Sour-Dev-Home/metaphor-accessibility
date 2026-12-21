@@ -78,6 +78,7 @@ public sealed class ObjectiveGuide
     private readonly ObjectiveRecords records;
     private readonly ObjectivePeople? people;
     private readonly SoundLandmarks? sounds;
+    private readonly StageNeeds? needs;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -95,14 +96,16 @@ public sealed class ObjectiveGuide
     /// (#2111). <paramref name="run"/> plans the story guess's routes (on
     /// the thread pool unless given, #2040). With <paramref name="people"/>, a target that stands at a person the game
     /// hasn't loaded leads to where they are placed now, or says when they stand there (#2247). With
-    /// <paramref name="sounds"/>, a target by a loud looping sound is named with it (#2259).</summary>
+    /// <paramref name="sounds"/>, a target by a loud looping sound is named with it (#2259). With
+    /// <paramref name="needs"/>, on a map whose stage still needs things done, the nearest of them leads before any
+    /// marker or waypoint (#2410).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null,
         Func<Func<BeaconTarget>, Task<BeaconTarget>>? run = null, IReadOnlyList<FreeRow>? free = null,
-        ObjectivePeople? people = null, SoundLandmarks? sounds = null)
+        ObjectivePeople? people = null, SoundLandmarks? sounds = null, StageNeeds? needs = null)
     {
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -121,6 +124,7 @@ public sealed class ObjectiveGuide
         this.menus = menus ?? ObjectiveMenuRows.None;
         this.people = people;
         this.sounds = sounds;
+        this.needs = needs;
         this.free = new(free ?? [], storyFlag);
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any(), run ?? Task.Run);
@@ -165,6 +169,13 @@ public sealed class ObjectiveGuide
         if (map is not { } id || fieldOf(id) is not { } file)
         {
             return new(null, NotReadyText);
+        }
+        // What the stage's ending event still needs here comes before the marker, which leads to that event (#2410).
+        if (needs?.Nearest(id, storyFlag, pose) is { } need)
+        {
+            return WaypointRoute.SameFloor(pose, need.Y) && Beacon.Arrived(Math.Sqrt(Ground(pose, need.X, need.Z)), inReach: false)
+                ? new(null, $"{ArrivedText}: {need.Name}")
+                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, need.X, need.Y, need.Z, need.Name), null, need.Y), null);
         }
         var (a, b) = file;
         var field = MapIconPoints.FieldName(a, b);
