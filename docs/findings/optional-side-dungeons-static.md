@@ -68,8 +68,9 @@ the data [NEEDS VERIFICATION: by ear]. With the testing setting `routeMoves` a r
 (`requires`) is set; a move with no volume back beside its arrival (a death plane, a push-back stop) or one that needs a
 press is never taken (`FieldLinks.PairedMoves`).
 
-With it, the quest loops' floor's end is reached on 9 of 21 floors, up from 6, and 51 of 100 legs, up from 48: 294, 318
-and 330 now reach the boss door. Three floors still stall, each [NEEDS VERIFICATION: by ear]:
+With it, the quest loops' floor's end is reached on 17 of 21 loops, up from 14, and 59 of 92 legs, up from 56, with 4
+loops going round, up from 2 (the sweep's Quest dungeons section): 294, 318 and 330 now reach the boss door, and no
+main-story row changes. Three floors still stall, each [NEEDS VERIFICATION: by ear]:
 
 - **315** (`f_0184_002`, bounty 14): the floor starts on area 2 (`y` -1,316 to 19) and the boss door stands on area 1
   (`y` -3,971 to -3,716). No action spot, stair or crossable gap joins area 2 to area 0 or 1. Beside where the walk
@@ -180,7 +181,8 @@ the coverage page's second Quest dungeons table.
 Since #2434 and #2435 the end leg walks to the floor ends the scripts place, and a follower's or event's turn-in is
 skipped ([`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)): 2 loops
 go round (18, 89), 56 of 92 legs are reached, 35 of the 71 with a walk; 16 loops stop at the giver and 3 at the floor's
-end (8, 88, 113).
+end (8, 88, 113). With #2438's stairs, 4 go round (8, 18, 88, 89), 59 legs are reached, 38 with a walk, and 1 loop
+stops at the floor's end (113).
 
 ## Steps
 

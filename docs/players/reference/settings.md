@@ -713,6 +713,7 @@ read as one list, without its group names.
   - `field.routeGapBridges`
   - `field.routeCrossings`
   - `field.routeLadders`
+  - `field.routeMoves`
   - `field.routeAroundProps`
   - `field.routeAroundBumps`
   - `field.routeAroundLedges`
