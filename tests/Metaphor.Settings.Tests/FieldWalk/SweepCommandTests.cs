@@ -12,6 +12,11 @@ public sealed class SweepCommandTests
         Assert.Equal("""{"field":{}}""", Sweep.SettingsWith(""));
     }
 
+    // #2438: the sweep's walks route through the side dungeons' stairs and warps, a testing setting.
+    [Fact]
+    public void TheSweepsWalksRouteThroughMoves() =>
+        Assert.Equal(Sweep.Settings, Sweep.SettingsWith("routeCrossings,objectiveNeeds,routeMoves"));
+
     [Fact]
     public void AWalkHasTheFieldSettingsNamedOnTheCommandLine()
     {
