@@ -34,7 +34,7 @@ public static class GuidanceReportRun
             Read("data/objectives/row-setters.json"), Read("data/objectives/chapters.json"), Edges(root),
             Read(DungeonMechanismsRun.DataPath),
             Read("data/calendar/time-gates.json"), Read(FailedMaps.DataPath), Read(FieldAmbienceRun.DataPath),
-            Read(WorldCheckRun.ReleasedList), Read(QuestsRun.DataPath), Travel(root));
+            Read(WorldCheckRun.ReleasedList), Read(QuestsRun.DataPath), Travel(root), Read(FieldEnemiesRun.DataPath));
     }
 
     // The travel network's files' text by name (#2241, grand for data/travel/grand.json); none when the folder is missing.
@@ -61,11 +61,23 @@ public static class GuidanceReportRun
     /// flag, then a line per quest (#2241) when there are any.</summary>
     public static string Write(IReadOnlyList<GuidanceLine> lines) => Write(lines, []);
 
+    /// <summary>The whole report over <paramref name="inputs"/>: its JSON, lines and quests.</summary>
+    public static (string Json, IReadOnlyList<GuidanceLine> Lines, IReadOnlyList<QuestReach> Quests) Text(GuidanceInputs inputs)
+    {
+        var (lines, quests) = GuidanceReport.Report(inputs);
+        return (Write(lines, quests, GuidanceEnemies.Areas(inputs)), lines, quests);
+    }
+
     /// <summary>The report's JSON with <paramref name="quests"/>' loops (#2241) after the lines.</summary>
-    public static string Write(IReadOnlyList<GuidanceLine> lines, IReadOnlyList<QuestReach> quests)
+    public static string Write(IReadOnlyList<GuidanceLine> lines, IReadOnlyList<QuestReach> quests) => Write(lines, quests, []);
+
+    /// <summary>The report's JSON with the quests' loops and then <paramref name="areas"/>' enemies (#2212).</summary>
+    public static string Write(IReadOnlyList<GuidanceLine> lines, IReadOnlyList<QuestReach> quests,
+        IReadOnlyList<EnemyArea> areas)
     {
         ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(quests);
+        ArgumentNullException.ThrowIfNull(areas);
         var text = new StringBuilder("{\n");
         text.Append("  \"format\": ").Append(Int(Format)).Append(",\n");
         text.Append("  \"build\": ").Append(Str(Build)).Append(",\n");
@@ -103,6 +115,10 @@ public static class GuidanceReportRun
             }
             text.Append("\n  ]");
         }
+        if (areas.Count > 0)
+        {
+            text.Append(",\n  \"enemyAreas\": [").AppendJoin(",", areas.Select(Area)).Append("\n  ]");
+        }
         return text.Append("\n}\n").ToString();
     }
 
@@ -136,8 +152,7 @@ public static class GuidanceReportRun
             error.WriteLine($"no {WorldModel.Folder} under {root}");
             return 1;
         }
-        var (lines, quests) = GuidanceReport.Report(Inputs(root, waypoints));
-        var json = Write(lines, quests);
+        var (json, lines, quests) = Text(Inputs(root, waypoints));
         var path = Path.Combine(root, ReportPath);
         if (check)
         {
@@ -179,6 +194,16 @@ public static class GuidanceReportRun
             yield return string.Create(CultureInfo.InvariantCulture, $"chapter {chapter.Key}: ") + string.Join(", ",
                 GuidanceReport.Checks.Select(c => string.Create(CultureInfo.InvariantCulture, $"{c} {chapter.Count(l => l.Check == c)}")));
         }
+    }
+
+    private static string Area(EnemyArea a)
+    {
+        static string Names(IReadOnlyList<string> names) => "[" + string.Join(", ", names.Select(Str)) + "]";
+        static string Range((int Min, int Max)? r) => r is { } x ? $"[{Int(x.Min)}, {Int(x.Max)}]" : "null";
+        return $"\n    {{\"field\": {Str(a.Field)}, \"maps\": [{string.Join(", ", a.Maps.Select(Int))}], " +
+            $"\"chapter\": {Opt(a.Chapter)}, \"area\": {Opt(a.Area)}, \"standing\": {Names(a.Standing)}, " +
+            $"\"roaming\": {Names(a.Roaming)}, \"unfilled\": {Names(a.Unfilled)}, " +
+            $"\"sightRadius\": {Range(a.Sight)}, \"levels\": {Range(a.Levels)}}}";
     }
 
     private static string End(QuestEnd e) =>
