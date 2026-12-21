@@ -163,6 +163,7 @@ public sealed class GuidanceDemoTests
     [Theory]
     [InlineData("{}", "missing map")]
     [InlineData("not json", null)]
+    [InlineData(/*lang=json,strict*/ """{"map":1,"origin":[0,0,0],"cellSize":50,"climb":5,"floors":[{"height":0,"rows":["..."]}],"world":{"fields":[{"field":"f_0001_001"}]},"things":[],"start":{"at":[0,0,0],"heading":0}}""", "climb must be a number over 10")]
     [InlineData(/*lang=json,strict*/ """{"map":1,"origin":[0,0,0],"cellSize":50,"floors":[{"height":0,"rows":["..."]}],"world":{"fields":[{"field":"bad"}]},"things":[],"start":{"at":[0,0,0],"heading":0}}""", "the field's name must be f_<4 digits>_<3 digits>")]
     public void ALevelThatDoesNotReadGivesAnErrorAndNoLevel(string json, string? error)
     {

@@ -3,20 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Guidance demo: a made-up courtyard</title>
+  <title>Guidance demo: try it blind</title>
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
   <main>
     <h1>Guidance demo</h1>
     <p>
-      The accessibility mod's route planner, beep and spoken lines, guiding you through a made-up courtyard.
-      Nothing here comes from the game. Use headphones: the beep pans toward where to walk.
+      The accessibility mod's route planner, beep and spoken lines, guiding you round a map: a made-up courtyard, or a
+      simplified outline traced from one of the game's maps (a cistern with ladders, a ship's deck, a path of jumps).
+      Use headphones: the beep pans toward where to walk.
     </p>
 
     <p id="status" role="status">Loading the guidance code…</p>
 
     <form id="controls" hidden>
+      <label for="level">Level</label>
+      <select id="level"></select>
+      <button type="button" id="open">Open level</button>
       <label for="target">Guide me to</label>
       <select id="target"></select>
       <button type="submit" id="guide">Guide</button>
@@ -24,14 +28,14 @@
       <label><input type="checkbox" id="speak" checked> Speak the lines with the browser's voice</label>
     </form>
 
-    <h2 id="play-heading">Courtyard</h2>
+    <h2 id="play-heading">Map</h2>
     <div id="play" role="application" tabindex="0" aria-labelledby="play-heading" aria-describedby="keys">
       <canvas id="view" width="480" height="320" aria-hidden="true"></canvas>
     </div>
     <p id="keys">
-      Focus the courtyard, then: Up and Down arrows walk forward and back, Left and Right arrows turn.
-      G starts guiding to the chosen place, S stops, Space climbs a ladder you're standing at,
-      and W says where you are.
+      Focus the map, then: Up and Down arrows walk forward and back, Left and Right arrows turn.
+      G starts guiding to the chosen place, S stops, Space climbs a ladder or takes a jump you're standing at,
+      and W says where you are. Some jumps start by themselves as you walk onto them.
     </p>
 
     <h2 id="log-heading">Spoken lines</h2>

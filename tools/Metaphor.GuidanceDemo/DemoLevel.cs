@@ -12,11 +12,11 @@ namespace Metaphor.GuidanceDemo;
 /// <param name="Unit">The unit, as the nearby list would read it in the game.</param>
 public sealed record DemoThing(string Id, FieldUnit Unit);
 
-/// <summary>A made-up level for the guidance demo (#2408), read from JSON: walkable floors drawn as rows of cells
+/// <summary>A level for the guidance demo (#2408), read from JSON: walkable floors drawn as rows of cells
 /// (<c>.</c> walkable, anything else not), the world model's own shape for its doors, crossings and ladders
 /// (<c>world</c>, as <c>data/fields/maps/</c>, read by <see cref="FieldLinks.Parse"/>), and the things to guide to.
-/// The floors become a <c>.NAV</c> file the mod's reader parses, so routes run on the real walk graph. Made-up data
-/// only: nothing here comes from the game's files.</summary>
+/// The floors become a <c>.NAV</c> file the mod's reader parses, so routes run on the real walk graph. A level is made
+/// up, or traced from a real map by <c>tools/Metaphor.FieldGeometry --demo-levels</c>.</summary>
 public sealed class DemoLevel
 {
     /// <summary>The widest or deepest a level is, in cells: a layer's size is a byte.</summary>
@@ -80,7 +80,12 @@ public sealed class DemoLevel
             throw new FormatException("cellSize must be a positive number");
         }
         var (floors, width, depth) = FloorsOf(Required(root, "floors"));
-        var bytes = NavFileWriter.Write(floors, width, depth, origin, cellSize, CellHeight, AgentHeight, AgentRadius, Climb);
+        var climb = root.TryGetProperty("climb", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetSingle() : Climb;
+        if (!(climb > CellHeight) || !float.IsFinite(climb))
+        {
+            throw new FormatException($"climb must be a number over {CellHeight}");
+        }
+        var bytes = NavFileWriter.Write(floors, width, depth, origin, cellSize, CellHeight, AgentHeight, AgentRadius, climb);
         var file = NavMeshFile.Parse(bytes) ?? throw new FormatException("the floors made no .NAV file the reader takes");
         var world = Required(root, "world");
         using var worldJson = new MemoryStream(Encoding.UTF8.GetBytes(world.GetRawText()));

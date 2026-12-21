@@ -7,7 +7,7 @@ const Assembly = 'Metaphor.GuidanceDemo.Web';
 const TickMs = 50;           // the beacon's poll; GuidanceApi wants a tick at least this often
 const WalkPerSecond = 200;   // game units
 const TurnPerSecond = 2.4;   // radians
-const LadderReach = 75;      // how near a ladder's end the visitor must be to climb it
+const LadderReach = 150;     // how near a ladder's end the visitor must be to climb it: the mod's LadderReach
 const MuffleHertz = 1200;    // a muffled beep's low-pass, the mod's CueWave.MuffleHertz
 const LongestStep = 0.1;     // seconds; a longer gap between ticks (a stall) moves no further, so no wall is skipped
 
@@ -16,11 +16,14 @@ const call = (method, ...args) => globalThis.DotNet.invokeMethodAsync(Assembly, 
 
 const page = {
   status: document.getElementById('status'),
+  level: document.getElementById('level'),
+  open: document.getElementById('open'),
   controls: document.getElementById('controls'),
   target: document.getElementById('target'),
   stop: document.getElementById('stop'),
   speak: document.getElementById('speak'),
   play: document.getElementById('play'),
+  playHeading: document.getElementById('play-heading'),
   canvas: document.getElementById('view'),
   log: document.getElementById('log'),
 };
@@ -35,6 +38,7 @@ let beep;                    // the sounding beep's nodes, or undefined
 let ring = 0;                // the beep ring's age in ticks, drawn only when motion is welcome
 let busy = false;            // a tick is in flight; the next waits rather than overlap
 let lastBump = 0;
+let lastEdge = 0;            // when the edge warning was last said, so holding Up into one says it once
 
 // ---- Lines: every one goes in the log; spoken too when the box is ticked. ----
 
@@ -132,19 +136,66 @@ function ladders() {
   return level.world.fields.flatMap(field => field.ladders ?? []).filter(ladder => ladder.on !== false);
 }
 
-// Moves to the other end of a ladder the visitor is standing at, as the beacon asks at a ladder crossing.
+// The world model's crossings: jumps (kinds 1 to 3, taken with a press; kind 6 with a landing, taken on stepping in) and
+// jump-off spots (kind 6 with no landing), which the page keeps the visitor out of. The kinds are the mod's
+// CrossingKind (docs/findings/field-action-spots-join-areas-static.md,
+// docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md).
+function crossings() {
+  return level.world.fields.flatMap(field => field.crossings ?? []);
+}
+
+// How far across the ground from a jump's spot it starts: the planner's own reach, half the volume's narrower side.
+function reach(crossing) {
+  return Math.min(crossing.size[0], crossing.size[1]) / 2;
+}
+
+// Whether (x, z) is inside a jump-off spot's box on the visitor's floor, turned as the mod's GroundBox turns it.
+function offTheEdge(x, z) {
+  return crossings().some(spot => {
+    if (spot.kind !== 6 || spot.land || spot.at[1] !== visitor.y) {
+      return false;
+    }
+    const yaw = (spot.turn ?? 0) * Math.PI / 180;
+    const dx = x - spot.at[0];
+    const dz = z - spot.at[2];
+    return Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) <= spot.size[0] / 2
+      && Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw)) <= spot.size[1] / 2;
+  });
+}
+
+function land(to, text) {
+  [visitor.x, visitor.y, visitor.z] = to;
+  say([{ text, interrupt: false }]);
+}
+
+// Moves to the other end of a ladder, or across a jump, the visitor is standing at, as the beacon asks at a crossing.
 function climb() {
   for (const ladder of ladders()) {
     for (const [from, to] of [[ladder.bottom, ladder.top], [ladder.top, ladder.bottom]]) {
       const near = Math.hypot(visitor.x - from[0], visitor.z - from[2]) <= LadderReach;
       if (near && visitor.y === from[1]) {
-        [visitor.x, visitor.y, visitor.z] = to;
-        say([{ text: to[1] > from[1] ? 'Climbed up' : 'Climbed down', interrupt: false }]);
+        land(to, to[1] > from[1] ? 'Climbed up' : 'Climbed down');
         return;
       }
     }
   }
-  say([{ text: 'No ladder here', interrupt: false }]);
+  for (const jump of crossings().filter(c => c.kind >= 1 && c.kind <= 3 && c.land)) {
+    if (visitor.y === jump.at[1] && Math.hypot(visitor.x - jump.at[0], visitor.z - jump.at[2]) <= reach(jump)) {
+      land(jump.land, 'Jumped');
+      return;
+    }
+  }
+  say([{ text: 'Nothing to climb or jump here', interrupt: false }]);
+}
+
+// A jump the game starts by itself (kind 6 with a landing) when the visitor steps within its reach.
+function autoJump() {
+  for (const jump of crossings().filter(c => c.kind === 6 && c.land)) {
+    if (visitor.y === jump.at[1] && Math.hypot(visitor.x - jump.at[0], visitor.z - jump.at[2]) <= reach(jump)) {
+      land(jump.land, 'Jumped');
+      return;
+    }
+  }
 }
 
 function move(seconds) {
@@ -160,11 +211,21 @@ function move(seconds) {
   const step = (down('ArrowUp') ? 1 : 0) - (down('ArrowDown') ? 1 : 0);
   tapped.clear();
   if (step !== 0) {
-    const x = visitor.x + Math.sin(visitor.heading) * step * WalkPerSecond * seconds;
-    const z = visitor.z + Math.cos(visitor.heading) * step * WalkPerSecond * seconds;
-    if (walkable(x, visitor.y, z)) {
-      visitor.x = x;
-      visitor.z = z;
+    const dx = Math.sin(visitor.heading) * step * WalkPerSecond * seconds;
+    const dz = Math.cos(visitor.heading) * step * WalkPerSecond * seconds;
+    // Straight on, or else along a wall: whichever of the two axes is open (the hero levels' cells are coarse).
+    const ways = [[dx, dz], [dx, 0], [0, dz]].map(([x, z]) => [visitor.x + x, visitor.z + z]);
+    const open = ways.find(([x, z]) => walkable(x, visitor.y, z) && !offTheEdge(x, z));
+    if (open) {
+      [visitor.x, visitor.z] = open;
+      autoJump();
+    } else if (ways.some(([x, z]) => offTheEdge(x, z))) {
+      const now = performance.now();
+      if (now - lastEdge > 3000) {
+        lastEdge = now;
+        say([{ text: 'Edge: you would fall off here', interrupt: false }]);
+      }
+      bump();
     } else {
       bump();
     }
@@ -174,7 +235,10 @@ function move(seconds) {
 function whereAmI() {
   // Clockwise, as a compass reads: the heading itself grows turning left.
   const degrees = Math.round(((-visitor.heading * 180 / Math.PI) % 360 + 360) % 360);
-  const height = visitor.y === 0 ? 'on the ground' : `up at height ${visitor.y}`;
+  // The floor by its place among the level's heights, lowest first: a traced level's heights are the map's own.
+  const heights = [...new Set(level.floors.map(floor => floor.height))].sort((a, b) => a - b);
+  const height = heights.length === 1 ? 'on the ground'
+    : `on level ${heights.indexOf(visitor.y) + 1} of ${heights.length}, counting up`;
   say([{ text: `At ${Math.round(visitor.x)}, ${Math.round(visitor.z)}, ${height}, facing ${degrees} degrees`,
     interrupt: true }]);
 }
@@ -183,8 +247,9 @@ function whereAmI() {
 
 function draw() {
   const floors = level.floors;
-  const rows = floors[0].rows.length;
-  const columns = floors[0].rows[0].length;
+  // A traced level's rows stop at their last walkable cell, so the widest row and longest floor give the size.
+  const rows = Math.max(...floors.map(floor => floor.rows.length));
+  const columns = Math.max(...floors.flatMap(floor => floor.rows.map(line => line.length)));
   const size = Math.min(page.canvas.width / columns, page.canvas.height / rows);
   const screen = (x, z) => [
     (columns - (x - level.origin[0]) / level.cellSize) * size,
@@ -334,26 +399,58 @@ const ready = new Promise(resolve => {
   globalThis.guidanceDemoReady = resolve;
 });
 
-async function start() {
-  await globalThis.Blazor.start();
-  await ready;
-  const text = await globalThis.DotNet.invokeMethodAsync(Assembly, 'ExampleLevel');
-  level = JSON.parse(text);
+// Loads the level named in the picker: the visitor at its start, its things in the target list. Ticks wait meanwhile
+// (busy), so none sends the last map's position to the new one.
+async function loadLevel() {
+  while (busy) {
+    await new Promise(resolve => setTimeout(resolve, TickMs));
+  }
+  busy = true;
+  try {
+    await openLevel();
+  } finally {
+    busy = false;
+  }
+}
+
+async function openLevel() {
+  if (visitor) {
+    await stop();
+  }
+  const text = await globalThis.DotNet.invokeMethodAsync(Assembly, 'Level', page.level.value);
   const loaded = await call('Load', text);
   if (loaded.error) {
     page.status.textContent = `The level didn't load: ${loaded.error}`;
     return;
   }
+  level = JSON.parse(text);
   const [x, y, z] = loaded.start.at;
   visitor = { x, y, z, heading: loaded.start.heading };
+  page.target.replaceChildren();
   for (const thing of loaded.things) {
     const option = new Option(thing.name, thing.id);
     option.dataset.at = thing.at.join(',');
     page.target.append(option);
   }
-  page.controls.hidden = false;
-  page.status.textContent = 'Ready. Choose a place, then focus the courtyard and press G.';
+  const title = page.level.selectedOptions[0].text;
+  page.playHeading.textContent = title;
+  page.status.textContent = `${title} loaded. Choose a place, then focus the map and press G.`;
   draw();
+}
+
+async function start() {
+  await globalThis.Blazor.start();
+  await ready;
+  const levels = JSON.parse(await globalThis.DotNet.invokeMethodAsync(Assembly, 'LevelList'));
+  for (const { name, title } of levels) {
+    page.level.append(new Option(title, name));
+  }
+  await loadLevel();
+  if (!visitor) {
+    return;
+  }
+  page.controls.hidden = false;
+  page.open.addEventListener('click', () => act(loadLevel));
   let last = performance.now();
   setInterval(() => {
     if (busy) {

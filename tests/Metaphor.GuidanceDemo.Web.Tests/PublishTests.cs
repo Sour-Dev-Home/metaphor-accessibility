@@ -34,7 +34,7 @@ public sealed class PublishTests
             }
             using var boot = JsonDocument.Parse(File.ReadAllText(Path.Combine(site, "_framework", "blazor.boot.json")));
             Assert.Equal("Metaphor.GuidanceDemo.Web", boot.RootElement.GetProperty("mainAssemblyName").GetString());
-            // The made-up level is built into the app (GuidanceInterop.ExampleLevel): no loose data file is served.
+            // The levels are built into the app (GuidanceInterop.Level): no loose data file is served.
             var loose = Directory.GetFiles(site, "*.json", SearchOption.AllDirectories)
                 .Select(file => Path.GetRelativePath(site, file).Replace('\\', '/'))
                 .Where(file => !file.StartsWith("_framework/", StringComparison.Ordinal));

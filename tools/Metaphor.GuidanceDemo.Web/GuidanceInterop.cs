@@ -10,13 +10,33 @@ public static class GuidanceInterop
 {
     private static readonly GuidanceApi Api = new();
 
-    /// <summary>The made-up example level, <c>tools/Metaphor.GuidanceDemo/levels/courtyard.json</c>, as its text: the
-    /// page loads it with <see cref="Load"/> and walks on its floors.</summary>
+    /// <summary>The page's levels, in the picker's order: each one's name for <see cref="Level"/> and its title. The
+    /// made-up courtyard, then the hero maps traced by <c>tools/Metaphor.FieldGeometry --demo-levels</c>.</summary>
+    public static IReadOnlyList<(string Name, string Title)> Levels { get; } =
+    [
+        ("courtyard", "Courtyard"),
+        ("cistern", "Cistern"),
+        ("ships-deck", "Ship's deck"),
+        ("jump-path", "Jump path"),
+    ];
+
+    /// <summary>The levels as the page's picker lists them: <c>[{"name", "title"}]</c>.</summary>
     [JSInvokable]
-    public static string ExampleLevel()
+    public static string LevelList() => System.Text.Json.JsonSerializer.Serialize(
+        Levels.Select(level => new Dictionary<string, string> { ["name"] = level.Name, ["title"] = level.Title }));
+
+    /// <summary>The level <paramref name="name"/>, <c>tools/Metaphor.GuidanceDemo/levels/&lt;name&gt;.json</c>, as its
+    /// text: the page loads it with <see cref="Load"/> and walks on its floors. <c>{"error"}</c> for a name not in
+    /// <see cref="Levels"/>.</summary>
+    [JSInvokable]
+    public static string Level(string name)
     {
-        using var stream = typeof(GuidanceInterop).Assembly.GetManifestResourceStream("courtyard.json")
-            ?? throw new InvalidOperationException("the example level is not built in");
+        if (!Levels.Any(level => level.Name == name))
+        {
+            return "{\"error\": \"no level of that name\"}";
+        }
+        using var stream = typeof(GuidanceInterop).Assembly.GetManifestResourceStream(name + ".json")
+            ?? throw new InvalidOperationException($"level {name} is not built in");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

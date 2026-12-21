@@ -35,8 +35,26 @@ public sealed class GuidanceInteropTests
     }
 
     [Fact]
-    public void TheExampleLevelIsTheMadeUpCourtyard() =>
-        Assert.Equal(File.ReadAllText(Path.Combine(Folder, "courtyard.json")), GuidanceInterop.ExampleLevel());
+    public void EveryLevelIsItsFileAndTheListNamesThemAll()
+    {
+        foreach (var (name, _) in GuidanceInterop.Levels)
+        {
+            Assert.Equal(File.ReadAllText(Path.Combine(Folder, name + ".json")), GuidanceInterop.Level(name));
+        }
+        using var list = System.Text.Json.JsonDocument.Parse(GuidanceInterop.LevelList());
+
+        Assert.Equal(["courtyard", "cistern", "ships-deck", "jump-path"],
+            list.RootElement.EnumerateArray().Select(level => level.GetProperty("name").GetString()));
+        Assert.Equal(["Courtyard", "Cistern", "Ship's deck", "Jump path"],
+            list.RootElement.EnumerateArray().Select(level => level.GetProperty("title").GetString()));
+    }
+
+    [Theory]
+    [InlineData("nowhere")]
+    [InlineData("../courtyard")]
+    [InlineData("courtyard-walk")]
+    public void ANameNotInTheListIsAnError(string name) =>
+        Assert.Equal("{\"error\": \"no level of that name\"}", GuidanceInterop.Level(name));
 
     [Fact]
     public void EveryApiCallIsInvokableFromThePage()
@@ -50,7 +68,7 @@ public sealed class GuidanceInteropTests
             .Select(Shape).Order();
         var invokable = typeof(GuidanceInterop).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(method => method.GetCustomAttribute<JSInvokableAttribute>() is not null)
-            .Where(method => method.Name != nameof(GuidanceInterop.ExampleLevel))
+            .Where(method => method.Name is not nameof(GuidanceInterop.Level) and not nameof(GuidanceInterop.LevelList))
             .Select(Shape).Order();
 
         Assert.Equal(api, invokable);
@@ -59,7 +77,7 @@ public sealed class GuidanceInteropTests
     [Fact]
     public void ThePageCallsOnlyInvokableMethods()
     {
-        // demo.js calls by name (call('Tick', ...) or invokeMethodAsync(Assembly, 'ExampleLevel')); a misspelt one
+        // demo.js calls by name (call('Tick', ...) or invokeMethodAsync(Assembly, 'Level', ...)); a misspelt one
         // fails only in the browser.
         var script = File.ReadAllText(
             Path.Combine(Repository.Root(), "tools", "Metaphor.GuidanceDemo.Web", "wwwroot", "demo.js"));
@@ -71,7 +89,7 @@ public sealed class GuidanceInteropTests
             .Where(method => method.GetCustomAttribute<JSInvokableAttribute>() is not null)
             .Select(method => method.Name);
 
-        Assert.Superset(new HashSet<string>(["ExampleLevel", "Load", "Tick"], StringComparer.Ordinal), called);
+        Assert.Superset(new HashSet<string>(["Level", "LevelList", "Load", "Tick"], StringComparer.Ordinal), called);
         Assert.Subset(invokable.ToHashSet(StringComparer.Ordinal), called);
     }
 

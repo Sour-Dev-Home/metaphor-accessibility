@@ -1,8 +1,9 @@
 # Metaphor.GuidanceDemo.Web
 
-The guidance demo in the browser (#2408): a page that walks you round a made-up courtyard while the mod's own route
-planner and beacon, running in .NET WebAssembly, beep you toward a place and say the mod's lines. A prototype for the
-"try it blind" demo, local only: never shipped in the mod and not deployed anywhere.
+The guidance demo in the browser (#2408): a page that walks you round a map while the mod's own route planner and
+beacon, running in .NET WebAssembly, beep you toward a place and say the mod's lines. The "try it blind" demo: never
+shipped in the mod. The maps are a made-up courtyard and three outlines traced from the game's hero maps
+([levels](../Metaphor.GuidanceDemo/README.md#levels)).
 
 It's a standalone Blazor WebAssembly app with no Blazor components. `GuidanceInterop`'s `[JSInvokable]` static methods
 forward to [`GuidanceApi`](../Metaphor.GuidanceDemo/README.md#api) unchanged, and `wwwroot/demo.js` calls them with
@@ -31,11 +32,16 @@ the way to serve it here.
 
 ## The page
 
-- **Guide me to** picks a place from the level (the tower door, up a ladder, or the chest); **Guide** or G starts the
-  beep, **Stop** or S stops it.
-- The courtyard is one focusable area (`role="application"`, so a screen reader passes the keys through): Up and Down
-  walk forward and back, Left and Right turn, Space climbs a ladder you stand at, W says where you are (degrees
-  clockwise from the start's heading). Walls stop you with a low bump.
+- **Level** picks the map, a native `<select>` (Courtyard, Cistern, Ship's deck, Jump path), and **Open level** opens it
+  (a button rather than on change, so arrowing through the list never loads each level on the way): it stops
+  any guiding, puts you at its start, says so in the status line and fills **Guide me to** with its places. **Guide** or
+  G starts the beep, **Stop** or S stops it.
+- The map is one focusable area (`role="application"`, so a screen reader passes the keys through): Up and Down walk
+  forward and back, Left and Right turn, Space climbs a ladder or takes a jump (kinds 1 to 3) you stand at, W says
+  where you are (degrees clockwise from the start's heading, and which level counting up). Walls stop you with a low
+  bump; walking into one at an angle slides along it. Stepping within a kind 6 jump's reach jumps you to its landing,
+  as the game starts that jump on entry (docs/findings/field-action-spot-kind-6-jumps-on-entry-static.md); a jump-off
+  spot is an edge you're kept back from, with a bump and a spoken warning at most every 3 seconds.
 - Every 50 ms the page calls `Tick` with the visitor's position and heading. A `pulse` starts a beep at its pitch and
   volume, placed by its `pan`, or with Web Audio's HRTF panner from its `bearing` and `elevation` when `hrtf` is set,
   and low-passed at the mod's muffle (`CueWave.MuffleHertz`) when `muffled`; it stops when a tick says `silenced`. The
@@ -48,8 +54,8 @@ the way to serve it here.
   matches the beep: the API's bearing is left positive. A ring round the visitor shows each beep, except with
   `prefers-reduced-motion`.
 
-The only level is the made-up `tools/Metaphor.GuidanceDemo/levels/courtyard.json`, built into the app and given to the
-page by `ExampleLevel`.
+The levels are `tools/Metaphor.GuidanceDemo/levels/<name>.json`, built into the app and given to the page by
+`LevelList` and `Level`.
 
 ## Bundle size
 
@@ -64,18 +70,25 @@ Published with SDK 9.0.319 (Release; Blazor trims the framework on publish), mea
 
 `Metaphor.Core` is 8.2 MB of that uncompressed (1.3 MB Brotli) and `Metaphor.Features.Field` 2.4 MB (0.35 MB), most of
 it the game-derived data they embed for the mod (below); the .NET runtime is 3.0 MB (`dotnet.native.wasm`) and the core
-library 1.6 MB. A server sends the smaller sizes only if it serves the precompressed files or compresses as it goes.
+library 1.6 MB. The levels, built into the app's own assembly, add 91 KB uncompressed (cistern 27 KB, ship's deck
+17 KB, jump path 46 KB, courtyard 2 KB; measured on the files, not re-published). A server sends the smaller sizes only
+if it serves the precompressed files or compresses as it goes.
 
 ## Game-derived data in the bundle
 
-Only the level is made up. The bundle carries `Metaphor.Core` and `Metaphor.Features.Field` whole, and with them the
+The courtyard is made up; the other three levels are outlines traced from the game's maps (positions and plain names,
+no game text). The bundle carries `Metaphor.Core` and `Metaphor.Features.Field` whole, and with them the
 data the mod embeds: about 6.5 MB in Core (the field world models, edges, footprints and crossings under
 `data/fields/`, `hook-signatures.json`, `bgm-tempo.json`) and 1.6 MB in the field feature (people placements,
 schedule, quests, ambient sounds, mechanisms, area descriptions, stealth sections), counted with
 `Assembly.GetManifestResourceNames` on the Release build. The page never reads it: `GuidanceSession` hands the planner
 and beacon the level's own floors and world model, and none of the readers that open those resources is built. That's
-from reading the code, not a runtime trace. **So the bundle must not be hosted publicly as it is**; that waits on the
-maintainer's choice of a code/data split (#2408).
+from reading the code, not a runtime trace.
+
+**Public hosting is accepted.** The bundle carries game-derived data the mod already ships, accepted for public
+hosting by the maintainer on 2026-12-20, with no code/data split; the same decision made the hero levels outlines
+traced from the game's maps, which are new derived data (positions only) beside it
+([recorded on #2408](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2408#issuecomment-7902522109)).
 
 ## Observed with SDK 9.0.319
 

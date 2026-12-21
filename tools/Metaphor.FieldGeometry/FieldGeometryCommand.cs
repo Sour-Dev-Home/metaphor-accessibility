@@ -199,6 +199,18 @@ public static partial class FieldGeometryCommand
             return FieldEdgesRun.Run(ArchiveCache.Of(edgeStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
                 args.Count == 4 ? args[3] : FieldEdgesRun.Folder, output, error);
         }
+        if (args.Count > 0 && args[0] == "--demo-levels")
+        {
+            // The "try it blind" demo's levels, traced from the hero maps (#2408).
+            if (args is not ([_, _] or [_, _, "--out-dir", _]) || ArchivePath(args[1], environment) is not { } demoArchive)
+            {
+                error.WriteLine(DemoLevelsRun.Usage);
+                return 2;
+            }
+            using var demoStream = new FileStream(demoArchive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return DemoLevelsRun.Run(ArchiveCache.Of(demoStream, MaxFileSize).Read, Directory.GetCurrentDirectory(),
+                args.Count == 4 ? args[3] : DemoLevelsRun.Folder, output, error);
+        }
         string? archiveName = null;
         string? outPath = null;
         string? interactablesPath = null;
