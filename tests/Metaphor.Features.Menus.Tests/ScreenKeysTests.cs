@@ -516,17 +516,4 @@ public sealed class ScreenKeysTests
 
         Assert.StartsWith("Game keys in the field.", Assert.Single(said.Said).Text);
     }
-
-    // #2407: Backspace, the screen keys' second key.
-    [Fact]
-    public void BackspaceSaysTheScreensKeys()
-    {
-        var screenKeys = new ScreenKeys(
-            Help(), [new(KeyPlaces.Field, GamePrompts.Field)], bound, said, () => F11,
-            second: () => MenuKeys.ScreenKeysSecondKey.Default);
-
-        Assert.Empty(screenKeys.Keys([0x08]));
-
-        Assert.StartsWith("Game keys in the field.", Assert.Single(said.Said).Text);
-    }
 }

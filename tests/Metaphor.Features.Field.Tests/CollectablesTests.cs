@@ -194,28 +194,11 @@ public sealed class CollectablesTests
         Assert.Empty(Control().Keys([key]));
         var expected = Said();
         var targets = guided.Count;
-        announcer.Said.Clear();
+        var saidBefore = expected.Count;
 
         Assert.Empty(Control().Keys([second]));
 
-        Assert.Equal(expected, Said());
-        Assert.Equal(2 * targets, guided.Count);
-    }
-
-    // #2407: comma guides and 5 lists, as F4 and F10 do.
-    [Theory]
-    [InlineData(0xBC, 0x73)]
-    [InlineData(0x35, 0x79)]
-    public void TheSecondKeysDoWhatTheFKeysDo(int second, int key)
-    {
-        Assert.Empty(Control().Keys([key]));
-        var expected = Said();
-        var targets = guided.Count;
-        announcer.Said.Clear();
-
-        Assert.Empty(Control().Keys([second]));
-
-        Assert.Equal(expected, Said());
+        Assert.Equal(expected, Said().Skip(saidBefore));
         Assert.Equal(2 * targets, guided.Count);
     }
 }

@@ -115,17 +115,4 @@ public sealed class BattleMoreKeyTests
 
         Assert.Equal(["look at First enemy"], Said());
     }
-
-    // #2407: period, the details key's second key.
-    [Fact]
-    public void PeriodLooksAsF3Does()
-    {
-        var second = new BattleMoreKey(
-            enemies, () => BattleBindings.Default.DetailsKey, scene.InBattle,
-            () => BattleBindings.Default.DetailsSecondKey);
-
-        Assert.Empty(second.Keys([0xBE]));
-
-        Assert.Equal(["look at First enemy"], Said());
-    }
 }

@@ -178,7 +178,7 @@ public sealed class WhatsNewMessageTests
         Assert.Equal("Moved a button. Press LT and RT with X for help.", WhatsNewMessage.Render(Text, settings, InputDevice.Controller));
 
         var cleared = ModSettings.Parse(
-            """{ "keys": { "menus": { "helpKey": "None", "helpButton": "None" } } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
+            """{ "keys": { "menus": { "helpKey": "None", "helpSecondKey": "None", "helpButton": "None" } } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
         Assert.Equal("Moved a button.", WhatsNewMessage.Render(Text, cleared, null));
     }
 

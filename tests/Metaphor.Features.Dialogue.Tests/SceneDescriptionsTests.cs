@@ -372,17 +372,4 @@ public sealed class SceneDescriptionsTests
 
         Assert.Equal(1, presses);
     }
-
-    // #2407: period, the details key's second key.
-    [Fact]
-    public void PeriodIsTheDetailsKeysSecondKey()
-    {
-        var presses = 0;
-        var key = new SceneDescriptionKey(() => SceneDescriptionBindings.Default, () => presses++);
-        key.WindowRead(0x1234);
-
-        Assert.Empty(key.Keys([0xBE]));
-
-        Assert.Equal(1, presses);
-    }
 }

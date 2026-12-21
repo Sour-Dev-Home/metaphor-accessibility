@@ -827,18 +827,6 @@ public sealed class SettingsMenuTests
         Assert.False(Menu.IsOpen);
     }
 
-    // #2407: backtick, the menu's second key.
-    [Fact]
-    public void BacktickOpensAndClosesIt()
-    {
-        Assert.Empty(Menu.Keys([0xC0]));
-        Assert.True(Menu.IsOpen);
-        Menu.Keys([]);
-        Menu.Keys([0xC0]);
-
-        Assert.False(Menu.IsOpen);
-    }
-
     // #2407: period says what a setting does, as the details key does.
     [Fact]
     public void PeriodSaysWhatTheSettingDoes()

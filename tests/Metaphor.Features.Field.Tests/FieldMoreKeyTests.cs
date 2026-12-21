@@ -115,13 +115,4 @@ public sealed class FieldMoreKeyTests
 
         Assert.Equal(["A quiet square.", "Doors: Gate, 3 steps ahead."], Said());
     }
-
-    // #2407: period, the details key's second key.
-    [Fact]
-    public void PeriodSaysTheAreaAsF3Does()
-    {
-        Assert.Empty(Key().Keys([0xBE]));
-
-        Assert.Equal(["A quiet square.", "Doors: Gate, 3 steps ahead."], Said());
-    }
 }

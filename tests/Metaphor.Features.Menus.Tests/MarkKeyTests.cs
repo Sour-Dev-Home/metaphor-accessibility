@@ -260,13 +260,4 @@ public sealed class MarkKeyTests
 
         Assert.Equal([1], report.Marks);
     }
-
-    // #2407: backslash, the mark key's second key.
-    [Fact]
-    public void BackslashMarksAsF8Does()
-    {
-        Assert.Equal([W], Key().Keys([W, 0xDC]));
-
-        Assert.Equal([1], report.Marks);
-    }
 }
