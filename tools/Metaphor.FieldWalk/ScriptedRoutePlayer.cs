@@ -128,7 +128,8 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
     }
 
     // The points a route keeps off: inside a working trigger that leads somewhere, or by a door that does, unless the
-    // target (x, z) is there. From beside such a door the route only leads away from it.
+    // target (x, z) is there. From beside such a door the route only leads away from it. And inside a jump-off spot (map
+    // 223's o_j, #2394), whose jump drops the player off the ledge.
     private static Func<float, float, bool>? OtherWays(FakeFieldGame game, float x, float z)
     {
         var ways = game.Map.Things
@@ -142,7 +143,9 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             .Select(door => (Door: door, Keep: Math.Min(OffDoor, Apart(door, game.X, game.Z))))
             .ToList();
         // Wide of the body's reach, and of the corners the eight-way keys cut between route points.
-        return ways.Count + doors.Count == 0 ? null : (px, pz) =>
+        var jumpOffs = game.Map.Things.Where(thing => thing is { Kind: ThingKind.Crossing, JumpsOff: true } && !thing.Holds(x, z)).ToList();
+        return ways.Count + doors.Count + jumpOffs.Count == 0 ? null : (px, pz) =>
+            jumpOffs.Any(way => way.Holds(px, pz, FakeFieldGame.BodyRadius + GroundRoute.Cell)) ||
             ways.Any(way => way.Holds(px, pz, FakeFieldGame.BodyRadius + GroundRoute.Cell)) ||
             doors.Any(way => Apart(way.Door, px, pz) < way.Keep);
 

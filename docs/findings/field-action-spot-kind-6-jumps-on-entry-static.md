@@ -65,8 +65,15 @@ a route that walks through an `o_j` volume would set it off.
 go over a kind 6 spot whose landing is on a walkable area, the `j` spots, and leave out the `o_j` spots; the walk
 (`tools/Metaphor.FieldWalk`) jumps the player as soon as they are in any kind 6 box, `o_j` included, as the code above
 reads; neither tests a kind 6 row's flag; `data/fields/mechanisms.json` names kind 6 `auto-jump`. The route reaches a
-spot only inside its volume, so the mod's line there comes as the jump starts. Nothing keeps a route out of an `o_j`
-volume yet (#2394).
+spot only inside its volume, so the mod's line there comes as the jump starts.
+
+**Keeping out of the `o_j` volumes** (#2394): the mod's routes block every cell within the agent's radius (the file's walkable radius, from the
+`.NAV` header) of an `o_j` box, on floors within the box's half height (size's third number, halved) of its height
+(that the spot's height is the volume's middle is `[NEEDS VERIFICATION]`, as the walk tool assumes), on
+every route, whatever the settings (`JumpOffGraphs`, `FieldLinks.JumpOffs`). The box's axes and turn are read as the walk
+tool reads them (size's first two numbers across the ground, `turn` about the vertical). The walk tool's route search
+keeps `BodyRadius + 25` off them, as off a trigger that leads away (`ScriptedRoutePlayer`). That an `o_j` drops the player
+off the floor is still `[NEEDS VERIFICATION]` by ear.
 
 **Not established:** whether anything outside these functions stops a kind 6 spot (a script, an event), and all of it
 by ear.
