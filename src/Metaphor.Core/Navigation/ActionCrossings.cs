@@ -25,6 +25,11 @@ public enum CrossingKind
     /// <summary>A climb up or down a ladder (#2224): not a row of the action table but the mod's own number for one of the
     /// ladder table's ladders, between its two ends (docs/findings/ladders-join-the-warship-decks-static.md).</summary>
     Ladder = 256,
+
+    /// <summary>A walk-in volume whose script sets the player down at one of the map's own arrivals (#2438): not a row of
+    /// the action table but the mod's own number for the side dungeons' stairs and warps, each with one back
+    /// (docs/findings/optional-side-dungeons-static.md). No press, as <see cref="AutoJump"/>.</summary>
+    Move = 257,
 }
 
 /// <summary>One of the game's own ways over a break in a field's floor (#2054): using the action spot at

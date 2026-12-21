@@ -120,6 +120,36 @@ public sealed class RealMapsTests
         Assert.False(spot.Holds(165, 20) || spot.Holds(10, 125) || spot.OnFloor(51));
     }
 
+    // #2438: the side dungeons' stairs are walk-in volumes that move the player to an arrival in another area, each
+    // with one back beside where it lands; the walk moves the player through them as through a jump on entry. A move
+    // with no volume back beside its arrival (a death plane) stays a trigger alone.
+    [Fact]
+    public void AStairWithOneBackMovesThePlayerToItsArrival()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(Path.Combine(folder.Path, "index.json"), """
+            {"maps": [{"map": 7, "field": "f_0009_001", "status": "parsed", "reasons": []}]}
+            """);
+        File.WriteAllText(Path.Combine(folder.Path, "f_0009_001.json"), """
+            {"format": 2, "fields": [{"field": "f_0009_001", "maps": [7], "doors": [], "crossings": [],
+              "arrivals": [{"index": 0, "at": [0, 0, 800], "area": 0}, {"index": 1, "at": [0, -900, 1500], "area": 1},
+                {"index": 2, "at": [0, 0, 5000], "area": 0}],
+              "volumes": [
+                {"name": "down", "kind": 1, "at": [0, 0, 1000], "size": [1000, 100, 100], "turn": 0, "area": 0, "to": null, "moves": 1},
+                {"name": "up", "kind": 1, "at": [0, -900, 1300], "size": [1000, 100, 100], "turn": 0, "area": 1, "to": null, "moves": 0},
+                {"name": "death", "kind": 1, "at": [0, -900, 3000], "size": [1000, 100, 100], "turn": 0, "area": 1, "to": null, "moves": 2}]}]}
+            """);
+
+        var things = FieldFilesWorld.Load(folder.Path, (_, _) => null).Map(7)!.Things;
+        var moves = things.Where(thing => thing.Kind == ThingKind.Crossing).ToList();
+
+        Assert.Equal(["down", "up"], moves.Select(move => move.Id));
+        Assert.Equal((true, new Arrival(7, 0, -900, 1500)), (moves[0].Auto, moves[0].Lands));
+        Assert.True(moves[0].Holds(400, 1040) && moves[0].OnFloor(-200));
+        // Each stays a trigger too.
+        Assert.Equal(3, things.Count(thing => thing.Kind == ThingKind.Trigger));
+    }
+
     [Fact]
     public void AVolumesGroundDepthIsItsSecondSizeNotItsHeight()
     {

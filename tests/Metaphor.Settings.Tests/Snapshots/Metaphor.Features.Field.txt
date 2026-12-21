@@ -72,6 +72,7 @@ field.routeAroundProps | Routes round boxes | off | testing
 field.routeCrossings | Routes across breaks in the floor | on | done
 field.routeGapBridges | Routes to a ledge past other areas | off | testing
 field.routeLadders | Routes up and down ladders | off | testing
+field.routeMoves | Routes through stairs that move you | off | testing
 field.routePings | Route pings | on | done
 field.scanPulse | Scan pulse | off | testing
 field.sharpCentrePan | Sharper centre pan | on | done

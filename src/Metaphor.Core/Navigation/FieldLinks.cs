@@ -58,8 +58,9 @@ public sealed class FieldLinks
     private FieldLinks(
         IReadOnlyList<NavLink> gaps, IReadOnlyList<NavLink> holes, IReadOnlyList<int> maps,
         IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings, IReadOnlyList<ActionCrossing> ladders,
-        IReadOnlyList<GroundBox> jumpOffs)
+        IReadOnlyList<GroundBox> jumpOffs, IReadOnlyList<ActionCrossing> moves)
     {
+        Moves = moves;
         JumpOffs = jumpOffs;
         Crossings = crossings;
         Ladders = ladders;
@@ -99,6 +100,12 @@ public sealed class FieldLinks
     /// (docs/findings/ladders-join-the-warship-decks-static.md: maps 215 and 217's decks). Kept apart from
     /// <see cref="Crossings"/>, which the drop callouts and ledges read.</summary>
     public IReadOnlyList<ActionCrossing> Ladders { get; }
+
+    /// <summary>The walk-in volumes that move the player to an arrival of the field's own map in another area, each with
+    /// one back (<see cref="PairedMoves"/>, #2438), as crossings of <see cref="CrossingKind.Move"/> from the volume's
+    /// centre to the arrival, reaching half the volume's narrower side. Kept apart from <see cref="Crossings"/>, as
+    /// <see cref="Ladders"/> are.</summary>
+    public IReadOnlyList<ActionCrossing> Moves { get; }
 
     /// <summary>Every story flag a shipped action crossing or ladder waits for or is shut by (#2054, #2224), each once.
     /// </summary>
@@ -169,7 +176,8 @@ public sealed class FieldLinks
                 }
             }
             fields[name.GetString()!] = new(
-                gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field), LaddersOf(field), JumpOffsOf(field));
+                gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field), LaddersOf(field), JumpOffsOf(field),
+                MovesOf(field));
         }
         return fields;
     }
@@ -260,6 +268,76 @@ public sealed class FieldLinks
         }
         return boxes;
     }
+
+    /// <summary>How near where a move sets the player down the volume back must stand, in game units: on the six side
+    /// dungeon floors whose stairs and warps the data holds, each arrival is 100 to 286 units from the volume that leads
+    /// back (data/fields/maps/, game build 548ddc95). Ours, with room to spare.</summary>
+    public const float BackWithin = 500;
+
+    /// <summary>The volumes of a field (as <c>data/fields/maps/</c>) that a route may take to move within its map
+    /// (#2438), each with the arrival it moves the player to: walked into (<c>"kind": 1</c>), moving the player
+    /// (<c>"moves"</c>) to an arrival in another area than the volume's, beside which (<see cref="BackWithin"/>) another
+    /// such volume moves them back to the first one's area. The side dungeons' stairs and warps come in such pairs, by
+    /// game build 548ddc95 (docs/findings/optional-side-dungeons-static.md); a death plane, a push-back stop or a one-off
+    /// scene has none back (docs/findings/chapter3-story-steps-static.md), and a prompt volume (kind 2) needs a press,
+    /// so none of them is taken.</summary>
+    public static IReadOnlyList<(string Volume, int Arrival)> PairedMoves(JsonElement field)
+    {
+        var arrivals = new Dictionary<int, (int Area, Vector3 At)>();
+        if (field.TryGetProperty("arrivals", out var rows) && rows.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var arrival in rows.EnumerateArray())
+            {
+                if (Int(arrival, "index") is { } index && Int(arrival, "area") is { } area && Point(arrival, "at") is { } at)
+                {
+                    arrivals.TryAdd(index, (area, at));
+                }
+            }
+        }
+        var moves = new List<(string Volume, int Arrival, int From, int To, Vector3 At, Vector3 Land)>();
+        if (field.TryGetProperty("volumes", out var volumes) && volumes.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var volume in volumes.EnumerateArray())
+            {
+                if (volume.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
+                    Int(volume, "kind") == 1 && Int(volume, "moves") is { } to && arrivals.TryGetValue(to, out var lands) &&
+                    Int(volume, "area") is { } from && from != lands.Area && Point(volume, "at") is { } at)
+                {
+                    moves.Add((name.GetString()!, to, from, lands.Area, at, lands.At));
+                }
+            }
+        }
+        return [.. moves.Where(m => moves.Any(back => (back.From, back.To) == (m.To, m.From) &&
+            Vector3.Distance(back.At, m.Land) <= BackWithin)).Select(m => (m.Volume, m.Arrival))];
+    }
+
+    // The paired moves as crossings; a volume or an arrival without a position or a size is left out.
+    private static List<ActionCrossing> MovesOf(JsonElement field)
+    {
+        var paired = PairedMoves(field);
+        var crossings = new List<ActionCrossing>();
+        if (paired.Count == 0)
+        {
+            return crossings;
+        }
+        var arrivals = field.GetProperty("arrivals").EnumerateArray().Where(a => Int(a, "index") is not null)
+            .GroupBy(a => Int(a, "index")!.Value).ToDictionary(g => g.Key, g => g.First());
+        foreach (var volume in field.GetProperty("volumes").EnumerateArray())
+        {
+            if (volume.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
+                paired.FirstOrDefault(p => p.Volume == name.GetString()) is { Volume: not null } move &&
+                Point(volume, "at") is { } at && Point(volume, "size") is { } size &&
+                Point(arrivals[move.Arrival], "at") is { } land)
+            {
+                crossings.Add(new(at, land, Math.Min(size.X, size.Y) / 2, null, CrossingKind.Move));
+            }
+        }
+        return crossings;
+    }
+
+    private static int? Int(JsonElement row, string property) =>
+        row.ValueKind == JsonValueKind.Object && row.TryGetProperty(property, out var value) &&
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var n) ? n : null;
 
     private static bool LandsOnArea(JsonElement row) =>
         row.TryGetProperty("landArea", out var area) && area.ValueKind == JsonValueKind.Number;
