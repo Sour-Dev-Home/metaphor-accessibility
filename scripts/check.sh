@@ -243,6 +243,7 @@ main() {
   watchdog_start "the file scan (git cat-file)"
   scan_files
   watchdog_stop
+  tracked_ignored_check
   case "$stage" in rules | full | affected) hooks_path_check; functions_block_check; branch_growth_check ;; esac
   [ "$stage" != pre-commit ] || pre_commit_checks "$merge_hook"
   if [ "$stage" = full ]; then
