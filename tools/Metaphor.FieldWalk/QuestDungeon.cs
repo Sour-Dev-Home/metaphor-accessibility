@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Metaphor.Features.Field;
 
@@ -6,6 +7,14 @@ namespace Metaphor.FieldWalk;
 /// <summary>A person a quest's loop talks to: the placed NPC <paramref name="Name"/> on a map of field
 /// <paramref name="Field"/>.</summary>
 public sealed record QuestPerson(string Field, string Name);
+
+/// <summary>A thing a quest's end stands at on its floor: its world model name and position.</summary>
+public sealed record QuestEndThing(string Name, float X, float Y, float Z);
+
+/// <summary>Where a quest with no boss door of its own ends (#2434): on field <paramref name="Field"/>, a
+/// <paramref name="Kind"/> of <c>quests.json</c>'s <c>floorEnds</c> (<c>volume</c>, <c>chest</c>, <c>gather</c> or
+/// <c>spawns</c>) at <paramref name="Things"/>.</summary>
+public sealed record QuestEnd(string Field, string Kind, IReadOnlyList<QuestEndThing> Things);
 
 /// <summary>A quest or bounty whose target is an optional side dungeon (#2424), as the walk loops it: from its giver,
 /// over the travel map's point to its entrance, into the floor to its end, and back to whoever takes it in. The side
@@ -20,14 +29,18 @@ public sealed record QuestPerson(string Field, string Name);
 /// <param name="TravelMap">The map the travel map's point for it loads, or null when the file names none.</param>
 /// <param name="TravelOpen">Whether <c>data/travel/</c> marks that point released.</param>
 /// <param name="TurnIn">Who takes it in, or null when its data names no turn-in talk.</param>
+/// <param name="End">Where it ends on its floor when no boss door of its own ends it (#2434), or null.</param>
+/// <param name="Closing">With no turn-in talk, how it ends instead (<c>quests.json</c>'s <c>turnIns</c>, #2435): a
+/// follower's rank-up, or an event with no report; null when the file names neither.</param>
 public sealed record QuestDungeon(
     int Quest, string Kind, int? Chapter, string Entrance, QuestPerson? Giver, int? Follower, int? TravelMap, bool TravelOpen,
-    QuestPerson? TurnIn)
+    QuestPerson? TurnIn, QuestEnd? End = null, string? Closing = null)
 {
     /// <summary>The bounty counter's clerk: row 23's talk, in the capital's barracks
-    /// (docs/findings/objective-row-23-bounty-clerk-static.md, game build 548ddc95). That a bounty of a side dungeon is
-    /// taken and handed in at this clerk, and not another town's, is [NEEDS VERIFICATION]: the bounties' turn-in talks are
-    /// functions of <c>npc_BARRACK</c>, which <c>data/people/placements.json</c> gives several barracks' clerks.</summary>
+    /// (docs/findings/objective-row-23-bounty-clerk-static.md, game build 548ddc95). <c>quests.json</c>'s <c>clerks</c>
+    /// (#2435) holds two people whose talk opens the same bounty board: this one, and one on a field (f_0015_007) whose
+    /// travel point isn't released; the loop takes the capital's. That the board takes in a side dungeon's bounty at
+    /// either is read from the scripts only [NEEDS VERIFICATION].</summary>
     public static readonly QuestPerson BountyClerk = new("f_0011_007", "npc_0011_007_BARRACK_01");
 
     // The bounty clerks' talk script, as a turn-in's script names it.
@@ -54,6 +67,8 @@ public sealed record QuestDungeon(
         ArgumentNullException.ThrowIfNull(travel);
         using var file = JsonDocument.Parse(json);
         var found = new List<QuestDungeon>();
+        var ends = Ends(file.RootElement);
+        var closings = Closings(file.RootElement);
         foreach (var quest in file.RootElement.GetProperty("quests").EnumerateArray())
         {
             var target = quest.GetProperty("target");
@@ -73,10 +88,60 @@ public sealed record QuestDungeon(
                 points.EnumerateArray().FirstOrDefault() is { ValueKind: JsonValueKind.Object } point
                 ? Point(travel(Text(point, "region") ?? ""), point.GetProperty("id").GetInt32())
                 : (null, false);
+            var id = quest.GetProperty("id").GetInt32();
             found.Add(new(
-                quest.GetProperty("id").GetInt32(), kind, Number(quest, "chapter"), entrance,
+                id, kind, Number(quest, "chapter"), entrance,
                 kind == "bounty" ? BountyClerk : people.Select(person => person.Person).FirstOrDefault(),
-                Number(giver, "follower"), map, open, TakenInBy(quest, kind, people)));
+                Number(giver, "follower"), map, open, TakenInBy(quest, kind, people), ends.GetValueOrDefault(id),
+                closings.GetValueOrDefault(id)));
+        }
+        return found;
+    }
+
+    // Each quest's floor end (#2434): the first floorEnds row that names it.
+    private static Dictionary<int, QuestEnd> Ends(JsonElement root)
+    {
+        var found = new Dictionary<int, QuestEnd>();
+        if (!root.TryGetProperty("floorEnds", out var rows) || rows.ValueKind != JsonValueKind.Array)
+        {
+            return found;
+        }
+        foreach (var row in rows.EnumerateArray())
+        {
+            var things = row.GetProperty("things").EnumerateArray()
+                .Select(thing => (Name: Text(thing, "name"), At: thing.GetProperty("at")))
+                .Where(thing => thing.Name is not null)
+                .Select(thing => new QuestEndThing(thing.Name!, thing.At[0].GetSingle(), thing.At[1].GetSingle(), thing.At[2].GetSingle()))
+                .ToList();
+            if (Text(row, "field") is { } field && Text(row, "kind") is { } kind && things.Count > 0)
+            {
+                found.TryAdd(row.GetProperty("quest").GetInt32(), new(field, kind, things));
+            }
+        }
+        return found;
+    }
+
+    // Each quest's closing with no turn-in talk (#2435), in words.
+    private static Dictionary<int, string> Closings(JsonElement root)
+    {
+        var found = new Dictionary<int, string>();
+        if (!root.TryGetProperty("turnIns", out var rows) || rows.ValueKind != JsonValueKind.Array)
+        {
+            return found;
+        }
+        foreach (var row in rows.EnumerateArray())
+        {
+            var text = Text(row, "kind") switch
+            {
+                "follower" => string.Create(CultureInfo.InvariantCulture,
+                    $"follower {Number(row, "follower")}'s rank-up (rank table row {Number(row, "rank")}) needs it; no person takes it in"),
+                "event" => "an event sets it ready and no talk reports it",
+                _ => null,
+            };
+            if (text is not null)
+            {
+                found.TryAdd(row.GetProperty("quest").GetInt32(), text);
+            }
         }
         return found;
     }

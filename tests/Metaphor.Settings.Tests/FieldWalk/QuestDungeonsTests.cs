@@ -9,7 +9,9 @@ namespace Metaphor.Settings.Tests.FieldWalk;
 public sealed class QuestDungeonsTests
 {
     // Quest 40: a giver on map 3, whose script takes it in. Bounty 16: the
-    // barracks clerk's. Quest 8: a follower's, whose travel point isn't released. Quest 1's target is no side dungeon.
+    // barracks clerk's. Quest 8: a follower's, whose travel point isn't released, ended by the follower's rank-up. Quest
+    // 1's target is no side dungeon. Quest 99 ends at map 2's volume c_end, bounty 112 at one of two enemy spawns there
+    // (#2434).
     private const string Quests = """
         {"format": 1, "quests": [
           {"id": 1, "kind": "quest", "chapter": null, "giver": {"follower": null, "people": []},
@@ -30,7 +32,14 @@ public sealed class QuestDungeonsTests
            "ends": {"turnIn": [{"script": "npc/npc_QUEST_099_002", "function": "talk03"}]}},
           {"id": 112, "kind": "bounty", "chapter": null, "giver": {"follower": null, "people": []},
            "target": {"field": "f_0170_021", "travel": [{"region": "made", "id": 4}], "sites": []},
-           "ends": {"turnIn": [{"script": "npc/npc_other", "function": "talk01"}]}}]}
+           "ends": {"turnIn": [{"script": "npc/npc_other", "function": "talk01"}]}}],
+         "floorEnds": [
+          {"field": "f_0170_022", "quest": 99, "kind": "volume", "from": "x", "things": [{"name": "c_end", "at": [160, 0, 260]}]},
+          {"field": "f_0170_022", "quest": 112, "kind": "spawns", "from": "y", "things": [
+            {"name": "enemy_001", "at": [300, 0, 300]}, {"name": "enemy_002", "at": [120, 0, 140]}]}],
+         "turnIns": [
+          {"quest": 8, "kind": "follower", "follower": 14, "rank": 0, "from": "z"},
+          {"quest": 99, "kind": "event", "follower": null, "rank": null, "from": "w"}]}
         """;
 
     private const string Travel = """
@@ -131,7 +140,55 @@ public sealed class QuestDungeonsTests
         Assert.True(walk.Legs[0].Skipped);
         Assert.Equal(QuestLeg.Gate, walk.Stop!.Leg);
         Assert.Equal("the travel point to map 1 isn't released", walk.Stop.Reason);
-        Assert.Equal("its data names no turn-in talk", walk.Legs[4].Reason);
+        // #2435: the follower's rank-up ends it; no person takes it in.
+        Assert.True(walk.Legs[4].Skipped);
+        Assert.Equal("follower 14's rank-up (rank table row 0) needs it; no person takes it in", walk.Legs[4].Reason);
+    }
+
+    [Fact]
+    public void TheQuestsFileGivesTheFloorEndsAndTheClosingsWithNoTurnInTalk()
+    {
+        var quests = QuestDungeon.Parse(Quests, region => region == "made" ? Travel : null).ToDictionary(quest => quest.Quest);
+
+        Assert.Equal(("f_0170_022", "volume"), (quests[99].End!.Field, quests[99].End!.Kind));
+        Assert.Equal([new QuestEndThing("enemy_001", 300, 0, 300), new QuestEndThing("enemy_002", 120, 0, 140)], quests[112].End!.Things);
+        Assert.Equal("an event sets it ready and no talk reports it", quests[99].Closing);
+        Assert.Null(quests[40].End);
+        Assert.Null(quests[40].Closing);
+    }
+
+    [Fact]
+    public void AFloorEndAtAVolumeIsWalkedIntoWithTheQuestAccepted()
+    {
+        // #2434: the volume needs a flag the floor sets once the quest is accepted; the walk drops the need.
+        using var folder = new Folder();
+        var loops = Loops(folder.Path, wayIn: true);
+        var quest = Quest(99);
+
+        var end = loops.Plan(quest)[3];
+        var walk = loops.Walk([quest], () => new ScriptedRoutePlayer(), "{}").Single();
+
+        Assert.Equal(("c_end", 2, false), (end.Thing, end.Goal!.Map, end.Goal.Confirm));
+        Assert.Null(end.Adds!.Requires);
+        Assert.True(walk.Legs[3].Reached);
+        // Its event sets it ready; nothing to walk back to.
+        Assert.True(walk.Legs[4].Skipped);
+        Assert.Null(walk.Stop);
+    }
+
+    [Fact]
+    public void AFloorEndAtEnemySpawnsIsTheNearestSpawnToStun()
+    {
+        using var folder = new Folder();
+        var loops = Loops(folder.Path, wayIn: true);
+        var quest = Quest(112);
+
+        var end = loops.Plan(quest)[3];
+        var walk = loops.Walk([quest], () => new ScriptedRoutePlayer(), "{}").Single();
+
+        // From the way in's arrival at (40, 200), enemy_002 at (120, 140) is nearer than enemy_001 at (300, 300).
+        Assert.Equal(("enemy_002", 2, true, ThingKind.Enemy), (end.Thing, end.Goal!.Map, end.Goal.Confirm, end.Adds!.Kind));
+        Assert.True(walk.Legs[3].Reached, walk.Legs[3].Reason);
     }
 
     [Fact]
@@ -276,8 +333,10 @@ public sealed class QuestDungeonsTests
         var ends = endDoors
             ? """, {"name": "door_0002", "at": [260, 0, 260], "to": null}, {"name": "door_0003", "at": [260, 0, 60], "to": null}"""
             : "";
+        // c_end acts only with flag 0x3300, which no story sets.
         File.WriteAllText(Path.Combine(folder, "f_0170_022.json"), $$$"""
-            {"format": 2, "fields": [{"field": "f_0170_022", "maps": [2], "volumes": [], "objects": [],
+            {"format": 2, "fields": [{"field": "f_0170_022", "maps": [2], "objects": [],
+              "volumes": [{"name": "c_end", "function": "c000", "at": [160, 0, 260], "size": [60, 60, 100], "turn": 0, "requires": "0x3300"}],
               "doors": [{"name": "door_0001", "at": [40, 0, 300], "to": {"map": 1, "position": 0, "at": [40, 0, 40]}}{{{ends}}}],
               "arrivals": [{"index": 0, "at": [40, 0, 40], "area": 0}]}]}
             """);

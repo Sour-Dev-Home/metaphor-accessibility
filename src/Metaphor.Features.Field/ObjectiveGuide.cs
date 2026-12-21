@@ -210,9 +210,10 @@ public sealed class ObjectiveGuide
             SideDungeons.Holds(a) && !fallback.StoryTriggerHere(id, file))
         {
             // A side dungeon's field with no marker, waypoint, shut gate or story trigger for the row: with its quest
-            // accepted, the way into the floor or the floor's boss door (#2421, #2422); else the game's kind-6 point by the
+            // accepted, the way into the floor, the floor's boss door (#2421, #2422) or the nearest thing that ends a quest
+            // there (#2434); else the game's kind-6 point by the
             // way to its end (#2420), unless the quest is read as not accepted, when the main story's guess leads.
-            if (side.Target(id, file) is { } goal)
+            if (side.Target(id, file, new System.Numerics.Vector3(pose.X, pose.Y, pose.Z)) is { } goal)
             {
                 places.Add((goal.X, goal.Y, goal.Z, false, null));
             }

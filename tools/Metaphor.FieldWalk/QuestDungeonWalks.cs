@@ -36,6 +36,10 @@ public sealed record QuestLegPlan(QuestLeg Leg, WalkGoal? Goal, Arrival? Start, 
 
     /// <summary>Whether it is done without a walk: picking a released point on the travel map.</summary>
     public bool Given { get; init; }
+
+    /// <summary>A thing its walk adds to the goal's map, or puts in place of the one of the same name: a floor's end that
+    /// the world model holds no such thing for, such as a chest or an enemy spawn (#2434).</summary>
+    public PlacedThing? Adds { get; init; }
 }
 
 /// <summary>One leg's result (#2424).</summary>
@@ -111,7 +115,9 @@ public sealed class QuestDungeonWalks
             Gate(quest, entrance),
             WayIn(entrance, way),
             End(quest, floor, way?.Leads),
-            quest.TurnIn is { } turnIn ? Talk(QuestLeg.TurnIn, turnIn) : new(QuestLeg.TurnIn, null, null, null, "its data names no turn-in talk"),
+            quest.TurnIn is { } turnIn ? Talk(QuestLeg.TurnIn, turnIn)
+                : quest.Closing is { } closing ? new(QuestLeg.TurnIn, null, null, null, closing) { Skipped = true }
+                : new(QuestLeg.TurnIn, null, null, null, "its data names no turn-in talk"),
         ];
     }
 
@@ -141,6 +147,10 @@ public sealed class QuestDungeonWalks
         var fixture = walks.Fixture(
             new QuestGoalGraph(new StoryFlagGraph(walks.Rows, walks.Events, flags, world.FieldOf, world.FunctionOf), goal.Map, thing),
             start, goal);
+        if (plan.Adds is { } added)
+        {
+            fixture = fixture with { World = new ThingAdded(fixture.World, goal.Map, added) };
+        }
         return plan.Leg is QuestLeg.WayIn or QuestLeg.End
             ? fixture with { QuestStates = new Dictionary<int, int> { [quest.Quest] = SideDungeonGuide.AcceptedState } }
             : fixture;
@@ -237,10 +247,15 @@ public sealed class QuestDungeonWalks
     }
 
     // The floor's end: its placed door that loads no map, the first by name (door_0002 of map 315's two), from where
-    // the way in leads, or the floor's first arrival when no placed way does. None when the floor's boss door asks about
-    // another quest (97, 98, 99, 120): it doesn't end this one.
+    // the way in leads, or the floor's first arrival when no placed way does. A quest whose floor's scripts place its end
+    // elsewhere (#2434) ends there instead (EndElsewhere); else none when the floor's boss door asks about another quest
+    // (97, 98, 99, 120): it doesn't end this one.
     private QuestLegPlan End(QuestDungeon quest, WorldMap? floor, Arrival? into)
     {
+        if (quest.End is { } elsewhere)
+        {
+            return EndElsewhere(elsewhere, into);
+        }
         if (floor is null)
         {
             return new(QuestLeg.End, null, null, null, $"no floor after {quest.Entrance} in the world model");
@@ -261,10 +276,59 @@ public sealed class QuestDungeonWalks
             : new(QuestLeg.End, null, null, null, Text($"map {floor.Id} has no arrival on its ground"));
     }
 
+    // A floor end the scripts place (#2434): the walk-in volume of its name, which the floor's init lets act once the quest
+    // is accepted (its flag, the volume's requires, is set then: the walk drops the need, as the fixture's quest is
+    // accepted); else a gimmick to confirm by at a chest or gather point, or an enemy to stun at a spawn, standing for
+    // the end's event or battle. The thing nearest the start in a straight line; how the battle's count of kills goes
+    // isn't walked [NEEDS VERIFICATION].
+    private QuestLegPlan EndElsewhere(QuestEnd end, Arrival? into)
+    {
+        var world = walks.World;
+        if (world.MapsOf(end.Field).Select(world.Map).OfType<WorldMap>().FirstOrDefault() is not { } floor)
+        {
+            return new(QuestLeg.End, null, null, null, $"{end.Field}, where its {end.Kind} end is, isn't in the world model");
+        }
+        var start = into is { } arrival && arrival.Map == floor.Id ? arrival : walks.StartOn(floor);
+        if (start is null)
+        {
+            return new(QuestLeg.End, null, null, null, Text($"map {floor.Id} has no arrival on its ground"));
+        }
+        var nearest = end.Things.MinBy(thing => (thing.X - start.X) * (thing.X - start.X) + (thing.Z - start.Z) * (thing.Z - start.Z))!;
+        var placed = end.Kind == "volume"
+            ? floor.Things.FirstOrDefault(thing => thing.Kind == ThingKind.Trigger && thing.Id == nearest.Name) is { } volume
+                ? volume with { Requires = null }
+                : null
+            : new PlacedThing(nearest.Name, end.Kind == "spawns" ? ThingKind.Enemy : ThingKind.Gimmick, nearest.X, nearest.Y, nearest.Z);
+        if (placed is null)
+        {
+            return new(QuestLeg.End, null, null, null, Text($"map {floor.Id} places no volume {nearest.Name}"));
+        }
+        var (x, y, z) = RealWalks.Approach(floor, placed);
+        return new(QuestLeg.End, new WalkGoal(QuestGoalGraph.Flag, floor.Id, x, z, Confirm: placed.Kind != ThingKind.Trigger || placed.Prompt, Y: y),
+            start, placed.Id, Text($"its {end.Kind} end, {placed.Id}"))
+        { Adds = placed };
+    }
+
     // The floor's field after an entrance: f_0173_031's is f_0173_032.
     private static string Floor(string entrance) => FieldFilesWorld.FileNumbers(entrance) is { } numbers
         ? string.Create(CultureInfo.InvariantCulture, $"f_{numbers.A:0000}_{numbers.B + 1:000}")
         : entrance;
 
     private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+}
+
+/// <summary>A world with <paramref name="thing"/> on map <paramref name="map"/>, in place of any thing of its name there:
+/// a quest's floor end for its walk (#2434).</summary>
+internal sealed class ThingAdded(IWorldModel world, int map, PlacedThing thing) : IWorldModel
+{
+    /// <inheritdoc/>
+    public WorldMap? Map(int id) => world.Map(id) is { } found && id == map ? With(found) : world.Map(id);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<WorldMap> Maps => [.. world.Maps.Select(found => found.Id == map ? With(found) : found)];
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Arrival> Arrivals(int id) => world.Arrivals(id);
+
+    private WorldMap With(WorldMap found) => found with { Things = [.. found.Things.Where(other => other.Id != thing.Id), thing] };
 }
