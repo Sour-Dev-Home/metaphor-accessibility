@@ -107,6 +107,11 @@ public static partial class QuestSites
             .Select(Vec).Cast<Vector3?>().FirstOrDefault();
     }
 
+    /// <summary>The field a script named for one belongs to (<c>f_0184_002</c> for <c>door/door_0184_002</c>), or
+    /// null for any other script.</summary>
+    internal static string? FieldOf(string script) =>
+        FieldScript().Match(script + ".cnut") is { Success: true } m ? $"f_{m.Groups["a"].Value}_{m.Groups["b"].Value}" : null;
+
     internal static Vector3 Vec(JsonElement a) => new(a[0].GetSingle(), a[1].GetSingle(), a[2].GetSingle());
 
     internal static string Hex(int value) => string.Create(CultureInfo.InvariantCulture, $"0x{value:x}");
