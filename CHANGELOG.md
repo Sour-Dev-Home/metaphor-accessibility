@@ -72,7 +72,7 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
 - **The area map says it is open.** Opening the map in a town says "Map", the area's name and the button that closes
   it, as you have it bound. Off by default (`speech.areaMap`) while it is tested. Places on the map aren't said yet.
   ([#2025](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2025)) [NEEDS VERIFICATION by ear]
-- **Battle objective.** With the testing `battleObjective` on, a battle with an objective of its own, such as beating
+- **Battle objective.** With `battleObjective` on, a battle with an objective of its own, such as beating
   one enemy, says it once on your first turn, after any scripted battle lines, and again only if it changes. The
   battle status key (`B`, or `L3` held) repeats it after the HP. #2024 #2130 [NEEDS VERIFICATION by ear]
 - **Archetype Tree, how to unlock an Unknown archetype:** the details key on an archetype shown as "Unknown" now starts

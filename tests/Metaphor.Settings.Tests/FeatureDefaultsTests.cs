@@ -326,6 +326,17 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(ExamineFeature.DoorDestinations));
     }
 
+    // #2130: on for a fresh player without testing or dev mode; the objective line itself stays silent for a fight with no flag (BattleObjectiveLineTests).
+    [Fact]
+    public void TheBattleObjectiveIsOnByDefaultAndAPlayerWhoTurnedItOffKeepsItOff()
+    {
+        Assert.False(SettingKey.Of(BattleFeature.BattleObjective).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(BattleFeature.BattleObjective));
+        var settings = ModSettings.Parse("""{"speech":{"battleObjective":false}}""", Features, logged.Add);
+
+        Assert.False(settings.IsOn(BattleFeature.BattleObjective));
+    }
+
     // By-ear run 4 of 2026-12-06: P said the place's name where the map has no description (#698, #1165).
     [Fact]
     public void AreaDescriptionPassedByEarOn20261206AndIsOnByDefault()
