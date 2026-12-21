@@ -46,7 +46,7 @@ public sealed class SpecialExperimentsWiringTests
     private string Said(ComposedMod composed, string screenClass)
     {
         composed.Cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x46,
-            screenClass, Count: 2));
+            screenClass, Count: 2, Shown: 1));
         return announcer.Said[^1].Text;
     }
 
@@ -59,6 +59,15 @@ public sealed class SpecialExperimentsWiringTests
     public void TheScreensNameThemselvesOnlyWhileTheSettingIsOn(string screenClass, string name)
     {
         Assert.Equal($"{name}, 1 of 2", Said(Compose("\"specialExperiments\": true"), screenClass));
+        Assert.Equal("1 of 2", Said(Compose("\"specialExperiments\": false"), screenClass));
+    }
+
+    [Fact]
+    public void TheCountScreenNamesItselfOnlyWhileTheSettingIsOn()
+    {
+        const string screenClass = "AcademiaPurchaseNumSelectChoicePersona@ope@ui@app";
+
+        Assert.StartsWith("How many to make", Said(Compose("\"specialExperiments\": true"), screenClass), StringComparison.Ordinal);
         Assert.Equal("1 of 2", Said(Compose("\"specialExperiments\": false"), screenClass));
     }
 

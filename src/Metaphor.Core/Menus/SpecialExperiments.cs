@@ -25,6 +25,25 @@ public static class SpecialExperiments
     /// <summary>The confirm after the vessel list.</summary>
     public const string VesselConfirmClass = "AcademiaShopConfirmChoiceSummon@ope@ui@app";
 
+    /// <summary>How many of a mask to make.</summary>
+    public const string CountClass = "AcademiaPurchaseNumSelectChoicePersona@ope@ui@app";
+
+    /// <summary>The count step's recipe number (<c>int</c>).</summary>
+    public const int CountRecipeOffset = 0x3e0;
+
+    /// <summary>The count step's shown count (<c>int</c>), 1 as it opens.</summary>
+    public const int CountOffset = 0x3e4;
+
+    /// <summary>The most that can be made (<c>int</c>).</summary>
+    public const int MostOffset = 0x3e8;
+
+    /// <summary>The highest count taken as real: <c>0xe5c090</c> starts the most from 99.</summary>
+    public const int Highest = 99;
+
+    /// <summary>The count step's recipe number, once the most that can be made reads as a count.</summary>
+    public static RowIntRead CountRecipe { get; } =
+        new(MostOffset, (row, most) => most is >= 1 and <= Highest && row >= 0 && row < most ? CountRecipeOffset : null);
+
     /// <summary>The top menu's entry of the masks.</summary>
     public const int MaskEntry = 0;
 
@@ -52,6 +71,14 @@ public static class SpecialExperiments
     public static RowIntRead CanMake { get; } = new(RecordCountOffset, (row, count) =>
         count is { } rows && rows > 0 && rows <= MaxRows && row >= 0 && row < rows
             ? RecordsOffset + row * RecordSize + CanMakeAt : null);
+}
+
+/// <summary>Hears Special Experiments' how many to make after each press (#2124), from the hook layer.</summary>
+public interface IExperimentCountObserver
+{
+    /// <summary>The step now shows <paramref name="count"/> of recipe <paramref name="recipe"/>, up to
+    /// <paramref name="most"/>, each -1 when unreadable; heard on a game thread.</summary>
+    void Stepped(int recipe, int count, int most);
 }
 
 /// <summary>A recipe of Special Experiments: the item it makes and the items used.</summary>

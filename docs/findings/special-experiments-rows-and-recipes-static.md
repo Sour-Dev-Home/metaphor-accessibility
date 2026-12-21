@@ -13,10 +13,10 @@
   - unnamed, at 0x390e50 | 0x390e50 | .ecode | Menus | known only | A recipe's kind and the item it makes. | finding
   - unnamed, at 0xe59270 | 0xe59270 | .ecode | Menus | known only | Gives a Special Experiments confirm's cursor two rows. | finding
   - unnamed, at 0xe5c090 | 0xe5c090 | .ecode | Menus | known only | Sets up `AcademiaPurchaseNumSelectChoicePersona`: the most that can be made at `+0x3e8`, the count at `+0x3e4`. | finding
-  - unnamed, at 0xe5aa90 | 0xe5aa90 | .ecode | Menus | known only | That screen's event function: steps the count at `+0x3e4` up to `+0x3e8`. | finding
+  - ExperimentCountStep | 0xe5aa90 | .ecode | Menus | hooked | That screen's event function: steps the count at `+0x3e4` up to `+0x3e8`. | finding
 
-For #2124. Five of the six Special Experiments screens are voiced behind the testing setting `specialExperiments`. The
-sixth, how many to make, steps its count in `0xe5aa90` and would need a new hook. Nothing here is checked in play: the
+For #2124. The six Special Experiments screens are voiced behind the testing setting `specialExperiments`. The sixth,
+how many to make, steps its count in `0xe5aa90`, which the mod hooks to read it. Nothing here is checked in play: the
 screens open in later chapters, so every offset is `[NEEDS VERIFICATION]` live.
 
 ## Rows
@@ -52,11 +52,23 @@ when unused), and `0xffff`.
 - That the game loads this file into the table `0x390d80` reads is `[NEEDS VERIFICATION]`; the mod says a row's details
   only for a recipe number the file holds.
 
-## Why the other three say nothing
+## The count step
 
-- **How many to make** (`AcademiaPurchaseNumSelectChoicePersona`): `0xe5c090` registers an event function (vtable
-  `0x21fc710`, whose call operator `0xe5bb40` jumps to `0xe5aa90`) that changes the count itself, as the cooking
-  quantity step does. The cursor hook doesn't see the steps, so voicing them needs a hook the mod doesn't have.
+`0xe5c090` sets the screen up: the recipe number at `+0x3e0`, the most that can be made at `+0x3e8` (the least of 99
+less the number held, and each needed item's held count over the count needed) and 1 at `+0x3e4`, or 0 when none can be.
+It registers an event function (vtable `0x21fc710`, whose call operator `0xe5bb40` jumps to `0xe5aa90`) that steps
+`+0x3e4` itself, so the mod reads the count there rather than from the cursor, as for the cooking count; that the
+cursor sends no input on a step is `[NEEDS VERIFICATION]` in play. `ExperimentCountListener` observes
+`0xe5aa90`, the same shape as `CookingCountStep`: `rcx` points at the slot holding the choice, `rdx` is the event.
+
+**Not a stub.** `0xe5aa90` is in `.ecode`. Its first bytes are a function's prologue (`48 89 5C 24 08 48 89 74 24 10 57
+48 83 EC 20 48`), not a jump; it runs to its own `ret` and `int3` padding, and the hook's patch is in that prologue.
+The function's own body runs in `.ecode`, but it calls a helper (`0xe97500`) that jumps into `.text1` (`0xed27d50`),
+as `0xe667d0` does under `CookingCountStep`; the hook patches neither. The pattern
+in `hook-signatures.json` matches once on disk. This was read with Iced, not Ghidra.
+
+## Why the other two say nothing
+
 - **`HumanParamChoice`**: its row functions are empty
   ([note](virtue-and-follower-detail-screens-have-no-rows-static.md)), so there is nothing to read. The notes linked
   here found the screen factory `0xd5c6b0` (case `0x40`) to be its one maker, with a screen number from code that can't be read, so static reading
@@ -73,6 +85,7 @@ and the code sections after `.text1`, as `scripts/dev/ProtectedCode.psm1` does; 
 `.xcode`, it took each function from its start to the `int3` padding.
 
 1. The six vtables from the [screen census](../contributors/reference/screen-census.md), slots 14, 16 and 17; then
-   each function above, and the lambdas' vtables `0x21f9cb8` and `0x21fc710`.
+   each function above, and the lambdas' vtables `0x21f9cb8` and `0x21fc710`; for the signature,
+   `tools/Metaphor.SignatureCheck --bytes <exe> 0xe5aa90 0x60`, then the same tool's signature check.
 2. `tools/Metaphor.CpkExtract` (`extract base.cpk COMMON/growth/source/bin/Experiment.bin
    COMMON/battle/table/MASK.bin`), and their records unpacked.

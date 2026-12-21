@@ -40,6 +40,18 @@ public sealed class SpecialExperimentsTests
     }
 
     [Fact]
+    public void TheCountStepReadsItsRecipeAndShownCount()
+    {
+        var screen = Screen("AcademiaPurchaseNumSelectChoicePersona@ope@ui@app");
+
+        Assert.Equal(0x3e4, screen.ShownOffset);
+        Assert.Equal(0x3e8, screen.RowItemId!.CountOffset);
+        Assert.Equal(0x3e0, screen.RowItemId.Offset(0, 5));
+        Assert.Null(screen.RowItemId.Offset(0, 0));
+        Assert.Null(screen.RowItemId.Offset(0, 100));
+    }
+
+    [Fact]
     public void TheTableGivesEachRecipesItemAndWhatItUses()
     {
         var table = ExperimentTable.Parse(File(

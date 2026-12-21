@@ -160,6 +160,7 @@ internal static class HookServicesBuilder
             ArchetypeLearns = ports.ArchetypeLearns,
             ShopQuantity = ports.ShopQuantity,
             CookingQuantity = ports.CookingQuantity,
+            ExperimentCount = ports.ExperimentCount,
             BattleScene = battleScene,
             SynthesisHold = synthesisHold,
             Controls = controls,

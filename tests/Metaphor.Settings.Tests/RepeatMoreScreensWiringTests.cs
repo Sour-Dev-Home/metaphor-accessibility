@@ -144,6 +144,16 @@ public sealed class RepeatMoreScreensWiringTests
     }
 
     [Fact]
+    public void XSaysTheExperimentCountAgain()
+    {
+        var (composed, frame) = Compose(AllOn);
+        ModPorts.Of(composed.Context).ExperimentCount!.Stepped(1234, 2, 5);
+        var said = announcer.Said[^1].Text;
+
+        Assert.Equal([said], SaidForX(frame));
+    }
+
+    [Fact]
     public void XSaysTheShopsQuantityAgainAndTheListsRowOnceTheBoxCloses()
     {
         var (composed, frame) = Compose(AllOn);

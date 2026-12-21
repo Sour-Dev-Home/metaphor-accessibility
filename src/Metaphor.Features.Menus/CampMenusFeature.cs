@@ -157,8 +157,8 @@ public enum CampMenusFeature
 
     /// <summary>The Akademeia's Special Experiments screens (#2124), while tested: they open in later chapters.</summary>
     [SettingKey("speech", "specialExperiments", "Special Experiments", Testing = true, Order = 1148, Description =
-        "The Akademeia's Special Experiments: the menu, each mask or vessel with the items it uses, and the confirm. " +
-        "How many to make isn't said yet.")]
+        "The Akademeia's Special Experiments: the menu, each mask or vessel with the items it uses, how many to make, " +
+        "and the confirm.")]
     SpecialExperiments,
 
     /// <summary>A follower's detail screen (#1917), while tested: that it opens on the list's focused follower is not

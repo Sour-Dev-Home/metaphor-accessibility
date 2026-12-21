@@ -28,7 +28,7 @@ The exe makes all 14, each from one case of the factory `0xd5c6b0`, whose number
 that a class can be made doesn't show that the game opens it; the verdicts below rest on the game's scripts, flags and
 labels. None of the 14 is in any session's message log up to 2026-12-16; the session recordings weren't searched.
 
-Five of the six Special Experiments screens are voiced since; their rows, and why the other three say nothing, are
+The six Special Experiments screens are voiced since; their rows, and why the other two say nothing, are
 in [the Special Experiments note](special-experiments-rows-and-recipes-static.md).
 
 ## Verdicts

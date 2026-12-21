@@ -142,6 +142,9 @@ public static class OwnerStates
     /// records (+0x4c8, count +0x4d0, from +0x4d8), and the list's kind (+0x818).</summary>
     public static IReadOnlyList<OwnerStateSpan> ExperimentRecipes { get; } = [new(0x3e8, 0x120), new(0x808, 0x14)];
 
+    /// <summary>Special Experiments' count step's recipe, shown count and most (+0x3e0 to +0x3e8).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ExperimentCount { get; } = [new(0x3e0, 0x10)];
+
     /// <summary>The cooking quantity step's dish, counts and limits (+0x3e0 to +0x40c).</summary>
     public static IReadOnlyList<OwnerStateSpan> CookingQuantity { get; } = [new(0x3e0, 0x30)];
 }

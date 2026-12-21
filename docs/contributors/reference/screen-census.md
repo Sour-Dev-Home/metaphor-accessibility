@@ -65,7 +65,7 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `AcademiaCustomSkillChoice@ope@ui@app` | voiced | `SkillInheritFocus.Skills (Skill to inherit)` | choice, vtable 0x21f3710 | 0
 
-- `AcademiaPurchaseNumSelectChoicePersona@ope@ui@app` | unhandled | none | choice, vtable 0x21fc330 | 0
+- `AcademiaPurchaseNumSelectChoicePersona@ope@ui@app` | voiced | `ExperimentCountFocus.Screen (How many to make)` | choice, vtable 0x21fc330 | 0
 
 - `AcademiaSelectCustomSlot@ope@ui@app` | voiced | `SkillInheritFocus.Slots (Skill slot)` | choice, vtable 0x21f4008 | 0
 

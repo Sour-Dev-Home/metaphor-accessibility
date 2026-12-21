@@ -57,6 +57,18 @@ internal static class UnseenScreensWiring
         screens.Observe(new TestedScreensFallback(
             SpecialExperimentsFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.SpecialExperiments),
             menuSpeech));
+        // How many to make: its presses come from its hook, through the port.
+        var made = new ExperimentCountFocus(
+            Repeated(CampMenusFeature.SpecialExperiments, SpecialExperiments.CountClass))
+        {
+            ItemName = ItemName,
+            Table = () => experiments.Table,
+        };
+        screens.Observe(made);
+        context.Provide<IExperimentCountObserver>(made);
+        screens.Observe(new TestedScreensFallback(
+            [ExperimentCountFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.SpecialExperiments),
+            menuSpeech));
 
         var purify = Table(PurifyTable.ArchivePath, PurifyTable.MaxSize, PurifyTable.Parse);
         context.AddControls(settings.Input(MenusFeature.ShopPurify, new StartOnFirstInput(purify.Start)));

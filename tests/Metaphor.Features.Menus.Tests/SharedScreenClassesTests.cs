@@ -86,6 +86,7 @@ public sealed class SharedScreenClassesTests
         [SpecialExperimentsFocus.Top.ScreenClass] = CursorScreenId.ExperimentTop,
         [SpecialExperimentsFocus.Masks.ScreenClass] = CursorScreenId.ExperimentRecipes,
         [SpecialExperimentsFocus.Vessels.ScreenClass] = CursorScreenId.ExperimentRecipes,
+        [ExperimentCountFocus.Screen.ScreenClass] = CursorScreenId.ExperimentCount,
     };
 
     [Fact]

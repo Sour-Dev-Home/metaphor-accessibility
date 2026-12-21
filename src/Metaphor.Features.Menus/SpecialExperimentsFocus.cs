@@ -12,7 +12,7 @@ namespace Metaphor.Features.Menus;
 /// <remarks>On build 548ddc95 (Steam build 18330018) the rows are read where <see cref="SpecialExperiments"/> says, and
 /// the item and its cost are the game's table's (<see cref="ExperimentTable"/>). The screens open in later chapters and
 /// no session has logged them, so all of it, and which confirm row is yes, is <c>[NEEDS VERIFICATION]</c>: the feature
-/// is tested. How many to make (<c>AcademiaPurchaseNumSelectChoicePersona</c>) isn't said.</remarks>
+/// is tested. How many to make is <see cref="ExperimentCountFocus"/>'s.</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.SpecialExperiments)]
 public sealed class SpecialExperimentsFocus : IScreenObserver
 {

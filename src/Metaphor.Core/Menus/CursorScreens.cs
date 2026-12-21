@@ -117,6 +117,10 @@ public enum CursorScreenId
     /// <summary>Special Experiments' two recipe lists (<see cref="SpecialExperiments"/>, #2124): each row's recipe, and
     /// whether it can be made in the item ID's place.</summary>
     ExperimentRecipes,
+
+    /// <summary>Special Experiments' how many to make (<see cref="SpecialExperiments.CountClass"/>, #2124): the recipe
+    /// and the count.</summary>
+    ExperimentCount,
 }
 
 /// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
@@ -339,6 +343,9 @@ public static class CursorScreens
         new(CursorScreenId.ExperimentRecipes, [SpecialExperiments.MaskClass, SpecialExperiments.VesselClass],
             RowId: SpecialExperiments.Recipe, RowItemId: SpecialExperiments.CanMake,
             OwnerStates: Menus.OwnerStates.ExperimentRecipes),
+        new(CursorScreenId.ExperimentCount, [SpecialExperiments.CountClass],
+            RowItemId: SpecialExperiments.CountRecipe, OwnerStates: Menus.OwnerStates.ExperimentCount,
+            ShownOffset: SpecialExperiments.CountOffset),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),
