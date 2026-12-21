@@ -86,14 +86,21 @@ Steps behind this project's comments, on 2026-12-20 (Windows 11, Chrome):
 - With no Blazor components, `Blazor.start()` resolves before `Program.cs` runs, and a `DotNet.invokeMethodAsync` made
   then fails with "There is no loaded assembly with the name 'Metaphor.GuidanceDemo.Web'"; hence `guidanceDemoReady`.
 - `dotnet workload list` shows no workloads, and the app builds and publishes.
+- The WebAssembly pack's version is set by the newest mono toolchain workload manifest in `sdk-manifests/9.0.100`
+  (`_RuntimePackInWorkloadVersionCurrent` in its `WorkloadManifest.targets`), not by the SDK itself: CI's runner, on the
+  same SDK 9.0.319, asked for 9.0.23 against the lock file's 9.0.21 and locked restore failed (NU1004, #2415). The
+  project pins the WebAssembly pack, the Mono runtime pack and the targeting pack to the SDK's own
+  `BundledNETCoreAppPackageVersion`; passing `-p:_RuntimePackInWorkloadVersionCurrent=9.0.23` reproduces the failure
+  without the pin.
 
 ## Tests
 
 `tests/Metaphor.GuidanceDemo.Web.Tests`: the `[JSInvokable]` methods give `GuidanceApi`'s JSON byte for byte on the
-example walk and on bad input, every API call has one, `demo.js` calls only those, and the app publishes the page and
-the runtime with no loose data file. The page's own logic (walking, drawing, sound) has no test: there's no JS test
-runner in the toolchain, so it was checked by hand in Chrome. #2412's Node comparison isn't ported: Blazor's loader
-needs a browser page, and running it in Node would need a DOM package.
+example walk and on bad input, every API call has one, `demo.js` calls only those, the app publishes the page and the
+runtime with no loose data file, and a locked restore holds when a newer workload manifest is installed. The page's
+own logic (walking, drawing, sound) has no test: there's no JS test runner in the toolchain, so it was checked by hand
+in Chrome. #2412's Node comparison isn't ported: Blazor's loader needs a browser page, and running it in Node would
+need a DOM package.
 
 ```sh
 dotnet test tests/Metaphor.GuidanceDemo.Web.Tests -c Release

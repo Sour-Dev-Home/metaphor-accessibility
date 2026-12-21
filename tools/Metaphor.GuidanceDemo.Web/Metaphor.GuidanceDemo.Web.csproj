@@ -7,7 +7,8 @@
        to run it. -->
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
-    <!-- The Blazor WebAssembly SDK's own runtime, stated because the lock file has a browser-wasm target (LockFileTests). -->
+    <!-- The Blazor WebAssembly SDK's own runtime, stated because the lock file has a browser-wasm target
+         (LockFileTests). -->
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <IsPackable>false</IsPackable>
     <InvariantGlobalization>true</InvariantGlobalization>
@@ -30,5 +31,23 @@
          file: `dotnet run`'s server serves one of those empty (README.md, Observed). -->
     <EmbeddedResource Include="..\Metaphor.GuidanceDemo\levels\courtyard.json" LogicalName="courtyard.json" />
   </ItemGroup>
+
+  <!-- The WebAssembly packs' versions come from the newest mono toolchain workload manifest installed beside the SDK
+       (sdk-manifests/9.0.100, shared by every 9.0.1xx-9.0.3xx SDK), not from the SDK global.json pins, so a machine
+       with a newer manifest asks for a newer pack and locked restore fails (NU1004 on CI, #2415). Pinned here to the
+       pinned SDK's own runtime version, after the manifest sets them and before restore reads them. -->
+  <Target Name="PinWebAssemblyPacksToTheSdk" BeforeTargets="ProcessFrameworkReferences;CollectPackageReferences">
+    <ItemGroup>
+      <KnownWebAssemblySdkPack Update="@(KnownWebAssemblySdkPack)"
+                               WebAssemblySdkPackVersion="$(BundledNETCoreAppPackageVersion)"
+                               Condition="'%(TargetFramework)' == '$(TargetFramework)'" />
+      <KnownRuntimePack Update="@(KnownRuntimePack)"
+                        LatestRuntimeFrameworkVersion="$(BundledNETCoreAppPackageVersion)"
+                        Condition="'%(TargetFramework)' == '$(TargetFramework)' And '%(RuntimePackLabels)' == 'Mono'" />
+      <KnownFrameworkReference Update="Microsoft.NETCore.App"
+                               TargetingPackVersion="$(BundledNETCoreAppPackageVersion)"
+                               Condition="'%(TargetFramework)' == '$(TargetFramework)'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

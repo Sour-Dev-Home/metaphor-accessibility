@@ -15,18 +15,17 @@ public sealed class PublishTests
     private const string Configuration = "Release";
 #endif
 
-    // Publish writes into the project's own obj/ whatever -o says, so two at once (the repeat runner starts several
-    // test processes) fail on each other's files: one at a time, across processes.
+    // Publish and restore write into the project's own obj/ whatever -o says, so two at once (the repeat runner starts
+    // several test processes) fail on each other's files: one at a time, across processes.
     private const string OnePublishAtATime = "Metaphor.GuidanceDemo.Web.Tests.Publish";
 
     [Fact]
     public void TheAppPublishesThePageAndTheRuntime()
     {
-        var root = Repository.Root();
         var output = Directory.CreateTempSubdirectory("guidance-web-");
         try
         {
-            Publish(Path.Combine(root, "tools", "Metaphor.GuidanceDemo.Web"), output.FullName);
+            Dotnet("publish", Project(), "-c", Configuration, "--no-build", "-o", output.FullName);
             var site = Path.Combine(output.FullName, "wwwroot");
 
             foreach (var file in new[] { "index.html", "demo.js", "demo.css", "_framework/blazor.webassembly.js" })
@@ -47,15 +46,24 @@ public sealed class PublishTests
         }
     }
 
-    // `dotnet publish` on the build the tests run against, so the bundle is that build's. No MSBuild node or server
-    // outlives it: a reused node inherits the output pipes and keeps them open, so reading them would never end.
-    private static void Publish(string project, string output)
+    [Fact]
+    public void ALockedRestoreHoldsWhenANewerWorkloadManifestIsInstalled()
+    {
+        // The WebAssembly packs' versions come from the newest workload manifest beside the SDK; CI's runner had a
+        // newer one than the lock file's, and locked restore failed (NU1004, #2415). The project pins them to the
+        // SDK's own runtime version, so a newer manifest (its version given here as it would set it) changes nothing.
+        Dotnet("restore", Project(), "-p:RestoreLockedMode=true", "-p:_RuntimePackInWorkloadVersionCurrent=9.0.99");
+    }
+
+    private static string Project() => Path.Combine(Repository.Root(), "tools", "Metaphor.GuidanceDemo.Web");
+
+    // `dotnet` with ARGUMENTS on the build the tests run against, failing the test unless it exits 0. No MSBuild node
+    // or server outlives it: a reused node inherits the output pipes and keeps them open, so reading them would never
+    // end.
+    private static void Dotnet(params string[] arguments)
     {
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[]
-                 {
-                     "publish", project, "-c", Configuration, "--no-build", "-o", output, "-v", "q", "-nodeReuse:false",
-                 })
+        foreach (var argument in arguments.Concat(["-v", "q", "-nodeReuse:false"]))
         {
             start.ArgumentList.Add(argument);
         }
@@ -64,7 +72,7 @@ public sealed class PublishTests
         using var turn = new Mutex(false, OnePublishAtATime);
         try
         {
-            Assert.True(turn.WaitOne(TimeSpan.FromMinutes(10)), "another publish held the project for 10 minutes");
+            Assert.True(turn.WaitOne(TimeSpan.FromMinutes(10)), "another run held the project for 10 minutes");
         }
         catch (AbandonedMutexException)
         {
@@ -78,12 +86,12 @@ public sealed class PublishTests
             if (!process.WaitForExit(TimeSpan.FromMinutes(5)))
             {
                 process.Kill(entireProcessTree: true);
-                Assert.Fail("publish took over 5 minutes");
+                Assert.Fail($"dotnet {arguments[0]} took over 5 minutes");
             }
             var said = Task.WhenAll(standard, error).Wait(TimeSpan.FromSeconds(30))
                 ? standard.Result + error.Result
                 : "(its output pipes stayed open)";
-            Assert.True(process.ExitCode == 0, $"publish exited {process.ExitCode}: {said}");
+            Assert.True(process.ExitCode == 0, $"dotnet {arguments[0]} exited {process.ExitCode}: {said}");
         }
         finally
         {
