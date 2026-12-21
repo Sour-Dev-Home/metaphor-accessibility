@@ -98,7 +98,9 @@ Docs join any one scope, and so does a `data/` file the scope's own C# names in 
 reads); the tests [`what-runs.sh`](../../../scripts/ci/what-runs.sh) picks for that file run too. A project file, more than one scope, anything else (`Metaphor.Core`, `Metaphor.Hooks`,
 `Metaphor.Composition`, `installer/`, shared test code, the architecture tests), the security-review scope (its stamp
 needs `full`), and anything [`what-runs.sh`](../../../scripts/ci/what-runs.sh) says builds the whole solution or runs
-the Pester or check-script suites (scripts, `.github/`, `.claude/`, the agent rules) run `full`. The rules are in
+the Pester or check-script suites (scripts, `.github/`, `.claude/`, the agent rules) run `full`. A feature's own
+files are the exception: the Pester tests read them only through the hook layer's build, which the architecture tests
+build too. The rules are in
 [`affected.sh`](../../../scripts/check/affected.sh).
 
 A pass records `affected <tree> <merge base>`; `full` never reuses it. `pre-push` accepts it only when the pushed

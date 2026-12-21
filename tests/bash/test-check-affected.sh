@@ -56,7 +56,9 @@ TEMPLATE="$WORK/template"
 git init -q "$TEMPLATE" && cd "$TEMPLATE" || exit 2
 git config user.name test && git config user.email test@example.invalid && git config core.autocrlf false
 csproj src/Metaphor.Core/Metaphor.Core.csproj
-csproj src/Metaphor.Hooks/Metaphor.Hooks.csproj src/Metaphor.Core/Metaphor.Core.csproj
+# The hook layer references the features, as the real one does, so the Pester tests read them (what-runs.sh).
+csproj src/Metaphor.Hooks/Metaphor.Hooks.csproj src/Metaphor.Core/Metaphor.Core.csproj \
+  src/Metaphor.Features.Menus/Metaphor.Features.Menus.csproj src/Metaphor.Features.Field/Metaphor.Features.Field.csproj
 csproj src/Metaphor.Composition/Metaphor.Composition.csproj src/Metaphor.Core/Metaphor.Core.csproj
 for f in Menus Field Updates; do
   csproj "src/Metaphor.Features.$f/Metaphor.Features.$f.csproj" src/Metaphor.Core/Metaphor.Core.csproj
@@ -85,6 +87,7 @@ csproj tests/Metaphor.Architecture.Tests/Metaphor.Architecture.Tests.csproj src/
 printf 'class ArchTests {}\n' > tests/Metaphor.Architecture.Tests/ArchTests.cs
 mkdir -p docs scripts installer/X .github/workflows .claude data/walks data/other tests/fixtures
 printf '# Docs\n' > docs/guide.md
+mkdir -p docs/contributors/how-to && printf '# Set up\n' > docs/contributors/how-to/set-up-a-clone.md
 printf '# Read me\n' > README.md
 printf '# Rules\n' > AGENTS.md
 printf 'echo hi\n' > scripts/tool.sh
@@ -140,6 +143,11 @@ decide src/Metaphor.Features.Menus/A.cs tests/Metaphor.Features.Menus.Tests/ATes
   tests/Metaphor.Settings.Tests/Snapshots/Metaphor.Features.Menus.txt docs/guide.md
 check "a feature with its tests, its settings snapshot and docs is eligible" \
   [ "$out" = "eligible: src/Metaphor.Features.Menus" ]
+decide src/Metaphor.Features.Field/A.cs
+check "a feature's own files alone are eligible, though the Pester tests build them" \
+  [ "$out" = "eligible: src/Metaphor.Features.Field" ]
+decide src/Metaphor.Features.Field/A.cs docs/contributors/how-to/set-up-a-clone.md
+check "a feature with another file the Pester tests read runs full" has "ineligible: docs/contributors/how-to/set-up-a-clone.md changed is read by the Pester tests"
 decide tests/Metaphor.Features.Field.Tests/ATests.cs
 check "a feature's test-only change is eligible for that feature" [ "$out" = "eligible: src/Metaphor.Features.Field" ]
 decide docs/guide.md README.md

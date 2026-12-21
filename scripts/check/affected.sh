@@ -26,7 +26,8 @@ affected_files="" affected_why="" affected_base="" affected_selection=""
 # A data/ file the scope's own C# source names in a string literal ("data/fields/maps"), which it writes or reads,
 # counts as in it; what-runs.sh's selection runs the tests that check that file. Docs and Markdown join any one scope.
 # Never eligible, whatever the paths: a .csproj (project references, packages); a change that scripts/ci/what-runs.sh
-# says builds the whole solution, or runs the Pester tests, reads a file they read, or runs the check-script suites
+# says builds the whole solution, or runs the Pester tests, or reads a file they read (other than the feature's own,
+# which they read only through the hook layer's build), or runs the check-script suites
 # (scripts, the guards, .github, .claude, the agent rules, tests/fixtures); the security-review scope
 # (scripts/ci/security-stamp.sh), whose stamp needs a `full`; and no merge base with origin/main.
 
@@ -153,6 +154,17 @@ affected_decide() {
   if ! selection="$(printf '%s\n' "$files" | bash "$check_dir/ci/what-runs.sh")"; then
     affected_why="could not tell what the change runs (scripts/ci/what-runs.sh)"
     return 1
+  fi
+  # The Pester tests build the hook layer, which references every feature, so a feature's own files are "read" by them;
+  # the architecture tests' build of the hook layer covers those. Any other file they read still runs full.
+  if [ "$kind" = feature ] && grep -q '^pester-reads ' <<< "$selection"; then
+    # The rest in a variable first: under pipefail a grep that keeps nothing would fail the pipe.
+    line="$(grep -v "^src/$name/" <<< "$files")"
+    if [ -n "$line" ] && ! line="$(printf '%s\n' "$line" | bash "$check_dir/ci/what-runs.sh")"; then
+      affected_why="could not tell what the change runs (scripts/ci/what-runs.sh)"
+      return 1
+    fi
+    grep -q '^pester-reads ' <<< "$line" || selection="$(grep -v '^pester-reads ' <<< "$selection")"
   fi
   if line="$(grep -m 1 -E '^(solution|pester|pester-reads|check-tests) ' <<< "$selection")"; then
     case "${line%% *}" in
