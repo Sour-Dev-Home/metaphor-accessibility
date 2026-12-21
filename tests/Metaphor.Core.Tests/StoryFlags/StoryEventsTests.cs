@@ -430,6 +430,29 @@ public sealed class StoryEventsTests
     }
 
     [Fact]
+    public void AGimmickHelperOnlyItsRecordsCallIsPlacedOnThem()
+    {
+        // function check() { if (r1) BitOn(0x10) }, called by the gimmick records s_2 and s_1 and by setup, which is no
+        // record (#2397: gimmick_0155_005's suimencheck, which its levers s_1 to s_6 call).
+        var helper = new Asm().IfFalseSkip(1, 4).Int(3, 0x10).Call("BitOn", 0xff, 3).Build("check");
+        var two = new Asm().Call("check").Build("s_2");
+        var one = new Asm().Call("check").Build("s_1");
+        var setup = new Asm().Call("check").Build("setup");
+        var tables = new TriggerTables();
+        tables.Gimmicks["f_0150_004"] = new HashSet<string> { "s_1", "s_2" };
+
+        var result = EventFolder.Build(
+            [("x/field/source/script/gimmick/gimmick_0150_004.cnut", new[] { helper, two, one, setup }),
+                ("x/field/source/script/obj/obj_0150_004.cnut", new[] { helper, one })], tables);
+
+        var placed = Assert.Single(result.Events, e => e.Node.Function == "check" && e.Place?.Kind is not null);
+        Assert.Equal(("gimmick", "s_1"), (placed.Trigger, placed.Place!.Key));
+        Assert.Equal(["s_1", "s_2"], placed.Place.Names);
+        // An object script's helper stays a call no table links.
+        Assert.Contains(result.Events, e => e.Node.Function == "check" && e.Place?.Kind is null);
+    }
+
+    [Fact]
     public void TheEventsJsonNamesOnlyTheFlagsItUses()
     {
         var tables = new TriggerTables();
