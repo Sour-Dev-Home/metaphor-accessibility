@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text;
 using Metaphor.Core.Navigation;
 
 namespace Metaphor.Core.Tests.Navigation;
@@ -344,6 +345,47 @@ public sealed class PathFinderTests
         Assert.True(Vector2.Distance(new(edge.Edge.Value.X, edge.Edge.Value.Z), new(target.X, target.Z)) > 100, $"{edge.Edge}");
         Assert.Equal(RouteOutcome.Found, onCells.Outcome);
         Assert.Null(onCells.Edge);
+    }
+
+    // #2482: on map 189 (flag 0x3c3d, game build 548ddc95) the goal found from the area the walk starts in was kept once
+    // the player was over the gap into the next, which goes thousands of units nearer the target: the walk was led to
+    // the wrong edge and lost. Here area 0 ends at column 7 and area 1, past the gap at column 8, at column 15.
+    [Fact]
+    public void PastTheEdgeTheGoalIsLookedForAgainFromTheNextAreaThePlayerComesInto()
+    {
+        const string Json = """{"fields":[{"field":"x","gaps":[{"start":[75,0,15],"end":[95,0,15],"crossable":true},{"start":[95,0,15],"end":[75,0,15],"crossable":true}]}]}""";
+        var links = FieldLinks.Parse(new MemoryStream(Encoding.UTF8.GetBytes(Json)))["x"];
+        var graph = Graph(Open(), Wall(Open(1), 0));
+        var planner = new NavRoutePlanner(Files, (_, _) => Task.FromResult<WalkGraph?>(graph), (_, _) => links);
+        var target = new Vector3(600, 0, 15);
+
+        var before = planner.Plan(12, new(15, 0, 15), target);
+        var over = planner.Plan(12, new(95, 0, 15), target);
+
+        Assert.True(before.Detail.Contains("goal=0:7,1", StringComparison.Ordinal), before.Detail);
+        Assert.True(over.Detail.Contains("goal=1:15,1", StringComparison.Ordinal), over.Detail);
+        Assert.Equal(RouteOutcome.Found, over.Outcome);
+    }
+
+    // A replan from a start island (NavGaps.MaxStartIsland) inside the area keeps that area's goal, as the player leaves
+    // the island for it: looked for from the island there is none on this small mesh.
+    [Fact]
+    public void PastTheEdgeAReplanFromAStartIslandKeepsTheGoal()
+    {
+        var layer = Open();
+        foreach (var (x, y) in new[] { (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2) })
+        {
+            layer = layer.Blocked(x, y);
+        }
+        var planner = Planner(Graph(layer));
+        var target = new Vector3(600, 0, 15);
+
+        var before = planner.Plan(12, new(45, 0, 15), target);
+        var island = planner.Plan(12, new(15, 0, 15), target);
+
+        Assert.NotNull(before.Edge);
+        Assert.Equal(RouteOutcome.Found, island.Outcome);
+        Assert.Equal(before.Edge, island.Edge);
     }
 
     // The nearest cell of the player's own area isn't taken from a start island: that would leave the player on it.

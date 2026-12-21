@@ -91,6 +91,14 @@ public sealed class StraightWalksTests
         Assert.True(Walks(Graph(Open())).Clear(Map, At(2, 16) + new Vector3(0, 0, 7), At(29, 16)));
     }
 
+    // #2482: an end given over a climb (2 here) off its floor; the side lines are looked for at the floors the line runs
+    // on, or open ground is no straight walk.
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(5, 0)]
+    public void AnEndOverAClimbOffItsFloorIsStillAStraightWalk(float startUp, float goalUp) => Assert.True(
+        Walks(Graph(Open())).Clear(Map, At(2, 16) + new Vector3(0, startUp, 0), At(29, 16) + new Vector3(0, goalUp, 0)));
+
     [Fact]
     public void ALedgeOnTheLineBlocksIt()
     {
