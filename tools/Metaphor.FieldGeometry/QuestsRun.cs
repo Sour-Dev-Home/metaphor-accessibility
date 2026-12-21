@@ -31,7 +31,7 @@ public static class QuestsRun
     /// <summary>Runs from <paramref name="root"/> with archive reads through <paramref name="read"/> and the archive's
     /// script paths <paramref name="scripts"/>; 0 written or current, 1 stale or a table or file couldn't be read, 2 a
     /// usage error.</summary>
-    public static int Run(IReadOnlyList<string> args, Func<string, byte[]?> read, IEnumerable<string> scripts, string root,
+    public static int Run(IReadOnlyList<string> args, Func<string, byte[]?> read, IReadOnlyCollection<string> scripts, string root,
         TextWriter output, TextWriter error)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -75,7 +75,7 @@ public static class QuestsRun
         var joins = new QuestJoins(FieldOf, World,
             enemy => [.. encounters.Where(e => e.Enemies.Contains(enemy)).Select(e => e.Id)],
             flag => chapterOf.TryGetValue(flag, out var c) ? c : null, Travel(Path.Combine(root, TravelFolder)));
-        var quests = Quests.Build(records, counter, people, sites, joins);
+        var quests = Quests.Build(records, counter, people, sites, joins, QuestScripts.Read(scripts, read));
         var json = Quests.Write(quests, joins);
         var dataPath = Path.Combine(root, DataPath);
         if (check)
@@ -92,7 +92,8 @@ public static class QuestsRun
         File.WriteAllText(dataPath, json, new UTF8Encoding(false));
         output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"wrote {DataPath}: {quests.Count} quests, {quests.Count(q => q.Kind == "bounty")} bounties, " +
-            $"{quests.Count(q => q.Proof == "proven")} targets proven, {quests.Count(q => q.Chapter is not null)} with a chapter"));
+            $"{quests.Count(q => q.Proof == "proven")} targets proven, {quests.Count(q => q.Chapter is not null)} with a chapter, " +
+            $"{quests.Count(q => q.Loop?.Accepts.Count > 0)} with an accept, {quests.Count(q => q.Loop is { } l && (l.Ready.Count > 0 || l.TurnIns.Count > 0))} with an end"));
         return 0;
     }
 
