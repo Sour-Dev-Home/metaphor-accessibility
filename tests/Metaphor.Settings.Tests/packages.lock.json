@@ -176,6 +176,12 @@
           "Metaphor.Features.Menus": "[1.0.0, )",
           "Metaphor.Features.Updates": "[1.0.0, )"
         }
+      },
+      "metaphor.walkview": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.FieldWalk": "[1.0.0, )"
+        }
       }
     }
   }

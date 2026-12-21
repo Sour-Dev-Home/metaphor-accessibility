@@ -65,7 +65,8 @@ scripts/
   dev/                      game sessions (session.ps1: deploy, run, smoke, spike, inspect, status; new-player.ps1), Ghidra
   setup/                    onboard, WSL, docs tools, Claude Code launcher
 tools/                    dev-only programs: session log, session fixture, signature check, CPK extract, Ghidra scripts,
-                          and the docs and slow-suite tool pins (docs/, slow/)
+                          the walk viewer (`Metaphor.WalkView`: SVG pages of where a virtual walk went, from
+                          `Metaphor.FieldWalk --trace`), and the docs and slow-suite tool pins (docs/, slow/)
 docs/                     players/, contributors/, findings/, raw-sources/, adr/, agents/ (see docs/README.md)
 ```
 
