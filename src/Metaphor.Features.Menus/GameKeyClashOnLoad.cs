@@ -7,7 +7,9 @@ namespace Metaphor.Features.Menus;
 
 /// <summary>Once a session, when the game's bindings are first read (#1207): a saved mod key that now shares a key with
 /// a game action live in the same place, because the player rebound the game since choosing it, is said, one line
-/// naming the mod key and the game action. Nothing is changed; F2 rebinds it. Safe to call from several threads.
+/// naming the mod key and the game action. Nothing is changed; F2 rebinds it. Not at the title screen, where a new
+/// player has no battle or field yet to hear it about (#2162): the first other screen says it. Safe to call from several
+/// threads.
 /// </summary>
 [FeatureSetting<SettingsMenuFeature>(SettingsMenuFeature.KeyRebinding)]
 public sealed class GameKeyClashOnLoad : IScreenObserver
@@ -18,6 +20,7 @@ public sealed class GameKeyClashOnLoad : IScreenObserver
     private readonly BoundKeys game;
     private readonly Func<int, string?> keyName;
     private readonly IAnnouncer announcer;
+    private readonly Screen titleScreen;
     private bool done;
 
     /// <param name="entries">Every listed mod key.</param>
@@ -25,10 +28,13 @@ public sealed class GameKeyClashOnLoad : IScreenObserver
     /// <param name="game">The game's bindings, which say when they are <see cref="BoundKeys.IsLive"/>.</param>
     /// <param name="keyName">A key's name on the player's keyboard, or null for none.</param>
     /// <param name="announcer">Where it is said, queued after the screen's line.</param>
+    /// <param name="titleScreen">The title screen, where it waits.</param>
     public GameKeyClashOnLoad(
         Func<IEnumerable<KeyEntry>> entries, Func<ModSettings> settings, BoundKeys game, Func<int, string?> keyName,
-        IAnnouncer announcer)
+        IAnnouncer announcer, Screen titleScreen)
     {
+        ArgumentNullException.ThrowIfNull(titleScreen);
+        this.titleScreen = titleScreen;
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(game);
@@ -44,7 +50,7 @@ public sealed class GameKeyClashOnLoad : IScreenObserver
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (change.Change != ScreenChange.Entered || !game.IsLive)
+        if (change.Change != ScreenChange.Entered || change.Screen == titleScreen || !game.IsLive)
         {
             return;
         }

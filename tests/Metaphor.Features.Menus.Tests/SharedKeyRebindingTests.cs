@@ -122,7 +122,7 @@ public sealed class SharedKeyRebindingTests
     public void TheLoadWarnsASharedKeyOnlyOfAKeyTheGameHolds()
     {
         settings.Load("""{ "keys": { "battle": { "memberKey": "F", "pickKey": "F" } } }""");
-        var load = new GameKeyClashOnLoad(() => Entries, () => settings.Current, Live(), _ => null, said);
+        var load = new GameKeyClashOnLoad(() => Entries, () => settings.Current, Live(), _ => null, said, TitleMenuFocus.Screen);
         var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
 
         load.Observe(new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0));

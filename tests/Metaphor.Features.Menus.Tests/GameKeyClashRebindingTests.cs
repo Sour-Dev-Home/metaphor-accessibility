@@ -183,7 +183,7 @@ public sealed class GameKeyClashRebindingTests
         var live = false;
         game = new() { [GameActions.Melee.Id] = new ActionBinding(0, 0, KeyJ) };
         var load = new GameKeyClashOnLoad(
-            () => Entries, () => settings.Current, new(() => live ? game : null, _ => null), _ => null, said);
+            () => Entries, () => settings.Current, new(() => live ? game : null, _ => null), _ => null, said, TitleMenuFocus.Screen);
         var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
         var entered = new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0);
 
@@ -200,10 +200,26 @@ public sealed class GameKeyClashRebindingTests
     }
 
     [Fact]
+    public void TheTitleScreenSaysNothingAndTheNextScreenSaysIt()
+    {
+        game = new() { [GameActions.Melee.Id] = new ActionBinding(0, 0, KeyJ) };
+        var load = new GameKeyClashOnLoad(
+            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said, TitleMenuFocus.Screen);
+        var title = TitleMenuFocus.Screen;
+        var menu = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
+
+        load.Observe(new ScreenEvent(ScreenChange.Entered, title, title.ScreenClass, Index: 0));
+        Assert.Empty(said.Said);
+
+        load.Observe(new ScreenEvent(ScreenChange.Entered, menu, menu.ScreenClass, Index: 0));
+        Assert.Single(said.Said);
+    }
+
+    [Fact]
     public void ALoadWithNoClashSaysNothing()
     {
         var load = new GameKeyClashOnLoad(
-            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said);
+            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said, TitleMenuFocus.Screen);
         var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
 
         load.Observe(new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0));
