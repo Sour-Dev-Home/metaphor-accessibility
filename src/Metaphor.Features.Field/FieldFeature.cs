@@ -112,8 +112,9 @@ public enum FieldFeature
     [SettingKey("field", "objectiveFerries", "Objective ferries", Testing = true, Order = 2146, Description = "Where " +
         "`objectiveExits` or `objectiveStoryTriggers` looks for the way on, a ferry ride that lands in the area the " +
         "objective is in counts too: O says \"Guiding to the ferry\", and auto-walk stops there. At the ferry the " +
-        "mod says \"" + FerryRides.HereText + "\"; pick the objective's area from the ferry's list. Only rides " +
-        "between areas the mod covers count. Read from the game's files and not yet checked by ear. Off, O works as " +
+        "mod says \"" + FerryRides.RideToText + "\" and the stop's name, or \"" + FerryRides.HereText + "\" when " +
+        "the name isn't known yet; talk to the ferry's person and pick that stop. Only boat rides between areas the " +
+        "mod covers count. Read from the game's files and not yet checked by ear. Off, O works as " +
         "before.")]
     ObjectiveFerries,
 

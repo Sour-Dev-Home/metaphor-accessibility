@@ -70,4 +70,17 @@ public sealed class HelperMapCallsTests
 
     [Fact]
     public void BytesThatAreNoScriptGiveNull() => Assert.Null(HelperMapCalls.Parse([1, 2, 3]));
+
+    // A ride's kind is the call that makes it (#2440): the script's own boat wrapper, or a plain map call in a helper.
+    [Fact]
+    public void TheLoaderIsTheCallThatMakesTheMapCallHereOrInAHelper()
+    {
+        var functions = SquirrelScript.Read(Script(new("main", [], [],
+            Wrapper("MAP_CHANGE_BOAT", "Func_CallField_MapID"), Exit("jump_a", 10, 4, "MAP_CHANGE_BOAT"),
+            Calls("proc", "BitGet", "back"), Exit("back", 9, 5))))!;
+
+        Assert.Equal("MAP_CHANGE_BOAT", HelperMapCalls.LoaderOf(functions, "jump_a", new(10, 4)));
+        Assert.Equal("Func_CallField_MapID", HelperMapCalls.LoaderOf(functions, "proc", new(9, 5)));
+        Assert.Null(HelperMapCalls.LoaderOf(functions, "proc", new(10, 4)));
+    }
 }

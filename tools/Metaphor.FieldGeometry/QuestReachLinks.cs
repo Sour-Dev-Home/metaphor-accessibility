@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using Metaphor.Core.Navigation;
 using Metaphor.Features.Field;
 using static Metaphor.FieldGeometry.GeometryJson;
 
@@ -11,8 +12,9 @@ namespace Metaphor.FieldGeometry;
 public sealed record TalkVolume(string Field, string Volume, int Npc);
 
 /// <summary>A person's script function that loads <paramref name="Field"/>'s map <paramref name="Map"/> at arrival
-/// <paramref name="Position"/> (#2428, #2440): a ferry's or a guide's ride.</summary>
-public sealed record Landing(string Field, int Position, string Script, string Function, int Map);
+/// <paramref name="Position"/> (#2428, #2440): a ferry's or a guide's ride, made by <paramref name="Call"/>, the map
+/// call or the script's wrapper of it (<see cref="HelperMapCalls.LoaderOf"/>), or null when none is found.</summary>
+public sealed record Landing(string Field, int Position, string Script, string Function, int Map, string? Call = null);
 
 /// <summary>A side-dungeon floor's door whose function calls <see cref="QuestReachLinks.BossDoorCall"/>, and the quests
 /// its array names (#2422, #2428).</summary>
@@ -74,25 +76,29 @@ public static class QuestReachLinks
     /// <summary>The quests a boss door's function names: the integer in the first cell of each
     /// <see cref="BossDoorCells"/> of the array it builds before calling <see cref="BossDoorCall"/>; null when it
     /// makes no such call or no array of whole integers.</summary>
-    public static IReadOnlyList<int>? BossQuests(SquirrelFunction function)
+    public static IReadOnlyList<int>? BossQuests(SquirrelFunction function) => BossQuests(function, BossDoorCall);
+
+    /// <summary>As <see cref="BossQuests(SquirrelFunction)"/>, for a helper <paramref name="call"/> that takes the same
+    /// array, such as the tower floors' <c>QuestDungeonBossDragon</c> (#2434).</summary>
+    public static IReadOnlyList<int>? BossQuests(SquirrelFunction function, string call)
     {
         ArgumentNullException.ThrowIfNull(function);
         var code = function.Code;
-        var call = -1;
-        for (var i = 0; i < code.Count && call < 0; i++)
+        var at = -1;
+        for (var i = 0; i < code.Count && at < 0; i++)
         {
-            if (code[i].Op == PrepCallK && function.Constants.ElementAtOrDefault(code[i].Arg1) as string == BossDoorCall)
+            if (code[i].Op == PrepCallK && function.Constants.ElementAtOrDefault(code[i].Arg1) as string == call)
             {
-                call = i;
+                at = i;
             }
         }
-        var start = Enumerable.Range(0, Math.Max(call, 0)).LastOrDefault(i => code[i].Op == NewObj && code[i].Arg3 == ArrayObject, -1);
-        if (call < 0 || start < 0)
+        var start = Enumerable.Range(0, Math.Max(at, 0)).LastOrDefault(i => code[i].Op == NewObj && code[i].Arg3 == ArrayObject, -1);
+        if (at < 0 || start < 0)
         {
             return null;
         }
         var cells = new List<int?>();
-        for (var i = start + 1; i < call; i++)
+        for (var i = start + 1; i < at; i++)
         {
             if (code[i].Op == AppendArray && code[i].Arg0 == code[start].Arg0)
             {
@@ -145,7 +151,8 @@ public static class QuestReachLinks
             {
                 landings.AddRange(HelperMapCalls.Parse(bytes)!
                     .Where(c => fieldOf(c.Value.Map) is { } to && fields.Contains(to))
-                    .Select(c => new Landing(fieldOf(c.Value.Map)!, c.Value.Position, name, c.Key, c.Value.Map)));
+                    .Select(c => new Landing(fieldOf(c.Value.Map)!, c.Value.Position, name, c.Key, c.Value.Map,
+                        HelperMapCalls.LoaderOf(functions, c.Key, c.Value))));
             }
             if (door)
             {
@@ -172,12 +179,37 @@ public static class QuestReachLinks
     /// field's only one and is left out. The margin is a judgement.</summary>
     public const float BoardingReach = 50;
 
+    /// <summary>How many cells out from a talk volume's centre <see cref="StandingPoint"/> looks for walkable ground
+    /// inside it: <see cref="WalkGraph.CellsNear"/>'s most.</summary>
+    public const int StandingRadiusCells = 32;
+
+    /// <summary>Where to stand to talk through <paramref name="box"/> on <paramref name="graph"/> (#2440), when its
+    /// centre is off the walk data: null when walkable ground lies within <see cref="NavRoutePlanner.GoalRadiusCells"/>
+    /// of the centre (the route reaches it), else the centre of the first walkable cell inside the box that
+    /// <see cref="WalkGraph.CellsNear"/> gives (ring by ring out, within <see cref="StandingRadiusCells"/> and
+    /// <see cref="FieldGeometryBuilder.AreaVertical"/>), else null. It doesn't check the cell is reachable. On game build 548ddc95… (Steam build 18330018) map 11's ferry
+    /// volume has no walkable cell within 12 cells of its centre but 81 inside it, the nearest 332 units off
+    /// (docs/findings/side-quests-static.md).</summary>
+    public static Vector3? StandingPoint(WalkGraph graph, PromptBox box)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        ArgumentNullException.ThrowIfNull(box);
+        if (graph.NearestCell(box.At, FieldGeometryBuilder.AreaVertical, NavRoutePlanner.GoalRadiusCells) is not null)
+        {
+            return null;
+        }
+        return graph.CellsNear(box.At, FieldGeometryBuilder.AreaVertical, StandingRadiusCells).Select(graph.Centre)
+            .Where(box.Holds).Select(p => (Vector3?)p).FirstOrDefault();
+    }
+
     /// <summary>Where each ride's person is talked to (#2440): for each person of <paramref name="placementsJson"/>
     /// (<c>data/people/placements.json</c>) whose talk script gives a ride in <paramref name="landings"/> and who stands
     /// there whatever the flags, days and chapter (no <c>from</c>, <c>until</c>, <c>chapters</c>, <c>hidden</c>,
     /// <c>days</c> or <c>hiddenDays</c>), the talk volume (kind 2) of their field's world model entry
-    /// (<paramref name="world"/>) nearest them within <see cref="BoardingReach"/>, at the volume's centre.</summary>
-    public static IReadOnlyList<RideBoarding> Boardings(string placementsJson, Func<string, JsonElement?> world, IReadOnlyList<Landing> landings)
+    /// (<paramref name="world"/>) nearest them within <see cref="BoardingReach"/>, at the volume's centre, or at the
+    /// point <paramref name="standing"/> gives for the field and the volume's box when it gives one.</summary>
+    public static IReadOnlyList<RideBoarding> Boardings(string placementsJson, Func<string, JsonElement?> world, IReadOnlyList<Landing> landings,
+        Func<string, PromptBox, Vector3?>? standing = null)
     {
         ArgumentNullException.ThrowIfNull(placementsJson);
         ArgumentNullException.ThrowIfNull(world);
@@ -195,7 +227,8 @@ public static class QuestReachLinks
             }
             var near = TalkVolumes(world(field)).Where(v => Ground(v.At, at) <= BoardingReach)
                 .OrderBy(v => Ground(v.At, at)).ThenBy(v => v.Name, StringComparer.Ordinal).Take(1);
-            boardings.AddRange(near.Select(v => new RideBoarding(field, v.Name, v.At, PeopleFolder + talkScript)));
+            boardings.AddRange(near.Select(v => new RideBoarding(field, v.Name,
+                (v.Box is { } box ? standing?.Invoke(field, box) : null) ?? v.At, PeopleFolder + talkScript)));
         }
         return [.. boardings.Distinct().OrderBy(b => b.Field, StringComparer.Ordinal).ThenBy(b => b.Volume, StringComparer.Ordinal)
             .ThenBy(b => b.Script, StringComparer.Ordinal)];
@@ -221,7 +254,7 @@ public static class QuestReachLinks
         }
         List(text, "talks", talks, t => $"{{\"field\": {Str(t.Field)}, \"volume\": {Str(t.Volume)}, \"npc\": {Int(t.Npc)}}}");
         List(text, "landings", landings, l =>
-            $"{{\"field\": {Str(l.Field)}, \"map\": {Int(l.Map)}, \"position\": {Int(l.Position)}, \"script\": {Str(l.Script)}, \"function\": {Str(l.Function)}}}");
+            $"{{\"field\": {Str(l.Field)}, \"map\": {Int(l.Map)}, \"position\": {Int(l.Position)}, \"script\": {Str(l.Script)}, \"function\": {Str(l.Function)}, \"call\": {(l.Call is null ? "null" : Str(l.Call))}}}");
         List(text, "boardings", boardings, b =>
             $"{{\"field\": {Str(b.Field)}, \"volume\": {Str(b.Volume)}, \"at\": [{Num(b.At.X)}, {Num(b.At.Y)}, {Num(b.At.Z)}], \"script\": {Str(b.Script)}}}");
         List(text, "bossDoors", doors, d =>
@@ -229,14 +262,22 @@ public static class QuestReachLinks
         return text.ToString();
     }
 
-    // The world model entry's talk volumes (kind 2) with a centre.
-    private static List<(string Name, Vector3 At)> TalkVolumes(JsonElement? field) =>
+    // The world model entry's talk volumes (kind 2) with a centre, and their box when the size is given.
+    private static List<(string Name, Vector3 At, PromptBox? Box)> TalkVolumes(JsonElement? field) =>
         field is { } f && f.TryGetProperty("volumes", out var list) && list.ValueKind == JsonValueKind.Array
             ? [.. list.EnumerateArray()
                 .Where(v => v.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.Number && kind.GetInt32() == TalkKind)
-                .Select(v => (Name: v.GetProperty("name").GetString() ?? "", At: At(v)))
-                .Where(v => v.At is not null).Select(v => (v.Name, v.At!.Value))]
+                .Select(v => (Name: v.GetProperty("name").GetString() ?? "", At: At(v), Row: v))
+                .Where(v => v.At is not null).Select(v => (v.Name, v.At!.Value, Box(v.Row, v.At!.Value)))]
             : [];
+
+    // A talk volume's box as PromptBoxes reads it (half its size across, its turn), when its size is three numbers.
+    private static PromptBox? Box(JsonElement row, Vector3 at) =>
+        row.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Array && size.GetArrayLength() == 3 &&
+            size.EnumerateArray().All(n => n.ValueKind == JsonValueKind.Number)
+            ? new PromptBox(at, size[0].GetSingle() / 2, size[1].GetSingle() / 2, size[2].GetSingle(),
+                row.TryGetProperty("turn", out var turn) && turn.ValueKind == JsonValueKind.Number ? turn.GetDouble() : 0)
+            : null;
 
     // Whether a placements row stands whatever the flags, days and chapter.
     private static bool Always(JsonElement person) =>

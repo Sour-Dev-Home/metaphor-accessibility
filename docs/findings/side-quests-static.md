@@ -69,7 +69,9 @@ arena's three in `Arena_QuestAccept_Ctrl` (step 3). Quests 30 to 32 are accepted
 `Bounty_Clear`. In 9 of them the messages carry a quest number (`MES_BARRACK_Q10_000` in `barrack_01`), and each is
 the quest of the counter row of the same number (`BountyCounter.bin` row 1 is quest 10, row 6 quest 14, row 10 quest
 80); `barrack_02`, row 2's (quest 12), has no numbered message. The generator takes `barrack_<row>` as the bounty's
-accept and report; that the clerk calls it for that row is read from the names only `[NEEDS VERIFICATION]`.
+accept and report; that the clerk calls it for that row is read from the names only `[NEEDS VERIFICATION]`. Two
+people run the clerk's `talk01`, which opens the board (`quests.json`'s `clerks`, #2435,
+[`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)).
 
 **Items taken.** `AddBagItem` with a constant item and a negative constant count in a people function is listed in
 `ends.handsIn`; that a negative count takes the item away is read from the data only `[NEEDS VERIFICATION]`. 10 of the 17
@@ -89,7 +91,9 @@ completion is not shown; completion itself is the state record (state 4,
 
 **No end found** for 16, by the same scan that finds the other 41's (the control): the follower quests 8, 18, 88, 89 and 113 (their followers' scripts, such as
 `npc/03_Hulkenberg`, read quests by variable), quest 131 (the arena's third row), quests 4, 29, 33, 35 and 59 (no people
-script and no constant call), and the town-script quests 52, 54 to 56 and 58.
+script and no constant call), and the town-script quests 52, 54 to 56 and 58. Since #2435 the follower quests' end is
+their follower's rank-up (the rank table), and 97 to 100's an event with no report, in `quests.json`'s `turnIns`
+([`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)).
 
 ### Reach on the walk data
 
@@ -167,10 +171,21 @@ the kind-2 volume within 50 units of a person of `data/people/placements.json` w
 has no flag, chapter or day gate. That finds seven volumes for `npc/npc_Watashi` on `f_0003_001` to `_004` (each within
 4 units of its person); its eighth person, on `f_0156_001`, is 195 units from that field's only talk volume and is left
 out, and no other ride's script has an ungated person in a talk volume. Map 11's volume, `collision_000`, is on no walk
-area (`"area": null`; the nearest arrival is about 760 units off), so whether the beacon can bring the player to it is
-`[NEEDS VERIFICATION]` by ear. The objective key's ferry setting
-(`field.objectiveFerries`, testing) offers each boarding's rides onto another released field as a way on. Which rides
-each person's list offers, and from when in the story, is `[NEEDS VERIFICATION]` by ear (#2440).
+area (`"area": null`; the nearest arrival is about 760 units off). Its navmesh has no walkable cell within 12 cells
+(the route planner's goal reach) of the volume's centre, but 81 cells inside its box (850 by 1,100, no turn), the
+nearest at (12,926, −2,385, 53,227), 332 units east of the centre and reachable from arrival 1, the ferry's landing; so
+the boarding now stands there (`QuestReachLinks.StandingPoint`). The other six volumes each have a walkable cell within
+24 units of their centre and keep it. Whether the game offers the talk from that spot is `[NEEDS VERIFICATION]` by ear.
+
+**Ride kinds.** Each landing records `call`, the map call or the script's wrapper of it that makes the ride
+(`HelperMapCalls.LoaderOf`, helpers followed). All seven of `npc/npc_Watashi`'s `jump_*` functions call
+`MAP_CHANGE_BOAT`, `jump_sena` to map 211 (`f_0156_001`) included; that script's `Dangeon_PROC` reaches map 9's arrival 5
+through `DNG_G_Return`, the dungeon's way back (it opens `message/field/dng_D07_01.msg`), not a boat. The other people's
+rides are `MAP_CHANGE` (the cliff and mountain guides' `Col_*`/`testCol_*`, `npc_SaveCat`, `Col_Goto_Vehicle`) or a
+direct `Func_CallField_MapID` (event and arena scripts). The objective key's ferry setting (`field.objectiveFerries`,
+testing) offers only `MAP_CHANGE_BOAT` rides from each boarding onto another released field as a way on, and names the
+stop by its `MapName.msg` name as the lifts do. Which rides each person's list offers, and from when in the story, is
+`[NEEDS VERIFICATION]` by ear (#2440).
 
 ### Placing the targets with no position (#2426)
 
@@ -294,3 +309,9 @@ this note. In Git Bash from the repository root:
    tools/Metaphor.TravelNetwork -c Release -- base.cpk`. The people-to-volume distances were read from
    `data/people/placements.json` and `data/fields/maps/<field>.json` with a few lines of Python 3.12 outside the
    repository; the counts are the report's `quests` list, both ends `reachable` or `joined`, then both `released`.
+8. For #2440's follow-ups: the same `--quests` run writes each landing's `call` and the boardings' standing points.
+   `--script-calls base.cpk MAP_CHANGE_BOAT,Func_CallField_MapID,SeqCallField_MapID,MAP_CHANGE,DOOR_MAP_CHANGE` and
+   `--script-dump base.cpk npc/npc_Watashi Dangeon_PROC DNG_G_Return` show the calls above (console only). The cells
+   around each boarding volume were read in a scratch program outside the repository, against Metaphor.Core: a
+   `WalkGraph` from the field's `.NAV`, then `CellsNear(centre, 300, 32)` filtered by the volume's `PromptBox.Holds`,
+   `NearestCell(centre, 300, 12)` for the route's reach, and `IsReachable` from `NearestCell(arrival, 300, 6)`.

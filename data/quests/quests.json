@@ -69,33 +69,33 @@
     {"field": "f_0013_010", "volume": "collision_003", "npc": 1021}
   ],
   "landings": [
-    {"field": "f_0002_001", "map": 5, "position": 1, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToSquare_N"},
-    {"field": "f_0002_003", "map": 7, "position": 2, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToStreet"},
-    {"field": "f_0002_004", "map": 152, "position": 0, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToCastle"},
-    {"field": "f_0002_004", "map": 152, "position": 2, "script": "npc/13_Bardon", "function": "f13_e07_011_001"},
-    {"field": "f_0003_001", "map": 8, "position": 1, "script": "npc/npc_0003_002_OCEAN_16", "function": "Col_Square"},
-    {"field": "f_0003_001", "map": 8, "position": 3, "script": "npc/npc_Watashi", "function": "jump_square"},
-    {"field": "f_0003_002", "map": 9, "position": 5, "script": "npc/npc_Watashi", "function": "Dangeon_PROC"},
-    {"field": "f_0003_002", "map": 9, "position": 5, "script": "npc/npc_Watashi", "function": "jump_mainstreet"},
-    {"field": "f_0003_002", "map": 9, "position": 6, "script": "npc/npc_0003_002_OCEAN_16", "function": "Col_e08_042_001"},
-    {"field": "f_0003_003", "map": 10, "position": 1, "script": "npc/npc_Watashi", "function": "jump_innstreet"},
-    {"field": "f_0003_003", "map": 10, "position": 4, "script": "npc/npc_Watashi", "function": "jump_club"},
-    {"field": "f_0003_003", "map": 10, "position": 4, "script": "npc/npc_Watashi", "function": "jump_club_tank"},
-    {"field": "f_0003_004", "map": 11, "position": 1, "script": "npc/npc_Watashi", "function": "jump_coliseum"},
-    {"field": "f_0005_001", "map": 14, "position": 2, "script": "npc/npc_0005_002_MOUNT_23", "function": "Col_Goto_entrance"},
-    {"field": "f_0005_003", "map": 16, "position": 0, "script": "npc/npc_0005_002_MOUNT_23", "function": "Col_Goto_halfway"},
-    {"field": "f_0013_010", "map": 42, "position": 2, "script": "npc/npc_0013_010_ARENA_03", "function": "talk_select_rank"},
-    {"field": "f_0013_010", "map": 42, "position": 3, "script": "npc/npc_QUEST_Arena", "function": "Arena_Battle_End"},
-    {"field": "f_0013_010", "map": 42, "position": 3, "script": "npc/npc_QUEST_Arena", "function": "quest132_enter_Question"},
-    {"field": "f_0013_010", "map": 42, "position": 3, "script": "npc/npc_QUEST_Arena", "function": "quest66_Enter_Question"},
-    {"field": "f_0016_001", "map": 58, "position": 0, "script": "npc/npc_SaveCat", "function": "SaveCat_To_Academeia"},
-    {"field": "f_0016_001", "map": 58, "position": 0, "script": "npc/npc_SaveCat", "function": "Talk01"},
-    {"field": "f_0030_001", "map": 114, "position": 1, "script": "npc/npc_0004_001_PAGAN_047_01", "function": "Col_Goto_Vehicle"},
-    {"field": "f_0030_001", "map": 114, "position": 33, "script": "npc/14_Bergitta", "function": "f05_FirstTime_Talk"},
-    {"field": "f_0030_001", "map": 114, "position": 33, "script": "npc/14_Bergitta", "function": "f07_FirstTime_Talk"},
-    {"field": "f_0031_001", "map": 118, "position": 13, "script": "npc/00_Follower_Playspot", "function": "EV_Haizame"},
-    {"field": "f_0031_001", "map": 118, "position": 13, "script": "npc/00_Follower_Playspot", "function": "Playspot_Haizame_01"},
-    {"field": "f_0156_001", "map": 211, "position": 0, "script": "npc/npc_Watashi", "function": "jump_sena"}
+    {"field": "f_0002_001", "map": 5, "position": 1, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToSquare_N", "call": "MAP_CHANGE"},
+    {"field": "f_0002_003", "map": 7, "position": 2, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToStreet", "call": "MAP_CHANGE"},
+    {"field": "f_0002_004", "map": 152, "position": 0, "script": "npc/npc_0002_002_CLIFF_21", "function": "testCol_ShopAreaToCastle", "call": "MAP_CHANGE"},
+    {"field": "f_0002_004", "map": 152, "position": 2, "script": "npc/13_Bardon", "function": "f13_e07_011_001", "call": "Func_CallField_MapID"},
+    {"field": "f_0003_001", "map": 8, "position": 1, "script": "npc/npc_0003_002_OCEAN_16", "function": "Col_Square", "call": "MAP_CHANGE"},
+    {"field": "f_0003_001", "map": 8, "position": 3, "script": "npc/npc_Watashi", "function": "jump_square", "call": "MAP_CHANGE_BOAT"},
+    {"field": "f_0003_002", "map": 9, "position": 5, "script": "npc/npc_Watashi", "function": "Dangeon_PROC", "call": "DNG_G_Return"},
+    {"field": "f_0003_002", "map": 9, "position": 5, "script": "npc/npc_Watashi", "function": "jump_mainstreet", "call": "MAP_CHANGE_BOAT"},
+    {"field": "f_0003_002", "map": 9, "position": 6, "script": "npc/npc_0003_002_OCEAN_16", "function": "Col_e08_042_001", "call": "Func_CallField_MapID"},
+    {"field": "f_0003_003", "map": 10, "position": 1, "script": "npc/npc_Watashi", "function": "jump_innstreet", "call": "MAP_CHANGE_BOAT"},
+    {"field": "f_0003_003", "map": 10, "position": 4, "script": "npc/npc_Watashi", "function": "jump_club", "call": "MAP_CHANGE_BOAT"},
+    {"field": "f_0003_003", "map": 10, "position": 4, "script": "npc/npc_Watashi", "function": "jump_club_tank", "call": "MAP_CHANGE_BOAT"},
+    {"field": "f_0003_004", "map": 11, "position": 1, "script": "npc/npc_Watashi", "function": "jump_coliseum", "call": "MAP_CHANGE_BOAT"},
+    {"field": "f_0005_001", "map": 14, "position": 2, "script": "npc/npc_0005_002_MOUNT_23", "function": "Col_Goto_entrance", "call": "MAP_CHANGE"},
+    {"field": "f_0005_003", "map": 16, "position": 0, "script": "npc/npc_0005_002_MOUNT_23", "function": "Col_Goto_halfway", "call": "MAP_CHANGE"},
+    {"field": "f_0013_010", "map": 42, "position": 2, "script": "npc/npc_0013_010_ARENA_03", "function": "talk_select_rank", "call": "Func_CallField_MapID"},
+    {"field": "f_0013_010", "map": 42, "position": 3, "script": "npc/npc_QUEST_Arena", "function": "Arena_Battle_End", "call": "Func_CallField_MapID"},
+    {"field": "f_0013_010", "map": 42, "position": 3, "script": "npc/npc_QUEST_Arena", "function": "quest132_enter_Question", "call": "Func_CallField_MapID"},
+    {"field": "f_0013_010", "map": 42, "position": 3, "script": "npc/npc_QUEST_Arena", "function": "quest66_Enter_Question", "call": "Func_CallField_MapID"},
+    {"field": "f_0016_001", "map": 58, "position": 0, "script": "npc/npc_SaveCat", "function": "SaveCat_To_Academeia", "call": "MAP_CHANGE"},
+    {"field": "f_0016_001", "map": 58, "position": 0, "script": "npc/npc_SaveCat", "function": "Talk01", "call": "MAP_CHANGE"},
+    {"field": "f_0030_001", "map": 114, "position": 1, "script": "npc/npc_0004_001_PAGAN_047_01", "function": "Col_Goto_Vehicle", "call": "MAP_CHANGE"},
+    {"field": "f_0030_001", "map": 114, "position": 33, "script": "npc/14_Bergitta", "function": "f05_FirstTime_Talk", "call": "Func_CallField_MapID"},
+    {"field": "f_0030_001", "map": 114, "position": 33, "script": "npc/14_Bergitta", "function": "f07_FirstTime_Talk", "call": "Func_CallField_MapID"},
+    {"field": "f_0031_001", "map": 118, "position": 13, "script": "npc/00_Follower_Playspot", "function": "EV_Haizame", "call": "Func_CallField_MapID"},
+    {"field": "f_0031_001", "map": 118, "position": 13, "script": "npc/00_Follower_Playspot", "function": "Playspot_Haizame_01", "call": "Func_CallField_MapID"},
+    {"field": "f_0156_001", "map": 211, "position": 0, "script": "npc/npc_Watashi", "function": "jump_sena", "call": "MAP_CHANGE_BOAT"}
   ],
   "boardings": [
     {"field": "f_0003_001", "volume": "collision_038", "at": [4918.0, -80.6, 8159.0], "script": "npc/npc_Watashi"},
@@ -104,7 +104,7 @@
     {"field": "f_0003_003", "volume": "collision_014", "at": [8894.0, -1698.7, 30026.0], "script": "npc/npc_Watashi"},
     {"field": "f_0003_003", "volume": "collision_015", "at": [13479.7, -2386.0, 44564.1], "script": "npc/npc_Watashi"},
     {"field": "f_0003_003", "volume": "collision_016", "at": [9892.0, -2403.1, 38663.0], "script": "npc/npc_Watashi"},
-    {"field": "f_0003_004", "volume": "collision_000", "at": [12594.0, -2451.0, 53223.0], "script": "npc/npc_Watashi"}
+    {"field": "f_0003_004", "volume": "collision_000", "at": [12926.1, -2385.2, 53227.1], "script": "npc/npc_Watashi"}
   ],
   "bossDoors": [
     {"field": "f_0173_032", "door": "door_0002", "quests": [8]},
@@ -119,5 +119,32 @@
     {"field": "f_0184_002", "door": "door_0002", "quests": [14]},
     {"field": "f_0185_002", "door": "door_0002", "quests": [88]},
     {"field": "f_0186_002", "door": "door_0002", "quests": [113]}
+  ],
+  "floorEnds": [
+    {"field": "f_0170_022", "quest": 16, "kind": "spawns", "from": "init/fini_0170_022 pre_fadein_init: addEnemy_quest_16, enemy rows 2734, 2737, 2744, 2764, 2769, 2773, 2780, 2781", "things": [{"name": "enemy_003", "at": [10896.9, -0.2, 22057.7]}, {"name": "enemy_006", "at": [19334.2, 0.0, 21494.0]}, {"name": "enemy_013", "at": [13515.8, 6.4, 3488.5]}, {"name": "enemy_033", "at": [1136.7, -2.9, 5319.0]}, {"name": "enemy_038", "at": [19250.3, 0.0, 12546.6]}, {"name": "enemy_042", "at": [7163.2, 0.0, 10872.1]}, {"name": "enemy_049", "at": [18831.0, 0.0, 7169.5]}, {"name": "enemy_050", "at": [16000.0, 0.0, 17527.6]}]},
+    {"field": "f_0171_002", "quest": 60, "kind": "gather", "from": "init/fini_0171_002 pre_fadein_init: gather row 488; init/fini_0171_002 pre_fadein_init: gather row 489; init/fini_0171_002 pre_fadein_init: gather row 490; init/fini_0171_002 pre_fadein_init: gather row 491; init/fini_0171_002 pre_fadein_init: gather row 492; init/fini_0171_002 pre_fadein_init: gather row 493; init/fini_0171_002 pre_fadein_init: gather row 494", "things": [{"name": "gather_pos_001", "at": [-10005.0, 0.5, 6012.0]}, {"name": "gather_pos_002", "at": [-11985.0, -4.0, 16828.0]}, {"name": "gather_pos_003", "at": [-26109.2, 1.0, 17396.2]}, {"name": "gather_pos_004", "at": [-13933.0, 1.0, 15311.0]}, {"name": "gather_pos_005", "at": [-8061.0, -3.0, 17528.0]}, {"name": "gather_pos_006", "at": [34.0, 1.0, 21274.0]}, {"name": "gather_pos_007", "at": [-83.5, 0.0, 11414.0]}]},
+    {"field": "f_0172_002", "quest": 112, "kind": "spawns", "from": "init/fini_0172_002 pre_fadein_init: addEnemy_quest_112, enemy rows 3434, 3442, 3455, 3461", "things": [{"name": "enemy_011", "at": [8907.6, 0.0, 5556.4]}, {"name": "enemy_019", "at": [-8561.1, 0.0, 13376.9]}, {"name": "enemy_032", "at": [9284.8, 0.0, 16690.9]}, {"name": "enemy_038", "at": [-6987.9, 0.0, 18948.2]}]},
+    {"field": "f_0177_002", "quest": 99, "kind": "volume", "from": "collision/f_0177_002 c000: QuestDungeonBossDragon", "things": [{"name": "collision_000", "at": [289.0, 9435.0, -2700.0]}]},
+    {"field": "f_0178_012", "quest": 98, "kind": "volume", "from": "collision/f_0178_012 c000: QuestDungeonBossDragon", "things": [{"name": "collision_000", "at": [-700.0, 9435.1, -1712.0]}]},
+    {"field": "f_0178_042", "quest": 97, "kind": "volume", "from": "collision/f_0178_042 c000: QuestDungeonBossDragon", "things": [{"name": "collision_000", "at": [-758.5, 9432.2, -2000.0]}]},
+    {"field": "f_0179_012", "quest": 134, "kind": "spawns", "from": "init/fini_0179_012 pre_fadein_init: addEnemy_quest_134, enemy rows 3498, 3510, 3511, 3524, 3533", "things": [{"name": "enemy_000", "at": [-2871.6, 0.0, 9022.5]}, {"name": "enemy_012", "at": [7069.3, 0.0, 4003.4]}, {"name": "enemy_013", "at": [1099.6, 0.0, 23259.0]}, {"name": "enemy_026", "at": [-14058.1, 0.0, 10378.1]}, {"name": "enemy_035", "at": [-9919.2, -1.8, -660.1]}]},
+    {"field": "f_0182_032", "quest": 18, "kind": "chest", "from": "init/fini_0182_032 pre_fadein_init: chest row 133", "things": [{"name": "tbox_015", "at": [-4150.0, 99.9, 4000.0]}]},
+    {"field": "f_0186_002", "quest": 120, "kind": "chest", "from": "init/fini_0186_002 pre_fadein_init: chest row 151", "things": [{"name": "tbox_003", "at": [6000.0, -1.8, 7000.0]}]}
+  ],
+  "turnIns": [
+    {"quest": 8, "kind": "follower", "follower": 14, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 14, rank 0"},
+    {"quest": 18, "kind": "follower", "follower": 12, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 12, rank 0"},
+    {"quest": 27, "kind": "follower", "follower": 2, "rank": 5, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 2, rank 5"},
+    {"quest": 88, "kind": "follower", "follower": 5, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 5, rank 0"},
+    {"quest": 89, "kind": "follower", "follower": 7, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 7, rank 0"},
+    {"quest": 97, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_OCEAN: Quest_SetState_ReadyToDebrief"},
+    {"quest": 98, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_PAGAN: Quest_SetState_ReadyToDebrief"},
+    {"quest": 99, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_MOUNT: Quest_SetState_ReadyToDebrief"},
+    {"quest": 100, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_TEMPLE: Quest_SetState_ReadyToDebrief"},
+    {"quest": 113, "kind": "follower", "follower": 7, "rank": 6, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 7, rank 6"}
+  ],
+  "clerks": [
+    {"field": "f_0011_007", "name": "npc_0011_007_BARRACK_01", "at": [940.7, 0.0, 21.5], "function": "talk01"},
+    {"field": "f_0015_007", "name": "npc_0015_007_BARRACK_01_01", "at": [-464.3, 0.0, -526.2], "function": "talk01"}
   ]
 }

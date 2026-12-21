@@ -5,7 +5,8 @@ namespace Metaphor.FieldWalk;
 /// <summary>The dev tool's walks over real maps (#1871), from the repository's <c>data</c> folder and the game's archive
 /// beside <c>METAPHOR_GAME_EXE</c>: <c>row &lt;n&gt;</c> walks one chapter 1 row and prints its summary;
 /// <c>flag &lt;0x3c1b&gt;</c> walks one dungeon flag's stage (<see cref="StageWalks"/>);
-/// <c>sweep</c> walks every row and dungeon flag and routes every map, and writes the coverage table. Exit code 0 when the row was reached
+/// <c>quest &lt;n&gt;</c> walks one quest dungeon's loop (<see cref="QuestDungeonWalks"/>);
+/// <c>sweep</c> walks every row, dungeon flag and quest dungeon and routes every map, and writes the coverage table. Exit code 0 when the row was reached
 /// or the sweep ran, 1 when the row wasn't, 2 for a bad command line or no game archive.</summary>
 public static class SweepCommand
 {
@@ -13,6 +14,7 @@ public static class SweepCommand
     public const string Usage =
         "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>] [--field <settings>] [--trace <dir>]\n" +
         "       Metaphor.FieldWalk flag <a walked dungeon flag, 0x3c0c on> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>] [--trace <dir>]\n" +
+        "       Metaphor.FieldWalk quest <a side dungeon's quest or bounty> --events <story-events.json> [--player follow|route] [--transcript] [--field <settings>] [--trace <dir>]\n" +
         "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>] [--field <settings>] [--trace <dir>]\n" +
         "       Metaphor.FieldWalk similarity <sessions folder>\n" +
         "       Metaphor.FieldWalk needs --events <story-events.json> --out <data/fields/stage-needs.json>\n" +
@@ -103,7 +105,7 @@ public static class SweepCommand
                         return 2;
                     }
                     break;
-                case var number when args[0] == "row" && i == 1 &&
+                case var number when args[0] is "row" or "quest" && i == 1 &&
                     int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n):
                     row = n;
                     break;
@@ -136,11 +138,19 @@ public static class SweepCommand
                 ? Flag(new StageWalks(walks, Dungeon.Walked.FirstOrDefault(dungeon => dungeon.Holds(flag))), flag, stagePlayer, settings, transcript, trace, output, error)
                 : Fail(error);
         }
+        var chapters = ChapterRows.Of(File.ReadAllText(Path.Combine(data, "objectives", "chapters.json")));
+        if (args[0] == "quest")
+        {
+            return row is { } number && events is not null
+                ? Quest(new QuestDungeonWalks(walks, chapters), QuestDungeon.Load(data), number, stagePlayer, settings, transcript, trace, output, error)
+                : Fail(error);
+        }
         var stages = Sweep.Stages(walks, Dungeon.Walked, stagePlayer, error.WriteLine, settings, trace);
         var rows = Sweep.Simulate(Sweep.Rows(walks, player, error.WriteLine, settings, trace), walks, TimeWalks.Load(data, walks), stages);
+        var quests = new QuestDungeonWalks(walks, chapters).Walk(
+            QuestDungeon.Load(data), stagePlayer, settings, error.WriteLine, trace is null ? null : trace.Write);
         var maps = rowsOnly ? [] : Sweep.Maps(walks, error.WriteLine);
-        var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings,
-            ChapterRows.Of(File.ReadAllText(Path.Combine(data, "objectives", "chapters.json"))));
+        var table = CoverageTable.Of(rows, maps, Build(data), playerName, storyEvents: events is not null, stages, settings, chapters, quests);
         if (outFile is not null)
         {
             File.WriteAllText(outFile, table);
@@ -206,6 +216,37 @@ public static class SweepCommand
             output.Write(summary.ToText());
         });
         return walk.Reached ? 0 : 1;
+    }
+
+    private static int Quest(
+        QuestDungeonWalks loops, IReadOnlyList<QuestDungeon> quests, int wanted, Func<IWalkPlayer> player, string settings, bool transcript,
+        WalkTrace? trace, TextWriter output, TextWriter error)
+    {
+        if (quests.FirstOrDefault(quest => quest.Quest == wanted) is not { } quest)
+        {
+            error.WriteLine($"no side dungeon's quest or bounty {wanted}");
+            return 2;
+        }
+        foreach (var plan in loops.Plan(quest))
+        {
+            output.WriteLine(plan is { Goal: { } goal, Start: { } start }
+                ? string.Create(CultureInfo.InvariantCulture,
+                    $"{QuestDungeonWalks.Name(plan.Leg)}: {plan.Thing} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}); start on map {start.Map} ({start.X:0}, {start.Y:0}, {start.Z:0})")
+                : $"{QuestDungeonWalks.Name(plan.Leg)}: no walk: {plan.Why}");
+        }
+        var walk = loops.Walk([quest], player, settings, output.WriteLine, (summary, session) =>
+        {
+            if (transcript)
+            {
+                foreach (var entry in session.Transcript)
+                {
+                    output.WriteLine(entry.ToString());
+                }
+            }
+            trace?.Write(summary, session);
+            output.Write(summary.ToText());
+        });
+        return walk[0].Stop is null ? 0 : 1;
     }
 
     private static int Play(WalkSession session, string name, IWalkPlayer player, bool transcript, WalkTrace? trace, TextWriter output)

@@ -22,6 +22,7 @@ public sealed class SideDungeonGuideTests
     private readonly Dictionary<(int A, int B), List<FieldExit>> exits = [];
     private readonly Dictionary<string, IReadOnlyList<int>> quests = [];
     private readonly Dictionary<int, int?> states = [];
+    private readonly Dictionary<string, IReadOnlyList<SideFloorEnd>> ends = [];
     private (int A, int B) file = (180, 99);
     private bool on = true;
     private List<ObjectiveWaypoint> waypoints = [];
@@ -50,7 +51,8 @@ public sealed class SideDungeonGuideTests
         }, () => true),
         sideDungeons: new SideDungeonGuide(
             () => on, (a, b) => doors.GetValueOrDefault((a, b)), (a, b) => exits.GetValueOrDefault((a, b)), FileOf,
-            id => states.GetValueOrDefault(id), () => quests, () => new Dictionary<string, int> { ["f_0180_092"] = Quest }));
+            id => states.GetValueOrDefault(id), () => quests, () => new Dictionary<string, int> { ["f_0180_092"] = Quest },
+            () => ends));
 
     private void Points(params (int X, int Y, int Kind, int Index)[] points) =>
         archive[MapIconPoints.ArchivePath(file.A, file.B, 0)] = MapIconPointsTests.File(points);
@@ -249,6 +251,74 @@ public sealed class SideDungeonGuideTests
         Assert.Null(Guide().Find(Map, At(0, 0)).Target);
         file = (180, 91);
         Assert.Equal((0f, 2500f), Target(Guide().Find(Map, At(0, 0))));
+    }
+
+    [Fact]
+    public void OnAFloorWithNoBossDoorTheNearestEndOfAnAcceptedQuestLeads()
+    {
+        // #2434: a floor whose quest ends at a chest, gather points or enemy spawns, not a boss door.
+        file = (180, 93);
+        Points((100, 100, 6, 0));
+        QuestAt(SideDungeonGuide.AcceptedState);
+        ends["f_0180_093"] = [new(Quest, new(9000, 10, 9000)), new(Quest, new(3000, 10, 2000)), new(Quest + 1, new(500, 10, 500))];
+
+        Assert.Equal((3000f, 2000f), Target(Guide().Find(Map, At(0, 0))));
+    }
+
+    [Fact]
+    public void OnAFloorWhoseBossDoorIsAnotherQuestsTheAcceptedQuestsEndLeads()
+    {
+        // #2434: quests 97-99's floors: the boss door fights the first quest's battle, a walk-in volume the second's.
+        file = (180, 92);
+        quests["f_0180_091"] = [Quest, Quest + 1];
+        states[Quest] = 0;
+        states[Quest + 1] = SideDungeonGuide.AcceptedState;
+        doors[file] = [new(new(5000, 10, 6000), null, null, SideDungeonGuide.BossDoor)];
+        ends["f_0180_092"] = [new(Quest + 1, new(-700, 10, -1700))];
+
+        Assert.Equal((-700f, -1700f), Target(Guide().Find(Map, At(0, 0))));
+        states[Quest] = SideDungeonGuide.AcceptedState;
+        Assert.Equal((5000f, 6000f), Target(Guide().Find(Map, At(0, 0))));
+    }
+
+    [Fact]
+    public void WithTheSettingOffOrTheQuestNotAcceptedAFloorsEndLeadsNowhere()
+    {
+        file = (180, 93);
+        QuestAt(0);
+        ends["f_0180_093"] = [new(Quest, new(3000, 10, 2000))];
+
+        Assert.Null(Guide().Find(Map, At(0, 0)).Target);
+        on = false;
+        states[Quest] = SideDungeonGuide.AcceptedState;
+        Assert.Null(Guide().Find(Map, At(0, 0)).Target);
+    }
+
+    [Fact]
+    public void EachFloorsEndsAreEveryThingOfItsRows()
+    {
+        const string Json = """
+            {"quests": [], "floorEnds": [
+              {"field": "f_0180_093", "quest": 7, "kind": "gather", "from": "x", "things": [
+                {"name": "a", "at": [1, 2, 3]}, {"name": "b", "at": [4, 5, 6]}]},
+              {"field": "f_0180_093", "quest": 8, "kind": "chest", "from": "y", "things": [{"name": "c", "at": [7, 8, 9]}]}]}
+            """;
+
+        var found = SideDungeonGuide.FloorEndsByFloor(Json);
+
+        Assert.Equal([new(7, new(1, 2, 3)), new(7, new(4, 5, 6)), new(8, new(7, 8, 9))], found["f_0180_093"]);
+        Assert.Empty(SideDungeonGuide.FloorEndsByFloor("{\"quests\": []}"));
+        Assert.Throws<FormatException>(() => SideDungeonGuide.FloorEndsByFloor("{\"floorEnds\": [{\"field\": \"f\"}]}"));
+    }
+
+    [Fact]
+    public void TheShippedFloorEndsCoverTheFloorsWithNoBossDoorOfTheirQuest()
+    {
+        var shipped = SideDungeonGuide.ShippedFloorEnds(problem => Assert.Fail(problem));
+
+        Assert.Equal(["f_0170_022", "f_0171_002", "f_0172_002", "f_0177_002", "f_0178_012", "f_0178_042", "f_0179_012",
+            "f_0182_032", "f_0186_002"], shipped.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([97], shipped["f_0178_042"].Select(end => end.Quest).Distinct());
     }
 
     [Fact]

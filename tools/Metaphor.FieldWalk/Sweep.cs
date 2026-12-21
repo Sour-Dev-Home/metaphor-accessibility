@@ -37,10 +37,12 @@ public sealed record MapCoverage(int Map, string? Field, string Status, bool Gro
 /// its table.</summary>
 public static partial class Sweep
 {
-    /// <summary>The mod's settings on a sweep's walks: the defaults, and routes over the game's own action spots (#2054)
-    /// and through the stairs and warps that move the player within a map (#2438), still testing settings. A walk that
-    /// used one says so in its Assumed crossings column.</summary>
-    public const string Settings = """{"field":{"routeCrossings":true,"objectiveNeeds":true,"routeMoves":true}}""";
+    /// <summary>The mod's settings on a sweep's walks: the defaults, and the testing settings they need: routes over the
+    /// game's own action spots (#2054; a walk that used one says so in its Assumed crossings column), what a stage needs
+    /// first (#2410), the side dungeons' kind-6 points (#2420), which the quest dungeons' floors are walked by (#2424),
+    /// and routes through the stairs and warps that move the player within a map (#2438).</summary>
+    public const string Settings =
+        """{"field":{"routeCrossings":true,"objectiveNeeds":true,"objectiveSideDungeons":true,"routeMoves":true}}""";
 
     /// <summary>The settings file with the <c>field</c> settings <paramref name="names"/> (comma-separated, such as
     /// <c>routeCrossings,shutDoors</c>; empty for the defaults) on.</summary>
@@ -377,16 +379,17 @@ public static partial class Sweep
             CultureInfo.InvariantCulture, $"{used.Map} {used.Spot.Id} ({used.Spot.X:0}, {used.Spot.Z:0})")));
     }
 
-    // Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said in
-    // quotes (which may be the game's text) left out.
-    internal static string Reason(WalkSession session, WalkSummary summary)
+    /// <summary>Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said
+    /// in quotes (which may be the game's text) left out. <paramref name="target"/> names what the walk had to set off:
+    /// a quest loop's leg ends at a talk or a door, not a row's trigger (#2424).</summary>
+    public static string Reason(WalkSession session, WalkSummary summary, string target = "the row's trigger")
     {
         var why = session.GaveUp ?? (session.Elapsed >= session.BudgetMilliseconds ? "the time budget ran out" : summary.Why ?? "unknown");
         why = Quoted().Replace(why, "\"…\"");
         // The mod's guidance ended at a spot that isn't in the trigger: the commonest way a real row fails.
         return session.Transcript.Any(entry => entry.Kind == EntryKind.Said &&
                 entry.Text.StartsWith(Features.Field.ObjectiveGuide.ArrivedText, StringComparison.Ordinal))
-            ? "the mod said it was at the objective, but the row's trigger didn't fire there (" + why + ")"
+            ? "the mod said it was at the objective, but " + target + " didn't fire there (" + why + ")"
             : why;
     }
 

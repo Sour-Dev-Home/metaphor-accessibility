@@ -15,7 +15,7 @@ public sealed class SweepCommandTests
     // #2438: the sweep's walks route through the side dungeons' stairs and warps, a testing setting.
     [Fact]
     public void TheSweepsWalksRouteThroughMoves() =>
-        Assert.Equal(Sweep.Settings, Sweep.SettingsWith("routeCrossings,objectiveNeeds,routeMoves"));
+        Assert.Equal(Sweep.Settings, Sweep.SettingsWith("routeCrossings,objectiveNeeds,objectiveSideDungeons,routeMoves"));
 
     [Fact]
     public void AWalkHasTheFieldSettingsNamedOnTheCommandLine()
