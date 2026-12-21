@@ -77,7 +77,17 @@ public sealed class BattleObjectiveLineTests
         Assert.Null(objective.Label());
     }
 
-    // A flag stays set after its battle (logged 2026-12-15), so a later battle must not say it.
+    // The mine boss's fight, and an ordinary one: the mission kind is the battle's, but no objective flag is set (#2130).
+    [Fact]
+    public void ABattleWithNoObjectiveFlagSaysNothing()
+    {
+        Frames(Line(), 5000);
+
+        Assert.Empty(Said());
+        Assert.Null(objective.Now());
+    }
+
+    // A flag stays set after its battle until the next one loads (logged 2026-12-15 and 2026-12-17).
     [Theory]
     [InlineData(null)]
     [InlineData(1)]
