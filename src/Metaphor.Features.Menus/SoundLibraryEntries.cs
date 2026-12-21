@@ -156,26 +156,18 @@ public static class SoundLibraryEntries
             SampleFile: "sonar-pickups.wav",
             FallbackSteps: [new ToneStep(1319, 50), new ToneStep(1976, 60)]),
         new(
-            "Sonar: enemy",
-            "a field enemy near you",
-            "A field enemy near you, within the enemy voice's range: a high, fluttering hiss from the side it is on, " +
-            "louder when nearer. Testing, off by default.",
-            Channel: ToneChannel.Sonar,
-            SampleFile: "sonar-enemies.wav",
-            FallbackSteps: [new ToneStep(110, 120), new ToneStep(156, 120)]),
-        new(
             "Scan pulse",
             "one press pings what is around you, nearest first",
             "The scan pulse key or chord sends one ring out around you. Each thing it reaches pings once from the side " +
             "it is on, with its sonar sound, so nearer things ping first and farther ones quieter: here a person, a " +
-            "door, a pickup and an enemy, each farther than the last. A drop pings with the wall's sound and the " +
-            "objective with the guidance beep's note. Testing, off by default.",
+            "door, a pickup and an enemy, each farther than the last. An enemy pings with its enemy pulse, a drop " +
+            "with the wall's sound and the objective with the guidance beep's note. Testing, off by default.",
             Channel: ToneChannel.ScanPulse,
-            Sequence: ["Sonar: person", "Sonar: exit", "Sonar: pickup", "Sonar: enemy"]),
+            Sequence: ["Sonar: person", "Sonar: exit", "Sonar: pickup", "Enemy pulse"]),
         new(
             "Enemy pulse",
             "a field enemy near you, pulsing from where it stands",
-            "A field enemy within 20 steps pulses from where it stands, so you know where enemies are without looking: " +
+            "A field enemy within 30 steps pulses from where it stands, so you know where enemies are without looking: " +
             "the first 0.4 seconds of the sound chosen under Sight zone sound, from the side it is on. This plays that sound.",
             Channel: ToneChannel.SightZone,
             SampleFile: "sight-zone.wav",

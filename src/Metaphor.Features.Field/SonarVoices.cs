@@ -1,65 +1,60 @@
 namespace Metaphor.Features.Field;
 
-/// <summary>What the sonar sounds (#928, #1584, #1583): which kind's voice a thing takes, and the nearest things it picks
-/// to voice. Split from <c>Sonar.cs</c> when pickups and enemies got voices of their own.</summary>
+/// <summary>What the sonar sounds (#928, #1584): which kind's voice a thing takes, and the nearest things it picks
+/// to voice. Split from <c>Sonar.cs</c> when pickups and enemies got voices of their own; enemies lost theirs to the
+/// enemy pulse (#2458).</summary>
 public sealed partial class Sonar
 {
     /// <summary>The sonar's kind for a thing the nearby list calls <paramref name="kind"/>, or null for one it never
     /// sounds. Pickups (<see cref="NearbyKind.Item"/>) and unopened chests (<see cref="NearbyKind.Chest"/>, #2148; an opened one says
-    /// <see cref="NearbyKind.Obstacle"/>, and with <c>field.openedChests</c> off the mod can't tell, so every chest sounds as a pickup) have their own voice (#1584) and enemies theirs (#1583); whether
-    /// those play, and how, is <see cref="VoiceOf"/>'s.</summary>
+    /// <see cref="NearbyKind.Obstacle"/>, and with <c>field.openedChests</c> off the mod can't tell, so every chest sounds as a pickup) have their own voice (#1584); whether
+    /// it plays is <see cref="VoiceOf"/>'s. Enemies never sound here: their pulse (<see cref="SightZoneWarning"/>) is
+    /// their one sound (#2458).</summary>
     public static SonarKind? KindOf(NearbyKind kind) => kind switch
     {
         NearbyKind.Person => SonarKind.People,
         NearbyKind.Item or NearbyKind.Chest => SonarKind.Pickups,
-        NearbyKind.Enemy => SonarKind.Enemies,
         NearbyKind.Examine or NearbyKind.Obstacle => SonarKind.Objects,
         NearbyKind.Door or NearbyKind.Exit => SonarKind.Exits,
         _ => null,
     };
 
-    /// <summary>The voice <paramref name="unit"/>, <paramref name="distance"/> away on the ground, plays under
+    /// <summary>The voice <paramref name="unit"/> plays under
     /// <paramref name="limits"/>, or null for none. With the pickup voice off a pickup sounds as an object, as before
-    /// #1584. An enemy sounds only with the enemy voice on, alive (its HP above 0, or unread) and within the enemy range
-    /// (#1583): awareness only, so a crowded dungeon isn't constant noise. A person the game never lets the player talk
-    /// to (<see cref="PassersBy"/>) doesn't sound (#1541).</summary>
-    public static SonarKind? VoiceOf(FieldUnit unit, double distance, SonarLimits limits)
+    /// #1584. A person the game never lets the player talk to (<see cref="PassersBy"/>) doesn't sound (#1541).</summary>
+    public static SonarKind? VoiceOf(FieldUnit unit, SonarLimits limits)
     {
         ArgumentNullException.ThrowIfNull(unit);
         return KindOf(unit.Says) switch
         {
             SonarKind.People when PassersBy.Is(unit) => null,
             SonarKind.Pickups when !limits.PickupVoice => SonarKind.Objects,
-            SonarKind.Enemies when !limits.EnemyVoice || unit.Hp is <= 0 || distance > limits.EnemyRange => null,
             var kind => kind,
         };
     }
 
-    /// <summary>The share of the sonar's volume <paramref name="kind"/> plays at, in percent: the pickup and enemy
-    /// voices' own volume settings (#1584, #1583), 100 for the rest.</summary>
+    /// <summary>The share of the sonar's volume <paramref name="kind"/> plays at, in percent: the pickup voice's own
+    /// volume setting (#1584), 100 for the rest.</summary>
     public static int VolumePercent(SonarKind kind, SonarLimits limits) => kind switch
     {
         SonarKind.Pickups => limits.PickupVolume,
-        SonarKind.Enemies => limits.EnemyVolume,
         _ => 100,
     };
 
-    /// <summary>The level trim, in percent of a voice's volume, that evens the pickup and enemy files out with the
+    /// <summary>The level trim, in percent of a voice's volume, that evens the pickup file out with the
     /// person and exit voices (#2148); 100 for the rest and for set 2, whose files are already loud.
     /// Measured on the shipped files (<c>data/sounds</c>, RMS of the whole stereo file, 2026-12-17): set 3 people
     /// -21.6 dBFS, exits -25.0, pickups -23.5, enemies -27.3; set 1 people -22.3, exits -26.6, pickups -24.3,
     /// enemies -27.3; set 2 pickups -17.0 and enemies -18.8 against exits -21.0. A held tone's amplitude goes with the
     /// square of its volume (<c>CueMixer.Gain</c>), so a trim of t percent is 40 * log10(t / 100) dB: 141 is +6.0 dB
     /// (pickups to about -17.5 dBFS, over the people, as the +2.4 dB of 115 was not yet clear under the music; 2026-12-17
-    /// by-ear report, #2148) and 150 is +7.0 dB (enemies to about -20.3, a little over the people, as the music masked
-    /// the hiss by ear, 2026-12-17). The mod's choice from those numbers. A voice never passes volume 100 (the cap in
+    /// by-ear report, #2148). The enemy hiss's 150 went with the hiss (#2458). The mod's choice from those numbers. A voice never passes volume 100 (the cap in
     /// <c>Sonar.Tick</c>), so one voice stays under <c>CueMixer.LimiterKnee</c> and several overlapping ones go
     /// through <c>CueMixer.Limit</c>'s soft curve, never clipping.
     /// </summary>
     public static int LevelTrim(SonarKind kind, int soundSet) => soundSet == 2 ? 100 : kind switch
     {
         SonarKind.Pickups => 141,
-        SonarKind.Enemies => 150,
         _ => 100,
     };
 
@@ -78,13 +73,11 @@ public sealed partial class Sonar
     /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null. With
     /// <see cref="SonarLimits.Sampled"/> the last slot is kept for the nearest exit in range when no nearer exit took
     /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.
-    /// An enemy <paramref name="pulsing"/> says is pulsing right now gets the pulse only, no hiss (#1762, #1769); with
-    /// no <paramref name="pulsing"/>, or while the pulse is silent, every enemy in range hisses.
     /// A person <paramref name="heardOut"/> says was talked to doesn't sound (#1969); the next nearest takes the place.
     /// </summary>
     public static IReadOnlyList<FieldUnit> Select(
         FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null, SonarLimits? voicing = null,
-        Func<FieldUnit, bool>? pulsing = null, Func<FieldUnit, bool>? heardOut = null)
+        Func<FieldUnit, bool>? heardOut = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         voices = Math.Clamp(voices, 0, MaxVoices);
@@ -99,11 +92,10 @@ public sealed partial class Sonar
         var things = lead.Concat(Nearby.AllWithin(view, radius: maxRadius)
             .Where(thing => Math.Abs(thing.Unit.Y - view.Y) <= FloorBand)).ToList();
         var keepForExit = limits.Sampled && perKind > 0
-            && things.Exists(t => VoiceOf(t.Unit, t.Distance, limits) == SonarKind.Exits);
+            && things.Exists(t => VoiceOf(t.Unit, limits) == SonarKind.Exits);
         foreach (var thing in things)
         {
-            if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind
-                || (kind == SonarKind.Enemies && pulsing?.Invoke(thing.Unit) == true)
+            if (VoiceOf(thing.Unit, limits) is not { } kind || counts[(int)kind] >= perKind
                 || (kind == SonarKind.People && heardOut?.Invoke(thing.Unit) == true))
             {
                 continue;

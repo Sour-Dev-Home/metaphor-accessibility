@@ -5,6 +5,9 @@ maintainer asked on 2026-12-19 for research first; nothing in the first round wa
 section says what #2288 built. Each section gives the evidence, what other
 games do, a recommendation, the risks and what to check by ear.
 
+> **Since [#2458](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2458) (2026-12-21)** the sonar's enemy
+> hiss is gone: an enemy sounds only as the enemy pulse. Mentions of the hiss below describe the mod as it was then.
+
 Sources, cited by key:
 
 - **AM**: [auditory menus](../../raw-sources/auditory-menus-spearcons-spindex-2026-12-19.md)

@@ -4,5 +4,5 @@ namespace Metaphor.Features.Field.Tests;
 /// pin their timing and voice counts to, whatever the shipped defaults are.</summary>
 internal static class TestLimits
 {
-    public static SonarLimits Baseline => SonarLimits.Default with { Grid = false, EnemyVoice = false };
+    public static SonarLimits Baseline => SonarLimits.Default with { Grid = false };
 }

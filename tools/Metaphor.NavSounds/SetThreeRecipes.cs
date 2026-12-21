@@ -83,9 +83,6 @@ public static class SetThreeRecipes
             PickupsMilliseconds, [new(PickupsHertz, 0)], Drop, PickupsPeak, attackMilliseconds: 12,
             releaseMilliseconds: 150, bend: new(0, PickupsGlideMilliseconds, 2)));
 
-    /// <summary>Enemies (#1583): set 1's fluttering hiss (#1159), played whole.</summary>
-    public static Recipe Enemies { get; } = Recipes.EnemiesFor(Set);
-
-    /// <summary>The set's recipes, lowest layer first, then the pickup and enemy voices.</summary>
-    public static IReadOnlyList<Recipe> All { get; } = [Exits, Objects, People, Pickups, Enemies];
+    /// <summary>The set's recipes, lowest layer first, then the pickup voice.</summary>
+    public static IReadOnlyList<Recipe> All { get; } = [Exits, Objects, People, Pickups];
 }

@@ -128,6 +128,8 @@ internal static class SoundWiring
                 ? objective.Find(view.MapId, view.Pose).Target?.Unit : null,
             Names = w.NearbyNames,
             Samples = samples,
+            // An enemy pings with the enemy pulse's sound (#2458).
+            EnemySound = () => SightZoneSounds.From(settings.Current),
             Placement = w.Placement,
             Listener = w.Listener,
             Log = w.FieldLog,
@@ -142,9 +144,7 @@ internal static class SoundWiring
             // A first-time tip for each kind, the first time it sounds (#1099).
             SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech, samples.Has),
             // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
-            view => objective.ExitLeadingOn(view.MapId, view.Pose),
-            // An enemy the pulse is sounding gets no hiss on top (#1762, #1769).
-            unit => w.EnemyPulse?.Pulsing(unit) == true, w.Talked.Quiet);
+            view => objective.ExitLeadingOn(view.MapId, view.Pose), w.Talked.Quiet);
         w.Sonar = sonar;
         FieldModule.NoteMarks(report, samples, sonar, w.FieldLog);
         var fieldKeys = settings.Live(FieldBindings.From);

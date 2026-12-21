@@ -14,9 +14,6 @@ public enum SonarKind
 
     /// <summary>Things to pick up (#1584): their own voice, so one beside people isn't masked.</summary>
     Pickups,
-
-    /// <summary>Field enemies (#1583): a low, wary voice, within its own range.</summary>
-    Enemies,
 }
 
 /// <summary>The redesigned field sonar (#827, #928, maintainer decisions 2026-11-24): continuous per-thing steady
@@ -24,8 +21,8 @@ public enum SonarKind
 /// <see cref="SonarLimits.PerKind"/> (two) of the same kind within the nearby list's radius (#931), each sounding once
 /// per loop (#1110, <see cref="SonarLimits"/>: every pacing and volume value is a setting). People play a synthesized
 /// voice-like murmur, objects a gentle shimmer and exits a soft filtered breeze (<see cref="NavSamples"/>; distinct
-/// fallback pitches when sound files are off); pickups and enemies have voices of their own (#1584, #1583,
-/// <see cref="VoiceOf"/>). Farther things play both quieter and duller (a distance low-pass), and
+/// fallback pitches when sound files are off); pickups have a voice of their own (#1584,
+/// <see cref="VoiceOf"/>). Enemies don't sound here: their pulse is their one sound (#2458, <see cref="SightZoneWarning"/>). Farther things play both quieter and duller (a distance low-pass), and
 /// things well above or below (#650, moved into #928) shift higher and brighter above the player or lower and duller below
 /// (<see cref="Nearby.HeightThreshold"/>); past <see cref="FloorBand"/>, on another floor, they don't sound (#1710).
 /// Path-finding beeps (<see cref="Beacon"/>, <see cref="RoutePings"/>) sit
@@ -86,7 +83,6 @@ public sealed partial class Sonar
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
     private readonly Action<SonarKind>? sounded;
     private readonly Func<FieldView, FieldUnit?>? leadsOn;
-    private readonly Func<FieldUnit, bool>? pulsing;
     private readonly Func<FieldUnit, bool>? heardOut;
     private readonly List<SonarKind> soundedNow = [];
     private List<FieldUnit> active = [];
@@ -100,7 +96,6 @@ public sealed partial class Sonar
     /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
     /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>). <paramref name="leadsOn"/>, asked on each scan, gives
     /// the exit that leads on to sound ahead of nearer exits (#1215, <see cref="ObjectiveGuide.ExitLeadingOn"/>).
-    /// <paramref name="pulsing"/> says which enemies the enemy pulse is sounding now; those skip the hiss (#1769).
     /// <paramref name="heardOut"/> says which people don't sound since they were talked to (#1969,
     /// <see cref="TalkedTo.Quiet"/>).</summary>
     public Sonar(
@@ -109,10 +104,9 @@ public sealed partial class Sonar
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
         Func<FieldPose?>? listener = null, Func<SonarLimits>? limits = null,
         Action<SonarKind>? sounded = null, Func<FieldView, FieldUnit?>? leadsOn = null,
-        Func<FieldUnit, bool>? pulsing = null, Func<FieldUnit, bool>? heardOut = null)
+        Func<FieldUnit, bool>? heardOut = null)
     {
         this.heardOut = heardOut;
-        this.pulsing = pulsing;
         this.leadsOn = leadsOn;
         this.sounded = sounded;
         this.limits = limits ?? (() => SonarLimits.Default);
@@ -206,7 +200,7 @@ public sealed partial class Sonar
                     };
                     active = [.. Select(
                         viewAtListener, maxRadius, limits.PerKind, limits.Voices, leadsOn?.Invoke(viewAtListener), limits,
-                        pulsing, heardOut)];
+                        heardOut)];
                 }
                 Voice(pose.Value, maxRadius, limits, now);
             }
@@ -250,14 +244,14 @@ public sealed partial class Sonar
             {
                 index = Array.FindIndex(slots, s => s.Key is null);
             }
-            // The range was the scan's to judge (Select); between scans the voice stays, so an enemy at the edge doesn't
+            // The range was the scan's to judge (Select); between scans the voice stays, so a thing at the edge doesn't
             // flicker.
             if (index < 0)
             {
                 continue;
             }
-            // Its voice turned off, or the enemy defeated, since the scan: silent now, not at the next scan.
-            if (VoiceOf(unit, 0, limits) is not { } kind)
+            // A thing it no longer voices since the scan: silent now, not at the next scan.
+            if (VoiceOf(unit, limits) is not { } kind)
             {
                 if (slots[index].Key is not null)
                 {

@@ -75,12 +75,10 @@ internal static class WalkWiring
             hold: () => w.EnemyClose?.Close == true);
         w.AutoWalk = autoWalk;
         context.AddControls(autoWalk);
-        // The enemy awareness, strike-in-reach and Squad Battle cues, the sight-zone pulse the sonar asks about and the
-        // enemy-close warning auto-walk pauses for (#2144).
+        // The enemy awareness, strike-in-reach and Squad Battle cues, the sight-zone pulse and the enemy-close warning
+        // auto-walk pauses for (#2144).
         var walker = autoWalk;
-        var enemyCues = EnemyCuesWiring.Register(
+        w.EnemyClose = EnemyCuesWiring.Register(
             context, field, w.Samples, w.Edges, () => walker.Walking, report is null ? null : report.Note);
-        w.EnemyPulse = enemyCues.Pulse;
-        w.EnemyClose = enemyCues.Close;
     }
 }

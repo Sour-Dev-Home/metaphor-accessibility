@@ -256,7 +256,7 @@ public sealed class SoundLibraryTests
 
         var held = Assert.Single(cues.HeldTones);
         Assert.Equal(ToneChannel.ScanPulse, held.Channel);
-        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "sonar-enemies.wav"], source.Asked);
+        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "sight-zone.wav"], source.Asked);
         var samples = held.Tone.Sample!.Samples.ToArray();
         var spacing = SoundLibrary.SequenceSpacingMilliseconds * CueWave.SampleRate / 1000;
         Assert.Equal(4 * spacing, samples.Length);

@@ -8,6 +8,6 @@ public static class FieldToneVolumes
     public const int LandmarkChime = 25;
 
     /// <summary>The enemy pulse of an enemy that can't see the player, at its nearest: the one the field plays most
-    /// (it is 99 for an enemy that sees the player, down to 25 at the range).</summary>
-    public const int EnemyPulseNearest = 49;
+    /// (it is 88 for an enemy that sees the player, down to 12 at the range); 2 dB down on 49 (#2458).</summary>
+    public const int EnemyPulseNearest = 44;
 }

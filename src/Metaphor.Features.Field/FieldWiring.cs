@@ -112,8 +112,6 @@ internal sealed class FieldWiring
 
     public BlockedBump BlockedBump { get; set; } = null!;
 
-    public SightZoneWarning? EnemyPulse { get; set; }
-
     public EnemyCloseWarning? EnemyClose { get; set; }
 
     public HudDate? HudDate { get; set; }
