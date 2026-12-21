@@ -83,6 +83,8 @@ internal static class ExploreWiring
         w.OverviewKeys = settings.Live(OverviewBindings.From);
         var overview = AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys, map =>
             w.FieldTables.FileOf(map) is { } file ? w.Placements.Value.On(MapIconPoints.FieldName(file.A, file.B)) : []);
+        // Its quest givers and turn-ins (#2429), testing, as the nearby list's.
+        overview.QuestRoles = w.QuestRoles;
         // The field's "tell me more" key (#1037): the area's description, then its doors and exits.
         context.AddControls(new FieldMoreKey(
             field, context.Output(FieldFeature.AreaDescription, FieldFeature.AreaOverview).Now,

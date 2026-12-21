@@ -223,7 +223,10 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
   leave out passers-by while `hidePassersBy` is on. With `areaOverviewShops` on too (testing), people say how many
   of them are shopkeepers, "4 people, 1 of them a shopkeeper": a person standing where someone whose talk opens a shop
-  stands, by the game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted. `F3`, or `RB` and `X`, says the area's description and then (with `areaDescription` on) each door and exit, nearest first, as the nearby list does, with "visited"
+  stands, by the game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted.
+  With `questPeople` on (testing), people also say how many give a quest you can take now or take one you're on, "4
+  people, 1 quest giver, 1 takes a quest", and the nearby list says it after the person's name: "Name, quest giver, 4
+  steps ahead". The bounty clerk counts for bounties. `F3`, or `RB` and `X`, says the area's description and then (with `areaDescription` on) each door and exit, nearest first, as the nearby list does, with "visited"
   or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door counts as visited once you go through it
   either way. The mod remembers this between sessions, per area, in `visited-exits.json` in its config folder; it
   can't tell one save from another, so a new game starts with the doors of the last one.

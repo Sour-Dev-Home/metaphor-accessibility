@@ -310,6 +310,16 @@ public enum FieldFeature
         "game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted.")]
     AreaOverviewShops,
 
+    /// <summary>Quest givers and turn-ins in the nearby list and the area overview (#2429, <see cref="QuestPeople"/>),
+    /// testing until a by-ear session hears a giver in a town and the clerk in a barracks.</summary>
+    [SettingKey("field", "questPeople", "Quest givers in the nearby list", Testing = true, Order = 2031,
+        Description = "In the nearby list and the area overview, a person who gives a quest you can take now says " +
+        "\"quest giver\" after their name, and one you turn in a quest you're on to says \"takes a quest\": " +
+        "\"4 people, 1 quest giver\" in the overview. The bounty clerk is named so too, for bounties. From the " +
+        "game's quest data and the quest's state now; when the mod can't read them, nothing is added. Someone else " +
+        "standing where the giver stands may be named instead.")]
+    QuestPeople,
+
     /// <summary>The chests and items keys (#2171, <see cref="CollectablesControl"/>), testing until a by-ear session
     /// hears them on a mine floor with a chest out of range.</summary>
     [SettingKey("field", "collectables", "Chests and items in the area", Testing = true, Order = 2027, Description =

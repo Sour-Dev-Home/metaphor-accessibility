@@ -66,6 +66,7 @@ field.peopleNames | Names for people | on | done
 field.peopleReach | People reach callouts | on | done
 field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
+field.questPeople | Quest givers in the nearby list | off | testing
 field.reach | Reach callouts | on | done
 field.routeAroundBumps | Routes round spots you bumped | off | testing
 field.routeAroundLedges | Routes keep off ledges | off | testing

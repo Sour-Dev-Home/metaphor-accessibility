@@ -273,6 +273,7 @@ the game.
 | `enemyWeaknesses` | Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
 | `areaOverviewShops` | With `areaOverview` on, the overview also says how many of the people are shopkeepers: "4 people, 1 of them a shopkeeper": a person standing where someone whose talk opens a shop stands, by the game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted. Still being tested. | testing, off |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
+| `questPeople` | In the nearby list and the area overview, a person who gives a quest you can take now says "quest giver" after their name, and one you turn in a quest you're on to says "takes a quest": "4 people, 1 quest giver" in the overview. The bounty clerk is named so too, for bounties. From the game's quest data and the quest's state now; when the mod can't read them, nothing is added. Someone else standing where the giver stands may be named instead. Still being tested. | testing, off |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Guidance to the objective carries on past an exit that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. Off, a scene or another map ends guidance. Needs `guidancePause`. | `true` |
 | `reach` | The callout when a door, chest or thing to pick up comes into reach: "Door, in reach", "Item, in reach". | `true` |
@@ -664,6 +665,7 @@ read as one list, without its group names.
   - `field.areaArrival`
   - `field.areaOverview`
   - `field.areaOverviewShops`
+  - `field.questPeople`
   - `field.collectables`
   - `field.enemyWeaknesses`
   - `field.hudDate`

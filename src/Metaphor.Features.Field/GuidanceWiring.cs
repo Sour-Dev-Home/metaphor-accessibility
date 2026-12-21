@@ -154,6 +154,15 @@ internal static class GuidanceWiring
             () => context.LastDevice.Known,
             // The beacon's heartbeat on the controller (#2296), testing: behind its own switch and the rumble switch.
             new BeaconHeartbeat(context.Output(SoundFeature.BeaconRumble).Rumble));
+        // Quest givers and turn-ins (#2429), testing: the nearby list's people, and the area overview's through w; the
+        // quest file is read on the first use with the setting on.
+        var questPeople = new Lazy<QuestPeople>(
+            () => QuestPeople.Shipped(problem => log?.FieldRead("quest people: " + problem)));
+        w.QuestRoles = view => (view.MapId ?? field.MapId()) is { } map && w.FieldTables.FileOf(map) is { } file
+            ? questPeople.Value.On(
+                MapIconPoints.FieldName(file.A, file.B), view.Units, context.QuestState, context.StoryFlag)
+            : null;
+        controls.QuestRoles = w.QuestRoles;
         w.Controls = controls;
     }
 
