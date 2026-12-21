@@ -20,10 +20,13 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 /// (<c>data/fields/edges</c>, #2197) by field, and the dungeon mechanisms (<c>data/fields/mechanisms.json</c>, #2192)
 /// that join islands and lock doors, and the calendar's script conditions
 /// (<c>data/calendar/time-gates.json</c>, #2190) when there, and the placed sounds (<c>data/fields/ambient/ambient.json</c>,
-/// #2196) with the released fields' list (<c>data/fields/released-fields.txt</c>) for the sound-landmark check (#2260).</summary>
+/// #2196) with the released fields' list (<c>data/fields/released-fields.txt</c>) for the sound-landmark check (#2260),
+/// and the quests (<c>data/quests/quests.json</c>) with the travel region files (<c>data/travel</c>) for the quest check
+/// (#2241).</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
     string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null,
-    string? Mechanisms = null, string? TimeGates = null, string? FailedMaps = null, string? Ambient = null, string? Released = null);
+    string? Mechanisms = null, string? TimeGates = null, string? FailedMaps = null, string? Ambient = null, string? Released = null,
+    string? Quests = null, IReadOnlyDictionary<string, string>? Travel = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -81,10 +84,14 @@ public static class GuidanceReport
     /// so nothing to steer by ear (#2260, <see cref="GuidanceSounds"/>).</summary>
     public const string NoSoundLandmark = "no-sound-landmark";
 
+    /// <summary>A quest's giver or target the walk data can't reach, or can't place, and why (#2241,
+    /// <see cref="GuidanceQuests"/>).</summary>
+    public const string QuestReach = "quest-reach";
+
     /// <summary>The checks in report order.</summary>
     public static IReadOnlyList<string> Checks { get; } =
         [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, DoorTime, Large, EdgeNear,
-            WalkableNoFile, NoSoundLandmark];
+            WalkableNoFile, NoSoundLandmark, QuestReach];
 
     /// <summary>How near across the ground a feature must stand to explain a waypoint: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
@@ -110,8 +117,8 @@ public static class GuidanceReport
     public const int LargeCells = PathFinder.DefaultMaxVisited;
 
     // How far a waypoint may lie outside an area's box, across (the builder's 8 cells of 20) and up or down.
-    private const float BoxAcross = 160;
-    private const float BoxUp = FieldGeometryBuilder.AreaVertical;
+    internal const float BoxAcross = 160;
+    internal const float BoxUp = FieldGeometryBuilder.AreaVertical;
 
     /// <summary>The calendar conditions of the door scripts' functions (<c>door/door_0011_001</c>, <c>INN01_KING02</c>),
     /// each condition's tests joined by "and" (or "and/or" when an <c>||</c> is among them), from <c>time-gates.json</c>'s lines (#2190).</summary>
@@ -209,7 +216,11 @@ public static class GuidanceReport
     }
 
     /// <summary>Every check over every field, fields in name order.</summary>
-    public static IReadOnlyList<GuidanceLine> Build(GuidanceInputs inputs)
+    public static IReadOnlyList<GuidanceLine> Build(GuidanceInputs inputs) => Report(inputs).Lines;
+
+    /// <summary>Every check over every field, fields in name order, then the quest lines; and each quest's loop as the
+    /// walk data sees it (#2241).</summary>
+    public static (IReadOnlyList<GuidanceLine> Lines, IReadOnlyList<QuestReach> Quests) Report(GuidanceInputs inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var chapters = Chapters(inputs);
@@ -311,7 +322,10 @@ public static class GuidanceReport
             }
         }
         lines.AddRange(Metaphor.FieldGeometry.FailedMaps.Guidance(inputs.FailedMaps));
-        return lines;
+        var quests = GuidanceQuests.Find(inputs.Quests, fields, mechanisms, inputs.Travel ?? new Dictionary<string, string>(), inputs.Released,
+            inputs.Models);
+        lines.AddRange(GuidanceQuests.Lines(quests, fields));
+        return (lines, quests);
     }
 
 

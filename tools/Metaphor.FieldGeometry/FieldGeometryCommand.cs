@@ -17,7 +17,8 @@ public static partial class FieldGeometryCommand
         "  --all writes every field MapData.bin names and an index of every map (#1869), to data/fields/maps by default,\n" +
         "  then the guidance report;\n" +
         "       field-geometry --guidance-report [--check] [--waypoints <file>]\n" +
-        "  --guidance-report writes data/fields/guidance-report.json from the repo's files, likely guidance problems (#1869);\n" +
+        "  --guidance-report writes data/fields/guidance-report.json from the repo's files, likely guidance problems (#1869)\n" +
+        "  and each quest's giver and target on the walk data (#2241);\n" +
         "       field-geometry <cpk> --objective-routes <first>-<last> [<f_aaaa_bbb>...] [--no-waypoints] [--out <file.md>]\n" +
         "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
         "  with fields named, it checks those fields at every row, a line per run of rows with the same answer (#1097);\n" +
@@ -44,7 +45,7 @@ public static partial class FieldGeometryCommand
         "  story flags that bound them (#2144), from the repo root\n" +
         "       field-geometry --quests <cpk> [--check]\n" +
         "  --quests writes (or checks) data/quests/quests.json: every quest and bounty's giver, opening flags, deadline,\n" +
-        "  target and rewards (#2194), from the repo root\n" +
+        "  target, rewards and the script calls that start and end it (#2194, #2241), from the repo root\n" +
         "       field-geometry --failed-maps <cpk> [--check]\n" +
         "  --failed-maps writes (or checks) data/fields/failed-maps.json: every map with no field file, what loads it and\n" +
         "  what that makes it (#2202), from the repo root\n" +
