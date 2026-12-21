@@ -106,6 +106,6 @@ public sealed class GuidanceSoundsTests
     }
 
     [Fact]
-    public void TheCheckIsLastInReportOrder() =>
-        Assert.Equal(GuidanceReport.NoSoundLandmark, GuidanceReport.Checks[^1]);
+    public void TheCheckIsLastOfTheFieldChecksBeforeTheQuestCheck() =>
+        Assert.Equal([GuidanceReport.NoSoundLandmark, GuidanceReport.QuestReach], GuidanceReport.Checks.TakeLast(2));
 }
