@@ -71,12 +71,80 @@ public sealed class QuestReachLinksTests
             new HashSet<int> { 1014 }, new HashSet<string> { "f_0003_003" });
 
         Assert.Equal([new TalkVolume("f_0013_010", "collision_001", 1014)], talks);
-        Assert.Equal([new Landing("f_0003_003", 4, "npc/npc_ferry", "jump_club")], landings);
+        Assert.Equal([new Landing("f_0003_003", 4, "npc/npc_ferry", "jump_club", 10)], landings);
         Assert.Empty(doors);
-        var json = QuestReachLinks.Write(talks, landings, [new BossDoor("f_0186_002", "door_0002", [113])]);
+        var json = QuestReachLinks.Write(talks, landings, [new BossDoor("f_0186_002", "door_0002", [113])], []);
         using var doc = JsonDocument.Parse("{\"quests\": []" + json + "}");
         Assert.Equal("collision_001", doc.RootElement.GetProperty("talks")[0].GetProperty("volume").GetString());
         Assert.Equal(4, doc.RootElement.GetProperty("landings")[0].GetProperty("position").GetInt32());
+        Assert.Equal(10, doc.RootElement.GetProperty("landings")[0].GetProperty("map").GetInt32());
         Assert.Equal(113, doc.RootElement.GetProperty("bossDoors")[0].GetProperty("quests")[0].GetInt32());
+    }
+
+    // A ride's person on f_0001_001 at (100, 0, 100); talk volumes 4 units and 300 units off, and a walk-in volume (kind 1)
+    // on the person.
+    private static readonly JsonElement BoardingWorld = JsonDocument.Parse("""
+        {"field": "f_0001_001", "volumes": [
+          {"name": "collision_001", "kind": 1, "at": [100.0, 0.0, 100.0]},
+          {"name": "collision_002", "kind": 2, "at": [400.0, 0.0, 100.0]},
+          {"name": "collision_003", "kind": 2, "at": [103.0, 5.0, 97.0]},
+          {"name": "collision_004", "kind": 2, "at": null}]}
+        """).RootElement;
+
+    private static readonly Landing Ride = new("f_0001_002", 3, "npc/npc_boat", "go_there", 12);
+
+    private static string Person(string script) => $$"""
+        {"people": [{"field": "f_0001_001", "row": 1, "talkScript": "{{script}}", "at": [100.0, 0.0, 100.0],
+          "from": null, "until": null, "chapters": null, "hidden": [], "days": null, "hiddenDays": []}]}
+        """;
+
+    private static IReadOnlyList<RideBoarding> Boardings(string placements) =>
+        QuestReachLinks.Boardings(placements, f => f == "f_0001_001" ? BoardingWorld : null, [Ride]);
+
+    [Fact]
+    public void ARidesPersonIsBoardedAtTheTalkVolumeTheyStandIn() =>
+        Assert.Equal([new RideBoarding("f_0001_001", "collision_003", new(103, 5, 97), "npc/npc_boat")], Boardings(Person("npc_boat")));
+
+    [Fact]
+    public void APersonWhoseScriptGivesNoRideIsNoBoarding() => Assert.Empty(Boardings(Person("npc_baker")));
+
+    // Placed only after a flag: whether they stand there when the ride is wanted isn't known.
+    [Fact]
+    public void APersonPlacedOnlyByAFlagIsNoBoarding() =>
+        Assert.Empty(Boardings(Person("npc_boat").Replace("\"from\": null", "\"from\": \"0x1166\"", StringComparison.Ordinal)));
+
+    [Fact]
+    public void APersonWithNoTalkVolumeWithinReachIsNoBoarding()
+    {
+        // Only the talk volume 300 units off is left: beyond BoardingReach.
+        var far = JsonDocument.Parse("""
+            {"field": "f_0001_001", "volumes": [{"name": "collision_002", "kind": 2, "at": [400.0, 0.0, 100.0]}]}
+            """).RootElement;
+
+        Assert.Empty(QuestReachLinks.Boardings(Person("npc_boat"), f => f == "f_0001_001" ? far : null, [Ride]));
+        Assert.Empty(QuestReachLinks.Boardings(Person("npc_boat"), _ => null, [Ride]));
+    }
+
+    // Any gate on when they stand there leaves them out, as the "from" flag does.
+    [Theory]
+    [InlineData("\"until\": null", "\"until\": \"0x1166\"")]
+    [InlineData("\"chapters\": null", "\"chapters\": [2]")]
+    [InlineData("\"days\": null", "\"days\": [1, 5]")]
+    [InlineData("\"hidden\": []", "\"hidden\": [[\"0x1166\", null]]")]
+    [InlineData("\"hiddenDays\": []", "\"hiddenDays\": [[1, 5]]")]
+    public void APersonWithAnyGateIsNoBoarding(string open, string gated) =>
+        Assert.Empty(Boardings(Person("npc_boat").Replace(open, gated, StringComparison.Ordinal)));
+
+    [Fact]
+    public void TheBoardingsAreWrittenAfterTheLandings()
+    {
+        var json = QuestReachLinks.Write([], [Ride], [], Boardings(Person("npc_boat")));
+
+        using var doc = JsonDocument.Parse("{\"quests\": []" + json + "}");
+        var boarding = doc.RootElement.GetProperty("boardings")[0];
+        Assert.Equal(("collision_003", "npc/npc_boat", 97f),
+            (boarding.GetProperty("volume").GetString(), boarding.GetProperty("script").GetString(), boarding.GetProperty("at")[2].GetSingle()));
+        Assert.Equal([new RideBoarding("f_0001_001", "collision_003", new(103, 5, 97), "npc/npc_boat")],
+            FerryRides.Parse("{\"quests\": []" + json + "}").Boardings);
     }
 }

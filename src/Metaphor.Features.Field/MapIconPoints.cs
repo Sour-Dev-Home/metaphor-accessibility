@@ -90,6 +90,14 @@ public static class MapIconPoints
     public static string FieldName(int a, int b) =>
         string.Create(CultureInfo.InvariantCulture, $"f_{a:0000}_{b:000}");
 
+    /// <summary>The file numbers of a field's name as <see cref="FieldName"/> writes it; null for any other name.
+    /// </summary>
+    public static (int A, int B)? FileOf(string name) =>
+        name is { Length: 10 } && name.StartsWith("f_", StringComparison.Ordinal) && name[6] == '_' &&
+        int.TryParse(name.AsSpan(2, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var a) &&
+        int.TryParse(name.AsSpan(7, 3), NumberStyles.None, CultureInfo.InvariantCulture, out var b)
+            ? (a, b) : null;
+
     /// <summary>The points in <paramref name="bytes"/>, in file order, or null when they aren't an icon-point file: too
     /// short for the header, a first entry inside it, or fewer bytes than the count needs.</summary>
     public static IReadOnlyList<MapIconPoint>? Parse(ReadOnlySpan<byte> bytes)

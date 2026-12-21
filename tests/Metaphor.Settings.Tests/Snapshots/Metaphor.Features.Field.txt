@@ -53,6 +53,7 @@ field.nearby | Nearby list | on | done
 field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
 field.objectiveExits | Objective exits | on | done
+field.objectiveFerries | Objective ferries | off | testing
 field.objectiveGuidance | Objective guidance | on | done
 field.objectiveLifts | Objective lifts | off | testing
 field.objectiveNeeds | Objective levers, talks and enemies | off | testing

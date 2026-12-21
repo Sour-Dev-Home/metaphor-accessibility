@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --edges, docs/findings/field-edges-and-heights-static.md",
+  "field": "f_0003_004",
+  "nav": {"cellSize": 20.0, "climb": 50.0, "radius": 50.0, "height": 150.0},
+  "ledges": [],
+  "slopes": [
+    {"kind": "ramp", "area": 1, "cells": 420, "rise": 312.0, "bottom": [10816.1, -2387.4, 55037.0], "top": [10816.1, -2102.6, 55787.0], "up": [0.00, 1.00]},
+    {"kind": "ramp", "area": 1, "cells": 6181, "rise": 876.0, "bottom": [15055.9, -2037.6, 56883.1], "top": [16115.2, -1255.9, 58734.7], "up": [0.50, 0.87]}
+  ],
+  "water": []
+}

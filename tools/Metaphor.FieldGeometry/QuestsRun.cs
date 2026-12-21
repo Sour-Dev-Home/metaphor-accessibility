@@ -20,6 +20,9 @@ public static class QuestsRun
     /// <summary>The objective rows: each row's starting flag.</summary>
     public const string RowsPath = "data/objectives/row-setters.json";
 
+    /// <summary>The people's placements, for where each ride's person is talked to (#2440).</summary>
+    public const string PlacementsPath = "data/people/placements.json";
+
     /// <summary>The travel network's files, one per region.</summary>
     public const string TravelFolder = "data/travel";
 
@@ -44,9 +47,10 @@ public static class QuestsRun
             error.WriteLine(Usage);
             return 2;
         }
-        if (!File.Exists(Path.Combine(root, ChaptersPath)) || !File.Exists(Path.Combine(root, RowsPath)))
+        if (!File.Exists(Path.Combine(root, ChaptersPath)) || !File.Exists(Path.Combine(root, RowsPath)) ||
+            !File.Exists(Path.Combine(root, PlacementsPath)) || !File.Exists(Path.Combine(root, WorldCheckRun.ReleasedList)))
         {
-            error.WriteLine($"run from the repository root: {ChaptersPath} and {RowsPath} are needed");
+            error.WriteLine($"run from the repository root: {ChaptersPath}, {RowsPath}, {PlacementsPath} and {WorldCheckRun.ReleasedList} are needed");
             return 1;
         }
         if (read(QuestTable.Path) is not { } questBytes || QuestTable.Parse(questBytes) is not { } records ||
@@ -80,12 +84,15 @@ public static class QuestsRun
             new QuestPlaceTables(WorldFields(Path.Combine(root, DungeonMechanismsRun.MapsFolder)), placements, chests));
         var quests = Quests.Build(records, counter, people, sites, joins, QuestScripts.Read(scripts, read), QuestPlaces.Read(scripts, read));
         // What joins the quests' people beyond the navmesh, and the boss doors (#2428): talk volumes for the givers'
-        // NpcIDs, rides into the fields their ends stand on.
+        // NpcIDs, rides into the fields their ends stand on and, for the objective key's ferries (#2440), into the
+        // released fields, with where each ride's person is talked to.
         var ends = quests.SelectMany(q => q.People.Select(p => p.Field).Concat((q.Places ?? []).Select(p => p.Field))
             .Concat(q.Sites.Select(s => s.Field)).Append(q.Destination)).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        ends.UnionWith(WorldCheckRun.Released(root));
         var links = QuestReachLinks.Read(scripts, read, World, FieldOf,
             quests.Select(q => q.Record.Npc).OfType<int>().ToHashSet(), ends);
-        var json = Quests.Write(quests, joins, links);
+        var boardings = QuestReachLinks.Boardings(File.ReadAllText(Path.Combine(root, PlacementsPath)), World, links.Landings);
+        var json = Quests.Write(quests, joins, (links.Talks, links.Landings, links.BossDoors, boardings));
         var dataPath = Path.Combine(root, DataPath);
         if (check)
         {

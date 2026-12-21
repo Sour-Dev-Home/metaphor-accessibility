@@ -74,6 +74,10 @@ public sealed class ShippedFieldLinksTests
         295, 302, 303, 304, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 329, 330, 331, 332, 333, 334, 344,
         345, 346, 359, 360, 361, 362, 363, 371, 372, 373];
 
+    // The maps a ferry ride and a map link reach (#2440, docs/findings/side-quests-static.md): f_0003_004 and
+    // f_0013_010.
+    private static readonly int[] FerryMaps = [11, 42];
+
     [Fact]
     public void TheShippedLinksAreTheChapterFilesLinks()
     {
@@ -85,7 +89,7 @@ public sealed class ShippedFieldLinksTests
                 ChapterFourMaps.Contains(map) || ChapterFiveMaps.Contains(map) || ChapterSixMaps.Contains(map) ||
                 ChapterSevenMaps.Contains(map) || ChapterEightMaps.Contains(map) || ChapterNineMaps.Contains(map) ||
                 ChapterTenMaps.Contains(map) || ChapterElevenMaps.Contains(map) || SideDungeonMaps.Contains(map) ||
-                FieldLinks.ForMap(map) is not { } links)
+                FerryMaps.Contains(map) || FieldLinks.ForMap(map) is not { } links)
             {
                 continue;
             }
@@ -108,6 +112,9 @@ public sealed class ShippedFieldLinksTests
         Assert.Equal("FD6E05D08673058BDE289872209F02C08BD10F2442FC7966FB719EEB5F9A7BA9",
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()))));
     }
+
+    [Fact]
+    public void TheFerrysMapsShip() => Assert.All(FerryMaps, map => Assert.NotNull(FieldLinks.ForMap(map)));
 
     [Fact]
     public void ChapterTwosDungeonFloorsShipWithTheirDoors()
@@ -241,6 +248,6 @@ public sealed class ShippedFieldLinksTests
     private const string SideDungeonBossDoor = "door_0002";
 
     [Fact]
-    // f_0003_004 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.
-    public void AFieldOutsideTheReleasedChaptersHasNoLinks() => Assert.Null(FieldLinks.For(3, 4));
+    // f_0013_003 is in data/fields/maps/ but not in released-fields.txt, so its route planning stays on the cells.
+    public void AFieldOutsideTheReleasedChaptersHasNoLinks() => Assert.Null(FieldLinks.For(13, 3));
 }
