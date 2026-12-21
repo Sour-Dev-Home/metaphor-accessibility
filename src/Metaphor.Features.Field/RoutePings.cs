@@ -97,6 +97,7 @@ public sealed class RoutePings
     private Task<RoutePlan>? lastPlan;
     private long lastFocusAt;
     private double lastHeading;
+    private bool noPathSounded;
 
     /// <summary>Route pings that read <paramref name="field"/>, play on <paramref name="cues"/>' route channel, keep time
     /// by <paramref name="milliseconds"/>, play only while <paramref name="on"/> says so, read <paramref name="limits"/>
@@ -197,6 +198,7 @@ public sealed class RoutePings
                 {
                     place = null;
                     lastFocusAt = focusedAt;
+                    noPathSounded = false;
                     Start(unit, plan, now);
                     plan = null;
                 }
@@ -247,6 +249,16 @@ public sealed class RoutePings
             // Over an action crossing (#2054) is no way to walk, and only the beep says where to cross.
             kind = RoutePingKind.NoPath;
         }
+        lastPlace = unit;
+        lastPlan = planned;
+        lastHeading = CameraFrame.Ahead(pose);
+        // #2459: the no-path note sounds once per pick. A turn's ping keeps the pick's plan, so a path found and lost
+        // again is a new pick.
+        if (kind == RoutePingKind.NoPath && noPathSounded)
+        {
+            return;
+        }
+        noPathSounded |= kind == RoutePingKind.NoPath;
         var dx = unit.X - pose.X;
         var dz = unit.Z - pose.Z;
         var distance = Math.Sqrt((dx * dx) + (dz * dz));
@@ -258,9 +270,6 @@ public sealed class RoutePings
         bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
         elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);
         volume = Volume(distance, limits());
-        lastPlace = unit;
-        lastPlan = planned;
-        lastHeading = CameraFrame.Ahead(pose);
         floor?.Hold();
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"route ping kind={kind} outcome={outcome?.Outcome.ToString() ?? "none"} aim=({aim.X:0.#},{aim.Z:0.#}) distance={distance:0.#}"));

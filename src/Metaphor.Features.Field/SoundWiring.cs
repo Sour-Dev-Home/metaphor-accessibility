@@ -164,11 +164,19 @@ internal static class SoundWiring
                 return setName;
             },
             BackgroundRun.On<string>(context.Background));
-        // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
+        // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on,
+        // or while the stuck spots (#2462, testing) take each bump.
+        var stuck = w.StuckSpots;
         w.BlockedBump = new BlockedBump(
             field, context.Output(SoundFeature.BlockedBump).Cues, clock,
-            () => settings.Current.IsOn(SoundFeature.BlockedBump) || settings.Current.IsOn(SoundFeature.BumpRumble),
-            samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble, w.BumpRecorder.Observe);
+            () => settings.Current.IsOn(SoundFeature.BlockedBump) || settings.Current.IsOn(SoundFeature.BumpRumble) ||
+                settings.Current.IsOn(WalkFeature.RouteAroundStuck),
+            samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble,
+            (map, pose) =>
+            {
+                w.BumpRecorder.Observe(map, pose);
+                stuck.Bumped(map, pose);
+            });
     }
 
     /// <summary>The sonar's controls, its quick toggle, the scan pulse and the blocked bump, in their place in the
@@ -184,5 +192,6 @@ internal static class SoundWiring
             new SettingsEditor(context.SettingsStore, settings).SetAll, w.SonarKeys, w.FieldKeys));
         context.AddControls(w.ScanPulse);
         context.AddControls(w.BlockedBump);
+        context.AddControls(w.StuckSpots);
     }
 }

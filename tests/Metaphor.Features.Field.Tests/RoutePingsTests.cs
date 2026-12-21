@@ -289,6 +289,44 @@ public sealed class RoutePingsTests
         Assert.Equal(count, cues.Calls.Count);
     }
 
+    // #2459: turning while a picked place has no path buzzed the no-path note every ~170 ms.
+    [Fact]
+    public void ANoPathPlaceSoundsItsNoteOncePerPickHoweverTheCameraTurns()
+    {
+        plan = RoutePlan.Failed(RouteOutcome.NoPath, "");
+        var turning = MakeTurning();
+
+        turning.Focus(Place);
+        TurnMany(turning, 12);
+
+        Assert.Single(cues.Held(ToneChannel.Route));
+    }
+
+    [Fact]
+    public void ANewPickOfTheSameNoPathPlaceSoundsTheNoteAgain()
+    {
+        plan = RoutePlan.Failed(RouteOutcome.NoPath, "");
+        var turning = MakeTurning();
+        turning.Focus(Place);
+        TurnMany(turning, 3);
+
+        turning.Focus(Place);
+
+        Assert.Equal(2, cues.Held(ToneChannel.Route).Count());
+    }
+
+    [Fact]
+    public void AFoundRoutesTurnPingsStillSoundEachTurn()
+    {
+        plan = new RoutePlan(RouteOutcome.Found, [new(0, 0, 0), new(500, 0, 400)], "");
+        var turning = MakeTurning();
+        turning.Focus(Place);
+
+        TurnMany(turning, 3);
+
+        Assert.Equal(4, logged.Count(line => line.StartsWith("route ping kind=Straight", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void TheTurnAngleIsTheShortWayRound()
     {
@@ -297,6 +335,24 @@ public sealed class RoutePingsTests
         Assert.False(TurnPings.Turned(3.1, -3.1, 30));
         Assert.True(TurnPings.Turned(3.1, -2.5, 30));
         Assert.Equal("field.turnPingDegrees", TurnPings.Degrees.Path);
+    }
+
+    private RoutePings MakeTurning() => new(
+        field, cues, () => now, () => on, () => RoutePingLimits.Default, new Planner(this),
+        run: work => Task.FromResult(work()), log: logged.Add, turnDegrees: () => 30);
+
+    // Lets each ping play out, then turns the camera 45 degrees; that many times.
+    private void TurnMany(RoutePings turning, int turns)
+    {
+        for (var turn = 0; turn < turns; turn++)
+        {
+            for (var end = now + 500; now < end; now += 10)
+            {
+                turning.Tick();
+            }
+            field.Pose = field.Pose!.Value with { CameraHeading = field.Pose!.Value.CameraHeading + (Math.PI / 4) };
+            turning.Tick();
+        }
     }
 
     private RoutePings Make(IRoutePlanner? planner) => new(
