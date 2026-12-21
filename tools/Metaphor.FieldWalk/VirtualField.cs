@@ -23,10 +23,12 @@ namespace Metaphor.FieldWalk;
 /// the made-up ones.</param>
 /// <param name="ModData">The repository's <c>data</c> folder, for a walk over real maps: the mod gets its objectives'
 /// and fields' files from it in place of <paramref name="Waypoints"/>.</param>
+/// <param name="QuestStates">The quests' states the mod reads, by quest (#2424: a quest loop's way in and floor walk
+/// with their quest accepted); any other quest's reads as unread.</param>
 public sealed record FieldFixture(
     IWorldModel World, IFlagGraph Flags, Arrival Start, IReadOnlyList<ObjectiveRow>? Objectives = null,
     IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null, WalkGoal? Goal = null,
-    Func<Stream>? Archive = null, string? ModData = null);
+    Func<Stream>? Archive = null, string? ModData = null, IReadOnlyDictionary<int, int>? QuestStates = null);
 
 /// <summary>What reaching a row's target means on a test map (#1871): story flag <paramref name="Flag"/> set, by walking
 /// into a trigger or confirming on a door at (<paramref name="X"/>, <paramref name="Z"/>) on map
@@ -70,6 +72,7 @@ public sealed class VirtualField : IDisposable
             {
                 StoryFlag = Game.StoryFlag,
                 OpenArchive = Game.OpenArchive,
+                QuestState = quest => fixture.QuestStates is { } states && states.TryGetValue(quest, out var state) ? state : null,
                 Clock = () => now,
                 Background = background,
             },

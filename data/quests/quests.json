@@ -119,5 +119,32 @@
     {"field": "f_0184_002", "door": "door_0002", "quests": [14]},
     {"field": "f_0185_002", "door": "door_0002", "quests": [88]},
     {"field": "f_0186_002", "door": "door_0002", "quests": [113]}
+  ],
+  "floorEnds": [
+    {"field": "f_0170_022", "quest": 16, "kind": "spawns", "from": "init/fini_0170_022 pre_fadein_init: addEnemy_quest_16, enemy rows 2734, 2737, 2744, 2764, 2769, 2773, 2780, 2781", "things": [{"name": "enemy_003", "at": [10896.9, -0.2, 22057.7]}, {"name": "enemy_006", "at": [19334.2, 0.0, 21494.0]}, {"name": "enemy_013", "at": [13515.8, 6.4, 3488.5]}, {"name": "enemy_033", "at": [1136.7, -2.9, 5319.0]}, {"name": "enemy_038", "at": [19250.3, 0.0, 12546.6]}, {"name": "enemy_042", "at": [7163.2, 0.0, 10872.1]}, {"name": "enemy_049", "at": [18831.0, 0.0, 7169.5]}, {"name": "enemy_050", "at": [16000.0, 0.0, 17527.6]}]},
+    {"field": "f_0171_002", "quest": 60, "kind": "gather", "from": "init/fini_0171_002 pre_fadein_init: gather row 488; init/fini_0171_002 pre_fadein_init: gather row 489; init/fini_0171_002 pre_fadein_init: gather row 490; init/fini_0171_002 pre_fadein_init: gather row 491; init/fini_0171_002 pre_fadein_init: gather row 492; init/fini_0171_002 pre_fadein_init: gather row 493; init/fini_0171_002 pre_fadein_init: gather row 494", "things": [{"name": "gather_pos_001", "at": [-10005.0, 0.5, 6012.0]}, {"name": "gather_pos_002", "at": [-11985.0, -4.0, 16828.0]}, {"name": "gather_pos_003", "at": [-26109.2, 1.0, 17396.2]}, {"name": "gather_pos_004", "at": [-13933.0, 1.0, 15311.0]}, {"name": "gather_pos_005", "at": [-8061.0, -3.0, 17528.0]}, {"name": "gather_pos_006", "at": [34.0, 1.0, 21274.0]}, {"name": "gather_pos_007", "at": [-83.5, 0.0, 11414.0]}]},
+    {"field": "f_0172_002", "quest": 112, "kind": "spawns", "from": "init/fini_0172_002 pre_fadein_init: addEnemy_quest_112, enemy rows 3434, 3442, 3455, 3461", "things": [{"name": "enemy_011", "at": [8907.6, 0.0, 5556.4]}, {"name": "enemy_019", "at": [-8561.1, 0.0, 13376.9]}, {"name": "enemy_032", "at": [9284.8, 0.0, 16690.9]}, {"name": "enemy_038", "at": [-6987.9, 0.0, 18948.2]}]},
+    {"field": "f_0177_002", "quest": 99, "kind": "volume", "from": "collision/f_0177_002 c000: QuestDungeonBossDragon", "things": [{"name": "collision_000", "at": [289.0, 9435.0, -2700.0]}]},
+    {"field": "f_0178_012", "quest": 98, "kind": "volume", "from": "collision/f_0178_012 c000: QuestDungeonBossDragon", "things": [{"name": "collision_000", "at": [-700.0, 9435.1, -1712.0]}]},
+    {"field": "f_0178_042", "quest": 97, "kind": "volume", "from": "collision/f_0178_042 c000: QuestDungeonBossDragon", "things": [{"name": "collision_000", "at": [-758.5, 9432.2, -2000.0]}]},
+    {"field": "f_0179_012", "quest": 134, "kind": "spawns", "from": "init/fini_0179_012 pre_fadein_init: addEnemy_quest_134, enemy rows 3498, 3510, 3511, 3524, 3533", "things": [{"name": "enemy_000", "at": [-2871.6, 0.0, 9022.5]}, {"name": "enemy_012", "at": [7069.3, 0.0, 4003.4]}, {"name": "enemy_013", "at": [1099.6, 0.0, 23259.0]}, {"name": "enemy_026", "at": [-14058.1, 0.0, 10378.1]}, {"name": "enemy_035", "at": [-9919.2, -1.8, -660.1]}]},
+    {"field": "f_0182_032", "quest": 18, "kind": "chest", "from": "init/fini_0182_032 pre_fadein_init: chest row 133", "things": [{"name": "tbox_015", "at": [-4150.0, 99.9, 4000.0]}]},
+    {"field": "f_0186_002", "quest": 120, "kind": "chest", "from": "init/fini_0186_002 pre_fadein_init: chest row 151", "things": [{"name": "tbox_003", "at": [6000.0, -1.8, 7000.0]}]}
+  ],
+  "turnIns": [
+    {"quest": 8, "kind": "follower", "follower": 14, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 14, rank 0"},
+    {"quest": 18, "kind": "follower", "follower": 12, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 12, rank 0"},
+    {"quest": 27, "kind": "follower", "follower": 2, "rank": 5, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 2, rank 5"},
+    {"quest": 88, "kind": "follower", "follower": 5, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 5, rank 0"},
+    {"quest": 89, "kind": "follower", "follower": 7, "rank": 0, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 7, rank 0"},
+    {"quest": 97, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_OCEAN: Quest_SetState_ReadyToDebrief"},
+    {"quest": 98, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_PAGAN: Quest_SetState_ReadyToDebrief"},
+    {"quest": 99, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_MOUNT: Quest_SetState_ReadyToDebrief"},
+    {"quest": 100, "kind": "event", "follower": null, "rank": null, "from": "COMMON/event/script/event_quest.cnut TOWER_RtoD_TEMPLE: Quest_SetState_ReadyToDebrief"},
+    {"quest": 113, "kind": "follower", "follower": 7, "rank": 6, "from": "npc/00_Follower_Status followerStatusGetRankParamArray: follower 7, rank 6"}
+  ],
+  "clerks": [
+    {"field": "f_0011_007", "name": "npc_0011_007_BARRACK_01", "at": [940.7, 0.0, 21.5], "function": "talk01"},
+    {"field": "f_0015_007", "name": "npc_0015_007_BARRACK_01_01", "at": [-464.3, 0.0, -526.2], "function": "talk01"}
   ]
 }

@@ -69,7 +69,9 @@ arena's three in `Arena_QuestAccept_Ctrl` (step 3). Quests 30 to 32 are accepted
 `Bounty_Clear`. In 9 of them the messages carry a quest number (`MES_BARRACK_Q10_000` in `barrack_01`), and each is
 the quest of the counter row of the same number (`BountyCounter.bin` row 1 is quest 10, row 6 quest 14, row 10 quest
 80); `barrack_02`, row 2's (quest 12), has no numbered message. The generator takes `barrack_<row>` as the bounty's
-accept and report; that the clerk calls it for that row is read from the names only `[NEEDS VERIFICATION]`.
+accept and report; that the clerk calls it for that row is read from the names only `[NEEDS VERIFICATION]`. Two
+people run the clerk's `talk01`, which opens the board (`quests.json`'s `clerks`, #2435,
+[`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)).
 
 **Items taken.** `AddBagItem` with a constant item and a negative constant count in a people function is listed in
 `ends.handsIn`; that a negative count takes the item away is read from the data only `[NEEDS VERIFICATION]`. 10 of the 17
@@ -89,7 +91,9 @@ completion is not shown; completion itself is the state record (state 4,
 
 **No end found** for 16, by the same scan that finds the other 41's (the control): the follower quests 8, 18, 88, 89 and 113 (their followers' scripts, such as
 `npc/03_Hulkenberg`, read quests by variable), quest 131 (the arena's third row), quests 4, 29, 33, 35 and 59 (no people
-script and no constant call), and the town-script quests 52, 54 to 56 and 58.
+script and no constant call), and the town-script quests 52, 54 to 56 and 58. Since #2435 the follower quests' end is
+their follower's rank-up (the rank table), and 97 to 100's an event with no report, in `quests.json`'s `turnIns`
+([`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)).
 
 ### Reach on the walk data
 

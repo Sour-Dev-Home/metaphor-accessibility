@@ -155,10 +155,11 @@ public static class Quests
     public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins) => Write(quests, joins, ([], [], [], []));
 
     /// <summary>The data file's JSON with the talk volumes, rides and boss doors (#2428) and the rides' boardings
-    /// (#2440) after the quests.</summary>
+    /// (#2440) after the quests, then <paramref name="tail"/>: more members, each starting with a comma (#2434, #2435).
+    /// </summary>
     public static string Write(IReadOnlyList<Quest> quests, QuestJoins joins,
         (IReadOnlyList<TalkVolume> Talks, IReadOnlyList<Landing> Landings, IReadOnlyList<BossDoor> BossDoors,
-            IReadOnlyList<RideBoarding> Boardings) links)
+            IReadOnlyList<RideBoarding> Boardings) links, string tail = "")
     {
         ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(joins);
@@ -170,7 +171,8 @@ public static class Quests
         {
             text.Append(i == 0 ? "\n    " : ",\n    ").Append(Line(quests[i], joins));
         }
-        return text.Append("\n  ]").Append(QuestReachLinks.Write(links.Talks, links.Landings, links.BossDoors, links.Boardings)).Append("\n}\n").ToString();
+        return text.Append("\n  ]").Append(QuestReachLinks.Write(links.Talks, links.Landings, links.BossDoors, links.Boardings)).Append(tail)
+            .Append("\n}\n").ToString();
     }
 
     // Whether a start or end step of the quest is tied to it by the people table or the clerk's row only.

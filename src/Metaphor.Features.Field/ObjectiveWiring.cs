@@ -77,13 +77,14 @@ internal static class ObjectiveWiring
             // testing: built in, read on first use.
             new StageNeeds(StageNeeds.Shipped, () => settings.Current.IsOn(FieldFeature.ObjectiveNeeds),
                 problem => log?.FieldRead("stage needs: " + problem)),
-            // In a side dungeon (#2420, #2421, #2422), testing: with its quest accepted, the way in from the entrance or the
-            // floor's boss door, from the shipped doors, the script exits and data/quests/quests.json; else the game's
-            // kind-6 icon points there.
+            // In a side dungeon (#2420, #2421, #2422, #2434), testing: with its quest accepted, the way in from the entrance,
+            // the floor's boss door or the nearest thing that ends the quest there, from the shipped doors, the script exits
+            // and data/quests/quests.json; else the game's kind-6 icon points there.
             new SideDungeonGuide(
                 () => settings.Current.IsOn(FieldFeature.ObjectiveSideDungeons), (a, b) => FieldLinks.For(a, b)?.Doors,
                 exits.For, fieldTables.FileOf, context.QuestState,
                 () => SideDungeonGuide.ShippedQuests(problem => log?.FieldRead("quests: " + problem)),
-                () => SideDungeonGuide.ShippedBossQuests(problem => log?.FieldRead("boss doors: " + problem))));
+                () => SideDungeonGuide.ShippedBossQuests(problem => log?.FieldRead("boss doors: " + problem)),
+                () => SideDungeonGuide.ShippedFloorEnds(problem => log?.FieldRead("floor ends: " + problem))));
     }
 }
