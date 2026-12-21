@@ -147,20 +147,27 @@ public sealed record QuestDungeon(
     }
 
     // Who takes the quest in: the bounty clerk for a bounty's barracks talk, else the giver whose script holds the
-    // turn-in talk (quest 41's, npc_QUEST_041_002), or null.
+    // turn-in talk (quest 41's, npc_QUEST_041_002), by the first turn-in step that names one; null when none does. A
+    // step in another script (quest 41's second report, in npc_NEWS, #2427) is passed over.
     private static QuestPerson? TakenInBy(JsonElement quest, string kind, List<(string? Script, QuestPerson Person)> people)
     {
-        if (!quest.GetProperty("ends").TryGetProperty("turnIn", out var turnIns) || turnIns.ValueKind != JsonValueKind.Array ||
-            turnIns.EnumerateArray().Select(turnIn => Text(turnIn, "script")).FirstOrDefault() is not { } script)
+        if (!quest.GetProperty("ends").TryGetProperty("turnIn", out var turnIns) || turnIns.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
-        if (kind == "bounty" && script == ClerkScript)
+        foreach (var script in turnIns.EnumerateArray().Select(turnIn => Text(turnIn, "script")).OfType<string>())
         {
-            return BountyClerk;
+            if (kind == "bounty" && script == ClerkScript)
+            {
+                return BountyClerk;
+            }
+            if (people.Where(person => person.Script is { } own && script == "npc/" + own).Select(person => person.Person)
+                .FirstOrDefault() is { } person)
+            {
+                return person;
+            }
         }
-        return people.Where(person => person.Script is { } own && script == "npc/" + own).Select(person => person.Person)
-            .FirstOrDefault();
+        return null;
     }
 
     // The travel point `id` of a region file's text: its map and whether it is released.

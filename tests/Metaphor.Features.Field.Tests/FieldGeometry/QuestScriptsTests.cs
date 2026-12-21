@@ -156,6 +156,41 @@ public sealed class QuestScriptsTests
         Assert.Equal(["npc/npc_QUEST_008_001"], scripts.For(8, []).Accepts.Select(s => s.Script));
     }
 
+    [Fact]
+    public void AHelpersCopyCountsThroughItsCallerAndAFunctionWithAnUnknownCallIsTheTables()
+    {
+        // REPORT_QUEST's own copy completes the quest its one caller passes; talk01 reports 7 once by its slot and once
+        // with a number the script doesn't show.
+        var helper = new SquirrelFunction("REPORT_QUEST", ["Quest_SetState_Completed"],
+            [new(0, 8, 2, 0, 3), new(1, 10, 4, 0, 0), new(2, 6, 0xFF, 3, 2)], Parameters: 2);
+        var talk = ScriptCallArgsTests.CallWithSlot("talk01", "REPORT_QUEST", "questID");
+        var unknown = talk with { Code = [.. talk.Code, new(0, 8, 2, 0, 3), new(0, 6, 4, 9, 0), new(2, 6, 0xFF, 3, 2)] };
+        var scripts = new Dictionary<string, byte[]>
+        {
+            [Root + "collision/f_0170_002.cnut"] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 7)),
+                helper, ScriptCallArgsTests.CallWithSlot("c001", "REPORT_QUEST", "questID")),
+            [Root + "npc/npc_QUEST_007_001.cnut"] = ScriptCallArgsTests.Bytes(ScriptCallArgsTests.TopLevel(("questID", 7)), unknown),
+        };
+
+        var loop = QuestScripts.Read(scripts.Keys, p => scripts.GetValueOrDefault(p)).For(7, ["npc/npc_QUEST_007_001"]);
+
+        Assert.Equal([new QuestStep("collision/f_0170_002", "c001", "REPORT_QUEST"),
+            new QuestStep("npc/npc_QUEST_007_001", "talk01", "REPORT_QUEST", By: QuestScripts.ByTable)], loop.TurnIns);
+    }
+
+    [Fact]
+    public void TheQuestsFileListsByAsUnverifiedOnlyWhenAStepIsTheTables()
+    {
+        var people = new[] { new QuestNpc(7, 2, "npc_a", "npc_QUEST_007_001", ["talk01"], 28, null, null, [], [], "11111", "1111") };
+        var records = QuestTable.Parse(QuestRecordBytes(7))!;
+        var joins = new QuestJoins(_ => null, _ => null, _ => [], _ => null, []);
+
+        var json = Quests.Write(Quests.Build(records, [], people, [], joins, SlotScripts()), joins);
+
+        using var doc = JsonDocument.Parse(json);
+        Assert.DoesNotContain("by", doc.RootElement.GetProperty("unverified").EnumerateArray().Select(e => e.GetString()));
+    }
+
     // A QUEST table holding quest 7 alone: a type 3 row whose +0x1a is its own index, everything else unset.
     private static byte[] QuestRecordBytes(int number)
     {

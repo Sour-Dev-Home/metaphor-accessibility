@@ -32,7 +32,7 @@ public readonly record struct ScriptCall(string Name, IReadOnlyList<object?> Arg
 /// every call to the function by name in the same script passes there. That nothing else (the engine) calls it with
 /// another value is read from the scripts only <c>[NEEDS VERIFICATION]</c>.</item>
 /// <item>a <c>MOVE</c> from a local gives what the local's last write before it gives, when no jump from outside the
-/// stretch between the two lands in it, the function has no loop over a container or trap, and the writes are the ones
+/// stretch between the two lands in it, the function has no loop over a container or trap, nor a closure and a call between the two, and the writes are the ones
 /// docs/raw-sources/squirrel-3-register-writes-2026-12-09.md lists (a <c>CALL</c> counting as a write of every register
 /// from its frame's start up).</item>
 /// </list>
@@ -42,7 +42,7 @@ public static class ScriptCallArgs
     private const byte Load = 1, LoadInt = 2, LoadFloat = 3, DLoad = 4, TailCall = 5, Call = 6, PrepCall = 7, PrepCallK = 8,
         GetK = 9, Move = 10, NewSlot = 11, Set = 13, Return = 23, LoadNulls = 24, LoadBool = 26, DMove = 27, Jump = 28,
         JumpCompare = 29, JumpIfFalse = 30, AppendArray = 34, Incl = 37, Pincl = 39, And = 43, Or = 44, Foreach = 51,
-        PostForeach = 52, PushTrap = 55, PopTrap = 56, NewSlotA = 58, Close = 60;
+        PostForeach = 52, Closure = 48, PushTrap = 55, PopTrap = 56, NewSlotA = 58, Close = 60;
 
     // How many MOVEs from a local one argument follows back.
     private const int MaxMoves = 4;
@@ -157,7 +157,7 @@ public static class ScriptCallArgs
     }
 
     // The last instruction before `before` that may write register `register`, or null.
-    private static int? LastWrite(SquirrelFunction function, int before, int register)
+    internal static int? LastWrite(SquirrelFunction function, int before, int register)
     {
         for (var i = before - 1; i >= 0; i--)
         {
@@ -186,15 +186,18 @@ public static class ScriptCallArgs
     };
 
     // Whether a jump from outside the stretch after `write` up to `at` may land in it, or the function loops over a
-    // container or traps (whose jumps this doesn't follow), so a path may reach `at` without passing `write`. A jump
-    // from inside the stretch to inside it keeps the write on the path.
-    private static bool Lands(SquirrelFunction function, int write, int at)
+    // container or traps (whose jumps this doesn't follow), or makes a closure and calls something in the stretch (the
+    // closure's SETOUTER may write its registers during any call, docs/raw-sources/squirrel-3-register-writes-2026-12-09.md),
+    // so a path may reach `at` without passing `write`, or with another value. A jump from inside the stretch to inside
+    // it keeps the write on the path.
+    internal static bool Lands(SquirrelFunction function, int write, int at)
     {
         var code = function.Code;
         for (var i = 0; i < code.Count; i++)
         {
             var c = code[i];
-            if (c.Op is Foreach or PostForeach or PushTrap)
+            if (c.Op is Foreach or PostForeach or PushTrap ||
+                (c.Op == Closure && code.Skip(write + 1).Take(at - write - 1).Any(x => x.Op is Call or TailCall)))
             {
                 return true;
             }

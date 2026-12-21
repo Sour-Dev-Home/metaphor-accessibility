@@ -8,7 +8,7 @@ namespace Metaphor.Settings.Tests.FieldWalk;
 [Trait("Category", "Unit")]
 public sealed class QuestDungeonsTests
 {
-    // Quest 40: a giver on map 3, whose script takes it in. Bounty 16: the
+    // Quest 40: a giver on map 3, whose script takes it in, after a report in a script no giver has (#2427). Bounty 16: the
     // barracks clerk's. Quest 8: a follower's, whose travel point isn't released, ended by the follower's rank-up. Quest
     // 1's target is no side dungeon. Quest 99 ends at map 2's volume c_end, bounty 112 at one of two enemy spawns there
     // (#2434).
@@ -25,7 +25,8 @@ public sealed class QuestDungeonsTests
              {"map": 3, "field": "f_0003_002", "name": "npc_000", "script": "npc_QUEST_040_001"}]},
            "target": {"field": "f_0170_021", "travel": [{"region": "made", "id": 2}],
              "sites": [{"field": "f_0170_022", "function": "door_0003"}]},
-           "ends": {"turnIn": [{"script": "npc/npc_QUEST_040_001", "function": "talk03"}]}},
+           "ends": {"turnIn": [{"script": "npc/npc_NEWS", "function": "shop_talk_report_Q40"},
+             {"script": "npc/npc_QUEST_040_001", "function": "talk03"}]}},
           {"id": 99, "kind": "quest", "chapter": null, "giver": {"follower": null, "people": [
              {"map": 3, "field": "f_0003_002", "name": "npc_000", "script": "npc_QUEST_099_001"}]},
            "target": {"field": "f_0170_021", "travel": [{"region": "made", "id": 2}], "sites": []},

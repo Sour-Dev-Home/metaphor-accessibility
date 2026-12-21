@@ -3,7 +3,8 @@
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.FieldGeometry`
   over `base.cpk`), joined with the repository's generated world model, travel and quest files
-- **Sources:** none, see Steps; builds on [`quests-and-bounties-static.md`](quests-and-bounties-static.md) (the quest
+- **Sources:** [`squirrel-3-getk-and-newslot-2026-12-21.md`](../raw-sources/squirrel-3-getk-and-newslot-2026-12-21.md)
+  (opcode 9) and the Squirrel 3 notes it builds on; otherwise see Steps; builds on [`quests-and-bounties-static.md`](quests-and-bounties-static.md) (the quest
   row, the givers, the targets), [`objective-row-23-bounty-clerk-static.md`](objective-row-23-bounty-clerk-static.md)
   (the clerk), [`script-function-calls-for-a-dev-jump-static.md`](script-function-calls-for-a-dev-jump-static.md)
   (`SeqCallBattle`), [`world-model-guidance-report-static.md`](world-model-guidance-report-static.md) (islands and
@@ -23,8 +24,8 @@ nothing here has been heard in the game. "Chapter" is our word for a main missio
 | | Count of 57 (47 quests, 10 bounties) |
 |---|---|
 | A giver found: a placed person, the clerk, a field script or a follower | 53 (38 placed, 8 a script, 7 a follower); 4 none |
-| A start found (`starts.accept`) | 43 |
-| An end found (`ends.ready` or `ends.turnIn`) | 41 (35 a report or completion, 15 a ready call) |
+| A start found (`starts.accept`) | 43 (1 in, 131 out with #2427) |
+| An end found (`ends.ready` or `ends.turnIn`) | 42 (37 a report or completion, 20 a ready call; 41, 35 and 15 before #2427) |
 | A target with a position | 53: 25 from a site or person (52's cut off); 13 placed from their scripts (#2426: 6 a person, 3 enemy spawns, 1 a door, 1 a chest, 2 several kinds) and 15 at their field's first arrival, a fallback; 4 on a field with no world model file |
 | A chapter | 28 (unchanged from [the quest note](quests-and-bounties-static.md)) |
 | Giver and target both reachable on the walk data (one giver and one target through a join) | 31 (27 before #2428, 17 before #2426) |
@@ -43,24 +44,26 @@ gives each one's reason.
 The calls are the scripts' own names, read with `--script-calls` (step 2). The quest people's scripts
 (`npc/npc_QUEST_<quest>_<n>`, from `QuestNpcLayout.bin`) each carry copies of the helpers `ACCEPT_QUEST`,
 `REPORT_QUEST`, `Quest_Accept`, `Quest_Clear`; in `collision/f_0001_001` and `npc/00_Follower_Playspot` the helpers
-call `Quest_SetState_Accepted` and `Quest_SetState_Completed` with a variable. The talks call the helpers with the quest
-number from something other than a constant too (`npc/npc_QUEST_003_001:talk01` fills the argument with opcode 9, which
-the [saved opcode list](../raw-sources/squirrel-3-opcodes-2026-12-05.md) doesn't name, before `Quest_GetRemainDays`),
-so which quest a person's variable call serves is read from the people table only `[NEEDS VERIFICATION]`. The
+call `Quest_SetState_Accepted` and `Quest_SetState_Completed` with a variable. The talks pass the quest number from a
+slot of their script, read with opcode 9 ([The quest number in a script](#the-quest-number-in-a-script-2427)). The
 generator therefore counts:
 
 - in the quest's people's scripts, a call to an accept call (`ACCEPT_QUEST`, `Quest_Accept`, `Bounty_Accept`,
   `Quest_SetState_Accepted`), the ready call (`Quest_SetState_ReadyToDebrief`) or a report call (`REPORT_QUEST`,
-  `Quest_Clear`, `Bounty_Clear`, `Quest_SetState_Completed`) whose first argument is a variable or this quest's number;
+  `Quest_Clear`, `Bounty_Clear`, `Quest_SetState_Completed`) whose first argument is this quest's number, or a number
+  the script doesn't show (then the step's `by` is `table`: tied by the people table only `[NEEDS VERIFICATION]`; none
+  is left on this build);
   a function named for one of the calls is the helper's own copy and is left out, and a copied helper that names another
   quest (`common_D6_clear_yugata`, `Quest_SetState_ReadyToDebrief(0xc)`, in quest 40's script) is too;
-- anywhere (every `.cnut` but the title screen's test menu, `COMMON/game/title/`), a call with the quest's number as a
-  constant, grouped by function and call with a count of the scripts holding a copy: quest 12's
+- anywhere (every `.cnut` but the title screen's test menu, `COMMON/game/title/`), a call with the quest's number, a
+  constant or one its script resolves, outside a helper's own copy, grouped by function and call with a count of the scripts holding a copy: quest 12's
   `common_D6_clear_yugata` is in 776 scripts, and quest 111's `KillTime_HotSpring_Play` in a field script and a
   person's. A person's own calls stay one step per script.
 
-The 19 quests reported at a quest person's talk are all reported in `talk03`; 22 are accepted in `talk01`, and the
-arena's three in `Arena_QuestAccept_Ctrl` (step 3). Quests 30 to 32 are accepted by a constant call in the scheduler (`schedule_01_06.cnut`,
+The 19 quests reported at a quest person's talk are all reported in `talk03`; 22 are accepted in `talk01`. The arena's
+`Arena_QuestAccept_Ctrl` accepts the quest its parameter names, and its one caller in the script passes 66, so it is
+66's accept only: 132 is accepted by `Arena_BattleClear_Talk`, and 131 has no accept found (before #2427 all three were
+given it by the people table). Quests 30 to 32 are accepted by a constant call in the scheduler (`schedule_01_06.cnut`,
 `DNG_G_D7_*_EN_END`, 639 copies) and reported in `init/fini_0156_003`, `_006`, `_008`. Quests 97 to 100 are set ready in
 `COMMON/event/script/event_quest.cnut` (`TOWER_RtoD_*`). Quests 52, 54 to 56 and 58 are accepted in town
 `init/fini_` scripts (`func_D4_hiru_01` and others), with nothing found that ends them.
@@ -69,7 +72,10 @@ arena's three in `Arena_QuestAccept_Ctrl` (step 3). Quests 30 to 32 are accepted
 `Bounty_Clear`. In 9 of them the messages carry a quest number (`MES_BARRACK_Q10_000` in `barrack_01`), and each is
 the quest of the counter row of the same number (`BountyCounter.bin` row 1 is quest 10, row 6 quest 14, row 10 quest
 80); `barrack_02`, row 2's (quest 12), has no numbered message. The generator takes `barrack_<row>` as the bounty's
-accept and report; that the clerk calls it for that row is read from the names only `[NEEDS VERIFICATION]`. Two
+accept and report; that the clerk calls it for that row is read from the names only `[NEEDS VERIFICATION]`, but each
+function's first instruction loads the row's quest into a local that its `Bounty_Accept` and `Bounty_Clear` take
+(`barrack_01` 10, `barrack_02` 12), so the steps' quest is the script's own (#2427). The clerk's `talk01` also calls
+`Bounty_Clear` for 9 bounties (all but 12) and `Bounty_Accept` for 12, each with a local loaded with its number. Two
 people run the clerk's `talk01`, which opens the board (`quests.json`'s `clerks`, #2435,
 [`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)).
 
@@ -89,11 +95,70 @@ encounters (`target.enemies[].encounters`), as the quest note says, so `ends.bat
 completion is not shown; completion itself is the state record (state 4,
 [calendar note](calendar-date-time-and-quests-static.md#3-quests)).
 
-**No end found** for 16, by the same scan that finds the other 41's (the control): the follower quests 8, 18, 88, 89 and 113 (their followers' scripts, such as
-`npc/03_Hulkenberg`, read quests by variable), quest 131 (the arena's third row), quests 4, 29, 33, 35 and 59 (no people
-script and no constant call), and the town-script quests 52, 54 to 56 and 58. Since #2435 the follower quests' end is
-their follower's rank-up (the rank table), and 97 to 100's an event with no report, in `quests.json`'s `turnIns`
-([`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)).
+**No end found** for 15, by the same scan that finds the other 42's (the control): the follower quests 8, 18, 88, 89 and
+113, whose end since #2435 is their follower's rank-up in `quests.json`'s `turnIns`
+([`side-dungeon-floor-ends-and-turn-ins-static.md`](side-dungeon-floor-ends-and-turn-ins-static.md)), as 97 to 100's
+is an event with no report; and 10 with no end anywhere, each for a stated reason in
+[The quest number in a script](#the-quest-number-in-a-script-2427). Quest 59 is reported in
+`door/door_0016_001:AcademiaToLastBattle` (#2427).
+
+### The quest number in a script (#2427)
+
+Opcode 9 is Squirrel 3's `_OP_GETK`: it reads the slot its constant names from the object in a register
+([saved source](../raw-sources/squirrel-3-getk-and-newslot-2026-12-21.md)). Each quest person's script makes the slot
+at its top level and its talks read it: `npc/npc_QUEST_003_001`'s `main` loads `"questID"` and 3 and runs opcode 11
+(`_OP_NEWSLOT`) into register 0, and `talk01`'s opcode 9 reads `"questID"` from register 0 into the argument of
+`ACCEPT_QUEST` (step 9). The reader (`ScriptCallArgs.ReadScript`) now resolves, within one script:
+
+- a `GETK` from register 0 of a slot the script writes with one constant and nothing else (`ScriptSlots`);
+- a `MOVE` from a parameter the function never writes, when every call to the function in the script passes the same
+  constant there (the arena's `Arena_QuestAccept_Ctrl`); that the engine never calls it with another value is
+  `[NEEDS VERIFICATION]`;
+- a `MOVE` from a local, from its last write, when no jump from outside lands between the two and the function has no
+  `FOREACH` or trap (the clerk's `barrack_01`, `AcademiaToLastBattle`).
+
+That a talk's `this` is the object its script's top level filled is read from the scripts, not the engine
+`[NEEDS VERIFICATION]`. The control: all 44 `ACCEPT_QUEST` and `REPORT_QUEST` calls in the talks of the 23 quest people's
+scripts that have one now resolve, each to the number in its script's name, and none is left unknown; the
+`Quest_GetStatus` reads of other quests (`npc/npc_QUEST_003_001` reads 6) keep their own constants.
+
+New steps on build 548ddc95, before → after #2427 (`quests.json`): starts 43 → 43, ends 41 → 42, report or completion 35
+→ 37, ready 15 → 20, givers 53 → 53 (the generator's giver doesn't read the calls). Every start and end step is
+`by: script`; none is the people table's. The changes:
+
+| Quest | Change | From |
+|---|---|---|
+| 1 | a start, a ready and a report, and battle 601 | `collision/f_1101_003:script_skip_sample`, run by a hit volume of that name at the field's origin, on no walk area; its event is `script_sample`, so whether the player can reach it is `[NEEDS VERIFICATION]` |
+| 12 | a second start | the clerk's `talk01` |
+| 10, 14, 16, 21, 46, 63, 80, 112, 134 | a second report | the clerk's `talk01` |
+| 46, 63, 80, 112, 134 | a ready step | a town person's `talk01` (`npc/npc_T01_N6` for 46, `npc/npc_T03_N5` 63, `npc/npc_T03_N10` 80, `npc/npc_T05_N3` 112, `npc/npc_T05_N4` 134), each with a local |
+| 40, 41, 42 | a second report | `npc/npc_NEWS:shop_talk_report_Q40` to `_Q42` |
+| 59 | its first end, a report | `door/door_0016_001:AcademiaToLastBattle` (and its `_PS4` copy) |
+| 131 | its start dropped | `Arena_QuestAccept_Ctrl` is 66's, above |
+| 132 | `Arena_QuestAccept_Ctrl` dropped | 132 keeps `Arena_BattleClear_Talk` |
+
+`ends.handsIn` gained 43's, 67's and 91's item and `ends.flags` some flags, read from slots and locals the same way. The
+sweep's quest loops (`docs/contributors/reference/field-walk-coverage.md`) are unchanged: 2 of 21 go round, 56 of 92
+legs reached, once the walk tool takes a quest's turn-in from the first report step a giver's script holds (40 to 42's
+second report, in `npc/npc_NEWS`, comes first by name).
+
+**The 10 with no end anywhere**, by `--script-calls base.cpk '*'` with every argument resolved as above (step 9):
+
+- **4:** its giver row names no script and no time slot, and no call passes 4 as a quest (`stair_QuestDungeon(4, …)`
+  passes it first, a number of another kind `[NEEDS VERIFICATION]`).
+- **35:** its person's script `npc/npc_QUEST_035_001` is not in the archive, and the row has no time slot.
+- **29, 33:** no call passes either number as a quest; 0x21 reaches `eventreward` in `init/fini_0011_002` as the
+  argument of `FldEventRewardGet_Money`, `FldEventRewardGet_QuestID` and the other reward reads, a reward's number by
+  their names, not a quest's.
+- **52, 54, 55, 56, 58:** accepted by constant in town `init/fini_` scripts (`func_D4_hiru_01` and others); otherwise
+  only `QuestUI_Open_Accept` and, for 52 and 56, `Quest_AdvanceProgression` take them. Nothing completes them or sets
+  them ready, so they may end in the engine or an event's own data `[NEEDS VERIFICATION]`.
+- **131:** no call passes 131 at all.
+
+**No start found** for 14, by the same search: the follower quests 8, 18, 27, 88, 89 and 113 and quest 19 (a follower
+giver; no call in any script but the title test menu, their followers' included, accepts one of their numbers); 59 and 100 (a script ends
+them, nothing accepts them by number: they may open without an accept `[NEEDS VERIFICATION]`); and 4, 29,
+33, 35 and 131 for the reasons above.
 
 ### Reach on the walk data
 
@@ -262,12 +327,12 @@ What the mod guides today, from the player docs (`docs/players/reference/keys-an
 
 ### Not understood yet, and why
 
-- **Which quest a person's variable call serves:** the scripts fill the number with opcode 9, which our script reader
-  doesn't decode; decoding it, and the value it reads, would prove it.
+- **Whether a talk's `this` is its script's top-level object,** and whether the engine calls a script's helper with
+  other numbers than the script passes: the steps rest on both (#2427).
 - **The 15 targets at a fallback arrival:** nothing in their scripts names a place; their real place needs a session
   or a decoded variable call. The 13 others' places rest on call names read from the data, above.
-- **The 16 quests with no end found:** follower and town-script quests end through variable calls in scripts with no
-  quest people row.
+- **The 10 quests with no end anywhere:** each has its reason in
+  [The quest number in a script](#the-quest-number-in-a-script-2427); the follower quests end at a rank-up (#2435).
 - **Whether the remaining islands and off-ground ends are real** (2, 67, 92, 120 above): the navmesh may miss a floor or
   a counter; only the game can tell. The by-ear steps for these and for 62, 66's counter are #2437.
 
@@ -277,7 +342,7 @@ What the mod guides today, from the player docs (`docs/players/reference/keys-an
 this note. In Git Bash from the repository root:
 
 1. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --quests base.cpk` prints `57 quests, 10 bounties,
-   40 targets proven, 28 with a chapter, 43 with an accept, 41 with an end, 28 targets placed from their scripts (15 by
+   40 targets proven, 28 with a chapter, 43 with an accept, 42 with an end (41 before #2427), 28 targets placed from their scripts (15 by
    an arrival only), 4 left unplaced` and writes `data/quests/quests.json`; then
    `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --guidance-report` writes the report and prints
    `total quest-reach: 8 lines on 7 fields` among its totals (14 lines on 11 fields before #2428, 37 on 24 before
@@ -285,7 +350,7 @@ this note. In Git Bash from the repository root:
 2. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- --script-calls base.cpk
    ACCEPT_QUEST,REPORT_QUEST,Quest_Clear,Bounty_Clear,Quest_SetState_Accepted,Quest_SetState_ReadyToDebrief,Quest_SetState_Completed`
    prints each call by script and function (console only; it is the game's code).
-3. `--script-dump base.cpk npc/npc_QUEST_003_001 talk01` (and `talk03`) shows the opcode 9 before the quest calls;
+3. `--script-dump base.cpk npc/npc_QUEST_003_001 talk01` (and `talk03`) shows the opcode 9 (`GETK`) before the quest calls;
    `--script-calls base.cpk MSG_Access` with the output narrowed to `npc/npc_BARRACK barrack_` gives each clerk
    function's message names.
 4. The counts above are the report's `quests` list and the quest file's `starts`, `ends` and `target.places`, read
@@ -315,3 +380,9 @@ this note. In Git Bash from the repository root:
    around each boarding volume were read in a scratch program outside the repository, against Metaphor.Core: a
    `WalkGraph` from the field's `.NAV`, then `CellsNear(centre, 300, 32)` filtered by the volume's `PromptBox.Holds`,
    `NearestCell(centre, 300, 12)` for the route's reach, and `IsReachable` from `NearestCell(arrival, 300, 6)`.
+9. For #2427: the same `--quests` run writes the steps' `by`. `--script-dump base.cpk npc/npc_QUEST_003_001 main talk01`
+   shows the `questID` slot made and read; `--script-dump base.cpk npc/npc_BARRACK barrack_01 talk01`,
+   `--script-dump base.cpk door/door_0016_001 AcademiaToLastBattle` and `--script-dump base.cpk npc/npc_QUEST_Arena
+   Arena_QuestAccept_Ctrl talk_quest66_accept` the locals and the parameter; `--script-calls base.cpk '*'` (which
+   resolves the same way) gives every call, searched for each quest's number, and the 44-call control, with a few lines
+   of Python 3.12 outside the repository. The opcode table and `SQVM::Execute` were fetched as the raw source says.
