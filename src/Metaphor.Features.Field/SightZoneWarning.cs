@@ -13,7 +13,7 @@ namespace Metaphor.Features.Field;
 /// maintainer's decision of 2026-12-05, replacing the warning that sounded only near an unaware enemy's sight). An enemy
 /// that can't see the player pulses quietly and slowly, every <see cref="QuietEveryMilliseconds"/>, at up to
 /// <see cref="QuietVolume"/> (nearer is louder, down to <see cref="FarVolume"/> at the range); one that can pulses at
-/// <see cref="SeenVolume"/> every <see cref="SeenEveryMilliseconds"/>, the old warning's rate.
+/// <see cref="SeenVolume"/> every <see cref="SeenEveryMilliseconds"/>, almost twice as fast (#2487).
 /// <para>An enemy that isn't stunned sees the player when it has noticed them (its state or the one it is asked to change to is in
 /// <see cref="NoticedStates"/>, docs/findings/field-enemy-chase-states.md), or when the player stands inside its sight
 /// with no wall between (<see cref="Walled"/>, the navmesh's <see cref="Core.Navigation.WalkGraph.DistanceToWall"/>).
@@ -52,14 +52,17 @@ public sealed class SightZoneWarning : IInputControls
     /// dungeon now has fewer enemy sounds, not more.</summary>
     public const int Slots = 3;
 
-    /// <summary>How long one pulse lasts: one swell of the pulse sound (2.5 a second).</summary>
+    /// <summary>How long one pulse lasts: the part of the sound <c>field.sightZoneSound</c> chooses that is played, which
+    /// every sound in <c>tools/Metaphor.NavSounds</c> fits.</summary>
     public const int PulseMilliseconds = 400;
 
     /// <summary>How often an enemy that can't see the player pulses: a third of the old warning's rate.</summary>
     public const int QuietEveryMilliseconds = 1200;
 
-    /// <summary>How often an enemy that sees the player pulses: back to back, the old warning's 2.5 a second.</summary>
-    public const int SeenEveryMilliseconds = PulseMilliseconds;
+    /// <summary>How often an enemy that sees the player pulses: 700 ms, a 300 ms gap after the pulse (#2487; it was
+    /// <see cref="PulseMilliseconds"/>, back to back, the old warning's 2.5 a second, which was too fast by ear
+    /// 2026-12-21). Its own value, not tied to <see cref="PulseMilliseconds"/>.</summary>
+    public const int SeenEveryMilliseconds = 700;
 
     // #1762 raised the first mix 2 dB and #1795 another 4 (to 99, 49, 25); #2458 took 2 dB off again (the maintainer's
     // by-ear decision of 2026-12-21). Gain is the volume's square (CueWave.Peak), so 2 dB down is x10^(-2/40) = 0.891
@@ -157,7 +160,7 @@ public sealed class SightZoneWarning : IInputControls
         this.headShadow = headShadow ?? (() => false);
         this.hrtf = hrtf ?? (() => false);
         this.samples = samples ?? NavSamples.None;
-        this.sound = sound ?? (() => SightZoneSound.Pulse);
+        this.sound = sound ?? (() => SightZoneSound.Marimba);
         this.walls = walls ?? (_ => null);
         this.height = height ?? (() => (int)HeightReach);
         roam = new FreeRoamGate(field);
@@ -364,6 +367,13 @@ public sealed class SightZoneWarning : IInputControls
         }
     }
 
+    /// <summary>Where in a loop of <paramref name="every"/> milliseconds slot <paramref name="index"/>'s pulse starts, so
+    /// pulses together don't land at once: the slots spread evenly over the room the loop has after the pulse, 0, 400 and
+    /// 800 ms in the quiet loop as before, 0, 150 and 300 ms in a seen enemy's (#2487: the old offsets were clamped to
+    /// the room, so two slots coincided).</summary>
+    public static int Offset(int every, int index) =>
+        index * (every - PulseMilliseconds) / (Slots - 1);
+
     private sealed class Slot
     {
         private (CueSample? Source, int Every)? shapedFor;
@@ -382,7 +392,7 @@ public sealed class SightZoneWarning : IInputControls
                 shapedFor = (source, every);
                 shaped = SonarBurst.Make(
                     source?.Name ?? "sight-zone-tone", source, Hertz, every, PulseMilliseconds,
-                    index * (QuietEveryMilliseconds / Slots), now);
+                    Offset(every, index), now);
             }
             return shaped;
         }

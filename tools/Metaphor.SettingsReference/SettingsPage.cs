@@ -352,7 +352,7 @@ public static class SettingsPage
     }
 
     private static string Sound(SettingKey key) =>
-        $"| `{key.Name}` | {key.Description} | on, volume {CueSetting.Default.Volume} |";
+        $"| `{key.Name}` | {key.Description} | {(key.OffByDefault ? "off" : "on")}, volume {CueSetting.Default.Volume} |";
 
     private static void Block(StringBuilder page, string text, IEnumerable<string>? rows = null)
     {

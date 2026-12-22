@@ -94,7 +94,7 @@ public sealed record ModSettings
         {
             return null;
         }
-        var id = $"default-changed-{choice.Path}";
+        var id = choice.DefaultChangedId;
         return HasHeardTip(id) ? null : (id, note.Replace("{saved}", choice.SaidAs[saved], StringComparison.Ordinal)
             .Replace("{default}", choice.SaidAs[choice.Default], StringComparison.Ordinal));
     }
@@ -124,7 +124,7 @@ public sealed record ModSettings
 
     /// <summary>Whether <paramref name="cue"/> plays, and its volume as a share of <see cref="SoundCueVolume"/>
     /// (#661).</summary>
-    public CueSetting Sound(Cue cue) => Sounds.Get(cue, CueSetting.Default);
+    public CueSetting Sound(Cue cue) => Sounds.Get(cue, CueSetting.DefaultFor(cue));
 
     /// <summary>The code the file binds to <paramref name="name"/> in <paramref name="group"/> of its <c>keys</c>
     /// object: a virtual-key code for a name ending in <c>Key</c>, a pad mask for one ending in <c>Button</c> or

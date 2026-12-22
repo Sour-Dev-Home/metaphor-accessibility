@@ -69,6 +69,7 @@ public sealed class SettingsEditor(ISettingsStore store, SettingsReloader settin
             {
                 return false;
             }
+            after = WithNotesHeard(changes, after);
             settings.Load(after);
             try
             {
@@ -81,5 +82,27 @@ public sealed class SettingsEditor(ISettingsStore store, SettingsReloader settin
                 return false;
             }
         }
+    }
+
+    // A choice the player makes through the mod is not one a changed default left behind (#2487): a level saved in
+    // this very session got the "now the recommended ... yours stays" note at the next opening of the menu. Its note is
+    // marked heard in the same write, for every choice that has one.
+    private string WithNotesHeard(IReadOnlyList<SettingChange> changes, string after)
+    {
+        var made = changes
+            .Select(change => change.Path is [var group, var name]
+                ? settings.Catalogue.Choices.FirstOrDefault(choice => choice.Group == group && choice.Name == name)
+                : null)
+            .Where(choice => choice?.DefaultChangedNote is not null)
+            .Select(choice => choice!.DefaultChangedId)
+            .ToList();
+        if (made.Count == 0)
+        {
+            return after;
+        }
+        var heard = ModSettings.Parse(after, settings.Catalogue, _ => { }).HeardTips;
+        return made.All(heard.Contains)
+            ? after
+            : SettingsText.Set(after, [ModSettings.TipsHeardKey], ModSettings.TipsJson(heard.Concat(made))) ?? after;
     }
 }

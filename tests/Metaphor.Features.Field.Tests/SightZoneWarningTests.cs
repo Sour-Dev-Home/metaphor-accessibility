@@ -78,6 +78,30 @@ public sealed class SightZoneWarningTests
         Assert.True(Every(seen) < Every(quiet));
     }
 
+    // #2487: a seen enemy repeats every 700 ms, not every pulse back to back (400), and one that doesn't see you
+    // stays at 1200; the two values are no longer tied.
+    [Fact]
+    public void ASeenEnemyPulsesEverySevenHundredMillisecondsAndAnUnseenOneEveryTwelveHundred()
+    {
+        Assert.Equal(700, Every(Read(Watching(800))!.Value));
+        Assert.Equal(1200, Every(Read(Unaware(800))!.Value));
+        Assert.Equal(400, SightZoneWarning.PulseMilliseconds);
+        Assert.NotEqual(SightZoneWarning.PulseMilliseconds, SightZoneWarning.SeenEveryMilliseconds);
+    }
+
+    // Slots start at different moments in the loop so pulses together don't land at once; in a seen enemy's 700 ms
+    // loop, 300 ms past the pulse, the old clamp put two of the three at the same moment.
+    [Theory]
+    [InlineData(700)]
+    [InlineData(1200)]
+    public void TheThreeSlotsStartAtThreeDifferentMomentsInEitherLoop(int every)
+    {
+        int[] offsets = [.. Enumerable.Range(0, SightZoneWarning.Slots).Select(index => SightZoneWarning.Offset(every, index))];
+
+        Assert.Equal(offsets.Length, offsets.Distinct().Count());
+        Assert.All(offsets, offset => Assert.InRange(offset, 0, every - SightZoneWarning.PulseMilliseconds));
+    }
+
     [Fact]
     public void NearerAnUnawareEnemyIsLouder() =>
         Assert.True(Read(Unaware(200))!.Value.Volume > Read(Unaware(1400))!.Value.Volume);

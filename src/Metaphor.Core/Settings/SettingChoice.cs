@@ -16,8 +16,13 @@ public sealed record SettingChoice(
 
     /// <summary>Said once in the settings menu to a player whose file saves a level other than the new default (#1662),
     /// <c>{saved}</c> and <c>{default}</c> standing for the levels saved and recommended; null for a default that hasn't changed. It never changes their
-    /// choice, and is remembered in <c>tipsHeard</c> as <c>default-changed-group.name</c>.</summary>
+    /// choice, and is remembered in <c>tipsHeard</c> as <c>default-changed-group.name</c>. A choice made through the mod
+    /// itself (<see cref="SettingsEditor"/>) marks it heard in the same write (#2487): the note is for a level saved before
+    /// the default changed, not for one the player has just picked.</summary>
     public string? DefaultChangedNote { get; init; }
+
+    /// <summary>The tip id its <see cref="DefaultChangedNote"/> is remembered under in <c>tipsHeard</c>.</summary>
+    public string DefaultChangedId => $"default-changed-{Path}";
 
     /// <summary>Where its row sits among the choices, smallest first.</summary>
     public int Order { get; init; }

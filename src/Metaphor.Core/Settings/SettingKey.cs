@@ -18,6 +18,10 @@ public sealed class SettingKeyAttribute(string group, string name, string spoken
     /// </summary>
     public bool OnlyByHand { get; init; }
 
+    /// <summary>True for a <see cref="Cue"/> that is off until the file turns it on (#2486): a cue the file doesn't name,
+    /// or names with no <c>on</c>, is silent. A player who saved <c>on</c> keeps it.</summary>
+    public bool OffByDefault { get; init; }
+
     /// <summary>What the setting does, for players: its row in <c>docs/players/reference/settings.md</c>. A testing
     /// feature's row adds "Still being tested." itself.</summary>
     public string Description { get; init; } = "";
@@ -53,6 +57,10 @@ public sealed record SettingKey(string Group, string Name, string Spoken, bool T
     /// <summary>Whether only the settings file turns it on, never a session.</summary>
     public bool OnlyByHand { get; init; }
 
+    /// <summary>Whether a cue is silent until the file turns it on (<see cref="SettingKeyAttribute.OffByDefault"/>).
+    /// </summary>
+    public bool OffByDefault { get; init; }
+
     /// <summary>The setting's row text in the settings reference.</summary>
     public string Description { get; init; } = "";
 
@@ -69,6 +77,7 @@ public sealed record SettingKey(string Group, string Name, string Spoken, bool T
         return new(attribute.Group, attribute.Name, attribute.Spoken, attribute.Testing)
         {
             OnlyByHand = attribute.OnlyByHand,
+            OffByDefault = attribute.OffByDefault,
             Description = attribute.Description,
             Order = attribute.Order,
         };

@@ -128,11 +128,11 @@ get closer. Its volume is `limits.cues.guidanceVolume`.
 
 With `field.enemyAwareness`, from the side the enemy is on, each with its own setting under `sounds`:
 
-- **Enemy noticed** (`sounds.enemyNoticed`): two notes see-sawing twice, high-low-high-low, like a short siren. The
-  mod also says "Enemy noticed you". With `soundFiles` on in sound set 1 or 3 they are high, clear pings (B7 and F7,
+- **Enemy noticed** (`sounds.enemyNoticed`, off unless you turn it on): two notes see-sawing twice, high-low-high-low,
+  like a short siren. The mod also says "Enemy noticed you", sound or not. With `soundFiles` on in sound set 1 or 3 they are high, clear pings (B7 and F7,
   above the music); in set 2 they are plain notes. An enemy that goes straight into an attack plays nothing: the game
   sounds its own attack.
-- **Enemy gave up** (`sounds.enemyGaveUp`): three notes falling, gentler than the notice. With `soundFiles` on in sound
+- **Enemy gave up** (`sounds.enemyGaveUp`, off unless you turn it on): three notes falling, gentler than the notice. With `soundFiles` on in sound
   set 1 or 3 the notes are high, soft marimba strokes (G7, D#7, C7, above the music) that ring into each other and
   slide down a minor third across the whole cue, like falling away; in set 2 they are lower plain notes.
 
@@ -156,7 +156,7 @@ With `field.sightZones`, from the side the enemy is on:
 - **Enemy pulse**: every field enemy within 30 steps pulses from where it stands, so you know where enemies are
   without looking. It is the one sound an enemy makes. Up to 3 pulse at once, the nearest, as the sonar plays up to 3 things.
   - An enemy that can't see you pulses quietly and slowly, once every 1.2 seconds, louder the nearer it is.
-  - An enemy that can see you pulses about twice as loud and three times as fast, two and a half times a second, and
+  - An enemy that can see you pulses about twice as loud and almost twice as fast, once every 0.7 seconds, and
     takes one of the 3 places first. It sees you when you're inside what it can see with no wall between you, or once
     it has noticed or is attacking you. A stunned enemy never sees you, so a slow pulse close by means you can sneak
     up for the first strike.
@@ -164,7 +164,9 @@ With `field.sightZones`, from the side the enemy is on:
 
   Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound` picks the sound
   each pulse plays (its first 0.4 seconds):
-  - **pulse** (the default): a soft mid tone, G4, that swells in and out.
+  - **marimba** (the default): two soft wooden notes falling a minor third, A3 then F#3, 0.17 seconds apart, like
+    a marimba's bar being struck.
+  - **pulse**: a soft mid tone, G4, that swells in and out.
   - **hum**: a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
     the music) with a slow shimmer and no noise, about 6 dB louder to the ear than the others.
   - **thump**: a muted low double thump, like a slow heartbeat, once a second.

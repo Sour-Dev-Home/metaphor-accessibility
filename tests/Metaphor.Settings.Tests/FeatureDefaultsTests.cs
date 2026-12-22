@@ -434,7 +434,28 @@ public sealed class FeatureDefaultsTests
     {
         Assert.All(Features.Features, feature =>
             Assert.Equal(!SettingKey.Of(feature).Testing, ModSettings.Defaults.IsOn(feature)));
-        Assert.All(Enum.GetValues<Cue>(), cue => Assert.Equal(new CueSetting(true, 100), ModSettings.Defaults.Sound(cue)));
+        Assert.All(Enum.GetValues<Cue>().Where(cue => !SettingKey.Of(cue).OffByDefault),
+            cue => Assert.Equal(new CueSetting(true, 100), ModSettings.Defaults.Sound(cue)));
+    }
+
+    // #2486: the noticed and gave-up sounds are off for a fresh player, whose enemy awareness (the spoken line) stays on;
+    // a player who saved either one on keeps it.
+    [Fact]
+    public void AFreshPlayerHearsNeitherEnemyAwarenessSoundButStillGetsTheSpokenLine()
+    {
+        var fresh = ModSettings.Defaults;
+        var kept = ModSettings.Parse(
+            """{ "sounds": { "enemyNoticed": { "on": true }, "enemyGaveUp": { "on": true } } }""", Features, logged.Add);
+
+        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp], Enum.GetValues<Cue>().Where(cue => SettingKey.Of(cue).OffByDefault));
+        Assert.True(fresh.IsOn(FieldFeature.EnemyAwareness));
+        Assert.All([Cue.EnemyNoticed, Cue.EnemyGaveUp], cue =>
+        {
+            Assert.Equal(0, CuePlayer.VolumeOf(fresh, cue));
+            Assert.True(CuePlayer.VolumeOf(kept, cue) > 0);
+        });
+        Assert.True(CuePlayer.VolumeOf(fresh, Cue.StrikeInReach) > 0);
+        Assert.Empty(logged);
     }
 
     public static TheoryData<string, Enum> OneOff => new()
