@@ -178,7 +178,7 @@ public enum SoundFeature
     [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
         "enemy within 30 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
         "once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see " +
-        "with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place " +
+        "with no wall between, or it has noticed you) pulses louder and almost twice as fast, and takes a place " +
         "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]
     SightZones,
 }

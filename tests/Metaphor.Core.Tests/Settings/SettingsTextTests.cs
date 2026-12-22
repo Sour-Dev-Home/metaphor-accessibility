@@ -128,6 +128,60 @@ public sealed class SettingsTextTests
         Assert.True(settings.Current.SoundCues);
     }
 
+    private static readonly SettingChoice Tone = new("field", "tone", ["a", "b", "c"], ["a", "b", "c"], 1)
+    {
+        DefaultChangedNote = "{default} is now recommended. Yours stays {saved}.",
+    };
+
+    private static readonly SettingChoice Plain = Tone with { Name = "plain", DefaultChangedNote = null };
+
+    private static readonly SettingCatalogue WithChoices = SettingCatalogue.From([], [Tone, Plain]);
+
+    // #2487: a level picked in the menu was told at the next opening as one a changed default had left behind. Every
+    // write through the editor marks the note of a choice it sets as heard, in the same write.
+    [Fact]
+    public void AChoiceMadeHereIsNotToldItsDefaultChangedLater()
+    {
+        var store = new TextStore("""{ "keep": true }""");
+        var settings = new SettingsReloader(new RecordingAnnouncer(), WithChoices, _ => { });
+        settings.Load(store.Text);
+
+        Assert.True(new SettingsEditor(store, settings).Set(["field", "tone"], "\"c\""));
+
+        Assert.Null(settings.Current.DefaultChange(Tone));
+        Assert.Equal(["default-changed-field.tone"], settings.Current.HeardTips);
+        Assert.Equal(1, store.Writes);
+        Assert.Contains("\"keep\": true", store.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALevelSavedBeforeStillGetsTheNoteUntilTheChoiceIsMadeHere()
+    {
+        var store = new TextStore("""{ "field": { "tone": "c" } }""");
+        var settings = new SettingsReloader(new RecordingAnnouncer(), WithChoices, _ => { });
+        settings.Load(store.Text);
+        Assert.NotNull(settings.Current.DefaultChange(Tone));
+
+        Assert.True(new SettingsEditor(store, settings).SetAll([new SettingChange(["field", "tone"], "\"a\"")]));
+
+        Assert.Null(settings.Current.DefaultChange(Tone));
+    }
+
+    [Fact]
+    public void AChoiceWithNoNoteAndOtherSettingsLeaveTipsAlone()
+    {
+        var store = new TextStore("{}");
+        var settings = new SettingsReloader(new RecordingAnnouncer(), WithChoices, _ => { });
+        settings.Load(store.Text);
+        var editor = new SettingsEditor(store, settings);
+
+        Assert.True(editor.Set(["field", "plain"], "\"c\""));
+        Assert.True(editor.Set(["soundCues"], "false"));
+
+        Assert.Empty(settings.Current.HeardTips);
+        Assert.DoesNotContain("tipsHeard", store.Text, StringComparison.Ordinal);
+    }
+
     private static ModSettings Parse(string? json) => ModSettings.Parse(json, SampleSettings.Catalogue, _ => { });
 
     private sealed class TextStore(string? text) : ISettingsStore

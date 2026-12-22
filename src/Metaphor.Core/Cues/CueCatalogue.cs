@@ -21,13 +21,13 @@ public enum Cue
     Mark,
 
     /// <summary>A field enemy noticed the player (#649): two notes see-sawing twice, like a short siren.</summary>
-    [SettingKey("sounds", "enemyNoticed", "Enemy noticed sound", Description = "A field enemy noticed you, from its " +
-        "side. Needs `field.enemyAwareness`.")]
+    [SettingKey("sounds", "enemyNoticed", "Enemy noticed sound", OffByDefault = true, Description = "A field enemy " +
+        "noticed you, from its side. Off unless you turn it on. Needs `field.enemyAwareness`.")]
     EnemyNoticed,
 
     /// <summary>A field enemy gave up the search (#649): three notes falling, lower and gentler than the notice.</summary>
-    [SettingKey("sounds", "enemyGaveUp", "Enemy gave up sound", Description = "A field enemy gave up the search, " +
-        "from its side. Needs `field.enemyAwareness`.")]
+    [SettingKey("sounds", "enemyGaveUp", "Enemy gave up sound", OffByDefault = true, Description = "A field enemy " +
+        "gave up the search, from its side. Off unless you turn it on. Needs `field.enemyAwareness`.")]
     EnemyGaveUp,
 
     /// <summary>A field enemy came within the strike's reach in front of the player (#186): three quick notes rising an

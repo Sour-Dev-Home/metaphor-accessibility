@@ -121,8 +121,8 @@ public sealed class ScanPulseControl : IInputControls
     public NamesTable Names { get; init; } = NamesTable.Empty;
 
     /// <summary>The sound <c>field.sightZoneSound</c> chooses for the enemy pulse, read on each ping: an enemy pings
-    /// with it (#2458); the pulse when omitted.</summary>
-    public Func<SightZoneSound> EnemySound { get; init; } = () => SightZoneSound.Pulse;
+    /// with it (#2458); the marimba when omitted.</summary>
+    public Func<SightZoneSound> EnemySound { get; init; } = () => SightZoneSound.Marimba;
 
     /// <summary>The sound files, as the sonar plays them; plain tones when omitted.</summary>
     public NavSamples Samples { get; init; } = NavSamples.None;

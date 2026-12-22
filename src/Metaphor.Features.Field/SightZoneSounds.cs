@@ -4,12 +4,13 @@ namespace Metaphor.Features.Field;
 
 /// <summary>What the sight-zone warning (#693) plays: three smoother candidates for the maintainer's A/B, after the
 /// sizzle tracked well but sounded like "an awful crackling" (by ear 2026-12-01c), the sizzle itself, and the hum. The
-/// pulse is the default since the hum sounded piercing and the thump too muffled (by ear 2026-12-05). Each is a loop
-/// from <c>tools/Metaphor.NavSounds</c> (ADR 0030), level-matched to the sizzle but for the hum.</summary>
+/// pulse was the default since the hum sounded piercing and the thump too muffled (by ear 2026-12-05); the marimba
+/// replaced it (#2487, by ear 2026-12-21). Each is a file from <c>tools/Metaphor.NavSounds</c> (ADR 0030),
+/// level-matched to the sizzle but for the hum and the marimba, which is matched to the pulse's played 0.4 s.</summary>
 public enum SightZoneSound
 {
-    /// <summary>A soft G4 tone that swells in and out two and a half times a second: the default (by ear 2026-12-05).
-    /// </summary>
+    /// <summary>A soft G4 tone that swells in and out two and a half times a second: the default from 2026-12-05 (by
+    /// ear) until the marimba (#2487).</summary>
     Pulse,
 
     /// <summary>A muted low double thump, like a slow heartbeat, once a second.</summary>
@@ -24,6 +25,11 @@ public enum SightZoneSound
     /// <summary>A smooth, steady chord of pure tones with a slow shimmer and no noise, <see cref="SightZoneSounds.HumLouderDecibels"/>
     /// louder than the others: the default from 2026-12-03 until it sounded piercing (by ear 2026-12-05).</summary>
     Hum,
+
+    /// <summary>Two soft wooden notes falling a minor third, A3 then F#3, 0.17 seconds apart: the default (#2487, the
+    /// maintainer's pick by ear 2026-12-21 of four new timbres). Last, so the saved level numbers of the others stay.
+    /// </summary>
+    Marimba,
 }
 
 /// <summary>The setting <c>field.sightZoneSound</c> and each sound's file.</summary>
@@ -33,15 +39,15 @@ public static class SightZoneSounds
     /// 2026-12-03).</summary>
     public const double HumLouderDecibels = 6;
 
-    /// <summary>The settings file's <c>field.sightZoneSound</c>: pulse (the default), thump, swell, sizzle or hum.
+    /// <summary>The settings file's <c>field.sightZoneSound</c>: marimba (the default), pulse, thump, swell, sizzle or hum.
     /// </summary>
     public static SettingChoice Choice { get; } = new(
-        "field", "sightZoneSound", ["pulse", "thump", "swell", "sizzle", "hum"],
-        ["pulse", "thump", "swell", "sizzle", "hum"], (int)SightZoneSound.Pulse)
+        "field", "sightZoneSound", ["pulse", "thump", "swell", "sizzle", "hum", "marimba"],
+        ["pulse", "thump", "swell", "sizzle", "hum", "marimba"], (int)SightZoneSound.Marimba)
     {
         Spoken = "Sight zone sound",
-        Description = "What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone " +
-            "that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush " +
+        Description = "What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: marimba (the default), two soft " +
+            "wooden notes falling a minor third; pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush " +
             "over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady " +
             "chord with a slow shimmer, louder than the rest. Testing.",
         Order = 2405,
@@ -60,6 +66,7 @@ public static class SightZoneSounds
         SightZoneSound.Thump => "sight-zone-thump.wav",
         SightZoneSound.Swell => "sight-zone-swell.wav",
         SightZoneSound.Hum => "sight-zone-hum.wav",
+        SightZoneSound.Marimba => "sight-zone-marimba.wav",
         _ => NavSamples.SightZoneFileName,
     };
 }

@@ -35,7 +35,7 @@ internal static class SettingSections
                 }
                 else
                 {
-                    log($"settings file: \"{key.Path}\" is not true or false; using true");
+                    log($"settings file: \"{key.Path}\" is not true or false; using the default");
                 }
             }
         }
@@ -103,7 +103,7 @@ internal static class SettingSections
                 log($"settings file: \"{key.Path}\" is not an object like {{ \"on\": true, \"volume\": 100 }}; using the default");
                 continue;
             }
-            var setting = CueSetting.Default;
+            var setting = CueSetting.DefaultFor(cue);
             if (value.TryGetProperty("on", out var on))
             {
                 if (on.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -112,7 +112,7 @@ internal static class SettingSections
                 }
                 else
                 {
-                    log($"settings file: \"{key.Path}.on\" is not true or false; using true");
+                    log($"settings file: \"{key.Path}.on\" is not true or false; using the default");
                 }
             }
             if (value.TryGetProperty("volume", out var volume))

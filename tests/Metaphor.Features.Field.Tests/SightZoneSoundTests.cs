@@ -16,12 +16,12 @@ public sealed class SightZoneSoundTests
     private readonly long now = 1000;
 
     [Fact]
-    public void TheSettingReadsEachSoundAndDefaultsToThePulse()
+    public void TheSettingReadsEachSoundAndDefaultsToTheMarimba()
     {
-        // By ear 2026-12-05: the hum was piercing and the thump too muffled, so the pulse is the default.
+        // By ear 2026-12-05 the pulse became the default; by ear 2026-12-21 the maintainer picked the marimba (#2487).
         var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>()), [SightZoneSounds.Choice]);
 
-        Assert.Equal(SightZoneSound.Pulse, SightZoneSounds.From(ModSettings.Defaults));
+        Assert.Equal(SightZoneSound.Marimba, SightZoneSounds.From(ModSettings.Defaults));
         foreach (var sound in Enum.GetValues<SightZoneSound>())
         {
             var name = SightZoneSounds.Choice.Names[(int)sound];
@@ -30,12 +30,28 @@ public sealed class SightZoneSoundTests
         }
     }
 
+    // #2487: a player whose file saves a sound keeps it and is told once the marimba is now recommended; one with no
+    // saved sound just gets the marimba, and says nothing.
+    [Fact]
+    public void ASavedPulseStaysAndIsToldTheMarimbaIsRecommended()
+    {
+        var catalogue = SettingCatalogue.From([], [SightZoneSounds.Choice]);
+        var saved = ModSettings.Parse("""{ "field": { "sightZoneSound": "pulse" } }""", catalogue, _ => { });
+
+        Assert.Equal(SightZoneSound.Pulse, SightZoneSounds.From(saved));
+        Assert.Equal(("default-changed-field.sightZoneSound",
+            "marimba is now the recommended sight zone sound. Yours stays pulse. " +
+            "To try marimba, change Sight zone sound in settings."), saved.DefaultChange(SightZoneSounds.Choice));
+        Assert.Null(ModSettings.Parse("{}", catalogue, _ => { }).DefaultChange(SightZoneSounds.Choice));
+    }
+
     [Theory]
     [InlineData(SightZoneSound.Pulse, "sight-zone-pulse.wav")]
     [InlineData(SightZoneSound.Thump, "sight-zone-thump.wav")]
     [InlineData(SightZoneSound.Swell, "sight-zone-swell.wav")]
     [InlineData(SightZoneSound.Sizzle, "sight-zone.wav")]
     [InlineData(SightZoneSound.Hum, "sight-zone-hum.wav")]
+    [InlineData(SightZoneSound.Marimba, "sight-zone-marimba.wav")]
     public void TheWarningHoldsTheChosenSoundsFile(SightZoneSound sound, string file)
     {
         var warning = new SightZoneWarning(
@@ -50,7 +66,7 @@ public sealed class SightZoneSoundTests
     }
 
     [Fact]
-    public void WithNoChoiceGivenTheWarningHoldsThePulse()
+    public void WithNoChoiceGivenTheWarningHoldsTheMarimba()
     {
         var warning = new SightZoneWarning(
             field, cues, () => now, () => true, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
@@ -59,7 +75,7 @@ public sealed class SightZoneSoundTests
 
         warning.Check();
 
-        Assert.Equal("sight-zone-pulse.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
+        Assert.Equal("sight-zone-marimba.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
     }
 
     // Measured as the mixer reads each file: folded to mono, RMS over the whole loop.
@@ -80,6 +96,25 @@ public sealed class SightZoneSoundTests
         var step = candidate.Zip(candidate.Skip(1), (a, b) => Math.Abs(b - a)).Max();
         Assert.True(Math.Abs(candidate[0] - candidate[^1]) <= step, $"{sound} loop seam jumped");
         Assert.True(candidate.Max(Math.Abs) < 0.9, $"{sound} peaks too near full scale");
+    }
+
+    // #2487: the marimba plays only the pulse's 0.4 s, so it is matched to the pulse over those, not over the 2 s file;
+    // it fits them and ends in silence with no click, and stays clear of full scale.
+    [Fact]
+    public void TheMarimbaMatchesThePulsesLevelOverTheFirstFourHundredMillisecondsAndEndsSilent()
+    {
+        var marimba = Shipped(SightZoneSound.Marimba);
+        var pulse = Shipped(SightZoneSound.Pulse);
+        var played = SightZoneWarning.PulseMilliseconds * 44100 / 1000;
+
+        var decibels = 20 * Math.Log10(Rms(marimba.Take(played).ToArray()) / Rms(pulse.Take(played).ToArray()));
+        Assert.InRange(decibels, -0.1, 0.1);
+        Assert.All(marimba.Skip(played), sample => Assert.Equal(0f, sample));
+        // The last played samples have faded out.
+        Assert.True(marimba.Skip(played - 20).Take(20).Max(Math.Abs) < 1e-3, "marimba doesn't fade out");
+        Assert.True(marimba.Max(Math.Abs) < 0.9, "marimba peaks too near full scale");
+        // Two notes, the second 0.17 s after the first and lower: each strike's own peak stands clear of the silence.
+        Assert.True(marimba.Skip(7497).Take(900).Max(Math.Abs) > 0.05, "no second strike");
     }
 
     // By ear 2026-12-03 and 2026-12-04 the swell still sounded crackly and too quiet: the hum is louder by a set amount,
