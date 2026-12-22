@@ -253,7 +253,7 @@ public sealed class ScreenKeysTests
             _ => null);
         var screenKeys = WithTree();
         var onOpen = new ScreenKeysOnOpen(
-            () => screenKeys.GameTip(InputDevice.Keyboard), said, () => open, TitleMenuFocus.Screen, Tips());
+            () => screenKeys.GameTip(InputDevice.Keyboard), said, () => open, TitleMenuFocus.Screen, Tips(), _ => true);
 
         currentClass = CursorScreens.AcademiaDetailsClass;
         onOpen.Observe(new ScreenEvent(
@@ -323,10 +323,28 @@ public sealed class ScreenKeysTests
         },
         _ => null);
 
+    private string? up;
+
     private ScreenKeysOnOpen OnOpen(TipStore tips)
     {
         var screenKeys = Build();
-        return new ScreenKeysOnOpen(() => screenKeys.GameTip(device), said, () => open, TitleMenuFocus.Screen, tips);
+        return new ScreenKeysOnOpen(() => screenKeys.GameTip(device), said, () => open, TitleMenuFocus.Screen, tips, shown => shown.ScreenClass == up);
+    }
+
+    // #2490: a tip held back is asked whether its own screen is still up.
+    [Fact]
+    public void ATipFitsOnlyWhileItsOwnScreenIsUp()
+    {
+        places = KeyPlaces.Menu;
+        bound = Pads(0x4000, 0x2000);
+        open = true;
+        OnOpen(Tips()).Observe(Event(Items));
+        var tip = Assert.Single(said.Said).Tip!;
+
+        up = Items.ScreenClass;
+        Assert.True(tip.Fits());
+        up = "CommonTalkChoice@ope@ui@app";
+        Assert.False(tip.Fits());
     }
 
     // #2101: the level-up points follow a battle, where the menus read closed.

@@ -117,6 +117,10 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
     /// <summary>Said by the objective key when the objective's places aren't ones the pin can rest on yet.</summary>
     public const string NotAvailableText = "The objective's place isn't available yet";
 
+    /// <summary>Whether the map drew within <see cref="UpMilliseconds"/>, the list on or off, read without the lock: for a
+    /// tip held back (<see cref="Metaphor.Core.Announcements.TipLine.Fits"/>).</summary>
+    internal bool Showing => clock() - Volatile.Read(ref lastShown) < UpMilliseconds;
+
     /// <summary>Whether the map has shown a frame in the last <see cref="UpMilliseconds"/>.</summary>
     public bool IsUp
     {

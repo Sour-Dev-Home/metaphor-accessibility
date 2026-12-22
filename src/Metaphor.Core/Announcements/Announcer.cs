@@ -22,10 +22,14 @@ public sealed record Announcement(string Text, bool Interrupt, bool Private = fa
     /// only a later set of the same source replaces it.</summary>
     public SpeechSet? Set { get; init; }
 
-    /// <summary>Called once, on whatever thread, when the speech policy drops the line unsaid after holding it waiting
-    /// (replaced, stale, dropped by a focus move or a stop): #1385's first-time tips are heard only once said. Never
+    /// <summary>Called once, on whatever thread, when the speech policy or a hold drops the line unsaid after holding it
+    /// waiting (no longer fitting, replaced, stale, dropped by a focus move or a stop): #1385's first-time tips are heard only once said. Never
     /// called for a line passed on, nor for one filtered as an exact repeat of the line just said.</summary>
     public Action? OnDropped { get; init; }
+
+    /// <summary>Set on a tip (#2490): the voice hold says it only if it still fits, after the lines the player needs now.
+    /// Null for any other line.</summary>
+    public TipLine? Tip { get; init; }
 
     /// <summary>The announcement as a record would show it: for a private one, its length only.</summary>
     public override string ToString() => (Private

@@ -143,9 +143,9 @@ public sealed class TipStoreTests
     }
 
     [Fact]
-    public void ATipReplacedWhileWaitingByAnotherIsNotHeard()
+    public void TwoTipsWaitingAreSaidInTurnNeitherReplacingTheOther()
     {
-        // The second tip's line takes the first's place in the policy, inside the store's own Say.
+        // #2490: four tips held together replaced each other in the policy, and were never said.
         var time = new Announcements.ManualClock();
         progress.Speaking = true;
         using var policy = new SpeechPolicy(said, progress, () => true, time);
@@ -156,10 +156,117 @@ public sealed class TipStoreTests
         progress.Speaking = false;
         time.Advance(PacedBackend.Settle);
         time.Tick();
+        time.Advance(PacedBackend.Settle);
+        time.Tick();
 
-        Assert.Equal(["Two."], said.Said.Select(line => line.Text));
+        Assert.Equal(["One.", "Two."], said.Said.Select(line => line.Text));
+    }
+
+    // #2490: the tips behind the voice hold and the speech policy, as the composition chains them.
+    private sealed class Chain : IDisposable
+    {
+        public Chain(TipStoreTests test)
+        {
+            Policy = new SpeechPolicy(test.said, test.progress, () => true, Time);
+            Hold = new VoiceHold(Policy, () => Voice, () => true, Time);
+            Tips = new TipStore(() => test.Current, test.Set, test.progress, Time);
+            progress = test.progress;
+        }
+
+        private readonly FakeProgress progress;
+
+        public Announcements.ManualClock Time { get; } = new();
+
+        public bool Voice { get; set; } = true;
+
+        public SpeechPolicy Policy { get; }
+
+        public VoiceHold Hold { get; }
+
+        public TipStore Tips { get; }
+
+        /// <summary>Lets <paramref name="time"/> pass, with the backend <paramref name="speaking"/>.</summary>
+        public void Pass(TimeSpan time, bool? speaking)
+        {
+            progress.Speaking = speaking;
+            for (var passed = TimeSpan.Zero; passed < time; passed += TipStore.PollInterval)
+            {
+                Time.Advance(TipStore.PollInterval);
+                Time.Tick();
+                Tips.Tick();
+            }
+        }
+
+        public void Dispose()
+        {
+            Hold.Dispose();
+            Policy.Dispose();
+        }
+    }
+
+    private static readonly TimeSpan Second = TimeSpan.FromSeconds(1);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)] // A backend that can't tell marks a tip heard as it is queued, but not one held back.
+    public void AHeldTipWhoseScreenClosedIsNotHeardAndIsSaidWhenItOpensAgain(bool? quiet)
+    {
+        using var chain = new Chain(this);
+        var up = true;
+        progress.Speaking = quiet;
+        chain.Tips.Say("a", "One.", chain.Hold, fits: () => up);
+        chain.Pass(Second, quiet);
         Assert.False(Current.HasHeardTip("a"));
-        Assert.True(tips.Say("a", "One.", policy));
+
+        up = false;
+        chain.Voice = false;
+        chain.Pass(2 * Second, quiet);
+        Assert.Empty(said.Said);
+        Assert.False(Current.HasHeardTip("a"));
+
+        up = true;
+        Assert.True(chain.Tips.Say("a", "One.", chain.Hold, fits: () => up));
+        Assert.Equal("One.", Assert.Single(said.Said).Text);
+    }
+
+    [Fact]
+    public void SpeechAndCutsWhileATipIsHeldDoNotCountAsIts()
+    {
+        using var chain = new Chain(this);
+        progress.Speaking = false;
+        chain.Tips.Say("a", "One.", chain.Hold);
+        chain.Pass(Second, true); // Another line is said to its end,
+        chain.Pass(Second, false);
+        Assert.False(Current.HasHeardTip("a"));
+        progress.Cuts++; // and a press cuts the next.
+        chain.Pass(Second, false);
+
+        chain.Voice = false;
+        chain.Pass(2 * Second, false);
+        Assert.Single(said.Said);
+        Assert.False(Current.HasHeardTip("a")); // Handed on, not yet seen speaking.
+        chain.Pass(Second, true);
+        chain.Pass(Second, false);
+
+        Assert.True(Current.HasHeardTip("a"));
+    }
+
+    [Fact]
+    public void TipsHeldTogetherMarkOnlyTheOnesSaidAsHeard()
+    {
+        using var chain = new Chain(this);
+        progress.Speaking = false;
+        chain.Tips.Say("a", "One.", chain.Hold);
+        chain.Tips.Say("b", "Two.", chain.Hold);
+        chain.Tips.Say("c", "Three.", chain.Hold);
+        chain.Voice = false;
+        chain.Pass(TimeSpan.FromSeconds(1.2), false);
+        chain.Pass(TimeSpan.FromSeconds(6), true); // The first takes so long that the rest go stale.
+        chain.Pass(2 * Second, false);
+
+        Assert.Equal(["One."], said.Said.Select(line => line.Text));
+        Assert.Equal(["a"], Current.HeardTips);
+        Assert.True(chain.Tips.Say("b", "Two.", chain.Hold));
     }
 
     [Fact]

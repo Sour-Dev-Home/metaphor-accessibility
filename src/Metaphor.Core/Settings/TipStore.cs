@@ -19,7 +19,9 @@ namespace Metaphor.Core.Settings;
 /// <c>NvdaController3</c>), or a tip waits past <see cref="MaxWait"/> as a stuck "speaking" would, it is heard when
 /// queued, as before. A write that fails is still remembered for this run, so the tip doesn't repeat on every trigger;
 /// it is said again next launch. A tip is a <see cref="SpeechKind.Help"/> line; one the speech policy drops unsaid,
-/// such as by a focus move, is re-armed, unheard, so its next trigger says it (#1385). <see cref="Replay"/> forgets every
+/// such as by a focus move, is re-armed, unheard, so its next trigger says it (#1385). While the voice hold keeps a tip
+/// back (#2490), nothing said counts for it or against it: it is timed from when the hold hands it on. Each tip is a
+/// <see cref="SpeechSet"/> of its own, so two waiting tips are said in turn rather than one replacing the other. <see cref="Replay"/> forgets every
 /// tip. Safe to call from several threads.</summary>
 public sealed class TipStore
 {
@@ -83,8 +85,10 @@ public sealed class TipStore
     /// <summary>Says <paramref name="text"/> queued through <paramref name="announcer"/> if the tip
     /// <paramref name="id"/> is still due, and remembers it once heard. False when it was already heard, is pending, was cut
     /// and is not yet due a retry (or has had it), or the text is empty. With <paramref name="inFull"/>, a cut at any
-    /// point leaves it unheard, not only one within <see cref="EarlyCut"/>: for a tip whose point comes last.</summary>
-    public bool Say(string id, string? text, IAnnouncer announcer, bool inFull = false)
+    /// point leaves it unheard, not only one within <see cref="EarlyCut"/>: for a tip whose point comes last.
+    /// <paramref name="fits"/> is <see cref="TipLine.Fits"/>, for a tip tied to a screen: when a hold hands the tip on
+    /// after the screen closed, it is dropped unheard, for the next trigger (#2490).</summary>
+    public bool Say(string id, string? text, IAnnouncer announcer, bool inFull = false, Func<bool>? fits = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -112,27 +116,30 @@ public sealed class TipStore
             // Before the tip is queued, so a cut that lands between the two counts against it.
             var cuts = progress.Cuts;
             var canTell = progress.IsSpeaking() is not null;
-            var tip = new Pending(id, cuts, clock.GetTimestamp(), inFull);
+            var tip = new Pending(id, cuts, clock.GetTimestamp(), inFull, Mark) { Fits = fits ?? (() => true) };
             latest[id] = tip;
-            if (canTell)
-            {
-                pending.Add(tip);
-                Volatile.Write(ref pendingCount, pending.Count);
-            }
-            else
-            {
-                MarkHeard(id);
-            }
+            pending.Add(tip);
+            Volatile.Write(ref pendingCount, pending.Count);
             announcer.Announce(new Announcement(text, Interrupt: false)
             {
                 Kind = SpeechKind.Help,
                 OnDropped = () => Rearm(tip),
+                Tip = tip,
+                Set = new SpeechSet($"tip {id}"),
             });
+            if (!canTell && !tip.Waiting && pending.Remove(tip))
+            {
+                Volatile.Write(ref pendingCount, pending.Count);
+                MarkHeard(id);
+            }
             return true;
         }
     }
 
-    // The speech policy dropped the tip unsaid (#1385: a focus move drops waiting help): it isn't heard, so the next
+    // Where the speech stands as a hold hands a tip on. No lock of ours: a hold's thread calls it.
+    private (long Cuts, long At) Mark() => (progress.Cuts, clock.GetTimestamp());
+
+    // The speech policy or a hold dropped the tip unsaid (#1385: a focus move drops waiting help): it isn't heard, so the next
     // trigger says it, with no wait and not counted as a retry.
     private void Rearm(Pending tip)
     {
@@ -177,6 +184,11 @@ public sealed class TipStore
             for (var i = pending.Count - 1; i >= 0; i--)
             {
                 var tip = pending[i];
+                if (tip.Waiting)
+                {
+                    continue; // Held back: whatever is said or cut now isn't it.
+                }
+                tip.Restart();
                 if (cuts != tip.Cuts)
                 {
                     if (tip.SpokeAt is { } last && tip.QuietAt is { } quiet && clock.GetElapsedTime(last, quiet) >= CutGrace)
@@ -277,17 +289,43 @@ public sealed class TipStore
     private void MarkHeard(string id) =>
         set([ModSettings.TipsHeardKey], ModSettings.TipsJson(settings().HeardTips.Append(id)));
 
-    /// <summary>A tip queued and not yet heard: the cuts when it was queued, when, and the last poll that read
-    /// "speaking".</summary>
-    private sealed class Pending(string id, long cuts, long queued, bool inFull)
+    /// <summary>A tip queued and not yet heard: the cuts when it was queued, or when a hold handed it on, when, and the
+    /// last poll that read "speaking".</summary>
+    private sealed class Pending(string id, long cuts, long queued, bool inFull, Func<(long Cuts, long At)> mark) : TipLine
     {
+        private (long Cuts, long At) released;
+        private volatile bool restart;
+        private volatile bool waiting;
+
+        /// <summary>Whether a hold keeps it back.</summary>
+        public bool Waiting => waiting;
+
         public string Id { get; } = id;
-        public long Cuts { get; } = cuts;
-        public long Queued { get; } = queued;
+        public long Cuts { get; private set; } = cuts;
+        public long Queued { get; private set; } = queued;
         public bool InFull { get; } = inFull;
         public long? StartedAt { get; set; }
         public long? SpokeAt { get; set; }
         public long? QuietAt { get; set; }
         public bool Dropped { get; set; }
+
+        public override void Held() => waiting = true;
+
+        public override void Released()
+        {
+            released = mark();
+            restart = true;
+            waiting = false; // Last: whoever reads it false reads the rest.
+        }
+
+        /// <summary>Times the tip from when a hold handed it on, once, if one did.</summary>
+        public void Restart()
+        {
+            if (restart)
+            {
+                restart = false;
+                (Cuts, Queued) = released;
+            }
+        }
     }
 }

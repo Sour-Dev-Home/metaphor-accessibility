@@ -26,6 +26,10 @@ internal static class ScreenKeysWiring
         screens.Observe(new ScreenKeysOnOpen(
             () => screenKeys.GameTip(context.LastDevice.Known),
             context.Output(MenusFeature.ScreenKeysOnOpen).Through(context.Reader),
-            () => screens.MenusOpen, TitleMenuFocus.Screen, context.Tips));
+            () => screens.MenusOpen, TitleMenuFocus.Screen, context.Tips,
+            // Nothing leaves a screen shown outside the menus, such as a yes/no dialog: its cursor going quiet tells it
+            // closed, as far as we know (CursorEvents.CalledRecently, #247).
+            shown => screens.CurrentClass == shown.ScreenClass
+                && !(shown.Screen?.OutsideMenus == true && context.Cursors.WentQuiet(shown.ScreenClass))));
     }
 }

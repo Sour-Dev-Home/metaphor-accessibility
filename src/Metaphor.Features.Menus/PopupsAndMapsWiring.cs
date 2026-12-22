@@ -100,7 +100,9 @@ internal static class PopupsAndMapsWiring
             {
                 if (settings.Current.IsOn(CampMenusFeature.TravelMap))
                 {
-                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(CampMenusFeature.TravelMap).Now);
+                    tips.Say(
+                        WorldMapTip.Id, WorldMapTip.Text, context.Output(CampMenusFeature.TravelMap).Now,
+                        fits: () => context.Find<TravelMapList>()?.Showing != false);
                 }
             },
         });

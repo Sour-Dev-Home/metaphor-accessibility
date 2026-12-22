@@ -96,7 +96,7 @@ internal static class SettingsMenuWiring
             Opened = () =>
             {
                 var say = context.Output(MenusFeature.SettingsMenu).Now;
-                tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, say);
+                tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, say, fits: () => context.Find<SettingsMenu>()?.OpenNow != false);
                 // A saved choice that differs from a recommended new default is told once, never changed (#1662).
                 foreach (var choice in settings.Catalogue.Choices)
                 {

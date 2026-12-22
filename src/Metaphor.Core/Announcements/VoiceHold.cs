@@ -9,7 +9,9 @@ namespace Metaphor.Core.Announcements;
 /// times them as fresh. Every other line, urgent and dialogue lines among them, passes at once. While a line waits, a
 /// later notice waits behind it. The voice read is a timer (<see cref="Input.DialogueVoiceClock"/>), so a hold that
 /// ends early or late is a by-ear question; <see cref="Log"/> says each release and why. A voice read of null (unread,
-/// or no dialogue line up) holds nothing. Thread-safe; lines are handed on outside the lock.</summary>
+/// or no dialogue line up) holds nothing. A held tip (<see cref="Announcement.Tip"/>, #2490) waits
+/// <see cref="TipSettle"/> more once the voice ends, so a choice opening then is said first, and is dropped, told by its
+/// <see cref="Announcement.OnDropped"/>, if it no longer fits (<see cref="TipLine.Fits"/>) when it is handed on. Thread-safe; lines are handed on outside the lock.</summary>
 public sealed class VoiceHold : IAnnouncer, IDisposable
 {
     /// <summary>The longest a notice waits for a voice.</summary>
@@ -18,14 +20,22 @@ public sealed class VoiceHold : IAnnouncer, IDisposable
     /// <summary>How often held notices check the voice.</summary>
     public static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(100);
 
+    /// <summary>How long no voice must have played before a held tip goes on. The one case measured: on
+    /// 2026-12-22 (mod 030f4051, game build 548ddc95), a new game's name confirmed while the voice played, the report log
+    /// (<c>report-log.txt</c>) had the hold's release at 71467 ms and the speech timing log
+    /// (<see cref="SpeechTiming.FileName"/>) the first choice's line at 71801 ms. That a second covers every choice is
+    /// <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public static readonly TimeSpan TipSettle = TimeSpan.FromSeconds(1);
+
     private readonly Lock gate = new();
     private readonly IAnnouncer next;
     private readonly Func<bool?> voicePlaying;
     private readonly Func<bool> on;
     private readonly TimeProvider clock;
     private readonly List<(Announcement Line, long Since)> held = [];
-    private readonly Queue<Announcement> outbox = new();
+    private readonly Queue<(Announcement Line, bool Held)> outbox = new();
     private ITimer? timer;
+    private long? quietSince;
     private bool draining;
     private bool disposed;
 
@@ -84,39 +94,46 @@ public sealed class VoiceHold : IAnnouncer, IDisposable
         {
             if (on() && Holds(announcement) && (held.Count > 0 || voicePlaying() is true))
             {
+                announcement.Tip?.Held();
                 held.Add((announcement, clock.GetTimestamp()));
                 Due();
             }
             else
             {
-                outbox.Enqueue(announcement);
+                outbox.Enqueue((announcement, false));
             }
         }
         Drain();
     }
 
     /// <summary>Drops every held line, telling each: the player asked for silence.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A handler's failure must not stop the speech or the others.")]
     public void Clear()
     {
         List<Announcement> dropped;
         lock (gate)
         {
-            dropped = held.Select(line => line.Line).Concat(outbox).ToList();
+            dropped = held.Select(line => line.Line).Concat(outbox.Select(line => line.Line)).ToList();
             held.Clear();
+            quietSince = null;
             outbox.Clear();
             StopPoll();
         }
-        foreach (var handler in dropped.Select(line => line.OnDropped).OfType<Action>())
+        foreach (var line in dropped)
         {
-            try
-            {
-                handler();
-            }
-            catch (Exception)
-            {
-                // Nothing to tell: the line was dropped either way.
-            }
+            TellDropped(line);
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031", Justification = "A handler's failure must not stop the speech or the others.")]
+    private static void TellDropped(Announcement line)
+    {
+        try
+        {
+            line.OnDropped?.Invoke();
+        }
+        catch (Exception)
+        {
+            // Nothing to tell: the line was dropped either way.
         }
     }
 
@@ -151,36 +168,39 @@ public sealed class VoiceHold : IAnnouncer, IDisposable
         }
     }
 
-    // Under the lock: moves the lines due to the outbox, all when the voice ended or the hold is off, else those held
-    // for the cap (a prefix, as they wait in order), and polls while any wait.
+    // Under the lock: moves the lines due to the outbox, and polls while any wait. All are due when the hold is off; once
+    // the voice ended all but the tips, which wait for it to stay quiet; else those held for the cap.
     private void Due()
     {
-        var count = 0;
+        var now = clock.GetTimestamp();
+        Predicate<(Announcement Line, long Since)> due;
         string why;
         if (!on() || voicePlaying() is not true)
         {
-            count = held.Count;
+            quietSince ??= now;
+            var settled = !on() || clock.GetElapsedTime(quietSince.Value, now) >= TipSettle;
+            due = line => settled || line.Line.Tip is null;
             why = "voice ended";
         }
         else
         {
-            while (count < held.Count && clock.GetElapsedTime(held[count].Since) > Cap)
-            {
-                count++;
-            }
+            quietSince = null;
+            due = line => clock.GetElapsedTime(line.Since, now) > Cap;
             why = "cap";
         }
-        if (count > 0)
+        var released = held.FindAll(due);
+        if (released.Count > 0)
         {
-            Log($"voice hold: released {count} after {(long)clock.GetElapsedTime(held[0].Since).TotalMilliseconds} ms, {why}");
-            foreach (var (line, _) in held.Take(count))
+            Log($"voice hold: released {released.Count} after {(long)clock.GetElapsedTime(released[0].Since, now).TotalMilliseconds} ms, {why}");
+            foreach (var (line, _) in released)
             {
-                outbox.Enqueue(line);
+                outbox.Enqueue((line, true));
             }
-            held.RemoveRange(0, count);
+            held.RemoveAll(due);
         }
         if (held.Count == 0 || disposed)
         {
+            quietSince = null;
             StopPoll();
         }
         else
@@ -206,6 +226,7 @@ public sealed class VoiceHold : IAnnouncer, IDisposable
         while (true)
         {
             Announcement line;
+            bool waited;
             lock (gate)
             {
                 if (outbox.Count == 0)
@@ -213,10 +234,20 @@ public sealed class VoiceHold : IAnnouncer, IDisposable
                     draining = false;
                     return;
                 }
-                line = outbox.Dequeue();
+                (line, waited) = outbox.Dequeue();
             }
             try
             {
+                if (waited && line.Tip is { } tip)
+                {
+                    if (!tip.Fits())
+                    {
+                        Log("voice hold: dropped a tip that no longer fits");
+                        TellDropped(line);
+                        continue;
+                    }
+                    tip.Released();
+                }
                 next.Announce(line);
             }
             catch
