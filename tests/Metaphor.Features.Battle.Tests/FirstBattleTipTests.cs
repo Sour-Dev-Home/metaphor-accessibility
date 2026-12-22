@@ -44,6 +44,19 @@ public sealed class FirstBattleTipTests
         Assert.Empty(said.Said);
     }
 
+    // #2490: held back by a voice, it is said only if the battle still runs.
+    [Fact]
+    public void ItFitsOnlyInABattle()
+    {
+        scene.On = true;
+        Frames(Tip(), 3_000);
+        var tip = Assert.Single(said.Said).Tip!;
+
+        Assert.True(tip.Fits());
+        scene.On = false;
+        Assert.False(tip.Fits());
+    }
+
     [Fact]
     public void TheFirstBattleSaysTheWheelQueuedAndOnlyOnce()
     {

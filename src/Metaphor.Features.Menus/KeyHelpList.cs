@@ -108,6 +108,10 @@ public sealed class KeyHelpList : IInputControls, IInputBlock
     /// <summary>Told the kind of failure that closed it, for a log.</summary>
     public Action<string> Failed { get; init; } = _ => { };
 
+    /// <summary><see cref="IsOpen"/> without its lock, which is held while it speaks: for a tip held back
+    /// (<see cref="Metaphor.Core.Announcements.TipLine.Fits"/>).</summary>
+    internal bool OpenNow => Volatile.Read(ref open);
+
     /// <summary>Whether the list is open.</summary>
     public bool IsOpen
     {

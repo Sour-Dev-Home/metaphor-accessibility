@@ -33,7 +33,8 @@ internal static class TravelMapWiring
             () => settings.Current is var now && now.IsOn(CampMenusFeature.TravelMap)
                 && now.IsOn(CampMenusFeature.TravelMapList))
         {
-            FirstOpen = text => tips.Say(TravelMapList.TipId, text, output.Now),
+            FirstOpen = text => tips.Say(
+                TravelMapList.TipId, text, output.Now, fits: () => context.Find<TravelMapList>()?.Showing != false),
             KeyNames = () => (MenuKeys.TravelMapNext.Keys(settings.Current), MenuKeys.TravelMapPrevious.Keys(settings.Current)),
             Jumped = destination.Quiet,
             Opened = destination.QueueNext,

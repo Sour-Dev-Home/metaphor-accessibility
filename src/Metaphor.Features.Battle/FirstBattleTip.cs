@@ -97,7 +97,7 @@ public sealed class FirstBattleTip : IInputControls
         }
         if (scene.InBattle())
         {
-            tips.Say(TipId, Text(settings()), announcer);
+            tips.Say(TipId, Text(settings()), announcer, fits: scene.InBattle);
         }
     }
 }

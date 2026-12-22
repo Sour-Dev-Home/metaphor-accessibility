@@ -199,6 +199,122 @@ public sealed class VoiceHoldTests : IDisposable
         }
     }
 
+    private static Announcement Tip(string text, Func<bool>? fits = null, Action? dropped = null) =>
+        Line(text, SpeechKind.Help) with { Tip = new TipLine { Fits = fits ?? (() => true) }, OnDropped = dropped };
+
+    private void Settle()
+    {
+        clock.Tick(); // The poll that finds the voice over.
+        clock.Advance(VoiceHold.TipSettle);
+        clock.Tick();
+    }
+
+    // #2490: the name entry's keys were said at the first choice, after its screen had closed.
+    [Fact]
+    public void AHeldTipWhoseScreenClosedIsDroppedAndTold()
+    {
+        var up = true;
+        var told = 0;
+        hold.Announce(Tip("Keys on the name entry", () => up, () => told++));
+
+        up = false;
+        voice = false;
+        Settle();
+
+        Assert.Empty(Said());
+        Assert.Equal(1, told);
+        Assert.Equal(0, hold.Held);
+        Assert.False(clock.AnyRunning);
+    }
+
+    [Fact]
+    public void AHeldTipThatStillFitsIsSaidOnceTheVoiceHasStayedQuiet()
+    {
+        hold.Announce(Tip("Keys here", () => true));
+
+        voice = false;
+        clock.Tick();
+        clock.Advance(VoiceHold.TipSettle - VoiceHold.Poll);
+        clock.Tick();
+        Assert.Empty(Said());
+
+        clock.Advance(VoiceHold.Poll);
+        clock.Tick();
+        Assert.Equal(["Keys here"], Said());
+        Assert.False(clock.AnyRunning);
+    }
+
+    // #2490: the choice's line came 335 ms after the hold ended, behind the tip (measured at VoiceHold.TipSettle).
+    [Fact]
+    public void AChoiceOpeningAsTheHoldEndsIsSaidBeforeTheHeldTips()
+    {
+        hold.Announce(Tip("One"));
+        hold.Announce(Tip("Two"));
+
+        voice = false;
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(335));
+        clock.Tick();
+        hold.Announce(Line("Choice, 2 options", SpeechKind.Dialogue));
+        Settle();
+
+        Assert.Equal(["Choice, 2 options", "One", "Two"], Said());
+    }
+
+    [Fact]
+    public void AHeldNoticeStillGoesAsTheVoiceEndsAheadOfAHeldTip()
+    {
+        hold.Announce(Tip("Keys here"));
+        hold.Announce(Line("Grand Trad", SpeechKind.Status));
+
+        voice = false;
+        clock.Tick();
+        hold.Announce(Line("Autosaving", SpeechKind.Status));
+        Assert.Equal(["Grand Trad", "Autosaving"], Said());
+
+        Settle();
+        Assert.Equal(["Grand Trad", "Autosaving", "Keys here"], Said());
+    }
+
+    [Fact]
+    public void AVoiceStartingAgainStartsTheTipsQuietTimeAfresh()
+    {
+        hold.Announce(Tip("Keys here"));
+        voice = false;
+        clock.Tick();
+        voice = true;
+        clock.Advance(VoiceHold.TipSettle);
+        clock.Tick();
+        voice = false;
+        clock.Tick();
+        Assert.Empty(Said());
+
+        Settle();
+        Assert.Equal(["Keys here"], Said());
+    }
+
+    [Fact]
+    public void ATipHeldPastTheCapIsSaidOverTheVoiceOnlyIfItFits()
+    {
+        hold.Announce(Tip("Closed", () => false));
+        hold.Announce(Tip("Open"));
+
+        clock.Advance(VoiceHold.Cap + VoiceHold.Poll);
+        clock.Tick();
+
+        Assert.Equal(["Open"], Said());
+    }
+
+    [Fact]
+    public void ATipNotHeldIsSaidAtOnceUnasked()
+    {
+        voice = false;
+
+        hold.Announce(Tip("Keys here", () => false));
+
+        Assert.Equal(["Keys here"], Said());
+    }
+
     [Fact]
     public void ClearDropsWhatWaitsAndTellsIt()
     {

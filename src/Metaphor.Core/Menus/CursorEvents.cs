@@ -159,6 +159,24 @@ public sealed class CursorEvents
         return Asked(screenClass, () => ClassCalled(screenClass));
     }
 
+    /// <summary>Whether a cursor of <paramref name="screenClass"/> was called before and has since gone quiet, as a
+    /// closed screen's does (<see cref="CalledRecently"/>). False for a class never seen here, such as one a screen is
+    /// given after the hook.</summary>
+    public bool WentQuiet(string screenClass)
+    {
+        ArgumentNullException.ThrowIfNull(screenClass);
+        return Asked("quiet " + screenClass, () => ClassQuiet(screenClass));
+    }
+
+    private bool ClassQuiet(string screenClass)
+    {
+        var now = millisecondsNow();
+        lock (gate)
+        {
+            return lastByClass.TryGetValue(screenClass, out var calledAt) && now - calledAt >= QuietMilliseconds;
+        }
+    }
+
     private bool ClassCalled(string screenClass)
     {
         var now = millisecondsNow();

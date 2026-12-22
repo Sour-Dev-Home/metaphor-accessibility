@@ -228,7 +228,8 @@ rank-ups and the first-time tips. The rest follow in #1385.
 
 Lines sent as one set pass a `SpeechSet` (`Set = set`, one object for the whole set): no line replaces a line of the
 set while it waits, and only a later set from the same source replaces its waiting lines of that kind. The sets are a settings load or reload, a
-win's results, its level-ups, its rank-ups, and an action's hit lines (a hit carries no action, so each move or item
+win's results, its level-ups, its rank-ups, the lines on mod keys the game has since taken, each first-time tip on its
+own (#2490), and an action's hit lines (a hit carries no action, so each move or item
 banner starts the next set: `BattleBanners.ActionStarted`; that every action shows one is `[NEEDS VERIFICATION]`). A line dropped unsaid has its `OnDropped` called; the tip store uses it
 to re-arm a tip a focus move dropped, so a tip is heard only once said. A kept set (`SpeechSet.Kept`, #1450: a win's
 results) is not cut by the player's own move: the move waits for its line, the latest move in place of any earlier;

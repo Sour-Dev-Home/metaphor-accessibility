@@ -199,6 +199,33 @@ public sealed class GameKeyClashRebindingTests
         Assert.False(line.Interrupt);
     }
 
+    // #2490: said together, the lines replaced each other in the speech policy, and a dropped one never came back.
+    [Fact]
+    public void SeveralTakenKeysAreOneSetAndOneDroppedUnsaidIsSaidAtTheNextScreen()
+    {
+        game = new()
+        {
+            [GameActions.Melee.Id] = new ActionBinding(0, 0, KeyJ),
+            [GameActions.FieldMap.Id] = new ActionBinding(0, 0, KeyJ),
+        };
+        var load = new GameKeyClashOnLoad(
+            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said, TitleMenuFocus.Screen);
+        var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
+        var entered = new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0);
+
+        load.Observe(entered);
+        Assert.Equal(2, said.Said.Count);
+        Assert.NotNull(said.Said[0].Set);
+        Assert.Same(said.Said[0].Set, said.Said[1].Set);
+
+        said.Said[1].OnDropped!();
+        load.Observe(entered);
+        load.Observe(entered);
+
+        Assert.Equal(3, said.Said.Count);
+        Assert.Equal(said.Said[1].Text, said.Said[2].Text);
+    }
+
     [Fact]
     public void TheTitleScreenSaysNothingAndTheNextScreenSaysIt()
     {

@@ -33,6 +33,7 @@ public static class KeyHelpListWiring
             () => PadChords.Of(context.Keys).FirstOrDefault(action => action.Key == MenuKeys.Help));
         IReadOnlyList<int> Chords() => settings.Current.IsOn(SettingsMenuFeature.KeyRebinding)
             ? chords.Value?.Set(settings.Current) ?? [] : [];
+        KeyHelpList? opened = null;
         var list = new KeyHelpList(
             pages.Page, () => Moment(context, help), say, bindings,
             () => settings.Current.IsOn(MenusFeature.KeyHelpList) && settings.Current.IsOn(MenusFeature.KeyHelp))
@@ -48,10 +49,11 @@ public static class KeyHelpListWiring
             Opened = device =>
             {
                 var (id, text) = Tip(device, context.BoundKeys.Pad(GameActions.Cancel));
-                context.Tips.Say(id, text, say);
+                context.Tips.Say(id, text, say, fits: () => opened?.OpenNow != false);
             },
             Failed = kind => context.Report?.Note($"key list: closed on {kind}"),
         };
+        opened = list;
         // As the help key, it leaves each read to the settings menu while a key row waits (#1166).
         context.AddControls(settings.Input(
             MenusFeature.KeyHelpList, new RebindingPause(list, () => settingsMenu.TakesEveryKey)));
