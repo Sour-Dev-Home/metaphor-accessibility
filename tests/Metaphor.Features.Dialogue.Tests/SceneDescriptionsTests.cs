@@ -348,6 +348,16 @@ public sealed class SceneDescriptionsTests
         Assert.Equal("Aster looks up.", history.Latest);
     }
 
+    // #2489: a detail is said because the player pressed the key, so it skips the automatic speech switch.
+    [Fact]
+    public void ADetailCueIsSaidAsTheKeysReading()
+    {
+        descriptions.Cue(Movie, new SceneEntry("cue", "A gull lands.", At: 3, Detail: true));
+
+        Assert.Empty(automatic.Said);
+        Assert.Equal("A gull lands.", Assert.Single(onKey.Said).Text);
+    }
+
     private sealed class Messages : IMessageLookup
     {
         private readonly Dictionary<string, GameMessage> byLabel = new(StringComparer.Ordinal);

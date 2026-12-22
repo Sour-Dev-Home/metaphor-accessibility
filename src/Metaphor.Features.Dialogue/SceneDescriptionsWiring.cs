@@ -85,14 +85,16 @@ internal static class SceneDescriptionsWiring
             DialogueFeature.SceneDescriptions,
             new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), () =>
             {
-                // While a movie waits at a cue the details key lets it go on; otherwise it reads the description.
-                if (!cuePause.Continue())
+                // While a movie waits at a cue the details key lets it go on; while it plays past a detail cue the key
+                // pauses it to read that (#2489); otherwise it reads the description.
+                // A press as a cue has just paused the movie was meant for the playing one: the description reads on.
+                if (!cuePause.JustPaused && !cuePause.Continue() && !cuePause.AskMinor())
                 {
                     descriptions.Details();
                 }
             })
             {
-                AlsoActive = () => cuePause.Holding,
+                AlsoActive = () => cuePause.Holding || cuePause.MinorReady,
             }));
         context.AddControls(context.Settings.Input(
             DialogueFeature.DescriptionFlags,

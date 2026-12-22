@@ -65,6 +65,32 @@ public sealed class MovieCueDescriptionsTests
         Assert.Equal(MovieCueAction.None, pause.Frame(3, 500));
     }
 
+    // #2489, the maintainer's decision of 2026-12-22: only an essential cue pauses by itself. An older card has no
+    // importance, and a value the mod doesn't know loses nothing.
+    [Theory]
+    [InlineData("\"importance\": \"essential\",", true)]
+    [InlineData("\"importance\": \"detail\",", false)]
+    [InlineData("\"importance\": \"other\",", true)]
+    [InlineData("\"importance\": 3,", true)]
+    [InlineData("", true)]
+    public void OnlyADetailCueDoesNotPauseTheMovie(string importance, bool pauses)
+    {
+        var card = SceneCards.Parse(
+            $$"""{"kind": "movie", "entries": [{"type": "cue", "at": 5, {{importance}} "brief": "A gull lands."}]}""", Movie)!;
+        var one = new MovieCueDescriptions(
+            new Dictionary<string, SceneCard> { [Movie] = card }, pause, (scene, entry) => said.Add((scene, entry.Text)));
+        one.Observe(new MessageFileCompiled($"event/{Movie}.msg", 7, ""));
+
+        Assert.Equal(pauses ? MovieCueAction.Pause : MovieCueAction.None, pause.Frame(3, 5.0));
+        Assert.Equal(pauses ? 1 : 0, said.Count);
+        Assert.Equal(!pauses, pause.AskMinor());
+        if (!pauses)
+        {
+            Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 5.1));
+            Assert.Equal([(Movie, "A gull lands.")], said);
+        }
+    }
+
     // #2160, the maintainer's decision of 2026-12-18: a movie with cues has no card before it and no hold at its start;
     // it plays, and the first hold is its first cue.
     [Fact]
@@ -92,6 +118,12 @@ public sealed class MovieCueDescriptionsTests
 
         Assert.False(offCues.CardSkipped(cards[Movie]));
     }
+
+    // The card sums up the whole movie, ending included (#2160), whatever its cues' importance.
+    [Fact]
+    public void AMovieWithOnlyDetailCuesHasNoCardEither() =>
+        Assert.True(cues.CardSkipped(SceneCards.Parse(
+            """{"kind": "movie", "entries": [{"type": "cue", "at": 5, "importance": "detail", "brief": "A gull."}]}""", "x")!));
 
     [Fact]
     public void AMovieWithNoCuesKeepsItsCard() =>

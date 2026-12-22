@@ -6,11 +6,12 @@ namespace Metaphor.Features.Dialogue;
 
 /// <summary>Arms a movie's described moments (#1018, #822's design: pause at a cue, read, resume). When an event file
 /// compiles whose card is a movie with <c>cue</c> entries, the movie just played pauses at each cue's time
-/// (<see cref="MovieCuePause"/>, through the movie playing step's hook) and the cue's description is said; any other
+/// (<see cref="MovieCuePause"/>, through the movie playing step's hook) and the cue's description is said, except at a
+/// <see cref="SceneEntry.Detail"/> cue, which pauses and is said only when the details key asks (#2489); any other
 /// event file drops the cues, so they never land in a movie they don't describe. A movie with cues has no card said
 /// before it and no hold at its start (<see cref="CardSkipped"/>, #2160, the maintainer's decision of 2026-12-18): the
-/// card summed up the whole movie, ending included; it plays and waits at its first cue, and the recap stays on the
-/// details key once it is over.</summary>
+/// card summed up the whole movie, ending included; it plays and waits at its first essential cue, if any, and the
+/// recap stays on the details key once it is over.</summary>
 [FeatureSetting<DialogueFeature>(DialogueFeature.MovieCuePauses)]
 public sealed class MovieCueDescriptions : IMessageFileObserver
 {
@@ -51,7 +52,9 @@ public sealed class MovieCueDescriptions : IMessageFileObserver
             return;
         }
         var cues = card.Cues;
-        pause.Arm([.. cues.Select(cue => cue.At!.Value)], index => say(card.Scene, cues[index]), card.Scene);
+        pause.Arm(
+            [.. cues.Select(cue => cue.At!.Value)], index => say(card.Scene, cues[index]), card.Scene,
+            index => cues[index].Detail);
     }
 
     /// <summary>Whether <paramref name="card"/>'s card goes unsaid before its movie (#2160): a movie with cues, while the

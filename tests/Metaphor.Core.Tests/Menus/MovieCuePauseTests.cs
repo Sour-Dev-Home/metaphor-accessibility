@@ -293,6 +293,178 @@ public sealed class MovieCuePauseTests
         Assert.Equal(0.0, MovieCuePause.FloatInLowHalf(0.0));
     }
 
+    // #2489: a cue only for the key never pauses the movie by itself; the key asks for the latest one passed.
+    private MovieCuePause ArmedWithMinor(double[] cues, params int[] minor)
+    {
+        var pause = new MovieCuePause(() => on, () => now, holdLimitMilliseconds: 60_000);
+        pause.Arm(cues, reached.Add, "e90_001_001", minor.Contains);
+        return pause;
+    }
+
+    [Fact]
+    public void AMinorCueNeitherPausesNorIsSaid()
+    {
+        var pause = ArmedWithMinor([10.0, 20.0], 0);
+
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.0));
+        Assert.Empty(reached);
+        Assert.False(pause.Holding);
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 20.0));
+        Assert.Equal([1], reached);
+    }
+
+    [Fact]
+    public void AskingPausesOnTheNextFrameAndSaysTheLatestMinorCuePassed()
+    {
+        var pause = ArmedWithMinor([10.0, 12.0, 20.0], 0, 1, 2);
+        Assert.False(pause.MinorReady);
+        Assert.False(pause.AskMinor());
+        pause.Frame(3, 10.0);
+        pause.Frame(3, 12.0);
+
+        Assert.True(pause.MinorReady);
+        Assert.True(pause.AskMinor());
+        Assert.Empty(reached);
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 15.0));
+
+        Assert.Equal([1], reached);
+        Assert.True(pause.BlocksPad && pause.BlocksKeys && pause.BlocksMouse);
+        Assert.False(pause.MinorReady);
+        Assert.True(pause.Continue());
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 15.0));
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 15.1));
+        Assert.False(pause.AskMinor());
+    }
+
+    [Fact]
+    public void AnAskedPauseHasTheSameLimit()
+    {
+        var pause = ArmedWithMinor([10.0], 0);
+        pause.Frame(3, 10.0);
+        pause.AskMinor();
+        pause.Frame(3, 10.1);
+
+        now += 59_999;
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.1));
+        now += 1;
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 10.1));
+    }
+
+    [Fact]
+    public void AStopForgetsTheMinorCuesBeforeIt()
+    {
+        var pause = ArmedWithMinor([10.0, 20.0], 0);
+        pause.Frame(3, 10.0);
+        pause.Frame(3, 20.0);
+        pause.Continue();
+        pause.Frame(3, 20.0);
+        pause.Frame(3, 20.1);
+
+        Assert.False(pause.AskMinor());
+    }
+
+    [Fact]
+    public void AskedAsAnotherCueIsDueTheMinorOneIsReadFirstAndTheOtherStillPauses()
+    {
+        var pause = ArmedWithMinor([10.0, 20.0], 0);
+        pause.Frame(3, 10.0);
+        pause.AskMinor();
+
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 20.0));
+        pause.Continue();
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 20.0));
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 20.0));
+        Assert.Equal([0, 1], reached);
+    }
+
+    [Fact]
+    public void JustPausedIsTheFirstMomentOfAPauseNobodyAskedFor()
+    {
+        var pause = ArmedWithMinor([10.0, 20.0], 0);
+        pause.Frame(3, 10.0);
+        Assert.False(pause.JustPaused);
+        pause.AskMinor();
+        pause.Frame(3, 10.1);
+        Assert.False(pause.JustPaused);
+        pause.Continue();
+        pause.Frame(3, 10.1);
+
+        pause.Frame(3, 20.0);
+        now += MovieCuePause.JustPausedMilliseconds - 1;
+        Assert.True(pause.JustPaused);
+        now += 1;
+        Assert.False(pause.JustPaused);
+        Assert.True(pause.Holding);
+    }
+
+    // The movie ended or was skipped: the key must do its usual work, such as the recap.
+    [Fact]
+    public void AMovieThatStoppedSteppingHasNoMinorCueToAskFor()
+    {
+        var pause = ArmedWithMinor([10.0], 0);
+        pause.Frame(3, 10.0);
+        now += MovieCuePause.ContinueGraceMilliseconds;
+        pause.Frame(4, 1.0);
+
+        Assert.False(pause.MinorReady);
+        Assert.False(pause.AskMinor());
+    }
+
+    [Fact]
+    public void WhileTheGamePausesTheMovieNoMinorCueIsAskedForAndAnOldAskIsDropped()
+    {
+        var pause = ArmedWithMinor([10.0], 0);
+        pause.Frame(3, 10.0);
+        Assert.True(pause.AskMinor());
+        pause.Paused(3, paused: true);
+
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.0));
+        Assert.False(pause.MinorReady);
+        now += 5000;
+        pause.Paused(3, paused: false);
+
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.1));
+        Assert.True(pause.MinorReady);
+        Assert.Empty(reached);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ANewMovieForgetsTheLastOnesMinorCueAndAsk(bool armedAgain)
+    {
+        var pause = ArmedWithMinor([10.0], 0);
+        pause.Frame(3, 10.0);
+        pause.AskMinor();
+
+        if (armedAgain)
+        {
+            pause.Arm([5.0], reached.Add);
+        }
+        else
+        {
+            pause.Disarm();
+        }
+
+        Assert.False(pause.MinorReady);
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 1.0));
+        Assert.Empty(reached);
+    }
+
+    [Fact]
+    public void WithTheSettingOffNoMinorCueIsAskedFor()
+    {
+        var pause = ArmedWithMinor([10.0], 0);
+        pause.Frame(3, 10.0);
+        pause.AskMinor();
+
+        on = false;
+
+        Assert.False(pause.AskMinor());
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 10.1));
+        Assert.Empty(reached);
+    }
+
     [Fact]
     public void ArmingRejectsCuesOutOfOrderOrNotFinite()
     {

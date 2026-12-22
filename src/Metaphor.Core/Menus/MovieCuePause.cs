@@ -34,9 +34,10 @@ public enum MovieCueAction
 /// resume): the movie's playing step hands each frame's movie id and time here, on the game's thread, and the hook makes
 /// the pause call this asks for (docs/findings/movie-cue-pause-static.md, game build 548ddc95, Steam 18330018). The cues
 /// are movie times in seconds, armed by the feature that knows the movie about to play; each fires once, in order, one
-/// per pause. They belong to the movie whose play came last within <see cref="PlayBeforeArmMilliseconds"/> before
-/// arming, else to the next one played (#2160: the play comes about 10 ms before the movie's file compiles, and other
-/// movies step beside it, docs/findings/movie-start-order-and-focus-pause-session.md); with no play ever heard, to the
+/// per pause. A minor cue (#2489) never pauses the movie by itself: once passed it waits for <see cref="AskMinor"/>,
+/// until a later one passes or the movie stops. They belong to the movie whose play came last
+/// within <see cref="PlayBeforeArmMilliseconds"/> before arming, else to the next one played (#2160: the play comes about
+/// 10 ms before the movie's file compiles, and other movies step beside it, docs/findings/movie-start-order-and-focus-pause-session.md); with no play ever heard, to the
 /// first movie seen stepping. A held movie resumes on <see cref="Continue"/>, after the hold limit, or as the setting
 /// turns off; the game's own resume of it (its window getting the focus back) is undone on the next frame, with the
 /// limit counted afresh. While it holds, the game gets no pad buttons, no keys and no mouse button presses
@@ -60,6 +61,10 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     /// reach the game again instead of being swallowed up to the hold limit.</summary>
     public const long ContinueGraceMilliseconds = 500;
 
+    /// <summary>How long after a cue pauses the movie by itself <see cref="JustPaused"/> lasts (#2489): a press meant
+    /// for the playing movie lands this late at most, and nobody lets a description go on this soon.</summary>
+    public const long JustPausedMilliseconds = 500;
+
     private readonly Func<bool> on;
     private readonly Func<long> now;
     private readonly long holdLimitMilliseconds;
@@ -72,12 +77,17 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     private int next;
     private int? held;
     private long heldSince;
+    private long? ownPauseAt;
     private bool continueAsked;
     private long continueAskedAt;
     private bool pauseAgain;
     private int? gamePaused;
     private int? lastPlay;
     private long lastPlayAt;
+    private Func<int, bool> isMinor = _ => false;
+    private int? minorPassed;
+    private long? minorAskedAt;
+    private long movieFrameAt;
 
     /// <param name="on">Whether the feature's setting is on; read each frame, so it can change while the game runs.
     /// </param>
@@ -142,6 +152,38 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     /// </summary>
     public bool BlocksMouse => Holding;
 
+    /// <summary>Whether a cue has only just paused the movie by itself (#2489). The details key asks a playing movie for
+    /// its minor cue and lets a held one go on, so a press meant for the first that lands just after such a pause must
+    /// not cut the description that started. Never for a pause the player asked for.</summary>
+    public bool JustPaused
+    {
+        get
+        {
+            lock (gate)
+            {
+                return IsHolding() && ownPauseAt is { } at && now() - at < JustPausedMilliseconds;
+            }
+        }
+    }
+
+    /// <summary>Whether <see cref="AskMinor"/> has a cue to read now (#2489): a minor cue passed since the last stop, in
+    /// a movie that is playing. A movie that ended or was skipped sends no more frames, so after
+    /// <see cref="ContinueGraceMilliseconds"/> without one it has none, and the key does its usual work.</summary>
+    public bool MinorReady
+    {
+        get
+        {
+            lock (gate)
+            {
+                return IsMinorReady();
+            }
+        }
+    }
+
+    private bool IsMinorReady() =>
+        minorPassed is not null && held is null && gamePaused != movie && on() &&
+        now() - movieFrameAt < ContinueGraceMilliseconds;
+
     // Whether input is blocked: a movie is held, not past its limit, and either not yet continued or continued within the
     // grace period (called under the gate).
     private bool IsHolding() =>
@@ -156,6 +198,8 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     private void NewMovie()
     {
         movie = null;
+        minorPassed = null;
+        minorAskedAt = null;
         gamePaused = null;
         if (held is not null && Lapsed())
         {
@@ -200,7 +244,10 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
     /// <param name="cueSeconds">The cue times.</param>
     /// <param name="onReached">Says a cue reached.</param>
     /// <param name="sceneName">The movie's scene, for the report log only.</param>
-    public void Arm(IReadOnlyList<double> cueSeconds, Action<int> onReached, string sceneName = "")
+    /// <param name="minor">Whether the cue at an index is minor (#2489), so said only when the player asks; none is
+    /// when omitted.</param>
+    public void Arm(
+        IReadOnlyList<double> cueSeconds, Action<int> onReached, string sceneName = "", Func<int, bool>? minor = null)
     {
         ArgumentNullException.ThrowIfNull(cueSeconds);
         ArgumentNullException.ThrowIfNull(onReached);
@@ -217,6 +264,7 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
         {
             cues = [.. cueSeconds];
             reached = onReached;
+            isMinor = minor ?? (_ => false);
             scene = sceneName;
             armed = cues.Count > 0;
             next = 0;
@@ -260,6 +308,23 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
                 continueAsked = true;
                 continueAskedAt = now();
             }
+            return true;
+        }
+    }
+
+    /// <summary>The player asks for the latest minor cue passed (#2489): the movie pauses on its next frame and the cue
+    /// is said, held like any other. False when there is none (<see cref="MinorReady"/>), so the key can do its usual
+    /// work. An ask no frame answers within <see cref="ContinueGraceMilliseconds"/> is dropped, so it never pauses the
+    /// movie long after the press; such a press, just after a movie's end, says nothing.</summary>
+    public bool AskMinor()
+    {
+        lock (gate)
+        {
+            if (!IsMinorReady())
+            {
+                return false;
+            }
+            minorAskedAt = now();
             return true;
         }
     }
@@ -316,18 +381,46 @@ public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause, IIn
             {
                 movie = id;
             }
-            if (movie != id || gamePaused == id || next >= cues.Count || seconds < cues[next])
+            if (movie != id || gamePaused == id)
             {
                 return (MovieCueAction.None, null, 0, null);
             }
-            var index = next++;
+            movieFrameAt = now();
+            if (Due(seconds) is not { } index)
+            {
+                return (MovieCueAction.None, null, 0, null);
+            }
             held = id;
             heldSince = now();
+            ownPauseAt = isMinor(index) ? null : heldSince;
             continueAsked = false;
             pauseAgain = false;
+            minorPassed = null;
             return (MovieCueAction.Pause, reached, index,
                 $"movie: hold id={id} {scene} cue {index} of {cues.Count} at {Seconds(seconds)} s, due {Seconds(cues[index])} s");
         }
+    }
+
+    // The cue to pause at now, or null: the minor one the player asked for, before any cue due on this same frame, else
+    // the next that isn't minor. Minor ones passed on the way wait for the key (called under the gate).
+    private int? Due(double seconds)
+    {
+        var asked = minorAskedAt is { } at && now() - at < ContinueGraceMilliseconds;
+        minorAskedAt = null;
+        if (asked && minorPassed is { } minor)
+        {
+            return minor;
+        }
+        while (next < cues.Count && seconds >= cues[next])
+        {
+            var index = next++;
+            if (!isMinor(index))
+            {
+                return index;
+            }
+            minorPassed = index;
+        }
+        return null;
     }
 
     /// <summary>Every call of the movie manager's pause, the mod's own included: a pause the mod didn't ask for holds
