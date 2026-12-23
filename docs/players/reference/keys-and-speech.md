@@ -201,13 +201,14 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 
 ### In the field
 
-- `N` says up to 8 people, doors, chests and enemies, each with its name or kind, then how far and which way, such as
+- `N` says up to 8 people, doors, chests and items, each with its name or kind, then how far and which way, such as
   "Chest, 4 steps ahead-left". Ahead means the way the camera looks, so left and right are the screen's. "In reach"
   means you can probably use it from where you stand and face. With nothing near: "Nothing nearby".
 - `K` and `J`, or the pad's `LB` and D-pad `Right` and `Left`, step through the same list, such as "2 of 5. Door, 9 steps
   behind"; after 10 seconds without a step it starts again at the nearest.
 - `]` and `[` move the list to the next or previous category, and say it and how many are near, such as "Doors and
   exits, 2 nearby". The categories are Everything, People, Doors and exits, Chests and items, Enemies and Examine.
+  Everything holds all but enemies; they are only in Enemies.
   `N`, the steps and `Y` then keep to that category. On the controller, hold `RB` and press D-pad `Down` or `Up`.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself

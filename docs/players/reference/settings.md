@@ -266,7 +266,7 @@ the game.
 | Setting | What it does | Default |
 |---|---|---|
 | `nearby` | The nearby list: N, or LB with Right and Left on the D-pad. | `true` |
-| `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. | `true` |
+| `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. Everything leaves enemies out; they are in Enemies. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Up on the D-pad. | `true` |
 | `areaArrival` | The first time you arrive in an area, once you can move, its hand-written description is said, once. The areas you have arrived in are remembered between sessions; the mod can't tell one save from another. Areas with no description yet say nothing, and are described once one is written. Still being tested. | testing, off |
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. F3, or RB with X, the "tell me more" key, says it too, then the doors and exits with `areaOverview` on. | `true` |

@@ -376,7 +376,7 @@ public sealed class FieldControlsTests
     {
         // #931: a thing 40 steps away is out of the default 30-step list, in a 50-step one, and a 10-step one drops a
         // thing 20 steps away. The limit comes from the settings file, as the module reads it.
-        field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Enemy, 0, 0, 4000), new(FieldKind.Door, 0, 0, 2000)]);
+        field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Chest, 0, 0, 4000), new(FieldKind.Door, 0, 0, 2000)]);
         FieldControls WithRadius(string json) => new(
             () => FieldBindings.Default, _ => true, field, place, announcer, cues, () => now,
             nearbyRadius: () => Nearby.RadiusFrom(Parse(json)));
@@ -948,7 +948,7 @@ public sealed class FieldControlsTests
             "Chests and items, 1 nearby",
             "Enemies, 1 nearby",
             "Examine, none nearby",
-            "Everything, 5 nearby",
+            "Everything, 4 nearby",
         ], Said());
     }
 
@@ -973,6 +973,70 @@ public sealed class FieldControlsTests
         Press(KeyN);
 
         Assert.Equal("Doors and exits, 2 nearby. Door, 3 steps ahead. Door, 9 steps ahead", Said().Last());
+    }
+
+    // #2460: Everything leaves enemies out; they stay in Enemies. The guide key's nearest follows the list.
+    [Fact]
+    public void EverythingListsTheChestButNoEnemy()
+    {
+        field.View = new FieldView(0, 0, 0, 0,
+            [new(FieldKind.Enemy, 0, 0, 100), new(FieldKind.Chest, 0, 0, 400), new(FieldKind.Enemy, 0, 0, 700)]);
+
+        Press(KeyN);
+
+        Assert.Equal("1 nearby. Chest, 4 steps ahead", Said().Single());
+    }
+
+    [Fact]
+    public void EnemiesStillListsTheEnemies()
+    {
+        field.View = new FieldView(0, 0, 0, 0,
+            [new(FieldKind.Enemy, 0, 0, 100), new(FieldKind.Chest, 0, 0, 400), new(FieldKind.Enemy, 0, 0, 700)]);
+        Press(KeyOpenBracket);
+        Press(KeyOpenBracket);
+
+        Press(KeyN);
+
+        Assert.Equal("Enemies, 2 nearby. Enemy, 1 step ahead. Enemy, 7 steps ahead", Said().Last());
+    }
+
+    [Fact]
+    public void SteppingInEverythingNeverLandsOnAnEnemy()
+    {
+        field.View = new FieldView(0, 0, 0, 0,
+        [
+            new(FieldKind.Enemy, 0, 0, 100), new(FieldKind.Chest, 0, 0, 400), new(FieldKind.Enemy, 0, 0, 500),
+            new(FieldKind.Door, 0, 0, 900),
+        ]);
+
+        for (var i = 0; i < 4; i++)
+        {
+            Press(KeyK);
+        }
+
+        Assert.Equal(
+            ["1 of 2. Chest, 4 steps ahead", "2 of 2. Door, 9 steps ahead", "1 of 2. Chest, 4 steps ahead",
+                "2 of 2. Door, 9 steps ahead"], Said());
+    }
+
+    [Fact]
+    public void TheGuideKeyInEverythingSkipsANearerEnemy()
+    {
+        field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Enemy, 0, 0, 300), new(FieldKind.Chest, 0, 0, 800)]);
+
+        Press(KeyG);
+
+        Assert.Equal("Guiding to Chest", Said().First());
+    }
+
+    [Fact]
+    public void TheGuideKeyInEverythingWithOnlyAnEnemySaysNothingNearby()
+    {
+        field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Enemy, 0, 0, 300)]);
+
+        Press(KeyG);
+
+        Assert.Equal("Nothing nearby", Said().Single());
     }
 
     [Fact]

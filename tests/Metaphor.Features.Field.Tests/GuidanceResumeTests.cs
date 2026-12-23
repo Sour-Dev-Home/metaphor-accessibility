@@ -15,6 +15,7 @@ public sealed class GuidanceResumeTests
     private const int KeyK = 0x4B;
     private const int KeyY = 0x59;
     private const int KeyH = 0x48;
+    private const int KeyOpenBracket = 0xDB;
     private const string Start = "Guiding to the objective";
     private const string Again = "Guiding to the objective again";
     private const string Off = "Guidance off. Press O for the next step";
@@ -1224,6 +1225,12 @@ public sealed class GuidanceResumeTests
     {
         var thing = new FieldUnit(kind, 0, 0, 1500, Hp: 5);
         field.Units = [thing];
+        if (kind == FieldKind.Enemy)
+        {
+            // Enemies are listed only in their own category (#2460): [ twice, past Examine.
+            Press(KeyOpenBracket);
+            Press(KeyOpenBracket);
+        }
         Press(KeyK);
         Press(KeyY);
         Interrupted(meanwhile: () => field.Units =
