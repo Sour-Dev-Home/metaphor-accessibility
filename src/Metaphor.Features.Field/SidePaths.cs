@@ -137,14 +137,19 @@ public sealed class SidePaths : IInputControls
     /// <summary>The side path sound <paramref name="settings"/> give.</summary>
     public static SidePathSound SoundFrom(ModSettings settings) => (SidePathSound)Choice.From(settings);
 
-    /// <summary>What is said for <paramref name="kind"/>.</summary>
-    public static string Text(SidePathKind kind) => kind switch
+    /// <summary>What is said for <paramref name="kind"/>; with <paramref name="clock"/> its side as a clock hour,
+    /// "Opening at 9 o'clock" (#2450, <see cref="Directions"/>).</summary>
+    public static string Text(SidePathKind kind, bool clock = false) => kind switch
     {
-        SidePathKind.OpeningLeft => LeftText,
-        SidePathKind.OpeningRight => RightText,
+        SidePathKind.OpeningLeft => "Opening " + Directions.Side(Math.PI / 2, clock, 0, 180),
+        SidePathKind.OpeningRight => "Opening " + Directions.Side(-Math.PI / 2, clock, 0, 180),
         SidePathKind.Fork => ForkText,
-        _ => DeadEndText,
+        _ => "Dead end " + Directions.Ahead(clock),
     };
+
+    /// <summary>Whether a find's side is a clock hour (#2450, <see cref="FieldFeature.ClockHours"/>), read on each
+    /// find; words when not set.</summary>
+    public Func<bool> ClockHours { get; init; } = () => false;
 
     /// <inheritdoc/>
     public int Pad(int pad, int buttons, bool made) => buttons;
@@ -233,7 +238,7 @@ public sealed class SidePaths : IInputControls
     // Under the gate: the words for a find, with the nearest edge beside its branch not yet said on this approach.
     private string Words(SidePathFind find, int mapId, float height, Vector2 walked)
     {
-        var text = Text(find.Kind);
+        var text = Text(find.Kind, ClockHours());
         if (sound() != SidePathSound.Words || besides is not { } b || !b.On() ||
             b.Places(mapId) is not { IsCompletedSuccessfully: true, Result: { } data })
         {

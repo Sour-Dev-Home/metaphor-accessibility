@@ -157,7 +157,8 @@ public sealed class StickScan : IInputControls, IStickControls
 
     /// <summary>"Ahead-left: Door, 5 steps ahead-left", or "Nothing ahead-left": the nearest thing within
     /// <see cref="HalfCone"/> of <paramref name="bearing"/> (left positive, from the screen's facing), as the list says
-    /// it.</summary>
+    /// it. With <see cref="FieldFeature.ClockHours"/> the row alone, "Door, 1 o'clock, 5 steps", as its hour already
+    /// says the way, or "Nothing at 10 o'clock" (#2450).</summary>
     public string Way(double bearing) => View() is { } view ? Way(view, bearing) : "Can't read the field";
 
     private string Four()
@@ -166,22 +167,36 @@ public sealed class StickScan : IInputControls, IStickControls
         {
             return "Can't read the field";
         }
+        // Only the ways with something, or "Nothing around" once (#2450, the maintainer's by-ear request).
         double[] ways = [0, Math.PI / 2, -Math.PI / 2, Math.PI];
-        return string.Join(". ", ways.Select(way => Way(view, way)));
+        var found = ways
+            .Select(way => (Way: way, Thing: Nearby.Toward(view, way, HalfCone, radius())))
+            .Where(each => each.Thing is not null)
+            .DistinctBy(each => each.Thing!.Unit)
+            .Select(each => Said(each.Way, each.Thing!))
+            .ToList();
+        return found.Count == 0 ? NothingAround : string.Join(". ", found);
     }
 
-    private string Way(FieldView view, double bearing)
-    {
-        var word = Nearby.Direction(bearing);
-        return Nearby.Toward(view, bearing, HalfCone, radius()) is { } thing
-            ? string.Create(CultureInfo.InvariantCulture, $"{Capitalised(word)}: {Text(thing)}")
-            : $"Nothing {word}";
-    }
+    /// <summary>What the four-way scan says when no way has anything (#2450).</summary>
+    public const string NothingAround = "Nothing around";
+
+    private string Way(FieldView view, double bearing) =>
+        Nearby.Toward(view, bearing, HalfCone, radius()) is { } thing
+            ? Said(bearing, thing)
+            : Clock() ? "Nothing at " + Directions.Word(bearing, clock: true) : "Nothing " + Nearby.Direction(bearing);
+
+    // A way's line: the row alone in clock hours, as its hour says the way; else "Ahead: " and the row.
+    private string Said(double bearing, NearbyThing thing) => Clock()
+        ? Text(thing)
+        : string.Create(CultureInfo.InvariantCulture, $"{Capitalised(Nearby.Direction(bearing))}: {Text(thing)}");
+
+    private bool Clock() => isOn(FieldFeature.ClockHours);
 
     private FieldView? View() => field.Read() is { } view ? names?.Apply(view) ?? view : null;
 
     private string Text(NearbyThing thing) =>
-        thing.Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass));
+        thing.Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass), clock: Clock());
 
     private static string Capitalised(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 }

@@ -26,8 +26,11 @@ namespace Metaphor.Features.Field;
 /// <param name="on">Whether the line is said, read on each use.</param>
 /// <param name="compass">Whether directions are compass points (<see cref="FieldFeature.Compass"/>), read on each use.
 /// </param>
+/// <param name="clock">Whether other directions are clock hours (#2450, <see cref="FieldFeature.ClockHours"/>), read on
+/// each use; words when null.</param>
 [Metaphor.Core.Settings.FeatureSetting<ExamineFeature>(ExamineFeature.GateWaits)]
-public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, Func<bool> on, Func<bool> compass)
+public sealed class GateWaits(
+    FieldMechanisms data, Func<int, bool?> storyFlag, Func<bool> on, Func<bool> compass, Func<bool>? clock = null)
 {
     /// <summary>How far, in world units, a thing in memory may stand from the data's mechanism: as
     /// <see cref="DoorDestinationsGate.Within"/>, which matched the checked doors to 0.1.</summary>
@@ -167,12 +170,14 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
     private static double Ground(FieldPose pose, Vector3 at) =>
         Math.Sqrt(((at.X - pose.X) * (double)(at.X - pose.X)) + ((at.Z - pose.Z) * (double)(at.Z - pose.Z)));
 
-    // "12 steps north" or "12 steps ahead", as the nearby list says a row.
+    // "12 steps north", "12 steps ahead" or "12 o'clock, 12 steps", as the nearby list says a row.
     private string Where(FieldPose pose, Vector3 at)
     {
         var steps = Nearby.Steps(Ground(pose, at));
         var bearing = CameraFrame.Bearing(pose, at.X, at.Z);
-        var direction = compass() ? Nearby.Compass(bearing + CameraFrame.Ahead(pose)) : Nearby.Direction(bearing);
-        return string.Create(CultureInfo.InvariantCulture, $"{steps} {(steps == 1 ? "step" : "steps")} {direction}");
+        return compass()
+            ? string.Create(CultureInfo.InvariantCulture,
+                $"{steps} {(steps == 1 ? "step" : "steps")} {Nearby.Compass(bearing + CameraFrame.Ahead(pose))}")
+            : Directions.Steps(steps, bearing, clock?.Invoke() == true);
     }
 }

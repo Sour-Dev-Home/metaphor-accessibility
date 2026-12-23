@@ -81,7 +81,8 @@ public enum WalkFeature
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
     [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
-        "the camera stays still. U says the nearest thing ahead, left, right and behind.")]
+        "the camera stays still. U says the nearest thing ahead, left, right and behind, only the ways that have " +
+        "something, or \"Nothing around\" when none has.")]
     StickScan,
 
     /// <summary>Auto-walk toward the guidance beep (#184).</summary>

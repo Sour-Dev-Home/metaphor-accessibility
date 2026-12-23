@@ -118,6 +118,24 @@ public sealed class EdgeCalloutsTests
         Assert.Equal([EdgeCalloutScan.DropText], Said());
     }
 
+    // #2450: with clock hours on, the stairs' side is an hour on the right, not "on the right".
+    [Fact]
+    public void WithClockHoursStairsOnTheRightSayTheirHour()
+    {
+        places = new([], [new(new(-200, 0, 250), new(-200, 100, 600), new(0, 1))], []);
+
+        var callouts = new EdgeCallouts(
+            field, announcer, () => now, () => drops, () => stairs, _ => Task.FromResult<EdgePlaces?>(places),
+            () => speaking, _ => usable, logged.Add, rumble)
+        {
+            ClockHours = () => true,
+        };
+
+        Walk(callouts, 0, 1, 2, 3, 4, 5);
+
+        Assert.Matches("^Stairs up at [1-5] o'clock$", Assert.Single(Said()));
+    }
+
     [Fact]
     public void StairsOnTheRightAreSaidAsStairsUpOnTheRight()
     {

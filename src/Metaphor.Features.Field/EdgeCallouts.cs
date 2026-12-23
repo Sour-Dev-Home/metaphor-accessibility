@@ -70,6 +70,10 @@ public sealed class EdgeCallouts : IInputControls
         roam = new FreeRoamGate(field, SidePaths.FreeRoamSettleMilliseconds, milliseconds);
     }
 
+    /// <summary>Whether a callout's side is a clock hour (#2450, <see cref="FieldFeature.ClockHours"/>), read on each
+    /// scan; words when not set.</summary>
+    public Func<bool> ClockHours { get; init; } = () => false;
+
     /// <summary>Each map's <see cref="EdgePlaces"/>, named by <paramref name="fileFor"/> (which reads the archive's map
     /// table the first time, as <see cref="MapEdges"/>) inside <paramref name="run"/>: a task that ends with them, or
     /// with null for a map with no file. The last map asked for is kept. Returns at once.</summary>
@@ -164,7 +168,8 @@ public sealed class EdgeCallouts : IInputControls
         {
             return null;
         }
-        foreach (var callout in EdgeCalloutScan.Find(data, new(pose.X, pose.Y, pose.Z), at - from, dropsOn, stairsOn, usable))
+        foreach (var callout in EdgeCalloutScan.Find(
+                     data, new(pose.X, pose.Y, pose.Z), at - from, dropsOn, stairsOn, usable, ClockHours()))
         {
             if (said.Told(callout.Key))
             {

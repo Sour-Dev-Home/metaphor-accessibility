@@ -50,7 +50,8 @@ internal static class WalkWiring
             () => new CursorOptions(
                 settings.Current.IsOn(WalkFeature.CursorNorthUp), settings.Current.IsOn(WalkFeature.CursorListener),
                 settings.Current.IsOn(WalkFeature.CursorWalls),
-                settings.Current.IsOn(WalkFeature.CursorWalk) && settings.Current.IsOn(WalkFeature.AutoWalk)),
+                settings.Current.IsOn(WalkFeature.CursorWalk) && settings.Current.IsOn(WalkFeature.AutoWalk),
+                settings.Current.IsOn(FieldFeature.ClockHours)),
             w.WalkKeys, () => w.AutoWalk?.Walking == true);
         context.AddControls(w.MapCursor);
     }

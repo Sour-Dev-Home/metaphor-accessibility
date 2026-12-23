@@ -41,6 +41,23 @@ public sealed class EnemyCloseWarningTests
     private static FieldUnit Enemy(float x, float z, int? hp = 500, bool stunned = false, EnemySight? sight = null) =>
         new(FieldKind.Enemy, x, 0, z, Hp: hp, Stunned: stunned, Sight: sight);
 
+    // #2450: with clock hours on, the side is the enemy's hour.
+    [Fact]
+    public void WithClockHoursTheSideIsAnHour()
+    {
+        var clocked = new EnemyCloseWarning(
+            field, said, () => now, () => on, () => walking, map => inSection && map == field.Map, () => range)
+        {
+            ClockHours = () => true,
+        };
+        field.Units = [Enemy(500, 0)];
+        now += EnemyCloseWarning.CheckIntervalMilliseconds;
+
+        clocked.Check();
+
+        Assert.Equal(["Enemy close, 9 o'clock"], Said());
+    }
+
     [Fact]
     public void AnEnemyComingCloseIsSaidWithItsSideThenClearWhenItLeaves()
     {

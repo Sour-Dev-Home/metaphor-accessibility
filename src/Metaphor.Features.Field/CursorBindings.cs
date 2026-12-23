@@ -33,7 +33,10 @@ public sealed record CursorBindings(int CursorKey, int BookmarkKey, int Bookmark
 /// <param name="Walls">A move stops at the walking map's wall, saying "Wall" first.</param>
 /// <param name="Walk">The auto-walk key or chord, while it is out, starts the beacon toward it first, so auto-walk walks
 /// the player there.</param>
-public sealed record CursorOptions(bool NorthUp = false, bool Listener = false, bool Walls = false, bool Walk = false)
+/// <param name="Clock">Its direction from the player as a clock hour (#2450, <see cref="FieldFeature.ClockHours"/>), when
+/// not <paramref name="NorthUp"/>.</param>
+public sealed record CursorOptions(
+    bool NorthUp = false, bool Listener = false, bool Walls = false, bool Walk = false, bool Clock = false)
 {
     /// <summary>All off: the cursor as #877 shipped it.</summary>
     public static CursorOptions Off { get; } = new();

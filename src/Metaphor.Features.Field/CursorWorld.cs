@@ -80,11 +80,11 @@ internal sealed record CursorWorld(
         {
             var steps = Nearby.Steps(distance);
             // North up, a compass point on the map's axes: headings are atan2(x, z) (FieldView.Heading).
-            var direction = Options().NorthUp
-                ? Nearby.Compass(Math.Atan2(here.X - pose.X, here.Z - pose.Z))
-                : Nearby.Direction(CameraFrame.Bearing(pose, here.X, here.Z));
-            parts.Add(string.Create(CultureInfo.InvariantCulture,
-                $"{steps} {(steps == 1 ? "step" : "steps")} {direction}"));
+            var options = Options();
+            parts.Add(options.NorthUp
+                ? string.Create(CultureInfo.InvariantCulture,
+                    $"{steps} {(steps == 1 ? "step" : "steps")} {Nearby.Compass(Math.Atan2(here.X - pose.X, here.Z - pose.Z))}")
+                : Directions.Steps(steps, CameraFrame.Bearing(pose, here.X, here.Z), options.Clock));
         }
         var line = string.Join(", ", parts);
         return char.ToUpperInvariant(line[0]) + line[1..];

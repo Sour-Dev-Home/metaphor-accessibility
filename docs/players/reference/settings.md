@@ -324,7 +324,8 @@ the game.
 | `heightPan` | The sonar, route pings and guidance beep sit nearer the centre the farther above or below you their source is. Still being tested. | testing, off |
 | `nearbyHeight` | The nearby list says "above" or "below" after the direction of a thing well above or below you, such as on another floor. Still being tested. | testing, off |
 | `compass` | The nearby list says compass points, such as "north-east", from the map's own axes instead of directions from the screen, so they stay the same however the camera turns. North is the top of the game's map. | `true` |
-| `stickScan` | Hold RB and push the right stick: the nearest thing that way is said, such as "Left: Chest, 3 steps left", and the camera stays still. U says the nearest thing ahead, left, right and behind. | `true` |
+| `clockHours` | Directions from where you face are said as clock hours, 12 ahead, 3 right, 6 behind and 9 left, such as "Door, 2 o'clock, 5 steps" or "Opening at 9 o'clock"; off, as words such as "5 steps ahead-left" or "Opening on the left". In the four-way and stick scans, the nearby list, the area overview, the map cursor, the enemy warning, the side path, drop and stairs callouts and what a door waits for. Compass directions (`compass`), when on, still take the nearby list's rows. Still being tested. | testing, off |
+| `stickScan` | Hold RB and push the right stick: the nearest thing that way is said, such as "Left: Chest, 3 steps left", and the camera stays still. U says the nearest thing ahead, left, right and behind, only the ways that have something, or "Nothing around" when none has. | `true` |
 | `autoWalk` | H, or LB with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the objective) with the beep, pushing the left stick; the right stick turns the camera. A button, key or left stick stops it, as do arriving, a line, a menu, a battle or a new area. No pad: needs `keyboardWalk`. | `true` |
 | `autoWalkRoute` | Auto-walk steers along the guidance route, turning at each corner instead of cutting toward the next one. When it stops making progress, such as against something the walking map leaves out, it backs off, steps aside and plans the route around the spot, three tries before it says "Auto-walk stuck". Off, or with no route, it heads where the beep points. Still being tested. | testing, off |
 | `keyboardWalk` | With no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless `field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time toward the beep; a movement key you hold wins. Off, auto-walk with no controller says "Auto-walk needs a controller". | `true` |
@@ -692,6 +693,7 @@ read as one list, without its group names.
   - `field.gateWaits`
   - `field.doorHours`
   - `field.compass`
+  - `field.clockHours`
   - `field.stickScan`
   - `field.landmarks`
 - Exploring › Finding things, advanced

@@ -91,13 +91,14 @@ public static class EdgeCalloutScan
     /// <summary>What is said for an open ledge: no floor was found below it, so it may be a map's border.</summary>
     public const string EdgeText = "Edge ahead";
 
-    /// <summary>The ledge points' band words.</summary>
-    public static string DropWords(LedgeBand band) => band switch
+    /// <summary>The ledge points' band words; with <paramref name="clock"/> "at 12 o'clock" for "ahead" (#2450).
+    /// </summary>
+    public static string DropWords(LedgeBand band, bool clock = false) => (band switch
     {
         LedgeBand.High => HighDropText,
         LedgeBand.Open => EdgeText,
         _ => DropText,
-    };
+    }).Replace(" ahead", " " + Directions.Ahead(clock), StringComparison.Ordinal);
 
     /// <summary>A crossing's words, the beacon's for the same kind.</summary>
     public static string CrossingWords(CrossingKind kind) => kind switch
@@ -109,21 +110,18 @@ public static class EdgeCalloutScan
     };
 
     /// <summary>"ahead", "on the left" or "on the right" for a <paramref name="bearing"/> off the way walked in
-    /// radians (left positive, as <see cref="CameraFrame"/>), or null behind.</summary>
-    public static string? Side(double bearing)
-    {
-        var degrees = Math.Abs(CameraFrame.Normalised(bearing)) * 180 / Math.PI;
-        return degrees <= StraightDegrees ? "ahead"
-            : degrees > SideDegrees ? null
-            : bearing > 0 ? "on the left" : "on the right";
-    }
+    /// radians (left positive, as <see cref="CameraFrame"/>), or with <paramref name="clock"/> "at 2 o'clock" (#2450);
+    /// null behind.</summary>
+    public static string? Side(double bearing, bool clock = false) =>
+        Directions.Side(bearing, clock, StraightDegrees, SideDegrees);
 
     /// <summary>What <paramref name="places"/> hold for a walker at <paramref name="at"/> walking along
     /// <paramref name="walked"/> (x, z, any length), nearest first: drops and crossings when <paramref name="drops"/>,
     /// stairs when <paramref name="stairs"/>. A crossing counts only when <paramref name="usable"/> says its story flag
     /// (null for none) lets it be used.</summary>
     public static IReadOnlyList<EdgeCallout> Find(
-        EdgePlaces places, Vector3 at, Vector2 walked, bool drops, bool stairs, Func<int?, bool> usable)
+        EdgePlaces places, Vector3 at, Vector2 walked, bool drops, bool stairs, Func<int?, bool> usable,
+        bool clock = false)
     {
         ArgumentNullException.ThrowIfNull(places);
         ArgumentNullException.ThrowIfNull(usable);
@@ -151,7 +149,7 @@ public static class EdgeCalloutScan
                 var ledge = places.Ledges[i];
                 if (Nearest(ledge, crossings) is { } distance)
                 {
-                    found.Add(new(LedgeKey(places, i, usable), DropWords(ledge.Band), distance,
+                    found.Add(new(LedgeKey(places, i, usable), DropWords(ledge.Band, clock), distance,
                         [.. ledge.Points.Select(Ground)], ledge.Band));
                 }
             }
@@ -200,7 +198,7 @@ public static class EdgeCalloutScan
             {
                 return null;
             }
-            var words = distance < 1 ? "ahead" : Side(Bearing(offset));
+            var words = distance < 1 ? Directions.Ahead(clock) : Side(Bearing(offset), clock);
             return words is null ? null : (words, distance);
         }
 

@@ -20,13 +20,13 @@ public static class Collectables
 
     /// <summary>The list as said: "Chests and items, 2: Chest, 4 steps ahead. Item, 30 steps behind-left." or
     /// <see cref="NoneText"/>.</summary>
-    public static string List(FieldView view)
+    public static string List(FieldView view, bool clock = false)
     {
         var things = Left(view);
         return things.Count == 0
             ? NoneText
             : string.Create(CultureInfo.InvariantCulture, $"Chests and items, {things.Count}: ") +
-                string.Join(". ", things.Select(thing => thing.Text())) + ".";
+                string.Join(". ", things.Select(thing => thing.Text(clock: clock))) + ".";
     }
 
     /// <summary>The nearest of <paramref name="view"/>'s that the player isn't already at (<see cref="Beacon.Arrived(NearbyThing)"/>),

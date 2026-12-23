@@ -77,7 +77,10 @@ internal static class SoundWiring
             () => settings.Current.IsOn(SoundFeature.SidePaths), edges.For,
             () => context.SpeechProgress.IsSpeaking() is true, () => SidePaths.SoundFrom(settings.Current),
             w.FieldLog,
-            new SidePathEdges(() => settings.Current.IsOn(SoundFeature.DropCallouts), edgePlaces, w.Crossings.Usable));
+            new SidePathEdges(() => settings.Current.IsOn(SoundFeature.DropCallouts), edgePlaces, w.Crossings.Usable))
+        {
+            ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+        };
         context.AddControls(sidePaths);
         // Drops, the game's own drops and jumps, and stairs ahead (#2215, #2216), testing, from the shipped edges data;
         // a drop said pulses the controller too, behind its own switch (#2288, testing).
@@ -87,7 +90,10 @@ internal static class SoundWiring
             () => settings.Current.IsOn(SoundFeature.StairsCallouts),
             edgePlaces,
             () => context.SpeechProgress.IsSpeaking() is true, w.Crossings.Usable, w.FieldLog,
-            context.Output(SoundFeature.DropRumble).Rumble));
+            context.Output(SoundFeature.DropRumble).Rumble)
+        {
+            ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+        });
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         w.RoutePings = new RoutePings(

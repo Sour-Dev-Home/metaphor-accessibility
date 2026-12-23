@@ -99,7 +99,8 @@ internal static class GuidanceWiring
         // callout's, the nearby list's stepped row.
         var gates = new GateWaits(
             w.Mechanisms, context.StoryFlag,
-            () => settings.Current.IsOn(ExamineFeature.GateWaits), () => settings.Current.IsOn(FieldFeature.Compass))
+            () => settings.Current.IsOn(ExamineFeature.GateWaits), () => settings.Current.IsOn(FieldFeature.Compass),
+            () => settings.Current.IsOn(FieldFeature.ClockHours))
         {
             // When a door the calendar shuts opens (#2208), testing: only when the hook layer reads the game's date.
             Opening = context.Find<IGameCalendar>() is { } clockDate

@@ -177,7 +177,7 @@ public sealed class AreaOverviewControl : IInputControls
 
     /// <summary>The doors and exits one by one, as the field's "tell me more" key says them after the area
     /// (<see cref="FieldMoreKey"/>), or that the area can't be read.</summary>
-    public string Details() => Read(view => AreaOverview.Details(view, Visited(view)));
+    public string Details() => Read(view => AreaOverview.Details(view, Visited(view), isOn(FieldFeature.ClockHours)));
 
     private void Say(bool summary)
     {
