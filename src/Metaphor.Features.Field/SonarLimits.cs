@@ -19,17 +19,13 @@ namespace Metaphor.Features.Field;
 /// <see cref="LoopMilliseconds"/> (#1085, testing as <see cref="SoundFeature.SonarGrid"/>).</param>
 /// <param name="PickupVoice">Pickups play their own voice (#1584, <see cref="SoundFeature.PickupVoice"/>); off, they
 /// sound as objects.</param>
-/// <param name="EnemyVoice">Enemies sound (#1583, testing as <see cref="SoundFeature.EnemyVoice"/>).</param>
 /// <param name="PickupVolume">The pickup voice's share of the sonar's volume, in percent.</param>
-/// <param name="EnemyVolume">The enemy voice's share of the sonar's volume, in percent.</param>
-/// <param name="EnemyRange">How far, on the ground, an enemy still sounds, in game units.</param>
 /// <param name="Sampled">The sampled sounds play (<see cref="SampledSounds.On"/>, sound set 3): exits sound every loop,
 /// whatever <see cref="ExitEvery"/> says, and the nearest exit in range keeps a slot (#636).</param>
 public readonly record struct SonarLimits(
     int PerKind, int Voices, int LoopMilliseconds, int SpacingMilliseconds, int SoundMilliseconds, int Loudest,
     int Quietest, int ExitEvery = 2, int PitchSemitones = 0, bool Grid = false, bool PickupVoice = true,
-    bool EnemyVoice = false, int PickupVolume = 100, int EnemyVolume = 100, double EnemyRange = 1500,
-    bool Sampled = false)
+    int PickupVolume = 100, bool Sampled = false)
 {
     /// <summary>The settings file's <c>limits.field.pickupVoiceVolume</c> (#1584): the pickup voice's share of the
     /// sonar's volume.</summary>
@@ -38,25 +34,6 @@ public readonly record struct SonarLimits(
         Spoken = "Pickup voice volume",
         Description = "How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume.",
         Order = 100,
-    };
-
-    /// <summary>The settings file's <c>limits.field.enemyVoiceVolume</c> (#1583): the enemy voice's share of the
-    /// sonar's volume.</summary>
-    public static SliderLimit EnemyVolumeSlider { get; } = new("field", "enemyVoiceVolume", 100, 0, 100, 5)
-    {
-        Spoken = "Enemy voice volume",
-        Description = "How loud the sonar's enemy voice (`enemyVoice`) is, in percent of the sonar's volume.",
-        Order = 101,
-    };
-
-    /// <summary>The settings file's <c>limits.field.enemyVoiceRange</c> (#1583), in steps: 30 by default (#1769): the pulse covers to 20 and
-    /// the hiss reaches on to 30. The mod's own choice.</summary>
-    public static SliderLimit EnemyRangeSteps { get; } = new("field", "enemyVoiceRange", 30, 3, 40, 1)
-    {
-        Spoken = "Enemy voice range",
-        Description = "How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the " +
-            "sonar's own range.",
-        Order = 102,
     };
 
     /// <summary>The settings file's <c>limits.field.sonarRange</c> (#1085), in steps: the sonar's own range, a little
@@ -158,7 +135,7 @@ public readonly record struct SonarLimits(
     /// <summary>The sliders, for the field's settings list.</summary>
     public static IReadOnlyList<SliderLimit> Sliders { get; } =
         [PerKindSlider, VoicesSlider, LoopSeconds, Spacing, Length, LoudestSlider, QuietestSlider, ExitEverySlider,
-            PitchSlider, RangeSteps, PickupVolumeSlider, EnemyVolumeSlider, EnemyRangeSteps];
+            PitchSlider, RangeSteps, PickupVolumeSlider];
 
     /// <summary>The defaults, as set before any settings file.</summary>
     public static SonarLimits Default => From(ModSettings.Defaults);
@@ -171,8 +148,6 @@ public readonly record struct SonarLimits(
             PerKindSlider.From(settings), VoicesSlider.From(settings), LoopSeconds.From(settings) * 1000,
             Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings),
             ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(SoundFeature.SonarGrid),
-            settings.IsOn(SoundFeature.PickupVoice), settings.IsOn(SoundFeature.EnemyVoice),
-            PickupVolumeSlider.From(settings), EnemyVolumeSlider.From(settings),
-            EnemyRangeSteps.From(settings) * Nearby.UnitsPerStep, SampledSounds.On(settings));
+            settings.IsOn(SoundFeature.PickupVoice), PickupVolumeSlider.From(settings), SampledSounds.On(settings));
     }
 }

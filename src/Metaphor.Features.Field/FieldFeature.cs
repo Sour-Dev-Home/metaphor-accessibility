@@ -9,8 +9,8 @@ namespace Metaphor.Features.Field;
 public enum FieldFeature
 {
     /// <summary>The nearby list and its pad steps (#181).</summary>
-    [SettingKey("field", "nearby", "Nearby list", Order = 2000, Description = "The nearby list: N, or LB with Down " +
-        "and Up on the D-pad.")]
+    [SettingKey("field", "nearby", "Nearby list", Order = 2000, Description = "The nearby list: N, or LB with Right " +
+        "and Left on the D-pad.")]
     Nearby,
 
     /// <summary>The nearby list's categories and their keys (#697, #661).</summary>
@@ -20,13 +20,13 @@ public enum FieldFeature
     NearbyCategories,
 
     /// <summary>"Where am I" (#181).</summary>
-    [SettingKey("field", "whereAmI", "Where am I", Order = 2020, Description = "\"Where am I\": L, or LB with Left " +
+    [SettingKey("field", "whereAmI", "Where am I", Order = 2020, Description = "\"Where am I\": L, or LB with Up " +
         "on the D-pad.")]
     WhereAmI,
 
     /// <summary>The guidance beep toward a nearby thing, and its keys (#183).</summary>
     [SettingKey("field", "guidance", "Guidance beep", Order = 2030, Description = "The guidance beep toward a nearby " +
-        "thing: Y, or LB with Right on the D-pad.")]
+        "thing: Y, or LB with Down on the D-pad.")]
     Guidance,
 
     /// <summary>The guidance beep pausing while the game has control and settling before it returns (#702, #709), not
@@ -169,13 +169,13 @@ public enum FieldFeature
     FieldStrikes,
 
     /// <summary>The field Result box's numbers after a field defeat (#696).</summary>
-    [SettingKey("field", "fieldResult", "Field Result box", Order = 2152, Description = "After " +
+    [SettingKey("field", "fieldResult", "Field Result box", Order = 2153, Description = "After " +
         "you defeat a field enemy, says what the Result box gave: \"Result: 47 experience, 23 archetype experience, " +
         "92 MAG and 63 money\". Its items are their own setting, `fieldResultItems`.")]
     FieldResult,
 
     /// <summary>The field Result box's items after a field defeat (#696), from the reward grant hook.</summary>
-    [SettingKey("field", "fieldResultItems", "Field Result items", Testing = true, Order = 2153, Description = "With " +
+    [SettingKey("field", "fieldResultItems", "Field Result items", Testing = true, Order = 2154, Description = "With " +
         "the Field Result box on, adds the items a field defeat gave to its line: \"Items: Healing Herb, 2 Copper " +
         "Ore\".")]
     FieldResultItems,
@@ -221,6 +221,15 @@ public enum FieldFeature
         "list says compass points, such as \"north-east\", from the map's own axes instead of directions from the " +
         "screen, so they stay the same however the camera turns. North is the top of the game's map.")]
     Compass,
+
+    /// <summary>Directions from the player's facing as clock hours (#2450, <see cref="Directions"/>).</summary>
+    [SettingKey("field", "clockHours", "Clock directions", Testing = true, Order = 2215, Description = "Directions " +
+        "from where you face are said as clock hours, 12 ahead, 3 right, 6 behind and 9 left, such as \"Door, 2 " +
+        "o'clock, 5 steps\" or \"Opening at 9 o'clock\"; off, as words such as \"5 steps ahead-left\" or \"Opening on " +
+        "the left\". In the four-way and stick scans, the nearby list, the area overview, the map cursor, the enemy " +
+        "warning, the side path, drop and stairs callouts and what a door waits for. Compass directions (`compass`), " +
+        "when on, still take the nearby list's rows.")]
+    ClockHours,
 
     /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).
     /// </summary>

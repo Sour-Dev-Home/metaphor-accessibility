@@ -23,9 +23,10 @@ idea credit to Arcana).
 - **Scene cards** (amended 2026-12-04, [#1563](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1563)):
   the mod reads gpu-fleet's export (`scene-card-v2`, gpu-fleet ADR 0067) from
   `data/scene-cards/<scene>/scene-card.json`, `<scene>` being the message file's name (`e01_007_001`). It reads only
-  `scene`, `kind` (`evt` or `movie`) and, per entry, `type`, `seq`, `brief` (else `full`), `label` and `occurrence`;
-  it plays `orientation`, `box`, `card` and `recap`, and ignores other fields and types. A missing field is tolerated
-  (scene from the folder, kind from a `card` entry, file order without `seq`); an entry with no text is left out.
+  `scene`, `kind` (`evt` or `movie`) and, per entry, `type`, `seq`, `brief` (else `full`), `label` and `occurrence`
+  (a movie cue also `at` and `importance`, below); it plays `orientation`, `box`, `card` and `recap`, and ignores other
+  fields and types. A missing field is tolerated (scene from the folder, kind from a `card` entry, file order without
+  `seq`); an entry with no text is left out.
   Text goes through the dialogue's cleaner, and `<HERO_NAME>` says the typed name or "the protagonist", never dropped
   (`DescriptionText`). Example, invented text:
 
@@ -39,10 +40,15 @@ idea credit to Arcana).
 - **Movie cues** (decided on #1018, 2026-12-09; the pause itself is testing): a movie card's `cue` entries also carry
   `at`, in seconds of movie time, not tied to subtitle lines. The mod pauses the movie there through the game's own
   pause and says the cue ([movie cue pause](../findings/movie-cue-pause-static.md)); a cue without `at` is never
-  played. Confirm (A or Enter) is the taught way to resume a held movie; the details key also does, and a minute's
-  timeout is the safety net. A movie with cues has no card said before it (#2160, 2026-12-18: the card summed up the
-  whole movie, ending included); it first waits at its first cue, and the recap stays on the details key. No press or
-  mouse click reaches the game while a movie is held: a press answers the game's unseen Skip? question
+  played. `importance` decides whether it stops the movie
+  ([#2489](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2489), 2026-12-22): at `essential` it pauses;
+  a `detail` cue neither pauses nor speaks, and the details key, while the movie plays, pauses it and reads the latest
+  one passed since the last stop. A missing or unknown value counts as `essential`. In the first half second of an
+  `essential` pause the details key does nothing, since the press was meant for the playing movie. Confirm (A or Enter)
+  is the taught way to resume a held movie; the details key also does, and a minute's timeout is the safety net.
+  A movie with cues has no card said before it (#2160, 2026-12-18: the card summed up the whole movie, ending included);
+  it first waits at its first essential cue, and the recap stays on the details key. No press or mouse click reaches
+  the game while a movie is held: a press answers the game's unseen Skip? question
   ([session finding](../findings/movie-start-order-and-focus-pause-session.md)) and a click resumed one
   ([click finding](../findings/movie-hold-mouse-click-session.md)).
 - **Never ships:** footage, frames, transcripts, drafts or game content (rule 4); capture never changes the game (rule 5).

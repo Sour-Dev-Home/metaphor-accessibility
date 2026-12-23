@@ -26,8 +26,11 @@ namespace Metaphor.Features.Field;
 /// <param name="on">Whether the line is said, read on each use.</param>
 /// <param name="compass">Whether directions are compass points (<see cref="FieldFeature.Compass"/>), read on each use.
 /// </param>
+/// <param name="clock">Whether other directions are clock hours (#2450, <see cref="FieldFeature.ClockHours"/>), read on
+/// each use; words when null.</param>
 [Metaphor.Core.Settings.FeatureSetting<ExamineFeature>(ExamineFeature.GateWaits)]
-public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, Func<bool> on, Func<bool> compass)
+public sealed class GateWaits(
+    FieldMechanisms data, Func<int, bool?> storyFlag, Func<bool> on, Func<bool> compass, Func<bool>? clock = null)
 {
     /// <summary>How far, in world units, a thing in memory may stand from the data's mechanism: as
     /// <see cref="DoorDestinationsGate.Within"/>, which matched the checked doors to 0.1.</summary>
@@ -42,12 +45,20 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
     private readonly Func<bool> on = on ?? throw new ArgumentNullException(nameof(on));
     private readonly Func<bool> compass = compass ?? throw new ArgumentNullException(nameof(compass));
 
+    /// <summary>When a door the calendar shuts opens (#2208), or null for no such line.</summary>
+    public DoorOpenTimes? Opening { get; init; }
+
     /// <summary>What <paramref name="unit"/> of <paramref name="view"/> waits for, as a sentence without its full stop,
-    /// or null when the setting is off or there's nothing the data shows.</summary>
-    public string? For(FieldView view, FieldUnit unit)
+    /// or null when the settings are off or there's nothing the data shows. A door the calendar shuts says when it
+    /// opens (<see cref="Opening"/>) instead, with "Shut." first unless <paramref name="shutSaid"/>.</summary>
+    public string? For(FieldView view, FieldUnit unit, bool shutSaid = false)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(unit);
+        if (Opening?.For(view, unit) is { } opens)
+        {
+            return shutSaid ? Capital(opens) : $"Shut. {Capital(opens)}";
+        }
         if (!on() || view.MapId is not { } map || unit.Kind is FieldKind.Person or FieldKind.Enemy ||
             unit.Door is { } door && (door.Opened || door.Lock == Unlocked))
         {
@@ -93,9 +104,10 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
         {
             return null;
         }
-        var line = string.Join(", ", parts);
-        return char.ToUpperInvariant(line[0]) + line[1..];
+        return Capital(string.Join(", ", parts));
     }
+
+    private static string Capital(string line) => char.ToUpperInvariant(line[0]) + line[1..];
 
     // What turns flag on, as "waits for ...", or null when the data shows nothing the player can do.
     private string? Cause(FieldView view, Mechanism gate, IReadOnlyList<Mechanism> mechanisms, int flag)
@@ -158,12 +170,14 @@ public sealed class GateWaits(FieldMechanisms data, Func<int, bool?> storyFlag, 
     private static double Ground(FieldPose pose, Vector3 at) =>
         Math.Sqrt(((at.X - pose.X) * (double)(at.X - pose.X)) + ((at.Z - pose.Z) * (double)(at.Z - pose.Z)));
 
-    // "12 steps north" or "12 steps ahead", as the nearby list says a row.
+    // "12 steps north", "12 steps ahead" or "12 o'clock, 12 steps", as the nearby list says a row.
     private string Where(FieldPose pose, Vector3 at)
     {
         var steps = Nearby.Steps(Ground(pose, at));
         var bearing = CameraFrame.Bearing(pose, at.X, at.Z);
-        var direction = compass() ? Nearby.Compass(bearing + CameraFrame.Ahead(pose)) : Nearby.Direction(bearing);
-        return string.Create(CultureInfo.InvariantCulture, $"{steps} {(steps == 1 ? "step" : "steps")} {direction}");
+        return compass()
+            ? string.Create(CultureInfo.InvariantCulture,
+                $"{steps} {(steps == 1 ? "step" : "steps")} {Nearby.Compass(bearing + CameraFrame.Ahead(pose))}")
+            : Directions.Steps(steps, bearing, clock?.Invoke() == true);
     }
 }

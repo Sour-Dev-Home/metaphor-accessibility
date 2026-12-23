@@ -75,6 +75,10 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         this.positions = positions;
     }
 
+    /// <summary><see cref="IsOpen"/> without its lock, which is held while it speaks: for a tip held back
+    /// (<see cref="Metaphor.Core.Announcements.TipLine.Fits"/>).</summary>
+    internal bool OpenNow => Volatile.Read(ref open);
+
     /// <summary>Whether the menu is open.</summary>
     public bool IsOpen
     {

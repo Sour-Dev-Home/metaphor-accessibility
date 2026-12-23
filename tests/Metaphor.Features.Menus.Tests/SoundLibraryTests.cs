@@ -52,7 +52,7 @@ public sealed class SoundLibraryTests
     public void NoDescriptionNamesTheMarkKeyForItCanBeRebound()
     {
         // #1506: the mark key is bindable (keys.report.markKey), so its sound's line says "the mark key", not F8.
-        var mark = Assert.Single(SoundLibrary.Entries, entry => entry.Cue == Cue.Mark);
+        var mark = Assert.Single(SoundLibraryEntries.All, entry => entry.Cue == Cue.Mark);
 
         Assert.DoesNotContain("F8", mark.Description, StringComparison.Ordinal);
     }
@@ -60,13 +60,13 @@ public sealed class SoundLibraryTests
     [Fact]
     public void EveryCueInTheCatalogueIsListedAndPlayable()
     {
-        var listedCues = SoundLibrary.Entries.Select(entry => entry.Cue).OfType<Cue>().ToList();
+        var listedCues = SoundLibraryEntries.All.Select(entry => entry.Cue).OfType<Cue>().ToList();
 
         Assert.Equal(Enum.GetValues<Cue>(), listedCues);
-        Assert.Throws<ArgumentOutOfRangeException>(() => SoundLibrary.ForCue((Cue)999));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SoundLibraryEntries.ForCue((Cue)999));
 
         var library = new SoundLibrary(cues);
-        foreach (var entry in SoundLibrary.Entries)
+        foreach (var entry in SoundLibraryEntries.All)
         {
             var before = cues.PlayedCues.Count + cues.HeldTones.Count;
             library.Play(entry);
@@ -85,9 +85,9 @@ public sealed class SoundLibraryTests
             File.WriteAllBytes(Path.Combine(folder, "enemy-noticed.wav"), MonoWav(4410));
             var library = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }));
 
-            library.Play(SoundLibrary.ForCue(Cue.EnemyGaveUp));
-            library.Play(SoundLibrary.ForCue(Cue.EnemyNoticed));
-            library.Play(SoundLibrary.ForCue(Cue.EnemyHit));
+            library.Play(SoundLibraryEntries.ForCue(Cue.EnemyGaveUp));
+            library.Play(SoundLibraryEntries.ForCue(Cue.EnemyNoticed));
+            library.Play(SoundLibraryEntries.ForCue(Cue.EnemyHit));
 
             Assert.Equal([Cue.EnemyGaveUp, Cue.EnemyNoticed, Cue.EnemyHit], cues.PlayedCues);
             Assert.Equal(["enemy-gave-up.wav", "enemy-noticed.wav", null], cues.Samples);
@@ -125,7 +125,7 @@ public sealed class SoundLibraryTests
     {
         var rows = SettingsLayout.Arrange(new SoundLibrary(cues).Rows(), advanced: false);
 
-        Assert.Equal(SoundLibrary.Entries.Select(entry => entry.Spoken), rows.Select(row => row.Spoken));
+        Assert.Equal(SoundLibraryEntries.All.Select(entry => entry.Spoken), rows.Select(row => row.Spoken));
         Assert.All(rows, row =>
         {
             Assert.Equal(SettingsLayout.Sounds, row.Section);
@@ -142,7 +142,7 @@ public sealed class SoundLibraryTests
         // PageUp from General jumps to the last section: Hear the sounds (this menu has no layout).
         Press(menu, PageUp);
         Assert.Equal(
-            $"Hear the sounds. Ally hit, someone in your party was hit, 1 of {SoundLibrary.Entries.Count}",
+            $"Hear the sounds. Ally hit, someone in your party was hit, 1 of {SoundLibraryEntries.All.Count}",
             said.Said[^1].Text);
         Assert.Equal([Cue.AllyHit], cues.PlayedCues);
 
@@ -180,7 +180,7 @@ public sealed class SoundLibraryTests
     [InlineData(ToneChannel.WallRight)]
     public void AWallToneRowPlaysOnceThroughAsLoudAsTheOtherRows(ToneChannel channel)
     {
-        var entry = SoundLibrary.Entries.Single(e => e.Channel == channel);
+        var entry = SoundLibraryEntries.All.Single(e => e.Channel == channel);
 
         new SoundLibrary(cues).Play(entry);
 
@@ -194,14 +194,14 @@ public sealed class SoundLibraryTests
     public void TheEnemyPulseTheLandmarkChimeAndTheBlockedBumpHaveRows()
     {
         // #2067: the three sounds the audit found missing; the bump and the landmark hold on their own channels.
-        var names = SoundLibrary.Entries.Select(entry => entry.Spoken).ToList();
+        var names = SoundLibraryEntries.All.Select(entry => entry.Spoken).ToList();
 
         Assert.Contains("Enemy pulse", names);
         Assert.Contains("Landmark chime", names);
         Assert.Contains("Blocked bump", names);
-        Assert.Equal(ToneChannel.Bump, SoundLibrary.Entries.Single(e => e.Spoken == "Blocked bump").Channel);
-        Assert.Equal(ToneChannel.Landmark, SoundLibrary.Entries.Single(e => e.Spoken == "Landmark chime").Channel);
-        Assert.Equal(ToneChannel.SightZone, SoundLibrary.Entries.Single(e => e.Spoken == "Enemy pulse").Channel);
+        Assert.Equal(ToneChannel.Bump, SoundLibraryEntries.All.Single(e => e.Spoken == "Blocked bump").Channel);
+        Assert.Equal(ToneChannel.Landmark, SoundLibraryEntries.All.Single(e => e.Spoken == "Landmark chime").Channel);
+        Assert.Equal(ToneChannel.SightZone, SoundLibraryEntries.All.Single(e => e.Spoken == "Enemy pulse").Channel);
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class SoundLibraryTests
         var second = CueSample.FromSamples("sampled-sonar-people.wav", [0.3f, 0.4f]);
         var source = new FakeSource { Answer = first };
         var library = new SoundLibrary(cues, source: () => source);
-        var people = SoundLibrary.Entries.Single(e => e.Spoken == "Sonar: person");
+        var people = SoundLibraryEntries.All.Single(e => e.Spoken == "Sonar: person");
 
         library.Play(people);
         source.Answer = second;
@@ -233,7 +233,7 @@ public sealed class SoundLibraryTests
             File.WriteAllBytes(Path.Combine(folder, "sonar-people.wav"), MonoWav(4410));
             var library = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }), () => source);
 
-            library.Play(SoundLibrary.Entries.Single(e => e.Spoken == "Sonar: person"));
+            library.Play(SoundLibraryEntries.All.Single(e => e.Spoken == "Sonar: person"));
 
             var held = Assert.Single(cues.HeldTones).Tone;
             Assert.NotNull(held.Sample);
@@ -252,11 +252,11 @@ public sealed class SoundLibraryTests
         var source = new FakeSource { Answer = CueSample.FromSamples("one", [.. Enumerable.Repeat(0.5f, 44100)]) };
         var library = new SoundLibrary(cues, source: () => source);
 
-        library.Play(SoundLibrary.Entries.Single(e => e.Spoken == "Scan pulse"));
+        library.Play(SoundLibraryEntries.All.Single(e => e.Spoken == "Scan pulse"));
 
         var held = Assert.Single(cues.HeldTones);
         Assert.Equal(ToneChannel.ScanPulse, held.Channel);
-        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "sonar-enemies.wav"], source.Asked);
+        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "sight-zone.wav"], source.Asked);
         var samples = held.Tone.Sample!.Samples.ToArray();
         var spacing = SoundLibrary.SequenceSpacingMilliseconds * CueWave.SampleRate / 1000;
         Assert.Equal(4 * spacing, samples.Length);
@@ -271,7 +271,7 @@ public sealed class SoundLibraryTests
         var long4s = CueSample.FromSamples("sight-zone-pulse.wav", new float[CueWave.SampleRate * 4]);
         var library = new SoundLibrary(cues, source: () => new FakeSource { Answer = long4s });
 
-        library.Play(SoundLibrary.Entries.Single(e => e.Spoken == "Enemy pulse"));
+        library.Play(SoundLibraryEntries.All.Single(e => e.Spoken == "Enemy pulse"));
 
         Assert.Equal(400, cues.HeldTones.Single().Tone.Sample!.Milliseconds);
     }
@@ -291,9 +291,9 @@ public sealed class SoundLibraryTests
             var on = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }), settings: () => ModSettings.Defaults);
             var off = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }), settings: () => sampledOff);
 
-            on.Play(SoundLibrary.ForCue(Cue.AllyHit));
-            on.Play(SoundLibrary.ForCue(Cue.EnemyHit));
-            off.Play(SoundLibrary.ForCue(Cue.AllyHit));
+            on.Play(SoundLibraryEntries.ForCue(Cue.AllyHit));
+            on.Play(SoundLibraryEntries.ForCue(Cue.EnemyHit));
+            off.Play(SoundLibraryEntries.ForCue(Cue.AllyHit));
 
             Assert.Equal(["sampled-ally-hit.wav", "sampled-enemy-hit.wav", null], cues.Samples);
         }
@@ -360,5 +360,5 @@ public sealed class SoundLibraryTests
     [InlineData("Landmark chime", FieldToneVolumes.LandmarkChime)]
     [InlineData("Enemy pulse", FieldToneVolumes.EnemyPulseNearest)]
     public void APreviewPlaysAtTheFieldsOwnVolume(string name, int volume) =>
-        Assert.Equal(volume, SoundLibrary.Entries.Single(entry => entry.Spoken == name).Volume);
+        Assert.Equal(volume, SoundLibraryEntries.All.Single(entry => entry.Spoken == name).Volume);
 }

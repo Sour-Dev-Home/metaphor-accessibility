@@ -101,6 +101,16 @@ public sealed class GateWaitsTests
     }
 
     [Fact]
+    public void WithClockHoursTheWaitSaysTheHour()
+    {
+        var unit = Door(0, 110);
+        var waits = new GateWaits(Data, _ => false, () => true, () => false, () => true)
+            .For(new FieldView(0, 0, 0, 0, [unit], MapId: Map), unit);
+
+        Assert.Equal("Waits for a switch, 12 o'clock, 12 steps", waits);
+    }
+
+    [Fact]
     public void AFlagGatedDoorSaysWhatSetsTheFlag()
     {
         Assert.Equal("Waits for a talk with someone", Waits(Door(400, 0)));

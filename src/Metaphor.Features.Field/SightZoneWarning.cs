@@ -13,7 +13,7 @@ namespace Metaphor.Features.Field;
 /// maintainer's decision of 2026-12-05, replacing the warning that sounded only near an unaware enemy's sight). An enemy
 /// that can't see the player pulses quietly and slowly, every <see cref="QuietEveryMilliseconds"/>, at up to
 /// <see cref="QuietVolume"/> (nearer is louder, down to <see cref="FarVolume"/> at the range); one that can pulses at
-/// <see cref="SeenVolume"/> every <see cref="SeenEveryMilliseconds"/>, the old warning's rate.
+/// <see cref="SeenVolume"/> every <see cref="SeenEveryMilliseconds"/>, almost twice as fast (#2487).
 /// <para>An enemy that isn't stunned sees the player when it has noticed them (its state or the one it is asked to change to is in
 /// <see cref="NoticedStates"/>, docs/findings/field-enemy-chase-states.md), or when the player stands inside its sight
 /// with no wall between (<see cref="Walled"/>, the navmesh's <see cref="Core.Navigation.WalkGraph.DistanceToWall"/>).
@@ -23,6 +23,7 @@ namespace Metaphor.Features.Field;
 /// (docs/findings/field-enemy-sight-sector-angle-static.md). That the player is seen the moment they cross it is
 /// [NEEDS VERIFICATION], as is whether every edge of the mesh, such as a railing, stops the game's own sight. An enemy
 /// past <see cref="Height"/> above or below, or defeated, doesn't pulse.</para>
+/// <para>It is the one sound an enemy makes (#2458): the sonar's enemy hiss went, and the pulse took its reach.</para>
 /// <para>The nearest enemies take the slots, those that see the player first. Each keeps its slot while it stays chosen
 /// (as the sonar's voices do), so its rhythm never restarts under the player. The pulse is the first
 /// <see cref="PulseMilliseconds"/> of the sound <c>field.sightZoneSound</c> chooses (<see cref="SightZoneSounds"/>, from
@@ -39,43 +40,47 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>The least time between two reads of the field: ten a second, as the strike-in-reach cue.</summary>
     public const long CheckIntervalMilliseconds = 100;
 
-    /// <summary>How near, across the ground in the field's units, an enemy pulses: 20 steps
+    /// <summary>How near, across the ground in the field's units, an enemy pulses: 30 steps
     /// (<see cref="Nearby.UnitsPerStep"/>), a fixed value, not tied to the sonar's range or the strikes' reach
-    /// (<see cref="StrikeReach.ReachDistance"/>); an enemy that pulses gets no sonar enemy voice (#1762,
-    /// #1769, <see cref="Pulsing"/>), only the pulse; one inside it without a slot keeps its hiss. 20 was the maintainer's accepted proposal of
-    /// 2026-12-08, [NEEDS VERIFICATION by ear] and the value to tune.</summary>
-    public const double Range = 2000;
+    /// (<see cref="StrikeReach.ReachDistance"/>). It was 20 (the maintainer's accepted proposal of 2026-12-08), with the
+    /// sonar's enemy hiss on to 30; #2458 made the pulse the one enemy sound, so it takes the hiss's reach and the 20 to
+    /// 30 steps players heard are kept. The mod's choice, [NEEDS VERIFICATION by ear] and the value to tune.</summary>
+    public const double Range = 3000;
 
-    // The three volumes below are the first mix (70, 35, 18) raised 2 dB (#1762). The held tone's gain is the volume's
-    // square (CueWave.Peak, CuePlayer.Scaled), so 2 dB of gain is a factor of 10^(2/40) = 1.122 in volume.
-
-    /// <summary>How many enemies pulse at once: the sonar's three voices (<see cref="Sonar"/>'s slots).</summary>
+    /// <summary>How many enemies pulse at once: the sonar's three voices (<see cref="Sonar"/>'s slots). Kept at three
+    /// when the range grew (#2458): before it, up to three pulses and two hisses could sound at once, so a crowded
+    /// dungeon now has fewer enemy sounds, not more.</summary>
     public const int Slots = 3;
 
-    /// <summary>How long one pulse lasts: one swell of the pulse sound (2.5 a second).</summary>
+    /// <summary>How long one pulse lasts: the part of the sound <c>field.sightZoneSound</c> chooses that is played, which
+    /// every sound in <c>tools/Metaphor.NavSounds</c> fits.</summary>
     public const int PulseMilliseconds = 400;
 
     /// <summary>How often an enemy that can't see the player pulses: a third of the old warning's rate.</summary>
     public const int QuietEveryMilliseconds = 1200;
 
-    /// <summary>How often an enemy that sees the player pulses: back to back, the old warning's 2.5 a second.</summary>
-    public const int SeenEveryMilliseconds = PulseMilliseconds;
+    /// <summary>How often an enemy that sees the player pulses: 700 ms, a 300 ms gap after the pulse (#2487; it was
+    /// <see cref="PulseMilliseconds"/>, back to back, the old warning's 2.5 a second, which was too fast by ear
+    /// 2026-12-21). Its own value, not tied to <see cref="PulseMilliseconds"/>.</summary>
+    public const int SeenEveryMilliseconds = 700;
 
-    // #1795 raised the three again by about 4 dB (79, 39, 20 to 99, 49, 25): gain is the volume's square
-    // (CueWave.Peak), so 4 dB is x10^(4/40) = 1.259 in volume, and the scale ends at 100 (CueWave.Peak throws above it),
-    // which the seen volume now nearly reaches (99.45 rounds to 99; 3.97 dB).
+    // #1762 raised the first mix 2 dB and #1795 another 4 (to 99, 49, 25); #2458 took 2 dB off again (the maintainer's
+    // by-ear decision of 2026-12-21). Gain is the volume's square (CueWave.Peak), so 2 dB down is x10^(-2/40) = 0.891
+    // in volume: 88 and 44, rounded to the nearest (-2.05 and -1.87 dB). The fall-off keeps its old slope (24 volume
+    // over 20 steps) out to the wider range, so the far end is 49 - 36 = 13 at 30 steps, 2 dB down to 12, and every
+    // distance the old pulse reached sounds 1.3 to 2.1 dB quieter than it did (rounding to whole volumes).
 
-    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 4 dB up
-    /// on the 39 it was (#1795).</summary>
+    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 2 dB
+    /// down on the 49 it was (#2458).</summary>
     public const int QuietVolume = FieldToneVolumes.EnemyPulseNearest;
 
-    /// <summary>The volume of an enemy that sees the player, wherever it is: 4 dB up (#1795) on the 79 it was, just under
-    /// the volume scale's 100.</summary>
-    public const int SeenVolume = 99;
+    /// <summary>The volume of an enemy that sees the player, wherever it is: 2 dB down (#2458) on the 99 it was.
+    /// </summary>
+    public const int SeenVolume = 88;
 
-    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: 4 dB up (#1795) on the 20 it
-    /// was.</summary>
-    public const int FarVolume = 25;
+    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: the old fall-off continued to
+    /// 30 steps, 2 dB down (#2458).</summary>
+    public const int FarVolume = 12;
 
     /// <summary>How far above or below an enemy pulses by default: <see cref="Nearby.HeightThreshold"/>. The game picks
     /// a zone by the height difference (docs/findings/field-enemy-sight-zones-static.md), so zone 1 alone past this is
@@ -155,7 +160,7 @@ public sealed class SightZoneWarning : IInputControls
         this.headShadow = headShadow ?? (() => false);
         this.hrtf = hrtf ?? (() => false);
         this.samples = samples ?? NavSamples.None;
-        this.sound = sound ?? (() => SightZoneSound.Pulse);
+        this.sound = sound ?? (() => SightZoneSound.Marimba);
         this.walls = walls ?? (_ => null);
         this.height = height ?? (() => (int)HeightReach);
         roam = new FreeRoamGate(field);
@@ -346,18 +351,6 @@ public sealed class SightZoneWarning : IInputControls
         }
     }
 
-    /// <summary>Whether <paramref name="unit"/> holds a pulse slot right now (#1769): false for an enemy past the
-    /// three nearest, and for all while the pulse is off, gated or silent. The sonar's hiss skips only these.</summary>
-    public bool Pulsing(FieldUnit unit)
-    {
-        ArgumentNullException.ThrowIfNull(unit);
-        var key = Key(unit);
-        lock (gate)
-        {
-            return Array.Exists(slots, s => s.Key == key);
-        }
-    }
-
     private static string Key(FieldUnit unit) =>
         unit.Id ?? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(unit.X)},{Math.Round(unit.Z)}");
 
@@ -373,6 +366,13 @@ public sealed class SightZoneWarning : IInputControls
             }
         }
     }
+
+    /// <summary>Where in a loop of <paramref name="every"/> milliseconds slot <paramref name="index"/>'s pulse starts, so
+    /// pulses together don't land at once: the slots spread evenly over the room the loop has after the pulse, 0, 400 and
+    /// 800 ms in the quiet loop as before, 0, 150 and 300 ms in a seen enemy's (#2487: the old offsets were clamped to
+    /// the room, so two slots coincided).</summary>
+    public static int Offset(int every, int index) =>
+        index * (every - PulseMilliseconds) / (Slots - 1);
 
     private sealed class Slot
     {
@@ -392,7 +392,7 @@ public sealed class SightZoneWarning : IInputControls
                 shapedFor = (source, every);
                 shaped = SonarBurst.Make(
                     source?.Name ?? "sight-zone-tone", source, Hertz, every, PulseMilliseconds,
-                    index * (QuietEveryMilliseconds / Slots), now);
+                    Offset(every, index), now);
             }
             return shaped;
         }

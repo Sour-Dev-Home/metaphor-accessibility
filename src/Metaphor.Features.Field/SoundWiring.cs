@@ -77,7 +77,10 @@ internal static class SoundWiring
             () => settings.Current.IsOn(SoundFeature.SidePaths), edges.For,
             () => context.SpeechProgress.IsSpeaking() is true, () => SidePaths.SoundFrom(settings.Current),
             w.FieldLog,
-            new SidePathEdges(() => settings.Current.IsOn(SoundFeature.DropCallouts), edgePlaces, w.Crossings.Usable));
+            new SidePathEdges(() => settings.Current.IsOn(SoundFeature.DropCallouts), edgePlaces, w.Crossings.Usable))
+        {
+            ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+        };
         context.AddControls(sidePaths);
         // Drops, the game's own drops and jumps, and stairs ahead (#2215, #2216), testing, from the shipped edges data;
         // a drop said pulses the controller too, behind its own switch (#2288, testing).
@@ -87,7 +90,10 @@ internal static class SoundWiring
             () => settings.Current.IsOn(SoundFeature.StairsCallouts),
             edgePlaces,
             () => context.SpeechProgress.IsSpeaking() is true, w.Crossings.Usable, w.FieldLog,
-            context.Output(SoundFeature.DropRumble).Rumble));
+            context.Output(SoundFeature.DropRumble).Rumble)
+        {
+            ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+        });
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         w.RoutePings = new RoutePings(
@@ -128,6 +134,8 @@ internal static class SoundWiring
                 ? objective.Find(view.MapId, view.Pose).Target?.Unit : null,
             Names = w.NearbyNames,
             Samples = samples,
+            // An enemy pings with the enemy pulse's sound (#2458).
+            EnemySound = () => SightZoneSounds.From(settings.Current),
             Placement = w.Placement,
             Listener = w.Listener,
             Log = w.FieldLog,
@@ -142,9 +150,7 @@ internal static class SoundWiring
             // A first-time tip for each kind, the first time it sounds (#1099).
             SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech, samples.Has),
             // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
-            view => objective.ExitLeadingOn(view.MapId, view.Pose),
-            // An enemy the pulse is sounding gets no hiss on top (#1762, #1769).
-            unit => w.EnemyPulse?.Pulsing(unit) == true, w.Talked.Quiet);
+            view => objective.ExitLeadingOn(view.MapId, view.Pose), w.Talked.Quiet);
         w.Sonar = sonar;
         FieldModule.NoteMarks(report, samples, sonar, w.FieldLog);
         var fieldKeys = settings.Live(FieldBindings.From);
@@ -164,11 +170,19 @@ internal static class SoundWiring
                 return setName;
             },
             BackgroundRun.On<string>(context.Background));
-        // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
+        // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on,
+        // or while the stuck spots (#2462, testing) take each bump.
+        var stuck = w.StuckSpots;
         w.BlockedBump = new BlockedBump(
             field, context.Output(SoundFeature.BlockedBump).Cues, clock,
-            () => settings.Current.IsOn(SoundFeature.BlockedBump) || settings.Current.IsOn(SoundFeature.BumpRumble),
-            samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble, w.BumpRecorder.Observe);
+            () => settings.Current.IsOn(SoundFeature.BlockedBump) || settings.Current.IsOn(SoundFeature.BumpRumble) ||
+                settings.Current.IsOn(WalkFeature.RouteAroundStuck),
+            samples, w.FieldLog, context.Output(SoundFeature.BumpRumble).Rumble,
+            (map, pose) =>
+            {
+                w.BumpRecorder.Observe(map, pose);
+                stuck.Bumped(map, pose);
+            });
     }
 
     /// <summary>The sonar's controls, its quick toggle, the scan pulse and the blocked bump, in their place in the
@@ -184,5 +198,6 @@ internal static class SoundWiring
             new SettingsEditor(context.SettingsStore, settings).SetAll, w.SonarKeys, w.FieldKeys));
         context.AddControls(w.ScanPulse);
         context.AddControls(w.BlockedBump);
+        context.AddControls(w.StuckSpots);
     }
 }

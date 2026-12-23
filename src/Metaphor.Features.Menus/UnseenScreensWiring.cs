@@ -6,9 +6,9 @@ using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>Wires the chapter 1 screens no session has opened yet (#2124): skill inheritance, the shop's Purify list and
-/// results, and the cooking quantity step, each while tested; off, each says its position as an unknown screen would.
-/// </summary>
+/// <summary>Wires the screens no session has opened yet (#2124): chapter 1's skill inheritance, the shop's Purify list
+/// and results and the cooking quantity step, and later chapters' Special Experiments, each while tested; off, each says
+/// its position as an unknown screen would.</summary>
 internal static class UnseenScreensWiring
 {
     internal static void Register(
@@ -45,6 +45,30 @@ internal static class UnseenScreensWiring
         });
         screens.Observe(new TestedScreensFallback(
             SkillInheritFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.SkillInheritance), menuSpeech));
+
+        var experiments = Table(ExperimentTable.ArchivePath, ExperimentTable.MaxSize, ExperimentTable.Parse);
+        context.AddControls(
+            settings.Input(CampMenusFeature.SpecialExperiments, new StartOnFirstInput(experiments.Start)));
+        screens.Observe(new SpecialExperimentsFocus(Repeated(CampMenusFeature.SpecialExperiments))
+        {
+            ItemName = ItemName,
+            Table = () => experiments.Table,
+        });
+        screens.Observe(new TestedScreensFallback(
+            SpecialExperimentsFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.SpecialExperiments),
+            menuSpeech));
+        // How many to make: its presses come from its hook, through the port.
+        var made = new ExperimentCountFocus(
+            Repeated(CampMenusFeature.SpecialExperiments, SpecialExperiments.CountClass))
+        {
+            ItemName = ItemName,
+            Table = () => experiments.Table,
+        };
+        screens.Observe(made);
+        context.Provide<IExperimentCountObserver>(made);
+        screens.Observe(new TestedScreensFallback(
+            [ExperimentCountFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.SpecialExperiments),
+            menuSpeech));
 
         var purify = Table(PurifyTable.ArchivePath, PurifyTable.MaxSize, PurifyTable.Parse);
         context.AddControls(settings.Input(MenusFeature.ShopPurify, new StartOnFirstInput(purify.Start)));

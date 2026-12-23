@@ -7,8 +7,9 @@ namespace Metaphor.NavSounds;
 /// Changing a recipe changes its file's bytes, and <c>NavSoundFilesTests</c> fails until the set is rebuilt.</summary>
 public sealed record Recipe(string Name, double Peak, Func<double[]> Render);
 
-/// <summary>The designed cues of sound set 1 (#1085, round 1): the sonar's kinds (pickups #1584 and enemies #1583 shared
-/// with set 3), the notice and give-up cues (#649), the strike-in-reach cue (#186) and the Squad Battle cue (#1583). Each first-round sonar
+/// <summary>The designed cues of sound set 1 (#1085, round 1): the sonar's kinds (pickups #1584 shared with set 3; the
+/// enemy hiss went in #2458), the notice and give-up cues (#649), the strike-in-reach cue (#186) and the Squad Battle
+/// cue (#1583). Each first-round sonar
 /// sound is one note of <see cref="SonarMilliseconds"/> at its kind's pitch, softly attacked and released; the sonar
 /// plays the first <c>field.sonarLength</c> of it with its own fades (#1110), silent after the file ends. Any three
 /// sonar voices' peaks sum below full scale, so the most the sonar plays at once cannot clip the mixer.</summary>
@@ -25,10 +26,6 @@ public static class Recipes
 
     /// <summary>How long the pickup voice lasts: its two notes and a ring.</summary>
     public const int PickupsMilliseconds = 450;
-
-    /// <summary>How long the enemy voice lasts: a slow swell, longer than a sonar note so it reads as a presence.
-    /// </summary>
-    public const int EnemiesMilliseconds = 800;
 
     /// <summary>How long the Squad Battle cue lasts: its three notes and a short ring.</summary>
     public const int SquadBattleInReachMilliseconds = 520;
@@ -73,9 +70,8 @@ public static class Recipes
     private const double A6 = 1760;
     private const double D7 = 2349.318;
 
-    // Bright, so quieter for the same loudness; low, so as loud as the exits. Each at most a third, as the others.
+    // Bright, so quieter for the same loudness; at most a third, as the others.
     private const double PickupsPeak = 0.26;
-    private const double EnemiesPeak = 0.33;
 
     // Level-matched to the give-up cue by RMS (#1583, NavSoundFilesTests), as the strike cue.
     private const double SquadBattleInReachPeak = 0.8;
@@ -87,11 +83,6 @@ public static class Recipes
 
     // Odd partials only, like a struck hollow bar or a coin: unlike the marimba's 4th and the glockenspiel's 2.76th.
     private static readonly IReadOnlyList<Overtone> Coin = [new(1, 1, 220), new(3, 0.22, 90), new(5, 0.08, 50)];
-
-    // The enemy hiss's band (#1159): centred in 2.5 to 4 kHz, where the music is quietest (maintainer-run analysis,
-    // 2026-12-05), each of its two band-passes about 1.6 kHz wide there.
-    private const double EnemiesHertz = 3150;
-    private const double EnemiesDamping = 0.5;
 
     // Strong low harmonics, slowly fading, like a short horn call.
     private static readonly IReadOnlyList<Overtone> Brass =
@@ -150,11 +141,6 @@ public static class Recipes
     /// and 3 share it.</summary>
     public static Recipe SonarPickups { get; } = PickupsFor(1);
 
-    /// <summary>Enemies (#1583, #1159): a high hiss of noise around 3.15 kHz under the old throb's 5 Hz flutter, fading
-    /// in over 120 ms and out over 250 ms of its 0.8 s; pitchless, so it is the one sonar voice with no note to clash
-    /// with the music's key, and above the music's busy 100 Hz to 1 kHz. Sets 1 and 3 share it.</summary>
-    public static Recipe SonarEnemies { get; } = EnemiesFor(1);
-
     /// <summary>"Squad Battle in reach" (#1583): the cue's low note twice and then a fifth up, on a brassy bar (strong
     /// low harmonics), a call where the strike cue is a bright climb.</summary>
     public static Recipe SquadBattleInReach { get; } = new(
@@ -170,15 +156,8 @@ public static class Recipes
             PickupsMilliseconds, [new(Sonar.Hertz(SonarKind.Pickups), 0, 0.85), new(B6, 90)], Coin, PickupsPeak,
             attackMilliseconds: 4, releaseMilliseconds: 120, bend: null));
 
-    /// <summary>The enemy voice's recipe for sound set <paramref name="set"/>.</summary>
-    public static Recipe EnemiesFor(int set) => new(
-        NavSamples.FileName(SonarKind.Enemies, set), EnemiesPeak,
-        () => Voices.Hiss(
-            EnemiesHertz, EnemiesDamping, EnemiesMilliseconds, NavSoundSet.Seed + 150, EnemiesPeak, tremoloHertz: 5,
-            tremoloDepth: 0.6, attackMilliseconds: 120, releaseMilliseconds: 250));
-
     /// <summary>Every recipe, sonar first.</summary>
     public static IReadOnlyList<Recipe> All { get; } =
-        [SonarPeople, SonarObjects, SonarExits, SonarPickups, SonarEnemies, EnemyNoticed, EnemyGaveUp, StrikeInReach,
+        [SonarPeople, SonarObjects, SonarExits, SonarPickups, EnemyNoticed, EnemyGaveUp, StrikeInReach,
             SquadBattleInReach];
 }

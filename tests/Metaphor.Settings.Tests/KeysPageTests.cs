@@ -78,6 +78,7 @@ public sealed class KeysPageTests
         ("Say the command wheel's commands", ["Say the command wheel's commands and their keys",
             "Hold to say the command wheel's commands and their buttons"], true),
         ("Let a movie paused for its description go on", ["Read the focused item's details"], false), // "(testing" is the movieCuePauses setting's; Enter and A are the game's
+        ("Pause a movie and hear its latest minor detail", ["Describe the scene"], false), // "(testing" is the movieCuePauses setting's
         ("Flag the last scene description", ["Flag the last description"], true),
         ("Note a moment for your report", ["Write a marker to the report log (pad: hold for 1 second)"], true),
         ("Open or close the mod's settings", ["Open the mod's settings"], true),

@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The field controls (#181): N and L on the keyboard, LB with D-pad Down, Up and Left on the pad, acting and
+/// <summary>The field controls (#181): N and L on the keyboard, LB with D-pad Right, Left and Up on the pad, acting and
 /// hidden from the game only on the exact press in free roam. A stand-in field and made-up names only.</summary>
 [Trait("Category", "Unit")]
 public sealed class FieldControlsTests
@@ -19,6 +19,12 @@ public sealed class FieldControlsTests
     private const int Down = 0x0040;
     private const int Left = 0x0080;
     private const int Right = 0x0020;
+
+    // With LB: the nearby list's next and previous, where am I and the guidance beep (#2456).
+    private const int NextPad = Right;
+    private const int PreviousPad = Left;
+    private const int PlacePad = Up;
+    private const int GuidePad = Down;
     private const int KeyG = 0x59;
     private const int KeyK = 0x4B;
     private const int KeyJ = 0x4A;
@@ -127,9 +133,9 @@ public sealed class FieldControlsTests
     [Fact]
     public void ASecondPadMirroringAStepChordStepsOnce()
     {
-        controls.Pad(0, Lb | Down, made: true);
-        controls.Pad(1, Lb | Down, made: true);
-        controls.Pad(0, Lb | Down, made: true);
+        controls.Pad(0, Lb | NextPad, made: true);
+        controls.Pad(1, Lb | NextPad, made: true);
+        controls.Pad(0, Lb | NextPad, made: true);
 
         Assert.Equal(["1 of 3. Chest, 2 steps ahead, in reach"], Said());
     }
@@ -137,7 +143,7 @@ public sealed class FieldControlsTests
     [Fact]
     public void TheStepChordAndTheStepKeyHeldTogetherAreOneStep()
     {
-        controls.Pad(0, Lb | Down, made: true);
+        controls.Pad(0, Lb | NextPad, made: true);
         controls.Keys([KeyK]);
         controls.Pad(0, Lb, made: true);
         controls.Keys([KeyK]);
@@ -156,13 +162,13 @@ public sealed class FieldControlsTests
     }
 
     [Fact]
-    public void LbWithDownStepsThroughTheListAndWraps()
+    public void LbWithRightStepsThroughTheListAndWraps()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Down);
-        Tap(Lb | Down);
-        Tap(Lb | Down);
-        Tap(Lb | Up);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
+        Tap(Lb | PreviousPad);
 
         Assert.Equal(
         [
@@ -177,18 +183,18 @@ public sealed class FieldControlsTests
     [Fact]
     public void AStepAfterAPauseStartsAgainAtTheNearest()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Down);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
         now += FieldControls.StepMemoryMilliseconds + 1;
-        Tap(Lb | Down);
+        Tap(Lb | NextPad);
 
         Assert.StartsWith("1 of 3.", Said().Last(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void UpWithNoListStartsAtTheFarthest()
+    public void PreviousWithNoListStartsAtTheFarthest()
     {
-        Tap(Lb | Up);
+        Tap(Lb | PreviousPad);
 
         Assert.Equal("3 of 3. Door, 9 steps ahead", Said().Single());
     }
@@ -196,7 +202,7 @@ public sealed class FieldControlsTests
     [Fact]
     public void OnlyTheChordsDpadButtonIsHidden()
     {
-        Assert.Equal(Lb | A, controls.Pad(0, Lb | Down | A, made: true));
+        Assert.Equal(Lb | A, controls.Pad(0, Lb | NextPad | A, made: true));
         Assert.Equal(Down, controls.Pad(0, Down, made: true));
         Assert.Equal(Lb, controls.Pad(0, Lb, made: true));
     }
@@ -206,7 +212,7 @@ public sealed class FieldControlsTests
     {
         field.Roaming = false;
 
-        Assert.Equal(Lb | Down, controls.Pad(0, Lb | Down, made: true));
+        Assert.Equal(Lb | NextPad, controls.Pad(0, Lb | NextPad, made: true));
         Assert.Equal([KeyN, KeyL], controls.Keys([KeyN, KeyL]));
         Assert.Empty(announcer.Said);
     }
@@ -249,20 +255,20 @@ public sealed class FieldControlsTests
     {
         controls.Pad(0, Lb | A, made: true);
         controls.Keys([KeyW]);
-        controls.Pad(0, Lb | Down, made: false);
+        controls.Pad(0, Lb | NextPad, made: false);
 
         Assert.Equal(0, field.FreeRoamReads);
     }
 
     [Fact]
-    public void LAndLbWithLeftSayThePlace()
+    public void LAndLbWithUpSayThePlace()
     {
         place.Observe(new MessageFileCompiled("EN/message/MapName.msg", 4, "@Map_00\n{\nTestshire\n}\n"));
         place.LookedUp(FieldPlace.MapNameEntry, 0, mapId: 3);
 
         Assert.Equal([], controls.Keys([KeyL]));
         controls.Keys([]);
-        Assert.Equal(Lb, controls.Pad(0, Lb | Left, made: true));
+        Assert.Equal(Lb, controls.Pad(0, Lb | PlacePad, made: true));
 
         Assert.Equal(["Testshire", "Testshire"], Said());
     }
@@ -339,6 +345,20 @@ public sealed class FieldControlsTests
         controls.Keys([KeyN]);
 
         Assert.Equal(["Place not known yet", "Can't read the field"], Said());
+    }
+
+    // #2450: with clock hours on, N's rows say each thing's hour before its steps.
+    [Fact]
+    public void WithClockHoursNSaysEachHour()
+    {
+        field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Chest, 0, 0, 400), new(FieldKind.Door, 300, 0, 0)]);
+        var clocked = new FieldControls(
+            () => FieldBindings.Default, feature => feature is not FieldFeature.Compass, field, place, announcer, cues,
+            () => now);
+
+        clocked.Keys([KeyN]);
+
+        Assert.Equal("2 nearby. Door, 9 o'clock, 3 steps. Chest, 12 o'clock, 4 steps", Said().Single());
     }
 
     [Fact]
@@ -549,23 +569,23 @@ public sealed class FieldControlsTests
     }
 
     [Fact]
-    public void LbWithDownSaysCompassPointsWhileTheirSettingIsOn()
+    public void LbWithRightSaysCompassPointsWhileTheirSettingIsOn()
     {
         field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Door, -500, 0, 0)]);
         var gated = Gated("""{ "field": { "compass": true } }""");
 
-        gated.Pad(0, Lb | Down, made: true);
+        gated.Pad(0, Lb | NextPad, made: true);
 
         Assert.Equal(["1 of 1. Door, 5 steps east"], Said());
     }
 
     [Fact]
-    public void LbWithDownSaysHeightWhileItsSettingIsOn()
+    public void LbWithRightSaysHeightWhileItsSettingIsOn()
     {
         field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Door, 0, -500, 500)]);
         var gated = Gated("""{ "field": { "nearbyHeight": true, "compass": false } }""");
 
-        gated.Pad(0, Lb | Down, made: true);
+        gated.Pad(0, Lb | NextPad, made: true);
 
         Assert.Equal(["1 of 1. Door, 5 steps ahead, below"], Said());
     }
@@ -628,8 +648,8 @@ public sealed class FieldControlsTests
         var gated = Gated("""{ "field": { "nearby": false } }""");
 
         Assert.Equal([KeyN], gated.Keys([KeyN]));
-        Assert.Equal(Lb | Down, gated.Pad(0, Lb | Down, made: true));
-        Assert.Equal(Lb, gated.Pad(0, Lb | Left, made: true));
+        Assert.Equal(Lb | NextPad, gated.Pad(0, Lb | NextPad, made: true));
+        Assert.Equal(Lb, gated.Pad(0, Lb | PlacePad, made: true));
 
         Assert.Equal(["Place not known yet"], Said());
     }
@@ -651,7 +671,7 @@ public sealed class FieldControlsTests
         var gated = Gated("""{ "field": { "guidance": false } }""");
 
         Assert.Equal([KeyG], gated.Keys([KeyG]));
-        Assert.Equal(Lb | Right, gated.Pad(0, Lb | Right, made: true));
+        Assert.Equal(Lb | GuidePad, gated.Pad(0, Lb | GuidePad, made: true));
 
         Assert.False(gated.Guiding);
         Assert.Empty(Said());
@@ -663,7 +683,7 @@ public sealed class FieldControlsTests
         var gated = Gated("""{ "field": { "whereAmI": false } }""");
 
         Assert.Equal([KeyL], gated.Keys([KeyN, KeyL]));
-        Assert.Equal(Lb | Left, gated.Pad(0, Lb | Left, made: true));
+        Assert.Equal(Lb | PlacePad, gated.Pad(0, Lb | PlacePad, made: true));
 
         Assert.Single(Said());
         Assert.StartsWith("3 nearby.", Said().Single(), StringComparison.Ordinal);
@@ -771,8 +791,8 @@ public sealed class FieldControlsTests
     [Fact]
     public void GuidingToASteppedThingAlreadyInReachSaysSo()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Right);
+        Tap(Lb | NextPad);
+        Tap(Lb | GuidePad);
 
         Assert.Equal("Already next to Chest", Said().Last());
         Assert.False(controls.Guiding);
@@ -787,7 +807,7 @@ public sealed class FieldControlsTests
         controls.Keys([]);
         controls.Keys([KeyJ]);
         controls.Keys([]);
-        Tap(Lb | Down);
+        Tap(Lb | NextPad);
 
         Assert.Equal(
         [
@@ -822,11 +842,11 @@ public sealed class FieldControlsTests
     }
 
     [Fact]
-    public void LbWithRightGuidesToTheThingSteppedTo()
+    public void LbWithDownGuidesToTheThingSteppedTo()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Down);
-        var handed = controls.Pad(0, Lb | Right, made: true);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
+        var handed = controls.Pad(0, Lb | GuidePad, made: true);
 
         Assert.Equal(Lb, handed);
         Assert.Equal("Guiding to Testa", Said().Last());
@@ -836,10 +856,10 @@ public sealed class FieldControlsTests
     [Fact]
     public void AStepTooLongAgoGuidesToTheNearestInstead()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Down);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
         now += FieldControls.StepMemoryMilliseconds + 1;
-        Tap(Lb | Right);
+        Tap(Lb | GuidePad);
 
         Assert.Equal("Guiding to Testa", Said().Last());
     }
@@ -847,9 +867,9 @@ public sealed class FieldControlsTests
     [Fact]
     public void ASecondGuidePressCancels()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Down);
-        Tap(Lb | Right);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
+        Tap(Lb | GuidePad);
         controls.Keys([KeyG]);
 
         Assert.Equal("Guidance off", Said().Last());
@@ -859,9 +879,9 @@ public sealed class FieldControlsTests
     [Fact]
     public void GuidanceTicksOnEveryReadEvenUnmade()
     {
-        Tap(Lb | Down);
-        Tap(Lb | Down);
-        Tap(Lb | Right);
+        Tap(Lb | NextPad);
+        Tap(Lb | NextPad);
+        Tap(Lb | GuidePad);
         now += Beacon.IntervalMilliseconds(500);
         controls.Pad(1, 0, made: false);
 
@@ -874,7 +894,7 @@ public sealed class FieldControlsTests
         field.Roaming = false;
 
         Assert.Equal([KeyG], controls.Keys([KeyG]));
-        Assert.Equal(Lb | Right, controls.Pad(0, Lb | Right, made: true));
+        Assert.Equal(Lb | GuidePad, controls.Pad(0, Lb | GuidePad, made: true));
         Assert.Empty(announcer.Said);
     }
 

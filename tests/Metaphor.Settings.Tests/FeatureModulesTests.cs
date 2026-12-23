@@ -284,6 +284,85 @@ public sealed class FeatureModulesTests
         Assert.Equal(1.0, pause.CrowdStepSeconds(1.0));
     }
 
+    // #2489: a detail cue lets the movie play on; the details key, with no window open, then pauses it and reads the
+    // cue, and a second press or Confirm lets it go on. Before the cue and after it is read the key is the game's.
+    [Theory]
+    [InlineData(0x72, 0x72)]
+    [InlineData(0xBE, 0x0D)]
+    [InlineData(-1, -1)]
+    [InlineData(-1, 0x0D)]
+    public void TheDetailsKeyPausesAPlayingMovieForItsLatestDetail(int details, int resumeKey)
+    {
+        // -1 is R3 on the pad; the rest are keyboard keys: F3, period, Enter.
+        var r3 = SceneDescriptionBindings.Default.Buttons;
+        var folder = Path.Combine(Path.GetTempPath(), $"metaphor-movie-detail-{Guid.NewGuid():N}");
+        var scene = Path.Combine(folder, "data", "scene-cards", "e90_002_001");
+        Directory.CreateDirectory(scene);
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(scene, SceneCards.FileName),
+                """{"kind": "movie", "entries": [{"type": "cue", "at": 5, "importance": "detail", "brief": "A gull lands."}]}""");
+            var registered = Registered(withReport: false, modFolder: folder, clock: () => 0);
+            var context = registered.Context;
+            var said = (RecordingAnnouncer)context.Announcer;
+            // The hold's tips already heard: saying one writes the settings, which this context has no file for, so they
+            // would go back to their defaults and the setting turning off would resume the movie, not the key.
+            context.Settings.Load(
+                """{ "tipsHeard": ["description-flag", "movie-hold"], "speech": { "sceneDescriptions": true, "movieCuePauses": true } }""");
+            var pause = context.Find<MovieCuePause>()!;
+            var controls = registered.Added[typeof(DialogueModule)];
+            // Each control gets what the one before it left, as in the game's read; whether the game still sees the key.
+            bool Press(int key)
+            {
+                if (key == -1)
+                {
+                    var buttons = r3;
+                    foreach (var control in controls)
+                    {
+                        buttons = control.Pad(0, buttons, made: true);
+                    }
+                    foreach (var control in controls)
+                    {
+                        control.Pad(0, 0, made: true);
+                    }
+                    return buttons == r3;
+                }
+                IReadOnlyList<int> keys = [key];
+                foreach (var control in controls)
+                {
+                    keys = control.Keys(keys);
+                }
+                foreach (var control in controls)
+                {
+                    control.Keys([]);
+                }
+                return keys.Contains(key);
+            }
+
+            context.Events.Compiled(new MessageFileCompiled("event/e90_002_001.msg", 1, ""));
+            Assert.Equal(MovieCueAction.None, pause.Frame(3, 1.0));
+            Assert.True(Press(details));
+            Assert.Equal(MovieCueAction.None, pause.Frame(3, 5.0));
+            Assert.DoesNotContain(said.Said, line => line.Text == "A gull lands.");
+
+            Assert.False(Press(details));
+            Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 6.0));
+            Assert.Single(said.Said, line => line.Text == "A gull lands.");
+            Assert.True(pause.Holding);
+
+            Press(resumeKey);
+            Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 6.0));
+            Assert.Equal(MovieCueAction.None, pause.Frame(3, 6.1));
+            Assert.True(Press(details));
+            Assert.Single(said.Said, line => line.Text == "A gull lands.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     // #1018: the dialogue wiring provides the cue pause the movie playing step's hook finds; with movieCuePauses on, a
     // movie card's cue arms it as the movie's file compiles, the cue reached pauses the movie and is said, and the
     // details key, with no dialogue window open, lets the movie go on. Off, nothing pauses and nothing is said.
@@ -300,11 +379,13 @@ public sealed class FeatureModulesTests
             File.WriteAllText(
                 Path.Combine(scene, SceneCards.FileName),
                 """{"kind": "movie", "entries": [{"type": "cue", "at": 5, "brief": "Lightning over the sea."}]}""");
-            var registered = Registered(withReport: false, modFolder: folder);
+            var now = 0L;
+            var registered = Registered(withReport: false, modFolder: folder, clock: () => now);
             var context = registered.Context;
             var said = (RecordingAnnouncer)context.Announcer;
+            // The hold's tips already heard, as above.
             context.Settings.Load(
-                $$"""{ "speech": { "sceneDescriptions": true, "movieCuePauses": {{(settingOn ? "true" : "false")}} } }""");
+                $$"""{ "tipsHeard": ["description-flag", "movie-hold"], "speech": { "sceneDescriptions": true, "movieCuePauses": {{(settingOn ? "true" : "false")}} } }""");
             var pause = context.Find<MovieCuePause>();
             Assert.NotNull(pause);
 
@@ -314,14 +395,23 @@ public sealed class FeatureModulesTests
             context.MoviePauseCalls.Paused(3, paused: atCue == MovieCueAction.Pause);
             const int F3 = 0x72;
             var dialogueControls = registered.Added[typeof(DialogueModule)];
-            foreach (var control in dialogueControls)
+            void PressF3()
             {
-                control.Keys([F3]);
+                foreach (var control in dialogueControls)
+                {
+                    control.Keys([F3]);
+                }
+                foreach (var control in dialogueControls)
+                {
+                    control.Keys([]);
+                }
             }
-            foreach (var control in dialogueControls)
-            {
-                control.Keys([]);
-            }
+            // #2489: a press just as the cue pauses the movie was meant for the playing one, so the movie stays held.
+            PressF3();
+            Assert.Equal(MovieCueAction.None, pause.Frame(3, 5.0));
+            Assert.Equal(settingOn, pause.Holding);
+            now += MovieCuePause.JustPausedMilliseconds;
+            PressF3();
 
             Assert.Equal(settingOn ? MovieCueAction.Pause : MovieCueAction.None, atCue);
             Assert.Equal(settingOn, said.Said.Any(line => line.Text == "Lightning over the sea."));
@@ -908,13 +998,14 @@ public sealed class FeatureModulesTests
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
         Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
-        DevMode? devMode = null, bool testingOn = false)
+        DevMode? devMode = null, bool testingOn = false, Func<long>? clock = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
         var context = new FeatureContext
         {
             DevMode = devMode ?? DevMode.Off,
+            Clock = clock ?? (() => Environment.TickCount64),
             Settings = new SettingsReloader(
                 announcer, SettingCatalogue.From(InHookOrder()), _ => { }, testingOn: testingOn),
             Announcer = announcer,

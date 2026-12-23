@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Metaphor.Core.Cues;
 
 namespace Metaphor.Core.Settings;
 
@@ -8,6 +9,16 @@ public readonly record struct CueSetting(bool On, int Volume)
 {
     /// <summary>On, at the full sound cue volume.</summary>
     public static CueSetting Default { get; } = new(true, 100);
+
+    /// <summary>What a file that doesn't say gives <paramref name="cue"/>: <see cref="Default"/>, or the same volume with
+    /// the cue off when its key is <see cref="SettingKey.OffByDefault"/> (#2486).</summary>
+    public static CueSetting DefaultFor(Cue cue) => OffByDefault.Contains(cue) ? Default with { On = false } : Default;
+
+    // Read once from the keys: a cue with no key (a test's made-up one) is on, as before.
+    private static readonly FrozenSet<Cue> OffByDefault = Enum.GetValues<Cue>()
+        .Where(cue => typeof(Cue).GetField(cue.ToString())?.GetCustomAttributes(typeof(SettingKeyAttribute), false)
+            .Cast<SettingKeyAttribute>().Any(key => key.OffByDefault) == true)
+        .ToFrozenSet();
 }
 
 /// <summary>The values a settings file gives for keys it names, compared by content, so two reads of one file are

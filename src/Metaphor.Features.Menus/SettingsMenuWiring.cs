@@ -96,7 +96,7 @@ internal static class SettingsMenuWiring
             Opened = () =>
             {
                 var say = context.Output(MenusFeature.SettingsMenu).Now;
-                tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, say);
+                tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, say, fits: () => context.Find<SettingsMenu>()?.OpenNow != false);
                 // A saved choice that differs from a recommended new default is told once, never changed (#1662).
                 foreach (var choice in settings.Catalogue.Choices)
                 {
@@ -124,7 +124,8 @@ internal static class SettingsMenuWiring
         // A saved key the game's rebinding has since taken is said once (#1207).
         context.Screens.Observe(new GameKeyClashOnLoad(
             () => context.Keys, () => settings.Current, context.BoundKeys, context.KeyName,
-            context.Output(MenusFeature.SettingsMenu, SettingsMenuFeature.KeyRebinding).Through(context.Reader)));
+            context.Output(MenusFeature.SettingsMenu, SettingsMenuFeature.KeyRebinding).Through(context.Reader),
+            TitleMenuFocus.Screen));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         // The test of every spoken description reads the menu's rows from it (#2068).
         context.Provide(settingsMenu);

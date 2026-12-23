@@ -33,14 +33,14 @@ public sealed class SonarTests
     [Fact]
     public void EachKindHasItsOwnTimbre()
     {
-        Assert.Equal(5, Enum.GetValues<SonarKind>().Select(Sonar.Hertz).Distinct().Count());
+        Assert.Equal(4, Enum.GetValues<SonarKind>().Select(Sonar.Hertz).Distinct().Count());
         Assert.Equal(SonarKind.People, Sonar.KindOf(NearbyKind.Person));
         Assert.Equal(SonarKind.Pickups, Sonar.KindOf(NearbyKind.Chest));
         Assert.Equal(SonarKind.Pickups, Sonar.KindOf(NearbyKind.Item));
         Assert.Equal(SonarKind.Objects, Sonar.KindOf(NearbyKind.Examine));
         Assert.Equal(SonarKind.Exits, Sonar.KindOf(NearbyKind.Door));
         Assert.Equal(SonarKind.Exits, Sonar.KindOf(NearbyKind.Exit));
-        Assert.Equal(SonarKind.Enemies, Sonar.KindOf(NearbyKind.Enemy));
+        Assert.Null(Sonar.KindOf(NearbyKind.Enemy));
     }
 
     [Fact]
@@ -168,10 +168,10 @@ public sealed class SonarTests
               "sonarLoudest": 85, "sonarVoices": 2, "sonarQuietest": 30 } } }
             """,
             SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
-        // Sampled, Grid and EnemyVoice are on by default (#1704, #1783); they are switches, not these limits.
+        // Sampled and Grid are on by default (#1704, #1783); they are switches, not these limits.
         Assert.Equal(
-            new SonarLimits(2, 2, 5000, 400, 600, 85, 30) { EnemyRange = 3000 },
-            SonarLimits.From(settings) with { Sampled = false, Grid = false, EnemyVoice = false });
+            new SonarLimits(2, 2, 5000, 400, 600, 85, 30),
+            SonarLimits.From(settings) with { Sampled = false, Grid = false });
     }
 
     [Fact]

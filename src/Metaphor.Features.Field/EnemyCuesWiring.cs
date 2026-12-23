@@ -2,16 +2,12 @@ using Metaphor.Core.Features;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>The enemy sight-zone pulse <see cref="EnemyCuesWiring.Register"/> made, which the sonar asks whether an enemy
-/// is pulsing (#1762, #1769), and the enemy-close warning auto-walk pauses for (#2144).</summary>
-internal sealed record EnemyCues(SightZoneWarning Pulse, EnemyCloseWarning Close);
-
 /// <summary>Adds the field enemy cues' controls for <see cref="FieldModule"/> (#1858, split from it): enemy awareness,
 /// the strike-in-reach cue, the Squad Battle cue and the sight-zone warning, in the order the module had them, then the
-/// enemy-close warning (#2144).</summary>
+/// enemy-close warning (#2144), which it returns for auto-walk to pause for.</summary>
 internal static class EnemyCuesWiring
 {
-    internal static EnemyCues Register(
+    internal static EnemyCloseWarning Register(
         FeatureContext context, IFieldReads field, NavSamples samples, MapEdges edges, Func<bool> walking,
         Action<string>? note)
     {
@@ -53,8 +49,11 @@ internal static class EnemyCuesWiring
             () => settings.Current.IsOn(FieldFeature.EnemyClose), walking,
             map => stealth.Value.Live(map, context.StoryFlag),
             () => EnemyCloseWarning.RangeSlider.From(settings.Current),
-            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null, note);
+            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null, note)
+        {
+            ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+        };
         context.AddControls(close);
-        return new EnemyCues(enemyPulse, close);
+        return close;
     }
 }

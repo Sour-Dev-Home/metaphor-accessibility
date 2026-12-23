@@ -41,6 +41,8 @@ internal static class HookServicesBuilder
         // The game's own glyph device names the device when it can (#778).
         var inputDevice = new InputDeviceRead();
         var actionBindings = new ActionBindingsRead();
+        // The Display page's Resolution (#2464): one entry of the game's display-mode list per read.
+        var displayModes = new DisplayModeRead();
         var voiceLanguage = new VoiceLanguageRead();
         var textLanguage = new TextLanguageRead();
         var menusOpen = new MenusOpenRead();
@@ -107,6 +109,7 @@ internal static class HookServicesBuilder
                 : null,
             PickupTaken = gameData.PickupTaken,
             QuestState = gameData.QuestState,
+            DisplayMode = displayModes.Read,
             // Read only, never hooked; each call walks the sound object list afresh (BgmObjectRead).
             Bgm = bgmObject.State,
             CalendarEventLabels = calendarEvents.Shown,
@@ -160,6 +163,7 @@ internal static class HookServicesBuilder
             ArchetypeLearns = ports.ArchetypeLearns,
             ShopQuantity = ports.ShopQuantity,
             CookingQuantity = ports.CookingQuantity,
+            ExperimentCount = ports.ExperimentCount,
             BattleScene = battleScene,
             SynthesisHold = synthesisHold,
             Controls = controls,
@@ -226,6 +230,7 @@ internal static class HookServicesBuilder
             BgmObject = bgmObject,
             VoiceController = voiceController,
             InputDevice = inputDevice,
+            DisplayModes = displayModes,
             ActionBindings = actionBindings,
             Cues = cues,
         };

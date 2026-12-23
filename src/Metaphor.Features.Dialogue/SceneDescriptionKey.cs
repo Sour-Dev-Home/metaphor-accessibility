@@ -28,7 +28,8 @@ public sealed record SceneDescriptionBindings(int Key, int Buttons)
 }
 
 /// <summary>The details key (#1563, ADR 0031): while the dialogue window holds a message, a press reads the scene
-/// description in effect, and the key is hidden from the game; elsewhere it does nothing and the game keeps it. A press
+/// description in effect, and the key is hidden from the game; elsewhere, but for <see cref="AlsoActive"/>,
+/// it does nothing and the game keeps it. A press
 /// is an up-to-down edge on any pad or the keyboard, as for <see cref="DialogueContextKeys"/>.</summary>
 [FeatureSetting<DialogueFeature>(DialogueFeature.SceneDescriptions)]
 public sealed class SceneDescriptionKey : IWindowInputControls
@@ -77,7 +78,8 @@ public sealed class SceneDescriptionKey : IWindowInputControls
     }
 
     /// <summary>Where else the key works as in a dialogue window: while a movie waits at a described moment (#1018),
-    /// where it lets the movie go on. Nowhere when omitted.</summary>
+    /// where it lets the movie go on, and while one plays past a detail the key reads (#2489). Nowhere when
+    /// omitted.</summary>
     public Func<bool> AlsoActive { get; init; } = () => false;
 
     // Records what the source holds, reads on a press, and says whether the binding is hidden: while the window is open,

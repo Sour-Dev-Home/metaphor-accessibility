@@ -64,10 +64,25 @@ public enum WalkFeature
         "with no wider way, or a route much longer off the edge, goes as before.")]
     RouteAroundLedges,
 
+    /// <summary>The beacon's beep on the farthest corner of its route a straight walk reaches (#2457).</summary>
+    [SettingKey("field", "beaconStraightAim", "Beep as far as you can walk straight", Testing = true, Order = 2151,
+        Description = "The guidance beep plays from the farthest point along its route you can walk to in a straight " +
+        "line: across open ground the place itself, and where the way bends, the bend. Leaving the route while you " +
+        "still get closer doesn't pull the beep back to it. One sound throughout; where it plays is the only signal.")]
+    BeaconStraightAim,
+
+    /// <summary>A blocked bump while guided marks the spot ahead blocked for the area visit (#2462).</summary>
+    [SettingKey("field", "routeAroundStuck", "Routes round where you got stuck", Testing = true, Order = 2152,
+        Description = "While the guidance beep guides, pushing into something the walking map misses, so the blocked " +
+        "bump plays, marks the spot just ahead as blocked until you leave the area, and the route goes round it. " +
+        "Pushing into a wall the map knows marks nothing.")]
+    RouteAroundStuck,
+
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
     [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
-        "the camera stays still. U says the nearest thing ahead, left, right and behind.")]
+        "the camera stays still. U says the nearest thing ahead, left, right and behind, only the ways that have " +
+        "something, or \"Nothing around\" when none has.")]
     StickScan,
 
     /// <summary>Auto-walk toward the guidance beep (#184).</summary>
@@ -98,8 +113,8 @@ public enum WalkFeature
     [SettingKey("field", "mapCursor", "Map cursor", Order = 2240, Description = "Hold V and use " +
         "the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it " +
         "says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on " +
-        "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) " +
-        "jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep.")]
+        "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Right and Left) " +
+        "jump to this map's bookmarks, and Y (LB with D-pad Down) guides you there with the beep.")]
     MapCursor,
 
     /// <summary>The map cursor moves on the map's compass axes, not the camera's (#1028).</summary>

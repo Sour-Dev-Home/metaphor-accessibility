@@ -184,8 +184,8 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     }
 
     /// <summary>A movie cue reached (#1018, <see cref="MovieCueDescriptions"/>): says it at once, as the movie pauses
-    /// for it, through the cleaner and the history like every description; until the movie is over the details key
-    /// reads it again.</summary>
+    /// for it, through the cleaner and the history like every description, a detail as the details key's
+    /// reading, since the player asked for it (#2489); until the movie is over the details key reads it again.</summary>
     public void Cue(string sceneName, SceneEntry cue)
     {
         ArgumentNullException.ThrowIfNull(cue);
@@ -197,7 +197,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
                 inEffect = cue;
             }
         }
-        Say(automatic, sceneName, [cue], interrupt: true);
+        Say(cue.Detail ? onKey : automatic, sceneName, [cue], interrupt: true);
     }
 
     private void Line(GameMessage message, bool shown)

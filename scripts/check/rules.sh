@@ -2,7 +2,8 @@
 # check.sh's repository rules (ADR 0013): the file listing and the file scan, which fast, pre-commit, rules and full
 # run, and, for rules and full, the findings' functions blocks' sources (functions_block_check):
 # personal information (general and private patterns), game content (folders, extensions, size and known hashes),
-# merge conflict markers, and the raw-source and finding headers. Sourced by scripts/check.sh only; it uses report and
+# merge conflict markers, and the raw-source and finding headers; and, with the scan, tracked files that .gitignore
+# excludes (tracked_ignored_check). Sourced by scripts/check.sh only; it uses report and
 # die from report.sh.
 #
 # Run globals: list_entries reads `stage` and `tmp`, and sets `scan_scope`, which main resets; scan_files reads `stage`,
@@ -164,6 +165,23 @@ emit() {
     report "${rest%%$'\n'*}"
     rest="${rest#*$'\n'}"
   done
+}
+
+# tracked_ignored_check: fail on each file in the index that a .gitignore excludes (#2479), such as the git-ignored
+# private patterns file a job worktree holds, added with `git add -f`. Only the repository's .gitignore files, never a
+# contributor's core.excludesFile or .git/info/exclude, so every machine and CI agree. The patterns file also fails by
+# name, so a change that drops it from .gitignore can't let it through. The whole index, so a file added before this
+# rule still fails a later run. Paths only, never content.
+tracked_ignored_check() {
+  local path
+  git ls-files -z -c -i --exclude-per-directory=.gitignore > "$tmp/ignored" ||
+    die "could not list the tracked files .gitignore excludes"
+  while IFS= read -r -d '' path; do
+    report "tracked but ignored: $path matches .gitignore; untrack it (git rm --cached) or change .gitignore"
+  done < "$tmp/ignored"
+  if git ls-files --error-unmatch -- .claude/pii-patterns.txt > /dev/null 2>&1; then
+    report "tracked private patterns: .claude/pii-patterns.txt is in the index; untrack it (git rm --cached)"
+  fi
 }
 
 # functions_block_check: every entry in the findings' functions blocks cites a source (#997), by

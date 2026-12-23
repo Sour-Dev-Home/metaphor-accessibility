@@ -330,6 +330,69 @@ test_blocks_small_file_whose_hash_is_listed() {
   expect 1 "game content" "readme-snippet.txt" "hash"
 }
 
+# #2479: a tracked file that .gitignore excludes was force-added (git add -f), such as the private patterns file a job
+# worktree holds; every stage that scans fails on it, whatever the file holds.
+test_blocks_a_force_added_ignored_file() {
+  new_repo
+  printf 'secrets.txt\nlocal/\n' > .gitignore
+  mkdir -p local
+  printf 'nothing personal\n' > secrets.txt
+  printf 'nothing personal\n' > local/notes.txt
+  git add .gitignore
+  git add -f secrets.txt local/notes.txt
+  run_check pre-commit
+  expect 1 "tracked but ignored" "secrets.txt" "local/notes.txt"
+  git commit -q -m "sneak in" --no-verify
+  run_check rules
+  expect 1 "tracked but ignored" "secrets.txt" "local/notes.txt"
+}
+
+test_passes_an_ignored_file_left_untracked() {
+  new_repo
+  printf 'secrets.txt\n' > .gitignore
+  printf 'nothing personal\n' > secrets.txt
+  git add .gitignore
+  run_check pre-commit
+  expect 0
+  expect_absent "tracked but ignored"
+}
+
+# #2479: a change that drops the patterns file from .gitignore and commits it still fails, by the file's name.
+test_blocks_the_private_patterns_file_even_when_not_ignored() {
+  new_repo
+  mkdir -p .claude
+  printf 'other.txt\n' > .gitignore
+  printf 'nothing personal\n' > .claude/pii-patterns.txt
+  git add .gitignore .claude/pii-patterns.txt
+  PII_PATTERNS=zz-nobody run_check pre-commit
+  expect 1 "tracked private patterns" ".claude/pii-patterns.txt"
+  expect_absent "tracked but ignored"
+}
+
+# #2479: only the repository's .gitignore files count, never the clone's .git/info/exclude (nor a personal
+# core.excludesFile), so a contributor's own excludes don't fail a run that CI passes.
+test_ignores_personal_excludes_for_tracked_files() {
+  new_repo
+  printf 'a.txt\n' >> .git/info/exclude
+  printf 'nothing personal\n' > a.txt
+  git add -f a.txt
+  run_check pre-commit
+  expect 0
+  expect_absent "tracked but ignored"
+}
+
+# #2479: the scan reads the private patterns from .claude/pii-patterns.txt, and must still scan that file when it is
+# committed, never skip it by name. A made-up pattern in a scratch repo; the name rule fails it too, so the test asks
+# for the scan's own line.
+test_scans_the_private_patterns_file_itself_when_committed() {
+  new_repo
+  mkdir -p .claude
+  printf 'zz-made-up-name\n' > .claude/pii-patterns.txt
+  git add .claude/pii-patterns.txt
+  run_check fast
+  expect 1 "personal information" ".claude/pii-patterns.txt:1: matches a private pattern"
+}
+
 test_rules_stage_blocks_committed_content_that_skipped_the_hook() {
   new_repo
   mkdir -p extracted

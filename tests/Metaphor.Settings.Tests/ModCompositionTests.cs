@@ -121,6 +121,24 @@ public sealed class ModCompositionTests
         Assert.Null(composed.Context.QuestState(6));
     }
 
+    [Fact]
+    public void TheDisplayModeReadReachesTheFeatures()
+    {
+        // #2464: the Display page's Resolution says the mode its index picks.
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { DisplayMode = index => index == 3 ? new DisplayMode(1234, 567) : null },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        Assert.Equal(new DisplayMode(1234, 567), composed.Context.DisplayMode(3));
+        Assert.Null(composed.Context.DisplayMode(4));
+    }
+
     // #1178: the movie subtitles compare the voice with the text language the hooks read.
     [Fact]
     public void TheTextLanguageReadReachesTheFeatures()

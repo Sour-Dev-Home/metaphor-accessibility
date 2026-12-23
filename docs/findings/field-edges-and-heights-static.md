@@ -55,7 +55,7 @@ every released field to `data/fields/edges/<field>.json`.
   `colmat_ground_dirt`, `colmat_water_mud`) or none.
 - **Water.** So water is area 12 by that reading. No released field has a cell of it; `water` is empty in every
   released file. Water the player can't walk on has no cells; it shows only as an open ledge or a drop.
-- **`.COL` files are cooked meshes, not read.** The 1,871 `o_####_###_00.COL` files are per placed model, as the
+- **`.COL` files are cooked meshes.** (Read since, #2461: [the meshes](field-col-meshes-static.md).) The 1,871 `o_####_###_00.COL` files are per placed model, as the
   `.DCL` files are ([prop footprints](prop-footprints-from-dcl-boxes-static.md)). `o_0001_003_00.COL` (343 bytes) and
   `o_0003_110_00.COL` both start with a few header bytes then `NXS`, `0x01`, `MESH`. The game ships
   `PhysXCooking_64.dll`, so these read as PhysX cooked triangle meshes; the layout isn't published (raw source above)

@@ -60,7 +60,7 @@ public static class AreaOverview
     /// <summary>The overview's details: each door and exit of <paramref name="view"/>, nearest first, by its name (its
     /// destination where the data or the game names one, "Door to" a place) with its distance and direction, as the
     /// nearby list says it, and whether it was gone through.</summary>
-    public static string Details(FieldView view, Func<FieldUnit, bool> visited)
+    public static string Details(FieldView view, Func<FieldUnit, bool> visited, bool clock = false)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(visited);
@@ -70,7 +70,7 @@ public static class AreaOverview
             return "No doors or exits found in this area.";
         }
         var word = ExitWord(exits);
-        var lines = exits.Select(exit => exit.Thing.Text() + (exit.Visited ? ", visited" : ", not visited"));
+        var lines = exits.Select(exit => exit.Thing.Text(clock: clock) + (exit.Visited ? ", visited" : ", not visited"));
         return char.ToUpperInvariant(word.Plural[0]) + word.Plural[1..] + ": " + string.Join(". ", lines) + ".";
     }
 

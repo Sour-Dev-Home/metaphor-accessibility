@@ -21,10 +21,19 @@
     <EmbeddedResource Include="../../data/people/placements.json" LogicalName="Metaphor.Features.Field.placements.json" />
     <!-- Where quest givers stand (#2194, #2246), our own data from tools/Metaphor.FieldGeometry: ids, flags and positions. -->
     <EmbeddedResource Include="../../data/quests/quests.json" LogicalName="Metaphor.Features.Field.quests.json" />
+    <!-- The travel network's destinations (#2242): which field each destination name is. -->
+    <EmbeddedResource Include="../../data/travel/altavely.json" LogicalName="Metaphor.Features.Field.travel.altavely.json" />
+    <EmbeddedResource Include="../../data/travel/brilhaven.json" LogicalName="Metaphor.Features.Field.travel.brilhaven.json" />
+    <EmbeddedResource Include="../../data/travel/grand.json" LogicalName="Metaphor.Features.Field.travel.grand.json" />
+    <EmbeddedResource Include="../../data/travel/intercity.json" LogicalName="Metaphor.Features.Field.travel.intercity.json" />
+    <EmbeddedResource Include="../../data/travel/martyra.json" LogicalName="Metaphor.Features.Field.travel.martyra.json" />
+    <EmbeddedResource Include="../../data/travel/virga.json" LogicalName="Metaphor.Features.Field.travel.virga.json" />
     <!-- The placed sound emitters (#2196, #2259), our own data from tools/Metaphor.FieldGeometry: ids, kinds and positions. -->
     <EmbeddedResource Include="../../data/fields/ambient/ambient.json" LogicalName="Metaphor.Features.Field.ambient.json" />
     <!-- The calendar's slots (#2190, #192), our own data from tools/Metaphor.StoryFlags: ids, flags and day limits. -->
     <EmbeddedResource Include="../../data/calendar/schedule.json" LogicalName="Metaphor.Features.Field.schedule.json" />
+    <!-- When doors the calendar shuts open (#2208), our own data from tools/Metaphor.StoryFlags: ids, flags and days. -->
+    <EmbeddedResource Include="../../data/calendar/door-hours.json" LogicalName="Metaphor.Features.Field.door-hours.json" />
     <ProjectReference Include="..\Metaphor.Core\Metaphor.Core.csproj" />
   </ItemGroup>
 

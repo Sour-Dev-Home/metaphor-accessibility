@@ -26,7 +26,9 @@ public static class SightZoneRecipes
     public static IEnumerable<NavSound> All(double[] sizzle)
     {
         var rms = Rms(sizzle);
-        yield return new(SightZoneSounds.FileName(SightZoneSound.Pulse), Synth.Wav(Scale(Pulse(), rms), 0));
+        var pulse = Scale(Pulse(), rms);
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Pulse), Synth.Wav(pulse, 0));
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Marimba), Synth.Wav(Marimba(pulse), 0));
         yield return new(SightZoneSounds.FileName(SightZoneSound.Thump), Synth.Wav(Scale(Thump(), rms), 0));
         yield return new(SightZoneSounds.FileName(SightZoneSound.Swell), Synth.Wav(Scale(Swell(), rms), 0));
         var louder = Math.Pow(10, (SightZoneSounds.HumLouderDecibels + HumTrimDecibels) / 20);
@@ -133,6 +135,72 @@ public static class SightZoneRecipes
         return samples;
     }
 
+    /// <summary>The first note's pitch in hertz: A3.</summary>
+    public const double MarimbaHighHertz = 220;
+
+    /// <summary>The second note's pitch in hertz: F#3, a minor third under the first.</summary>
+    public const double MarimbaLowHertz = 185;
+
+    /// <summary>How long after the first note the second is struck.</summary>
+    public const double MarimbaSecondAt = 0.17;
+
+    /// <summary>The default sight-zone sound (#2487, the maintainer's choice by ear 2026-12-21 among four trial timbres):
+    /// two struck wooden bars falling a minor third, A3 then F#3, <see cref="MarimbaSecondAt"/> seconds apart. Each strike
+    /// has a 1.4 ms rise and three partials (the bar's tone, one at 3.93 times its pitch and one at 9.5 times) that die
+    /// away at their own rates, the higher the faster. It is the trial file's recipe, the one heard, ported as it was
+    /// (our own synthesis, no samples). It fills the <see cref="SightZoneWarning.PulseMilliseconds"/> the mod plays and
+    /// nothing after (a 2 ms rise and an 80 ms release on the whole, so it ends silent, with no click); scaled so its RMS
+    /// over those milliseconds equals <paramref name="pulse"/>'s over the same, since it is the RMS of what is played
+    /// that the warning's volume curve was set for, not of the whole 2 s file.</summary>
+    public static double[] Marimba(double[] pulse)
+    {
+        var played = Frames(SightZoneWarning.PulseMilliseconds);
+        var samples = new double[2 * Synth.SampleRate];
+        for (var i = 0; i < played; i++)
+        {
+            var seconds = i / (double)Synth.SampleRate;
+            samples[i] = (Strike(MarimbaHighHertz, 0, seconds) + Strike(MarimbaLowHertz, MarimbaSecondAt, seconds)) *
+                MarimbaEnvelope(i, played);
+        }
+        var scale = Rms(pulse.AsSpan(0, played)) / Rms(samples.AsSpan(0, played));
+        return samples.Select(value => value * scale).ToArray();
+    }
+
+    private static int Frames(int milliseconds) => milliseconds * Synth.SampleRate / 1000;
+
+    // One struck bar: a fast rise, then the tone and two inharmonic partials decaying (at 9, 28 and 70 a second).
+    private static double Strike(double hertz, double start, double seconds)
+    {
+        if (seconds < start)
+        {
+            return 0;
+        }
+        var u = seconds - start;
+        var rise = 1 - Math.Exp(-u * 700);
+        return rise * ((Synth.Sin(hertz * u) * Math.Exp(-u * 9)) +
+            (0.35 * Synth.Sin(3.93 * hertz * u) * Math.Exp(-u * 28)) +
+            (0.1 * Synth.Sin(9.5 * hertz * u) * Math.Exp(-u * 70)));
+    }
+
+    // A raised-sine rise over 2 ms and a raised-cosine release over 80 ms, to the last played sample.
+    private static double MarimbaEnvelope(int i, int played)
+    {
+        var rise = Frames(2);
+        var release = Frames(80);
+        var envelope = 1.0;
+        if (i < rise)
+        {
+            var sine = Math.Sin(i * (Math.PI / 2) / (rise - 1));
+            envelope = sine * sine;
+        }
+        if (i >= played - release)
+        {
+            var cosine = Math.Cos((i - (played - release)) * (Math.PI / 2) / (release - 1));
+            envelope *= cosine * cosine;
+        }
+        return envelope;
+    }
+
     private static void AddBeat(double[] samples, double at, double level)
     {
         var start = (int)(at * Synth.SampleRate);
@@ -153,5 +221,15 @@ public static class SightZoneRecipes
         return samples.Select(value => value * scale).ToArray();
     }
 
-    private static double Rms(double[] samples) => Math.Sqrt(samples.Sum(value => value * value) / samples.Length);
+    private static double Rms(double[] samples) => Rms(samples.AsSpan());
+
+    private static double Rms(ReadOnlySpan<double> samples)
+    {
+        var sum = 0.0;
+        foreach (var value in samples)
+        {
+            sum += value * value;
+        }
+        return Math.Sqrt(sum / samples.Length);
+    }
 }

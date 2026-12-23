@@ -3,8 +3,8 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The sonar's pickup voice (#1584) and enemy voice (#1583): each its own sound, no person or object shares;
-/// pickups on by default, enemies testing, range-limited and only while alive.</summary>
+/// <summary>The sonar's pickup voice (#1584): its own sound, no person or object shares, on by default; and no enemy
+/// voice since #2458, which left enemies to their pulse.</summary>
 [Trait("Category", "Unit")]
 public sealed class SonarVoicesTests
 {
@@ -40,7 +40,7 @@ public sealed class SonarVoicesTests
         foreach (var set in new[] { 1, 2, 3 })
         {
             var pickups = NavSamples.FileName(SonarKind.Pickups, set);
-            Assert.DoesNotContain(pickups, new[] { SonarKind.People, SonarKind.Objects, SonarKind.Exits, SonarKind.Enemies }
+            Assert.DoesNotContain(pickups, new[] { SonarKind.People, SonarKind.Objects, SonarKind.Exits }
                 .Select(kind => NavSamples.FileName(kind, set)));
             Assert.NotNull(NavSamplesTests.Shipped.Find(pickups));
         }
@@ -90,107 +90,41 @@ public sealed class SonarVoicesTests
     }
 
     [Fact]
-    public void EnemiesSoundByDefaultSinceTheFirstStableRelease()
+    public void AnEnemyNeverSoundsInTheSonarOnlyItsPulse()
     {
-        Assert.True(ModSettings.Defaults.IsOn(SoundFeature.EnemyVoice));
+        // #2458: one enemy sound, the pulse (SightZoneWarning); the sonar's hiss is gone.
         limits = SonarLimits.Default;
-        field.Units = [Enemy(300)];
-        sonar.Tick();
-
-        Assert.Equal(["sonar-Enemies"], Voiced());
-    }
-
-    [Fact]
-    public void WithTheEnemyVoiceOffEnemiesAreSilent()
-    {
-        field.Units = [Enemy(300)];
+        field.Units = [Enemy(300), Enemy(2500, id: "far")];
         sonar.Tick();
 
         Assert.Empty(Voiced());
+        Assert.Null(Sonar.KindOf(NearbyKind.Enemy));
     }
 
     [Fact]
-    public void WithTheEnemyVoiceOnALiveEnemyInRangeSoundsLowAndItsOwn()
+    public void ASavedFileWithTheRetiredEnemyVoiceKeysStillLoads()
     {
-        limits = TestLimits.Baseline with { EnemyVoice = true };
-        field.Units = [Enemy(300)];
-        sonar.Tick();
-
-        Assert.Equal(["sonar-Enemies"], Voiced());
-        Assert.True(Sonar.Hertz(SonarKind.Enemies) < Enum.GetValues<SonarKind>()
-            .Where(kind => kind != SonarKind.Enemies).Min(Sonar.Hertz), "the enemy voice is the lowest");
-    }
-
-    [Fact]
-    public void AnEnemyPastTheEnemyRangeOrDefeatedIsSilent()
-    {
-        var on = TestLimits.Baseline with { EnemyVoice = true, EnemyRange = 1000 };
-        var view = new FieldView(0, 0, 0, 0, [Enemy(1200), Enemy(900, hp: 0)]);
-
-        Assert.Empty(Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on));
-        Assert.Single(Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on with { EnemyRange = 1300 }));
-    }
-
-    [Fact]
-    public void TheHissReachesThirtyStepsByDefaultAndTheSliderStaysValid()
-    {
-        Assert.Equal(30 * Nearby.UnitsPerStep, TestLimits.Baseline.EnemyRange);
-        Assert.InRange(SonarLimits.EnemyRangeSteps.Default, SonarLimits.EnemyRangeSteps.Min, SonarLimits.EnemyRangeSteps.Max);
-    }
-
-    [Fact]
-    public void OnlyAnEnemyThePulseIsSoundingLosesItsHiss()
-    {
-        var on = TestLimits.Baseline with { EnemyVoice = true };
-        var view = new FieldView(0, 0, 0, 0, [Enemy(1900, id: "near"), Enemy(2100, id: "far")]);
-
-        var picked = Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on, pulsing: u => u.Id == "near");
-
-        Assert.Equal("far", Assert.Single(picked).Id);
-        Assert.Equal(2, Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on).Count);
-    }
-
-    [Fact]
-    public void EachVoiceHasItsOwnVolumeShare()
-    {
-        var quiet = TestLimits.Baseline with { PickupVolume = 40, EnemyVolume = 25 };
-
-        Assert.Equal(40, Sonar.VolumePercent(SonarKind.Pickups, quiet));
-        Assert.Equal(25, Sonar.VolumePercent(SonarKind.Enemies, quiet));
-        Assert.Equal(100, Sonar.VolumePercent(SonarKind.People, quiet));
-    }
-
-    [Fact]
-    public void TheVoiceSettingsAreReadFromTheSettingsFile()
-    {
+        var logged = new List<string>();
         var settings = ModSettings.Parse(
             """
             { "field": { "pickupVoice": false, "enemyVoice": true },
               "limits": { "field": { "pickupVoiceVolume": 40, "enemyVoiceVolume": 25, "enemyVoiceRange": 8 } } }
             """,
-            SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), _ => { });
+            SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<SoundFeature>().Cast<Enum>()).Concat(Enum.GetValues<WalkFeature>().Cast<Enum>())), logged.Add);
         var read = SonarLimits.From(settings);
 
+        Assert.Empty(logged);
         Assert.False(read.PickupVoice);
-        Assert.True(read.EnemyVoice);
         Assert.Equal(40, read.PickupVolume);
-        Assert.Equal(25, read.EnemyVolume);
-        Assert.Equal(800, read.EnemyRange);
     }
 
     [Fact]
-    public void TurningTheEnemyVoiceOffSilencesItBeforeTheNextScan()
+    public void EachVoiceHasItsOwnVolumeShare()
     {
-        limits = TestLimits.Baseline with { EnemyVoice = true };
-        field.Units = [Enemy(300)];
-        sonar.Tick();
-        Assert.Equal(["sonar-Enemies"], Voiced());
+        var quiet = TestLimits.Baseline with { PickupVolume = 40 };
 
-        // The sonar's clock stands still, so no new scan: the voice must still go.
-        limits = TestLimits.Baseline;
-        sonar.Tick();
-
-        Assert.Empty(Voiced());
+        Assert.Equal(40, Sonar.VolumePercent(SonarKind.Pickups, quiet));
+        Assert.Equal(100, Sonar.VolumePercent(SonarKind.People, quiet));
     }
 
     [Fact]
@@ -209,16 +143,13 @@ public sealed class SonarVoicesTests
             .Single(tone => tone?.Sample?.Name == name)!.Value.Volume;
 
     [Fact]
-    public void PickupsAndEnemiesSoundLouderThanAPersonAtTheSameDistance()
+    public void APickupSoundsLouderThanAPersonAtTheSameDistance()
     {
-        // By ear 2026-12-17 (#2148): a chest beside the player was barely heard, the enemy hiss was lost under the music.
-        limits = TestLimits.Baseline with { EnemyVoice = true };
-        field.Units = [Person(0, 300, "npc-0-1"), Pickup(300, 0), Enemy(-300)];
+        // By ear 2026-12-17 (#2148): a chest beside the player was barely heard.
+        field.Units = [Person(0, 300, "npc-0-1"), Pickup(300, 0)];
         sonar.Tick();
 
-        var person = VolumeOf("sonar-People");
-        Assert.True(VolumeOf("sonar-Pickups") > person);
-        Assert.True(VolumeOf("sonar-Enemies") > VolumeOf("sonar-Pickups"));
+        Assert.True(VolumeOf("sonar-Pickups") > VolumeOf("sonar-People"));
     }
 
     [Fact]
@@ -226,9 +157,7 @@ public sealed class SonarVoicesTests
     {
         Assert.Equal(141, Sonar.LevelTrim(SonarKind.Pickups, 3));
         Assert.True(40 * Math.Log10(Sonar.LevelTrim(SonarKind.Pickups, 3) / 100.0) >= 5.9);
-        Assert.True(40 * Math.Log10(Sonar.LevelTrim(SonarKind.Enemies, 1) / 100.0) >= 5.9);
-        Assert.Equal(150, Sonar.LevelTrim(SonarKind.Enemies, 1));
-        Assert.Equal(100, Sonar.LevelTrim(SonarKind.Enemies, 2));
+        Assert.Equal(100, Sonar.LevelTrim(SonarKind.Pickups, 2));
         Assert.Equal(100, Sonar.LevelTrim(SonarKind.People, 3));
     }
 

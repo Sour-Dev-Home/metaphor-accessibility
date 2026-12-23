@@ -6,12 +6,15 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The <see cref="Beacon"/>'s route (#690): asks <paramref name="routes"/> for a plan, run by
 /// <paramref name="run"/> off the game's thread, follows it with a <see cref="RouteFollower"/>, and gives the corner to
-/// aim at, or null to aim straight at the target. Logs each plan's outcome to <paramref name="log"/>. Not thread-safe:
-/// the beacon calls it under its lock.</summary>
+/// aim at, or null to aim straight at the target: the farthest corner a straight walk from the player reaches where
+/// the planner tells (<see cref="IRoutePlanner.Straight"/>, #2457). Logs each plan's outcome to <paramref name="log"/>.
+/// Not thread-safe: the beacon calls it under its lock.</summary>
 internal sealed class BeaconRoute(
     IRoutePlanner? routes, Func<Func<RoutePlan>, Task<RoutePlan>> run, IFieldReads field, Action<string>? log)
 {
     private readonly RouteFollower follower = new();
+    private int? straightMap;
+    private Func<Vector3, Vector3, bool>? walksStraight;
     private Task<RoutePlan>? pending;
     private Vector3 pendingFrom;
     private bool saidStraight;
@@ -138,7 +141,8 @@ internal sealed class BeaconRoute(
         }
         var player = new Vector3(pose.X, pose.Y, pose.Z);
         noRoute = TakePlan(now) ?? noRoute;
-        var step = follower.Step(player, now);
+        var walks = Straight();
+        var step = follower.Step(player, now, walks);
         if (step.Replan is { } why && pending is null)
         {
             Ask(routes, field.MapId(), player, target);
@@ -147,7 +151,7 @@ internal sealed class BeaconRoute(
             noRoute = TakePlan(now) ?? noRoute;
             if (pending is null)
             {
-                step = follower.Step(player, now);
+                step = follower.Step(player, now, walks);
             }
         }
         here = step;
@@ -171,6 +175,18 @@ internal sealed class BeaconRoute(
         Ask(routes, field.MapId(), new Vector3(pose.X, pose.Y, pose.Z), target, spot);
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"beacon route asked: avoiding ({spot.X:0.#},{spot.Z:0.#})"));
+    }
+
+    // The planner's straight-walk test on the map now, or none while straight aim is off; made once, so a poll
+    // allocates nothing.
+    private Func<Vector3, Vector3, bool>? Straight()
+    {
+        if (routes is not { StraightAim: true } planner)
+        {
+            return null;
+        }
+        straightMap = field.MapId();
+        return walksStraight ??= (from, to) => planner.Straight(straightMap, from, to);
     }
 
     // Starts planning; its own method so the closure is allocated only when a route is asked for.

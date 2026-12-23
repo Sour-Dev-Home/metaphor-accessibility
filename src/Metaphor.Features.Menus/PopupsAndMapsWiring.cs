@@ -1,7 +1,9 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -75,10 +77,22 @@ internal static class PopupsAndMapsWiring
         // The trip line (#2201), from data/travel/ in the mod folder, read on its first use while tested.
         var trips = new Lazy<TravelTrips>(() => TravelTrips.Load(
             Path.Combine(context.ModFolder, "data", "travel"), problem => context.Log?.MapSeen("trips", problem)));
+        // The destination's quests by state (#2242), while tested, named from the game's quest names file.
+        var serials = context.Serials;
+        var cleaner = context.Cleaner;
+        var questLine = new TravelMapQuestLine(
+            () => settings.Current.IsOn(CampMenusFeature.TravelMapQuests), context.FilesById,
+            () => context.Find<ITravelQuests>(),
+            quest => serials.FindByLabelHash(MessageSerials.QuestNames, MessageLibrary.LabelHash(
+                string.Create(CultureInfo.InvariantCulture, $"QuestName_{quest:D3}"))) is { } serial
+                    ? serials.TextOf(serial, cleaner)
+                    : null);
+        context.Provide(questLine);
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, context.Cleaner,
             context.Clock)
         {
+            Quests = name => questLine.Line(name),
             Trip = TravelTrips.Gated(
                 () => settings.Current.IsOn(CampMenusFeature.TravelMapTrips), () => trips.Value,
                 context.TravelPosition, context.StoryFlag),
@@ -86,7 +100,9 @@ internal static class PopupsAndMapsWiring
             {
                 if (settings.Current.IsOn(CampMenusFeature.TravelMap))
                 {
-                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(CampMenusFeature.TravelMap).Now);
+                    tips.Say(
+                        WorldMapTip.Id, WorldMapTip.Text, context.Output(CampMenusFeature.TravelMap).Now,
+                        fits: () => context.Find<TravelMapList>()?.Showing != false);
                 }
             },
         });

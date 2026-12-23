@@ -110,7 +110,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. | `true` |
 | `battleAutoBattle` | Says "Auto battle on" and the party's tactic when Auto Battle starts, and "Auto battle off" when it stops, also when a battle ends with it on. Still being tested. | testing, off |
 | `battleRetry` | After a retry, says the turn the battle went back to: "Retried to turn 2". Still being tested. | testing, off |
-| `battleObjective` | In a battle with an objective of its own, such as beating one enemy, says it once on your first turn, after any scripted battle lines, and again only if it changes: "Objective:", then the game's words. The battle status key says it again after the HP. Still being tested. | testing, off |
+| `battleObjective` | In a battle with an objective of its own, such as beating one enemy, says it once on your first turn, after any scripted battle lines, and again only if it changes: "Objective:", then the game's words. The battle status key says it again after the HP. | `true` |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `bountyCounter` | On the bounty counter, each bounty's name and money reward before its position. Not yet checked by ear. Needs `menus`. Still being tested. | testing, off |
 | `followerList` | Each follower's name, archetype and rank on the Followers list. Needs `menus`. | `true` |
@@ -192,6 +192,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `shopPurify` | The church shop's Purify list: each item, what it becomes, the fee and the items used ("Cursed Sword, becomes Holy Sword, 1600 money, uses 1 Incense, 1 of 2"). Still being tested. | testing, off |
 | `shopResults` | The items an appraisal gives ("Items received, Old Sword, 1 of 2"). Still being tested. | testing, off |
 | `skillInheritance` | The Akademeia's skill inheritance: who inherits, the slot, and each skill with its MAG cost ("Skill, 500 MAG, 1 of 12"), or "already on this archetype". Still being tested. | testing, off |
+| `specialExperiments` | The Akademeia's Special Experiments: the menu, each mask or vessel with the items it uses, how many to make, and the confirm. Still being tested. | testing, off |
+| `travelMapQuests` | On the travel map, after a destination's name, the quests there to hand in, under way and to take, with their names, as the mod works them out from its own quest data; not yet checked against the screen. Needs `travelMap`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
 | `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
@@ -245,10 +247,10 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `descriptionFlags` | The flag key (8) for scene descriptions: press it during or up to 30 seconds after a description to note it in the report log for fixing. Once is too long, twice wrong, three times missing something, four times clears the flag. Needs `sceneDescriptions`. | `true` |
 | `repeatLoot` | The repeat key (R, or X on the pad) says a chest's item description again, for up to 30 seconds after the loot screen said it. The game still gets the key. Needs `dialogue`. | `true` |
 | `repeatRow` | The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration included, but not while Key Configuration waits for a key to bind. The game still gets the key. On an opened quest, where the game's Jump to Map is on the same button, it says nothing; R, or the key you set, still repeats there. Needs `dialogue`. | `true` |
-| `movieCuePauses` | In an animated cutscene with descriptions, the movie waits at each described moment while its description is read, with no summary before it, then goes on when you press Confirm (Enter or Space, or A on the pad); the details key (F3, or R3 on the pad) works too, and it goes on by itself after a minute. While it waits no other press reaches the game; to skip the movie, let it go on, then press Menu or Escape. Needs `sceneDescriptions`. Still being tested. | testing, off |
+| `movieCuePauses` | In an animated cutscene with descriptions, the movie waits at each essential described moment while its description is read, with no summary before it. It does not wait at a minor detail: press the details key (F3, or R3 on the pad) while the movie plays to pause it and hear the latest one since it last waited. The movie goes on when you press Confirm (Enter or Space, or A on the pad) or the details key, or by itself after a minute. While it waits no other press reaches the game; to skip the movie, let it go on, then press Menu or Escape. Needs `sceneDescriptions`. Still being tested. | testing, off |
 | `restMenu` | A dungeon's rest area menu saying "Rest menu" when it opens, and "leaves the rest area" on the row that goes back to the dungeon. Off, its rows are said as any choice's. Needs `dialogue`. | `true` |
 | `lineWhenShown` | A dialogue line the game prepares early, while the line before it is still up, said when it appears and not seconds before. Needs `dialogue`. Still being tested. | testing, off |
-| `repeatMoreScreens` | The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, the appraisal results and the cooking count too. On Party, Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats too. Needs `repeatRow`. Still being tested. | testing, off |
+| `repeatMoreScreens` | The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, the appraisal results, the cooking count and Special Experiments too. On Party, Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats too. Needs `repeatRow`. Still being tested. | testing, off |
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, `firstFocus` or never. An older file's true and false mean always and never. | `"always"` |
 | `battlePartyDetail` | What the party member keys (`battlePartyKeys`) say: everything (HP, MP, row and ailments), HP only, MP only, or ailments only. Their filter keys change it in a battle and keep it here. | `"all"` |
 | `battleHitResult` | How an action line gives what its hits came to: words, "weak", "missed"; sounds, one short sound after the hit sound for the action's most notable result (weak, then critical, nulled, resist, missed), leaving out the words when the sound says all of them, when every target came to the same result; both, the sound and the words, to learn the sounds. "Hear the sounds" plays each. Sounds and both are testing: they act as words unless `battleHitSounds` is on. Needs `battleActionLines`. | `"words"` |
@@ -263,16 +265,16 @@ the game.
 
 | Setting | What it does | Default |
 |---|---|---|
-| `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
+| `nearby` | The nearby list: N, or LB with Right and Left on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`. Everything leaves enemies out; they are in Enemies. | `true` |
-| `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
+| `whereAmI` | "Where am I": L, or LB with Up on the D-pad. | `true` |
 | `areaArrival` | The first time you arrive in an area, once you can move, its hand-written description is said, once. The areas you have arrived in are remembered between sessions; the mod can't tell one save from another. Areas with no description yet say nothing, and are described once one is written. Still being tested. | testing, off |
 | `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. F3, or RB with X, the "tell me more" key, says it too, then the doors and exits with `areaOverview` on. | `true` |
 | `areaOverview` | 6, or RB with Y, says what the whole area holds, not only what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." F3, or RB with X, the "tell me more" key, says the area's description, then each door and exit, nearest first, with where it leads when known and whether you have been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, per area; the mod can't tell one save from another. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `collectables` | F4 or comma, or RB with B, guides you with the guidance beep to the nearest chest not yet opened or item not yet taken anywhere in the area, however far, or says "Nothing left to find here". Then the auto-walk key walks you there. F10 or 5, or RB with L3, says them all, nearest first, with distance and direction. Chests count as opened only with `openedChests` on. Still being tested. | testing, off |
 | `enemyWeaknesses` | Home, or LB with A, says the nearest field enemy's fight before you start it: each enemy in it, its level and what it is weak to, resists, nulls, repels or drains, weaknesses first: "Enemy, level 6, weak to Fire." Every affinity is said, found or not. The name is said once the game has shown it. Still being tested. | testing, off |
 | `areaOverviewShops` | With `areaOverview` on, the overview also says how many of the people are shopkeepers: "4 people, 1 of them a shopkeeper": a person standing where someone whose talk opens a shop stands, by the game's own scripts. With the shopkeeper away, someone else standing at the stall may be counted. Still being tested. | testing, off |
-| `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
+| `guidance` | The guidance beep toward a nearby thing: Y, or LB with Down on the D-pad. | `true` |
 | `questPeople` | In the nearby list and the area overview, a person who gives a quest you can take now says "quest giver" after their name, and one you turn in a quest you're on to says "takes a quest": "4 people, 1 quest giver" in the overview. The bounty clerk is named so too, for bounties. From the game's quest data and the quest's state now; when the mod can't read them, nothing is added. Someone else standing where the giver stands may be named instead. Still being tested. | testing, off |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `guidanceResume` | After a battle, menu, scene or way to another map, guidance carries on by itself once you can walk again: "Guiding to the objective again", with a new route from where you stand. A thing you picked carries on only on the same map and while it's still there; otherwise "Guidance off". Guidance to the objective carries on past an exit that leads on, and waits quietly through an area with no objective. Loading a save or the title screen ends it. A guide key pressed while guidance is coming back keeps it on. While it waits, guide to objective says why. Off, a scene or another map ends guidance. Needs `guidancePause`. | `true` |
@@ -308,12 +310,13 @@ the game.
 | `routeAroundProps` | Routes and auto-walk go round the boxes, crates and other props standing in dungeons, which the game's walking map leaves out, keeping clear of them. When that finds no way, the route goes over the map alone, as before. Still being tested. | testing, off |
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
 | `routeAroundBumps` | For testing the mod only: when testing, the mod writes down where you bump into something the walking map and the box list miss. A spot you bump into from two directions at least 60 degrees apart is then kept clear of by routes and auto-walk, as boxes are. Needs `routeAroundProps` on. Delete, or RB with A on the pad, clears the spots near you and says how many. Still being tested. | testing, off |
+| `beaconStraightAim` | The guidance beep plays from the farthest point along its route you can walk to in a straight line: across open ground the place itself, and where the way bends, the bend. Leaving the route while you still get closer doesn't pull the beep back to it. One sound throughout; where it plays is the only signal. Still being tested. | testing, off |
 | `routeAroundLedges` | Routes and auto-walk keep a step back from the edges of ledges you could fall off, instead of running along their lip. The game's own drops and jumps the route needs are still taken, and a narrow path with no wider way, or a route much longer off the edge, goes as before. Still being tested. | testing, off |
+| `routeAroundStuck` | While the guidance beep guides, pushing into something the walking map misses, so the blocked bump plays, marks the spot just ahead as blocked until you leave the area, and the route goes round it. Pushing into a wall the map knows marks nothing. Still being tested. | testing, off |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, `fieldResultItems`. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
 | `squadBattleCue` | A low call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved away. The distance is in `limits`; its sound has its own key in `sounds`. Still being tested. | testing, off |
-| `enemyVoice` | The sonar (`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse (`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest. | `true` |
 | `enemyClose` | Says "Enemy close, left" when a field enemy that isn't stunned comes within the range in `limits`, or is about to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then "Clear" when every one has moved away. Auto-walk pauses while it lasts ("Auto-walk paused, enemy close") and walks on by itself after ("Clear, auto-walk on"); the walk key or chord still stops it. For now only in the mine's sneak-past (map 145), where being seen sends you back, and in three later sneaking stretches (maps 212, 215 and 217), where being seen starts a fight. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
 | `behindMuffle` | The sonar, route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind the screen's facing, so front and back differ. The angle is in `limits`. | `true` |
@@ -321,11 +324,12 @@ the game.
 | `heightPan` | The sonar, route pings and guidance beep sit nearer the centre the farther above or below you their source is. Still being tested. | testing, off |
 | `nearbyHeight` | The nearby list says "above" or "below" after the direction of a thing well above or below you, such as on another floor. Still being tested. | testing, off |
 | `compass` | The nearby list says compass points, such as "north-east", from the map's own axes instead of directions from the screen, so they stay the same however the camera turns. North is the top of the game's map. | `true` |
-| `stickScan` | Hold RB and push the right stick: the nearest thing that way is said, such as "Left: Chest, 3 steps left", and the camera stays still. U says the nearest thing ahead, left, right and behind. | `true` |
+| `clockHours` | Directions from where you face are said as clock hours, 12 ahead, 3 right, 6 behind and 9 left, such as "Door, 2 o'clock, 5 steps" or "Opening at 9 o'clock"; off, as words such as "5 steps ahead-left" or "Opening on the left". In the four-way and stick scans, the nearby list, the area overview, the map cursor, the enemy warning, the side path, drop and stairs callouts and what a door waits for. Compass directions (`compass`), when on, still take the nearby list's rows. Still being tested. | testing, off |
+| `stickScan` | Hold RB and push the right stick: the nearest thing that way is said, such as "Left: Chest, 3 steps left", and the camera stays still. U says the nearest thing ahead, left, right and behind, only the ways that have something, or "Nothing around" when none has. | `true` |
 | `autoWalk` | H, or LB with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the objective) with the beep, pushing the left stick; the right stick turns the camera. A button, key or left stick stops it, as do arriving, a line, a menu, a battle or a new area. No pad: needs `keyboardWalk`. | `true` |
 | `autoWalkRoute` | Auto-walk steers along the guidance route, turning at each corner instead of cutting toward the next one. When it stops making progress, such as against something the walking map leaves out, it backs off, steps aside and plans the route around the spot, three tries before it says "Auto-walk stuck". Off, or with no route, it heads where the beep points. Still being tested. | testing, off |
 | `keyboardWalk` | With no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless `field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time toward the beep; a movement key you hold wins. Off, auto-walk with no controller says "Auto-walk needs a controller". | `true` |
-| `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep. | `true` |
+| `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Right and Left) jump to this map's bookmarks, and Y (LB with D-pad Down) guides you there with the beep. | `true` |
 | `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. | `true` |
 | `rumble` | Lets the mod rumble the controller for the cues that have their own rumble switch (`bumpRumble`, `dropRumble`, `beaconRumble`), always alongside their sound or words, never instead. Off turns all of them off. Its strength is `field.rumbleStrength` in `limits`. The mod drives an Xbox-style (XInput) controller itself, so the game's Controller Vibration setting may not turn it off; a PlayStation or Switch controller rumbles only through Steam Input, which is not yet checked. Still being tested. | testing, off |
 | `bumpRumble` | A short low rumble on the controller when you push against something in the field, at the same moment as the blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's Controller Vibration setting may not turn it off. Needs `rumble` on too. Still being tested. | testing, off |
@@ -347,7 +351,7 @@ the game.
 | `peopleReach` | The reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". It's meant to say only people you can talk to, each time the prompt moves to someone else; still being checked by ear. | `true` |
 | `hidePassersBy` | The nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people you may be able to talk to. Turn it off to list passers-by again. | `true` |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. | `true` |
-| `sightZones` | Every field enemy within 20 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at once, so you know where enemies are without looking. One that can see you (you're inside what it can see with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
+| `sightZones` | Every field enemy within 30 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see with no wall between, or it has noticed you) pulses louder and almost twice as fast, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
 | `examineObjects` | The nearby list also lists the game's field objects you can act on, those a pickup is tied to, as "Something to examine" under Examine, and the sonar sounds them as objects. Scenery is left out. | `true` |
 | `openedChests` | A chest you have already opened is no longer said as a chest: the nearby list says "Object" under Examine, it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it. | `true` |
 | `checkPrompts` | Something the game stores as a person but prompts you to check rather than talk to, such as a shop's igniter, is said as "Something to examine" under Examine in the nearby list, not as a person. Someone the game prompts you to listen to stays with people, said with "listen", such as "Igniter Shopper, listen". | `true` |
@@ -358,6 +362,7 @@ the game.
 | `doorDestinations` | With names for doors on, a door the game gives no name is named by where our map data says it leads, such as "Door to the barracks". A door the data doesn't know is still "Door". | `true` |
 | `shutDoors` | While the guidance leads you, says "Shut door ahead" when the next door on the way is shut, with "marked locked" when the game shows it as locked. With what locked doors wait for on, the same line adds it. It is said once each time guidance starts, also when the door is where it leads. The way still leads to the door, where you open it. Nothing is said about a door the mod can't read. | `true` |
 | `gateWaits` | In a dungeon, a door you step to in the nearby list, or that comes into reach, is followed by what our map data says it waits for, such as "Waits for a switch, 12 steps north", "Opens from one side only" or "Waits for a chest". Nothing is added when the data doesn't say, or once the switch or chest it waited for is used; an item, a quest or a side is said for as long as the door stays shut. Still being tested. | testing, off |
+| `doorHours` | A door the calendar keeps shut right now, that you step to in the nearby list or that comes into reach, is followed by when it opens, such as "Shut. Opens at night", "Shut. Opens in the daytime" or "Shut. Opens on the 12th". With shut doors on the way on, that line adds it too. Nothing is added when our data doesn't show the calendar shutting the door. Still being tested. | testing, off |
 | `examineReach` | The reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as "Shop Igniter, in reach": when the game's prompt comes onto it, or for an examine point when you are near it and facing it. | `true` |
 | `hudDate` | Says the date panel on the right of the screen: the weekday, the month and day, and the time of day, such as "Watersday, month 6, day 2, afternoon". Said when you take control after loading, and again whenever the day or the time of day changes. "Where am I" ends with it too. | `true` |
 | `deadlineCountdown` | While a story deadline runs, the date (`hudDate`) ends with the days left to it, such as "8 days left", when you take control after loading, on each new day or time of day, and in "Where am I". Not yet checked by ear. Still being tested. | testing, off |
@@ -368,7 +373,7 @@ the game.
 | `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
 | `sidePathSound` | How the side paths (`sidePaths`) are told: words, such as "Opening on the left"; or cue, a short soft sound from the opening's side, in the middle for a fork, and a low falling one for a dead end. Testing. | `"words"` |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
-| `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
+| `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: marimba (the default), two soft wooden notes falling a minor third; pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"marimba"` |
 
 ## Report
 
@@ -395,8 +400,8 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `allyHit` | Someone in your party was hit. | on, volume 100 |
 | `enemyHit` | An enemy was hit. | on, volume 100 |
 | `mark` | The mark key wrote a marker. | on, volume 100 |
-| `enemyNoticed` | A field enemy noticed you, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
-| `enemyGaveUp` | A field enemy gave up the search, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
+| `enemyNoticed` | A field enemy noticed you, from its side. Off unless you turn it on. Needs `field.enemyAwareness`. | off, volume 100 |
+| `enemyGaveUp` | A field enemy gave up the search, from its side. Off unless you turn it on. Needs `field.enemyAwareness`. | off, volume 100 |
 | `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Needs `field.strikeReach`. | on, volume 100 |
 | `squadBattleInReach` | A field enemy is close enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`. | on, volume 100 |
 | `sidePath` | An opening on the left or right, from its side, or a fork, in the middle. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
@@ -443,8 +448,6 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.pickupVoiceVolume` | How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
-| `field.enemyVoiceVolume` | How loud the sonar's enemy voice (`enemyVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
-| `field.enemyVoiceRange` | How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the sonar's own range. 3 to 40, in steps of 1. | `30` |
 | `field.squadBattleReach` | How near, in game units (100 is a step), a field enemy must be for the Squad Battle cue (`squadBattleCue`). The game's own distance isn't known yet; 400 is inside every engage logged so far. 100 to 1000, in steps of 50. | `400` |
 | `field.enemyCloseRange` | How near, in game units (100 is a step), a field enemy must be for the enemy close warning (`enemyClose`). 200 to 2000, in steps of 100. | `800` |
 | `field.scanPulseTime` | How long, in milliseconds, the scan pulse's ring (`scanPulse`) takes to reach the sonar's range. Nearer things ping sooner; pings never start less than 300 milliseconds apart, so a full scan can run a little longer. 1000 to 5000, in steps of 250. | `2000` |
@@ -517,6 +520,7 @@ read as one list, without its group names.
   - `speech.travelMap`
   - `speech.travelMapList`
   - `speech.travelMapTrips`
+  - `speech.travelMapQuests`
   - `speech.calendar`
   - `speech.questList`
   - `speech.questRowState`
@@ -584,6 +588,7 @@ read as one list, without its group names.
   - `speech.cookingConfirm`
   - `speech.cookingQuantity`
   - `speech.skillInheritance`
+  - `speech.specialExperiments`
   - `speech.partyLevel`
   - `speech.statusPage`
   - `speech.statusExpToNext`
@@ -686,7 +691,9 @@ read as one list, without its group names.
   - `field.doorNames`
   - `field.doorDestinations`
   - `field.gateWaits`
+  - `field.doorHours`
   - `field.compass`
+  - `field.clockHours`
   - `field.stickScan`
   - `field.landmarks`
 - Exploring › Finding things, advanced
@@ -721,6 +728,8 @@ read as one list, without its group names.
   - `field.routeAroundProps`
   - `field.routeAroundBumps`
   - `field.routeAroundLedges`
+  - `field.beaconStraightAim`
+  - `field.routeAroundStuck`
   - `field.lockPause`
   - `field.turnPings`
   - `limits.field.turnPingDegrees`
@@ -772,9 +781,6 @@ read as one list, without its group names.
   - `field.strikeReach`
   - `field.squadBattleCue`
   - `limits.field.squadBattleReach`
-  - `field.enemyVoice`
-  - `limits.field.enemyVoiceRange`
-  - `limits.field.enemyVoiceVolume`
   - `field.enemyClose`
   - `limits.field.enemyCloseRange`
   - `field.sightZones`
@@ -958,11 +964,11 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.nearbyButton` | With the held button: the same. | `"LS"` |
 | `field.placeKey` | Says where you are. | `"L"` |
 | `field.holdButtons` | Held for the field's pad chords. | `"LB"` |
-| `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadDown"` |
-| `field.previousButton` | With the held button: the thing before. | `"DpadUp"` |
-| `field.placeButton` | With the held button: where you are. | `"DpadLeft"` |
+| `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadRight"` |
+| `field.previousButton` | With the held button: the thing before. | `"DpadLeft"` |
+| `field.placeButton` | With the held button: where you are. | `"DpadUp"` |
 | `field.guideKey` | Starts or stops the guidance beep. | `"Y"` |
-| `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadRight"` |
+| `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadDown"` |
 | `field.nextKey` | The next thing on the nearby list, from the keyboard. | `"K"` |
 | `field.previousKey` | The thing before, from the keyboard. | `"J"` |
 | `field.categoryNextKey` | The next nearby category, from the keyboard. | `"]"` |

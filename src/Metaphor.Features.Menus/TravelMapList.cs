@@ -93,6 +93,10 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
     /// <summary>Called with the name of the place the pin jumps to, so the panel doesn't say it a second time.</summary>
     public Action<MessageReference?>? Jumped { get; init; }
 
+    /// <summary>A place's quests by state (#2242, <see cref="TravelMapQuestLine"/>) from its name and the game's
+    /// count; null, or a null answer, for the count alone.</summary>
+    public Func<MessageReference?, int, string?>? QuestLine { get; init; }
+
     /// <summary>The objective's places for the objective key (#1593), asked on the frame after a press; unset, the key
     /// says <see cref="NoObjectiveText"/>.</summary>
     public Func<ObjectivePlaceAnswer>? Objective { get; init; }
@@ -112,6 +116,10 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
 
     /// <summary>Said by the objective key when the objective's places aren't ones the pin can rest on yet.</summary>
     public const string NotAvailableText = "The objective's place isn't available yet";
+
+    /// <summary>Whether the map drew within <see cref="UpMilliseconds"/>, the list on or off, read without the lock: for a
+    /// tip held back (<see cref="Metaphor.Core.Announcements.TipLine.Fits"/>).</summary>
+    internal bool Showing => clock() - Volatile.Read(ref lastShown) < UpMilliseconds;
 
     /// <summary>Whether the map has shown a frame in the last <see cref="UpMilliseconds"/>.</summary>
     public bool IsUp
@@ -305,7 +313,7 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
         view.Jump(target);
         Jumped?.Invoke(target.Name);
         var line = string.Create(CultureInfo.InvariantCulture,
-            $"{NameOf(target) ?? "Unnamed place"}, {(answer.Ahead ? "next objective" : "objective")}, {Quests(target.Quests)}");
+            $"{NameOf(target) ?? "Unnamed place"}, {(answer.Ahead ? "next objective" : "objective")}, {QuestsOf(target)}");
         announcer.Announce(new Announcement(line, Interrupt: true));
     }
 
@@ -376,7 +384,7 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
         view.Jump(target);
         Jumped?.Invoke(target.Name);
         var line = string.Create(CultureInfo.InvariantCulture,
-            $"{NameOf(target) ?? "Unnamed place"}, {Quests(target.Quests)}, {index + 1} of {places.Count}");
+            $"{NameOf(target) ?? "Unnamed place"}, {QuestsOf(target)}, {index + 1} of {places.Count}");
         announcer.Announce(new Announcement(edge is null ? line : $"{edge}. {line}", Interrupt: true));
     }
 
@@ -393,6 +401,9 @@ public sealed class TravelMapList : ISteppedList, ITravelMapList
 
     private static float Distance(TravelMapPlace place, (float X, float Y) from) =>
         ((place.X - from.X) * (place.X - from.X)) + ((place.Y - from.Y) * (place.Y - from.Y));
+
+    private string QuestsOf(TravelMapPlace place) =>
+        QuestLine?.Invoke(place.Name, place.Quests) ?? Quests(place.Quests);
 
     private static string Quests(int count) => count switch
     {

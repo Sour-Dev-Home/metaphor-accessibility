@@ -33,10 +33,12 @@ internal static class TravelMapWiring
             () => settings.Current is var now && now.IsOn(CampMenusFeature.TravelMap)
                 && now.IsOn(CampMenusFeature.TravelMapList))
         {
-            FirstOpen = text => tips.Say(TravelMapList.TipId, text, output.Now),
+            FirstOpen = text => tips.Say(
+                TravelMapList.TipId, text, output.Now, fits: () => context.Find<TravelMapList>()?.Showing != false),
             KeyNames = () => (MenuKeys.TravelMapNext.Keys(settings.Current), MenuKeys.TravelMapPrevious.Keys(settings.Current)),
             Jumped = destination.Quiet,
             Opened = destination.QueueNext,
+            QuestLine = context.Find<TravelMapQuestLine>() is { } quests ? quests.Line : null,
             // Why a list key did nothing, in the report log (#1579: by ear 2026-12-05, U and Y left no trace).
             Note = context.Report is { } report ? report.Note : null,
             Objective = () => context.Find<IObjectivePlaces>()?.Find() ?? new([], false, null),

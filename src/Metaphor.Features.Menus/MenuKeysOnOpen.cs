@@ -63,6 +63,6 @@ public sealed class MenuKeysOnOpen : IScreenObserver
             return;
         }
         // A tip (#1109): the first opening only, not every one, until "Replay tips".
-        tips.Say(TipId, keys(), announcer);
+        tips.Say(TipId, keys(), announcer, fits: menusOpen);
     }
 }

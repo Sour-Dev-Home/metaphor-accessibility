@@ -21,7 +21,7 @@ public static class CalendarRun
     public const int Format = 2;
 
     /// <summary>The files, in the order the run writes them.</summary>
-    public static readonly IReadOnlyList<string> Files = ["schedule.json", "time-gates.json", "people-hours.json"];
+    public static readonly IReadOnlyList<string> Files = ["schedule.json", "time-gates.json", "people-hours.json", "door-hours.json"];
 
     /// <summary>The field scripts' folder under the extracted folder.</summary>
     public const string ScriptsFolder = "COMMON/field/source/script";
@@ -73,10 +73,12 @@ public static class CalendarRun
         var schedule = ReadSchedule(root);
         var gates = ReadGates(root);
         var people = ReadPeople(root);
-        string[] texts = [ScheduleJson(schedule), GatesJson(gates), PeopleJson(people)];
+        var doors = ReadDoors(root, schedule);
+        string[] texts = [ScheduleJson(schedule), GatesJson(gates), PeopleJson(people), DoorsJson(doors)];
         output.WriteLine($"played slots {schedule.Count}, day limits {schedule.Count(s => s.DayLimit is not null)}; " +
             $"calendar conditions {gates.Count} in {gates.Select(g => g.Script).Distinct().Count()} scripts; " +
-            $"people rows {people.Count}");
+            $"people rows {people.Count}; door hours {doors.Count(d => d.Opens is not null)} by time of day, " +
+            $"{doors.Count(d => d.Date is not null)} by date");
         if (check)
         {
             var stale = Stale(outDir, texts);
@@ -123,13 +125,50 @@ public static class CalendarRun
     /// <summary>Every field script function's calendar conditions, the shared library's read once.</summary>
     public static IReadOnlyList<TimeGate> ReadGates(string root)
     {
+        var (scripts, library) = ReadScripts(root);
+        return Gates(scripts, library);
+    }
+
+    /// <summary>When each door refuses and what opens it (#2208), the calendar's flag days from
+    /// <paramref name="schedule"/>.</summary>
+    public static IReadOnlyList<DoorShut> ReadDoors(string root, IReadOnlyList<ScheduleSlot> schedule)
+    {
+        var (scripts, library) = ReadScripts(root);
+        return DoorHours.Read(scripts, library, FlagDays(schedule, TurnedOn(scripts.SelectMany(s => s.Functions))));
+    }
+
+    /// <summary>The flags <paramref name="functions"/> turn on by a <c>BitOn</c> with a constant.</summary>
+    public static IReadOnlySet<int> TurnedOn(IEnumerable<SquirrelFunction> functions) => functions
+        .SelectMany(CalendarConditions.Calls).Where(c => c.Name == "BitOn" && c.Arguments is [int])
+        .Select(c => (int)c.Arguments[0]!).ToHashSet();
+
+    /// <summary>The flags the calendar turns on on one day only and no field script turns on, each with that day. Only
+    /// year 1's scripts (<c>schedule_01_MM</c>) are read, whose number is the month
+    /// (docs/findings/calendar-schedule-and-time-gates-static.md).</summary>
+    public static IReadOnlyDictionary<int, DoorDate> FlagDays(IReadOnlyList<ScheduleSlot> schedule, IReadOnlySet<int> elsewhere)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        ArgumentNullException.ThrowIfNull(elsewhere);
+        const string Year = "schedule_01_";
+        return schedule.SelectMany(s => s.On.Select(flag => (Flag: flag, s.Script, s.Day)))
+            .GroupBy(s => s.Flag)
+            .Where(g => !elsewhere.Contains(g.Key) && g.Select(s => (s.Script, s.Day)).Distinct().Count() == 1 &&
+                g.First().Script.StartsWith(Year, StringComparison.Ordinal))
+            .ToDictionary(g => g.Key, g => new DoorDate(g.Key,
+                int.Parse(g.First().Script[Year.Length..], CultureInfo.InvariantCulture), g.First().Day));
+    }
+
+    private static (IReadOnlyList<(string Name, IReadOnlyList<SquirrelFunction> Functions)> Scripts, IReadOnlySet<string> Library)
+        ReadScripts(string root)
+    {
         var folder = Path.Combine(root, ScriptsFolder);
         var scripts = Directory.EnumerateFiles(folder, "*.cnut", SearchOption.AllDirectories)
             .Select(f => (Name: Path.ChangeExtension(Path.GetRelativePath(folder, f), null).Replace('\\', '/'), Functions: SquirrelScript.Read(File.ReadAllBytes(f))))
-            .Where(s => s.Functions is not null).OrderBy(s => s.Name, StringComparer.Ordinal).ToList();
-        var library = scripts.Where(s => IsLibrary(s.Name)).SelectMany(s => s.Functions!).Select(f => f.Name)
+            .Where(s => s.Functions is not null).OrderBy(s => s.Name, StringComparer.Ordinal)
+            .Select(s => (s.Name, (IReadOnlyList<SquirrelFunction>)s.Functions!)).ToList();
+        var library = scripts.Where(s => IsLibrary(s.Name)).SelectMany(s => s.Item2).Select(f => f.Name)
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
-        return Gates(scripts.Select(s => (s.Name, (IReadOnlyList<SquirrelFunction>)s.Functions!)), library);
+        return (scripts, library);
     }
 
     /// <summary>The calendar conditions of <paramref name="scripts"/>' named functions, leaving out a function of the
@@ -184,6 +223,12 @@ public static class CalendarRun
         $"{{\"field\": {Str(p.Field)}, \"row\": {Int(p.Row)}, \"name\": {Str(p.Name)}, \"script\": {Str(p.Script)}, " +
         $"\"from\": {Hex(p.From)}, \"until\": {Hex(p.Until)}, \"dayNight\": {Str(p.DayNight)}, \"weekdays\": {Str(p.Weekdays)}, " +
         $"\"weather\": {Str(p.Weather)}}}");
+
+    /// <summary><c>door-hours.json</c>: a line per door, slot and set of flags it refuses in.</summary>
+    public static string DoorsJson(IReadOnlyList<DoorShut> doors) => Lines("doors", doors, d =>
+        $"{{\"script\": {Str(d.Script)}, \"door\": {Str(d.Function)}, \"shut\": {Str(d.Slot)}, " +
+        $"\"on\": {Flags(d.On)}, \"off\": {Flags(d.Off)}, \"opens\": {(d.Opens is { } o ? Str(o) : "null")}, " +
+        $"\"date\": {(d.Date is { } date ? $"{{\"flag\": {Hex(date.Flag)}, \"month\": {Int(date.Month)}, \"day\": {Int(date.Day)}}}" : "null")}}}");
 
     private static bool IsLibrary(string script) => script.StartsWith(LibraryFolder + "/", StringComparison.Ordinal);
 

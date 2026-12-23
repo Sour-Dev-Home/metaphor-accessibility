@@ -43,10 +43,13 @@ public sealed class CursorEventsTests
         now += CursorEvents.QuietMilliseconds - 1;
         Assert.True(timed.CalledRecently("ListChoice@test"));
         Assert.False(timed.CalledRecently("OtherChoice@test"));
+        Assert.False(timed.WentQuiet("ListChoice@test"));
 
         now += 1;
 
         Assert.False(timed.CalledRecently("ListChoice@test"));
+        Assert.True(timed.WentQuiet("ListChoice@test"));
+        Assert.False(timed.WentQuiet("OtherChoice@test")); // Never seen here: nothing says it closed (#2490).
     }
 
     [Fact]

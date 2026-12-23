@@ -155,6 +155,12 @@ public enum CampMenusFeature
         "MAG, 1 of 12\"), or \"already on this archetype\".")]
     SkillInheritance,
 
+    /// <summary>The Akademeia's Special Experiments screens (#2124), while tested: they open in later chapters.</summary>
+    [SettingKey("speech", "specialExperiments", "Special Experiments", Testing = true, Order = 1148, Description =
+        "The Akademeia's Special Experiments: the menu, each mask or vessel with the items it uses, how many to make, " +
+        "and the confirm.")]
+    SpecialExperiments,
+
     /// <summary>A follower's detail screen (#1917), while tested: that it opens on the list's focused follower is not
     /// known yet.</summary>
     [SettingKey("speech", "followerDetail", "Follower details", Testing = true, Order = 1135, Description =
@@ -358,12 +364,20 @@ public enum CampMenusFeature
         "region's map. Needs `travelMap`.")]
     TravelMapTrips,
 
+    /// <summary>The travel map's quests by state (#2242), from our own quest data and the quests' states, while tested.
+    /// </summary>
+    [SettingKey("speech", "travelMapQuests", "Travel map quests", Testing = true, Order = 1148, Description =
+        "On the travel map, after a destination's name, the quests there to hand in, under way and to take, with " +
+        "their names, as the mod works them out from its own quest data; not yet checked against the screen. Needs " +
+        "`travelMap`.")]
+    TravelMapQuests,
+
     /// <summary>The repeat binding on the screens that speak through their own output (#1761): Item, the Equipment lists,
     /// Tactics, Calendar, the save and load lists, the shop and the travel map. Testing until heard by ear.</summary>
     [SettingKey("speech", "repeatMoreScreens", "Repeat on more screens", Testing = true, Order = 1253,
         Description = "The repeat key (R, or X on the pad) says the focused row again on the Item, Tactics and Calendar " +
         "screens, the Equipment item lists, the save and load lists, the shop, the travel map, skill inheritance, Purify, " +
-        "the appraisal results and the cooking count too. On Party, " +
+        "the appraisal results, the cooking count and Special Experiments too. On Party, " +
         "Status, the Equipment members and slots, and the shop's Sell list, the game uses X, so the button says " +
         "nothing there and R still repeats. A button you moved the repeat to that the screen doesn't use repeats " +
         "too. Needs `repeatRow`.")]

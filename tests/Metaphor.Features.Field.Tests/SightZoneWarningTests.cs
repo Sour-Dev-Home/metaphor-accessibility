@@ -78,32 +78,64 @@ public sealed class SightZoneWarningTests
         Assert.True(Every(seen) < Every(quiet));
     }
 
+    // #2487: a seen enemy repeats every 700 ms, not every pulse back to back (400), and one that doesn't see you
+    // stays at 1200; the two values are no longer tied.
+    [Fact]
+    public void ASeenEnemyPulsesEverySevenHundredMillisecondsAndAnUnseenOneEveryTwelveHundred()
+    {
+        Assert.Equal(700, Every(Read(Watching(800))!.Value));
+        Assert.Equal(1200, Every(Read(Unaware(800))!.Value));
+        Assert.Equal(400, SightZoneWarning.PulseMilliseconds);
+        Assert.NotEqual(SightZoneWarning.PulseMilliseconds, SightZoneWarning.SeenEveryMilliseconds);
+    }
+
+    // Slots start at different moments in the loop so pulses together don't land at once; in a seen enemy's 700 ms
+    // loop, 300 ms past the pulse, the old clamp put two of the three at the same moment.
+    [Theory]
+    [InlineData(700)]
+    [InlineData(1200)]
+    public void TheThreeSlotsStartAtThreeDifferentMomentsInEitherLoop(int every)
+    {
+        int[] offsets = [.. Enumerable.Range(0, SightZoneWarning.Slots).Select(index => SightZoneWarning.Offset(every, index))];
+
+        Assert.Equal(offsets.Length, offsets.Distinct().Count());
+        Assert.All(offsets, offset => Assert.InRange(offset, 0, every - SightZoneWarning.PulseMilliseconds));
+    }
+
     [Fact]
     public void NearerAnUnawareEnemyIsLouder() =>
         Assert.True(Read(Unaware(200))!.Value.Volume > Read(Unaware(1400))!.Value.Volume);
 
     [Fact]
-    public void AnEnemyNineteenStepsAwayPulses()
+    public void AnEnemyTwentyNineStepsAwayPulsesWhereTheHissOnceTookOver()
     {
-        Assert.NotNull(Read(Unaware(19 * (float)Nearby.UnitsPerStep)));
-        Assert.Null(Read(Unaware(21 * (float)Nearby.UnitsPerStep)));
+        // #2458: the pulse reaches the hiss's 30 steps, now the hiss is gone.
+        Assert.Equal(30 * Nearby.UnitsPerStep, SightZoneWarning.Range);
+        Assert.NotNull(Read(Unaware(29 * (float)Nearby.UnitsPerStep)));
+        Assert.Null(Read(Unaware(31 * (float)Nearby.UnitsPerStep)));
     }
 
     [Fact]
-    public void ThePulseIsFourDecibelsLouderThanTheFirstRelease()
+    public void ThePulseIsTwoDecibelsQuieterThanBeforeTheHissWent()
     {
-        // Was 79, 39 and 20 (#1768); the held tone's gain is the volume's square (CueWave.Peak), so 4 dB is x1.259 in
-        // volume, and the scale ends at 100.
-        Assert.Equal(99, SightZoneWarning.SeenVolume);
-        Assert.Equal(49, SightZoneWarning.QuietVolume);
-        Assert.Equal(25, SightZoneWarning.FarVolume);
-        foreach (var (was, now) in new[] { (79, 99), (39, 49), (20, 25) })
+        // Was 99, 49 and 25 (#1795); the held tone's gain is the volume's square (CueWave.Peak), so 2 dB down is
+        // x10^(-2/40) = 0.891 in volume (#2458).
+        Assert.Equal(88, SightZoneWarning.SeenVolume);
+        Assert.Equal(44, SightZoneWarning.QuietVolume);
+        Assert.Equal(12, SightZoneWarning.FarVolume);
+        foreach (var (was, now) in new[] { (99, 88), (49, 44) })
         {
-            Assert.Equal(now, Math.Round(was * Math.Pow(10, 4 / 40.0)));
-            Assert.InRange(CueWave.Peak(now) / CueWave.Peak(was), Math.Pow(10, 3.6 / 20), Math.Pow(10, 4.4 / 20));
+            Assert.Equal(now, Math.Round(was * Math.Pow(10, -2 / 40.0)));
         }
 
-        Assert.True(SightZoneWarning.SeenVolume <= 100);
+        // And at every distance the old pulse reached (20 steps, 49 down to 25), not only the ends.
+        for (var step = 0; step <= 20; step++)
+        {
+            var distance = step * Nearby.UnitsPerStep;
+            var was = (int)Math.Round(49 - (24 * distance / 2000));
+            var gain = 20 * Math.Log10(CueWave.Peak(SightZoneWarning.Volume(distance, false)) / CueWave.Peak(was));
+            Assert.InRange(gain, -2.5, -1.3);
+        }
     }
 
     [Fact]
@@ -311,32 +343,18 @@ public sealed class SightZoneWarningTests
         Assert.Null(cues.Now(ToneChannel.SightZone));
     }
 
-    // The sonar's hiss skips only the enemies holding a pulse slot (#1769).
-    private IReadOnlyList<FieldUnit> Hissing(FieldView view) => Sonar.Select(
-        view, 4000, perKind: 4, voices: 3, voicing: SonarLimits.Default with { EnemyVoice = true },
-        pulsing: warning.Pulsing);
-
     [Fact]
-    public void AFourthEnemyInsidePulseRangeHasNoPulseSlotSoItKeepsItsHiss()
+    public void AnEnemyThatSeesThePlayerFromTwentyFiveStepsOutranksThreeNearerOnes()
     {
-        var enemies = new[] { Unaware(500, "a"), Unaware(600, "b"), Unaware(700, "c"), Unaware(800, "d") };
-        Read(enemies);
+        // #2458: the sees-you pulse still takes a place first, across the whole wider range.
+        var far = 25 * (float)Nearby.UnitsPerStep;
+        Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(far, "far"));
+        Assert.DoesNotContain(Pulses(), pulse => pulse?.Volume == SightZoneWarning.SeenVolume);
 
-        Assert.True(warning.Pulsing(enemies[0]));
-        Assert.False(warning.Pulsing(enemies[3]));
-        Assert.Equal("d", Assert.Single(Hissing(new FieldView(0, 0, 0, 0, enemies))).Id);
-    }
+        Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"),
+            Enemy(0, far, 0, 1, state: SightZoneWarning.NoticedState, id: "far"));
 
-    [Fact]
-    public void WhileThePulseIsGatedOffNearbyEnemiesStillHiss()
-    {
-        var enemies = new[] { Unaware(500, "a"), Unaware(600, "b") };
-        Read(enemies);
-        Assert.Empty(Hissing(new FieldView(0, 0, 0, 0, enemies)));
-
-        on = false;
-        Read(enemies);
-
-        Assert.Equal(2, Hissing(new FieldView(0, 0, 0, 0, enemies)).Count);
+        Assert.Contains(Pulses(), pulse => pulse?.Volume == SightZoneWarning.SeenVolume);
+        Assert.DoesNotContain(Pulses(), pulse => pulse?.Volume == SightZoneWarning.Volume(600, false));
     }
 }

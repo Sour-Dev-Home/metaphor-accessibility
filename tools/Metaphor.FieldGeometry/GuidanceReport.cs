@@ -22,11 +22,11 @@ public sealed record GuidanceLine(string Field, IReadOnlyList<int> Maps, int? Ch
 /// (<c>data/calendar/time-gates.json</c>, #2190) when there, and the placed sounds (<c>data/fields/ambient/ambient.json</c>,
 /// #2196) with the released fields' list (<c>data/fields/released-fields.txt</c>) for the sound-landmark check (#2260),
 /// and the quests (<c>data/quests/quests.json</c>) with the travel region files (<c>data/travel</c>) for the quest check
-/// (#2241).</summary>
+/// (#2241), and the field enemies (<c>data/fields/field-enemies.json</c>, #2212).</summary>
 public sealed record GuidanceInputs(IReadOnlyDictionary<string, string> Models, string Waypoints, string Descriptions,
     string? StoryTriggers, string? RowSetters, string? ChapterRows = null, IReadOnlyDictionary<string, string>? Edges = null,
     string? Mechanisms = null, string? TimeGates = null, string? FailedMaps = null, string? Ambient = null, string? Released = null,
-    string? Quests = null, IReadOnlyDictionary<string, string>? Travel = null);
+    string? Quests = null, IReadOnlyDictionary<string, string>? Travel = null, string? FieldEnemies = null);
 
 /// <summary>Likely guidance problems from the world model, before a player meets them (#1869, the guidance report;
 /// docs/findings/world-model-guidance-report-static.md). Each check flags a class of problem chapter 1 hit; a flag
@@ -88,10 +88,14 @@ public static class GuidanceReport
     /// <see cref="GuidanceQuests"/>).</summary>
     public const string QuestReach = "quest-reach";
 
+    /// <summary>A waypoint or objective marker inside the sight radius of an enemy that stands (#2212,
+    /// <see cref="GuidanceEnemies"/>): the player may be seen there.</summary>
+    public const string EnemySight = "enemy-sight";
+
     /// <summary>The checks in report order.</summary>
     public static IReadOnlyList<string> Checks { get; } =
         [NoMarker, FlatMarker, MarkerOffGround, WaypointFar, WaypointOffGround, Island, Chain, DoorCheck, DoorTime, Large, EdgeNear,
-            WalkableNoFile, NoSoundLandmark, QuestReach];
+            EnemySight, WalkableNoFile, NoSoundLandmark, QuestReach];
 
     /// <summary>How near across the ground a feature must stand to explain a waypoint: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
@@ -235,6 +239,7 @@ public static class GuidanceReport
         var (mechanisms, setters) = GuidanceMechanisms.Parse(inputs.Mechanisms);
         var rows = RowChapters(inputs.ChapterRows);
         var quiet = GuidanceSounds.Missing(inputs.Ambient, inputs.Released);
+        var enemies = GuidanceEnemies.Parse(inputs.FieldEnemies);
         var lines = new List<GuidanceLine>();
         foreach (var f in fields.Values)
         {
@@ -316,6 +321,20 @@ public static class GuidanceReport
             {
                 Add(EdgeNear, edge);
             }
+            foreach (var w in waypoints[f.Name])
+            {
+                if (enemies.Seeing(f.Name, w.X, w.Z, w.Y is { } h ? (h - BoxUp, h + BoxUp) : null) is { } seen)
+                {
+                    Add(EnemySight, Inv($"row {w.Row} waypoint at ({w.X:0}, {w.Z:0}) ") + seen);
+                }
+            }
+            foreach (var m in led.Objective)
+            {
+                if (enemies.Seeing(f.Name, m.X, m.Z, FloorBand(m)) is { } seen)
+                {
+                    Add(EnemySight, Inv($"kind {m.Kind} #{m.Index} marker at ({m.X:0}, {m.Z:0}) ") + seen, RowsChapter([m]));
+                }
+            }
             if (quiet.TryGetValue(f.Name, out var why))
             {
                 Add(NoSoundLandmark, why);
@@ -328,6 +347,13 @@ public static class GuidanceReport
         return (lines, quests);
     }
 
+
+    // The heights of the floor a marker is on, as the mod's MarkerFloors spans it: from its floor's height (no limit
+    // below on the lowest floor) to just under the next floor's (none on the top one); any height when the variant names
+    // no floor.
+    private static (float Low, float High)? FloorBand(FieldMarker m) => m.Floor is { } floor
+        ? (m.Lowest ? float.MinValue : floor, m.FloorTop is { } top ? MathF.BitDecrement(top) : float.MaxValue)
+        : null;
 
     // The things a waypoint can mean: volumes, doors, arrivals, action spots and objects other than props and enemy spawns.
     private static IEnumerable<(string Label, Vector3 At)> Features(GuidanceField f) =>

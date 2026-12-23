@@ -165,7 +165,7 @@ internal sealed class NearbyListControl
         var unit = nearest.Unit;
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"identify map={Number(view.MapId)} id={unit.Id ?? "?"} list={unit.Kind} kind={unit.Says} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) {unit.Raw}"));
-        var text = nearest.Text();
+        var text = nearest.Text(clock: isOn(FieldFeature.ClockHours));
         return unit.Id is { } id ? $"Logged {id}, {text}" : $"Logged, no id, {text}";
     }
 
@@ -190,8 +190,9 @@ internal sealed class NearbyListControl
             var heading = shown == NearbyCategory.Everything ? "" : Nearby.CategoryWord(shown) + ", ";
             var height = isOn(FieldFeature.NearbyHeight);
             var compass = isOn(FieldFeature.Compass);
+            var clock = isOn(FieldFeature.ClockHours);
             return string.Create(CultureInfo.InvariantCulture, $"{heading}{things.Count} nearby. ") +
-                string.Join(". ", things.Select(thing => thing.Text(height, compass, role(thing))));
+                string.Join(". ", things.Select(thing => thing.Text(height, compass, role(thing), clock)));
         }
         int at;
         lock (gate)
@@ -206,7 +207,8 @@ internal sealed class NearbyListControl
             current = new BeaconTarget(things[at].Unit, view.DoorReachValue);
         }
         routePings?.Focus(things[at].Unit);
-        var text = things[at].Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass), role(things[at]));
+        var text = things[at].Text(
+            isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass), role(things[at]), isOn(FieldFeature.ClockHours));
         var row = string.Create(CultureInfo.InvariantCulture, $"{at + 1} of {things.Count}. {text}");
         return gates?.For(view, things[at].Unit) is { } waits ? $"{row}. {waits}" : row;
     }

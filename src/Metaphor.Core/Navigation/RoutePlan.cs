@@ -62,4 +62,14 @@ public interface IRoutePlanner
     /// floor when the crossings reach it. A planner that can't tell plans as before.</summary>
     RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid, bool floorKnown, FloorSpan? floor) =>
         Plan(mapId, start, target, avoid, floorKnown);
+
+    /// <summary>Whether, on map <paramref name="mapId"/>, a straight walk from <paramref name="start"/> to
+    /// <paramref name="goal"/> over the cells this planner plans on crosses no wall, drop or climb (#2457,
+    /// <see cref="StraightWalks"/>). Called on the game's thread, so it never waits. A planner that can't tell says
+    /// false, and a route is followed corner by corner as before.</summary>
+    bool Straight(int? mapId, Vector3 start, Vector3 goal) => false;
+
+    /// <summary>Whether <see cref="Straight"/> can say yes now: the beep's straight aim is on (#2457). While it isn't, the
+    /// beacon's route is followed with no straight walks at all, as before them.</summary>
+    bool StraightAim => false;
 }

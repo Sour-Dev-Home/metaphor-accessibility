@@ -53,7 +53,6 @@ public static class SonarTips
             SonarKind.People => ("", "a person"),
             SonarKind.Objects => ("", settings.IsOn(SoundFeature.PickupVoice) ? "an object" : "an object or a pickup"),
             SonarKind.Pickups => ("", "something to pick up"),
-            SonarKind.Enemies => ("", "an enemy"),
             _ => ("", "an exit"),
         };
         if (settings.IsOn(SoundFeature.SoundFiles))

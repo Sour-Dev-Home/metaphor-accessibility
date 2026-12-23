@@ -170,6 +170,15 @@ public sealed class AreaOverviewTests
     }
 
     [Fact]
+    public void WithClockHoursTheDetailsSayEachDoorsHour()
+    {
+        var view = View(Door(0, 300) with { Name = "Door to Inn" });
+
+        Assert.Equal(
+            "Doors: Door to Inn, 12 o'clock, 3 steps, not visited.", AreaOverview.Details(view, _ => false, clock: true));
+    }
+
+    [Fact]
     public void TheDetailsOfAnAreaWithNoDoorsSaySo()
     {
         Assert.Equal("No doors or exits found in this area.", AreaOverview.Details(View(Person(0, 50)), NoneVisited));

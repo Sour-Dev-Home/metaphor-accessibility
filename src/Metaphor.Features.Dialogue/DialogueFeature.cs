@@ -115,16 +115,17 @@ public enum DialogueFeature
     SceneDescriptions,
 
     /// <summary>Movie pauses at described moments (#1018, #822's design, <see cref="MovieCueDescriptions"/>): a movie's
-    /// <c>cue</c> entries pause it at their time and say the description, with no card said before it (#2160), and
-    /// Confirm resumes it (the taught way, decided on #1018), as does the details key; while it waits the game gets no
-    /// input (<see cref="MovieHoldKeys"/>). Testing until heard in the game.
-    /// </summary>
+    /// essential <c>cue</c> entries pause it at their time and say the description, its detail ones only when the details
+    /// key asks (#2489), with no card said before it (#2160), and Confirm resumes it (the taught way,
+    /// decided on #1018), as does the details key; while it waits the game gets no input (<see cref="MovieHoldKeys"/>). Testing
+    /// until heard in the game.</summary>
     [SettingKey("speech", "movieCuePauses", "Movie description pauses", Testing = true, Order = 1250,
-        Description = "In an animated cutscene with descriptions, the movie waits at each described moment while its " +
-        "description is read, with no summary before it, then goes on when you press Confirm " +
-        "(Enter or Space, or A on the pad); the details key (F3, or R3 on the pad) works too, and it goes on by itself " +
-        "after a minute. While it waits no other press reaches the game; to skip the movie, let it go on, then press " +
-        "Menu or Escape. Needs `sceneDescriptions`.")]
+        Description = "In an animated cutscene with descriptions, the movie waits at each essential described " +
+        "moment while its description is read, with no summary before it. It does not wait at a minor detail: press the " +
+        "details key (F3, or R3 on the pad) while the movie plays to pause it and hear the latest one since it last " +
+        "waited. The movie goes on when you press Confirm (Enter or Space, or A on the pad) or the details key, or by " +
+        "itself after a minute. While it waits no other press reaches the game; to skip the movie, let it go on, " +
+        "then press Menu or Escape. Needs `sceneDescriptions`.")]
     MovieCuePauses,
 
     /// <summary>A dungeon's rest area menu said as "Rest menu", and its row that goes back to the dungeon said to leave

@@ -217,6 +217,7 @@ public static class ModComposition
             MissionKind = reads.MissionKind,
             PickupTaken = reads.PickupTaken,
             QuestState = reads.QuestState,
+            DisplayMode = reads.DisplayMode,
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             Clock = reads.Clock,
@@ -305,6 +306,8 @@ public static class ModComposition
         context.AddControls(settings.Input(MenusFeature.ShopPurify, new StartOnFirstInput(itemTables.Start)));
         context.AddControls(settings.Input(MenusFeature.ShopResults, new StartOnFirstInput(itemTables.Start)));
         context.AddControls(settings.Input(CampMenusFeature.CookingQuantity, new StartOnFirstInput(itemTables.Start)));
+        context.AddControls(
+            settings.Input(CampMenusFeature.SpecialExperiments, new StartOnFirstInput(itemTables.Start)));
         // Each module builds its features, in the list's order: their observers hear each event, and their controls
         // take each input read, in that order (#784, ADR 0022).
         foreach (var module in modules)

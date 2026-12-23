@@ -82,14 +82,6 @@ public enum SoundFeature
         "plain tone.")]
     SoundFiles,
 
-    /// <summary>Field enemies in the sonar, with their own voice (#1583).</summary>
-    [SettingKey("field", "enemyVoice", "Enemy sonar voice", Order = 2157, Description = "The sonar " +
-        "(`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they " +
-        "are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
-        "isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse " +
-        "(`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest.")]
-    EnemyVoice,
-
     /// <summary>The navigation sounds muffled when they come from behind the camera (#903).</summary>
     [SettingKey("field", "behindMuffle", "Behind muffle", Order = 2170, Description = "The sonar, " +
         "route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind " +
@@ -182,11 +174,11 @@ public enum SoundFeature
     SonarGrid,
 
     /// <summary>The pulse from every nearby field enemy, faster once it can see you (#693, #1704,
-    /// <see cref="SightZoneWarning"/>).</summary>
+    /// <see cref="SightZoneWarning"/>); the one sound an enemy makes since #2458.</summary>
     [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
-        "enemy within 20 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
-        "once, so you know where enemies are without looking. One that can see you (you're inside what it can see " +
-        "with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place " +
+        "enemy within 30 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
+        "once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see " +
+        "with no wall between, or it has noticed you) pulses louder and almost twice as fast, and takes a place " +
         "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]
     SightZones,
 }

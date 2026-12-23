@@ -65,6 +65,9 @@ internal sealed class FieldWiring
 
     public IRoutePlanner Routes { get; private set; } = null!;
 
+    /// <summary>The spots pushed into while guided, blocked for the area visit (#2462), fed by the blocked bump.</summary>
+    public StuckSpots StuckSpots { get; private set; } = null!;
+
     /// <summary>The blocked-bump log (#2198), made with the route planner and fed by the blocked bump.</summary>
     public BumpObstacles BumpLog { get; set; } = null!;
 
@@ -111,8 +114,6 @@ internal sealed class FieldWiring
     public Func<int, Task<EdgePlaces?>> EdgePlaces { get; set; } = null!;
 
     public BlockedBump BlockedBump { get; set; } = null!;
-
-    public SightZoneWarning? EnemyPulse { get; set; }
 
     public EnemyCloseWarning? EnemyClose { get; set; }
 
@@ -216,7 +217,10 @@ internal sealed class FieldWiring
         w.Crossings = crossings;
         context.AddControls(crossings);
         // Every route's cells, with the jump-off spots blocked (#2394): not a setting, since they drop the player off a ledge.
-        var floors = new JumpOffGraphs(navMeshes.Load, (a, b) => FieldLinks.ForCrossings(a, b)?.JumpOffs ?? []);
+        var jumpOffs = new JumpOffGraphs(navMeshes.Load, (a, b) => FieldLinks.ForCrossings(a, b)?.JumpOffs ?? []);
+        // And the spots pushed into while guided (#2462), testing: blocked for the area visit under every route below.
+        StuckSpots? stuck = null;
+        var floors = new SpotGraphs(jumpOffs.Load, (a, b) => stuck?.For(a, b) ?? []);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         NavRoutePlanner Planner(Func<int, int, Task<WalkGraph?>?> load) => new(navFiles, load, FieldLinks.For,
             () => settings.Current.IsOn(WalkFeature.RouteGapBridges),
@@ -248,7 +252,19 @@ internal sealed class FieldWiring
                 ? (round ? ledgedProps.Load(a, b) : ledged.Load(a, b))
                 : round ? props.Load(a, b) : floors.Load(a, b);
         }
-        w.Routes = new PromptBoxRoutePlanner(walked, [Planner(Chosen), Planner(floors.Load)], PromptBoxes.ForMap);
+        // The beep on the farthest corner a straight walk reaches (#2457), testing, over the cells the routes use, made
+        // off the game's thread.
+        var straight = new StraightWalks(
+            navFiles, Chosen, () => settings.Current.IsOn(WalkFeature.BeaconStraightAim),
+            BackgroundRun.On<WalkGraph?>(context.Background), clock);
+        stuck = new StuckSpots(
+            field, () => settings.Current.IsOn(WalkFeature.RouteAroundStuck), () => w.Controls?.Beeping == true, navFiles,
+            straight.Graph, spot => w.Controls?.Replan(spot), w.FieldLog);
+        w.Routes = new StraightRoutePlanner(
+            new StuckRoutePlanner(
+                new PromptBoxRoutePlanner(walked, [Planner(Chosen), Planner(floors.Load)], PromptBoxes.ForMap), stuck),
+            straight);
+        w.StuckSpots = stuck;
         return w;
     }
 }

@@ -199,7 +199,7 @@ public sealed class FeatureDefaultsTests
         Assert.Equal(100, WallLimits.Loudness.Default);
         Assert.Equal(95, RoutePingLimits.Loudness.Default);
         Assert.Equal(100, new SoundLibraryEntry("x", "x", "x").Volume);
-        Assert.Equal(95, SoundLibrary.Entries.Single(e => e.Channel == ToneChannel.Guidance).Volume);
+        Assert.Equal(95, SoundLibraryEntries.All.Single(e => e.Channel == ToneChannel.Guidance).Volume);
     }
 
     // By-ear passes recorded on #193, #1271, #692, #1093, #262, #622, #217, #937, #1412 and #1104 (2026-11-24 to
@@ -326,6 +326,17 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(ExamineFeature.DoorDestinations));
     }
 
+    // #2130: on for a fresh player without testing or dev mode; the objective line itself stays silent for a fight with no flag (BattleObjectiveLineTests).
+    [Fact]
+    public void TheBattleObjectiveIsOnByDefaultAndAPlayerWhoTurnedItOffKeepsItOff()
+    {
+        Assert.False(SettingKey.Of(BattleFeature.BattleObjective).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(BattleFeature.BattleObjective));
+        var settings = ModSettings.Parse("""{"speech":{"battleObjective":false}}""", Features, logged.Add);
+
+        Assert.False(settings.IsOn(BattleFeature.BattleObjective));
+    }
+
     // By-ear run 4 of 2026-12-06: P said the place's name where the map has no description (#698, #1165).
     [Fact]
     public void AreaDescriptionPassedByEarOn20261206AndIsOnByDefault()
@@ -423,7 +434,28 @@ public sealed class FeatureDefaultsTests
     {
         Assert.All(Features.Features, feature =>
             Assert.Equal(!SettingKey.Of(feature).Testing, ModSettings.Defaults.IsOn(feature)));
-        Assert.All(Enum.GetValues<Cue>(), cue => Assert.Equal(new CueSetting(true, 100), ModSettings.Defaults.Sound(cue)));
+        Assert.All(Enum.GetValues<Cue>().Where(cue => !SettingKey.Of(cue).OffByDefault),
+            cue => Assert.Equal(new CueSetting(true, 100), ModSettings.Defaults.Sound(cue)));
+    }
+
+    // #2486: the noticed and gave-up sounds are off for a fresh player, whose enemy awareness (the spoken line) stays on;
+    // a player who saved either one on keeps it.
+    [Fact]
+    public void AFreshPlayerHearsNeitherEnemyAwarenessSoundButStillGetsTheSpokenLine()
+    {
+        var fresh = ModSettings.Defaults;
+        var kept = ModSettings.Parse(
+            """{ "sounds": { "enemyNoticed": { "on": true }, "enemyGaveUp": { "on": true } } }""", Features, logged.Add);
+
+        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp], Enum.GetValues<Cue>().Where(cue => SettingKey.Of(cue).OffByDefault));
+        Assert.True(fresh.IsOn(FieldFeature.EnemyAwareness));
+        Assert.All([Cue.EnemyNoticed, Cue.EnemyGaveUp], cue =>
+        {
+            Assert.Equal(0, CuePlayer.VolumeOf(fresh, cue));
+            Assert.True(CuePlayer.VolumeOf(kept, cue) > 0);
+        });
+        Assert.True(CuePlayer.VolumeOf(fresh, Cue.StrikeInReach) > 0);
+        Assert.Empty(logged);
     }
 
     public static TheoryData<string, Enum> OneOff => new()

@@ -120,6 +120,10 @@ public sealed class ScanPulseControl : IInputControls
     /// </summary>
     public NamesTable Names { get; init; } = NamesTable.Empty;
 
+    /// <summary>The sound <c>field.sightZoneSound</c> chooses for the enemy pulse, read on each ping: an enemy pings
+    /// with it (#2458); the marimba when omitted.</summary>
+    public Func<SightZoneSound> EnemySound { get; init; } = () => SightZoneSound.Marimba;
+
     /// <summary>The sound files, as the sonar plays them; plain tones when omitted.</summary>
     public NavSamples Samples { get; init; } = NavSamples.None;
 
@@ -335,19 +339,24 @@ public sealed class ScanPulseControl : IInputControls
         var kind = ScanPulse.SonarKindOf(thing.Kind);
         var (file, hertz) = thing.Kind switch
         {
+            ScanKind.Enemies => (Samples.SightZone(EnemySound()), SightZoneWarning.Hertz),
             ScanKind.Drop => (Samples.For(WallDirection.Ahead), WallTones.Hertz(WallDirection.Ahead)),
             ScanKind.Objective => ((CueSample?)null, Beacon.AheadHertz),
             _ => (Samples.For(kind!.Value), Sonar.Hertz(kind!.Value)),
         };
         var share = kind is { } voice ? (long)Sonar.VolumePercent(voice, sonar) * Sonar.LevelTrim(voice, Samples.ActiveSet) : 10000;
-        var volume = (int)Math.Clamp(Sonar.Volume(distance, range, sonar.Loudest, sonar.Quietest) * share / 10000, 0, 100);
+        // An enemy pings as loud as its pulse would sound from there (#2458), the rest at the sonar's level.
+        var volume = thing.Kind == ScanKind.Enemies
+            ? SightZoneWarning.Volume(distance, sees: false)
+            : (int)Math.Clamp(Sonar.Volume(distance, range, sonar.Loudest, sonar.Quietest) * share / 10000, 0, 100);
         if (volume <= 0)
         {
             return null;
         }
         // A file shaped whole (set 3) keeps its envelope unless it must be cut short; anything cut fades out.
         var whole = Samples.WholeMilliseconds(file);
-        var length = Math.Min(LongestPingMilliseconds, whole ?? sonar.SoundMilliseconds);
+        var length = thing.Kind == ScanKind.Enemies ? SightZoneWarning.PulseMilliseconds
+            : Math.Min(LongestPingMilliseconds, whole ?? sonar.SoundMilliseconds);
         var sample = SonarBurst.Make(
             $"scan-{thing.Kind}", file, hertz, length, length, 0, 0, faded: whole is null || whole > length);
         var pitch = Sonar.PitchForHeight(height) * sonar.PitchRatio;

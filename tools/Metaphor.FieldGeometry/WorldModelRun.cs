@@ -41,8 +41,8 @@ public static class WorldModelRun
         if (Path.GetFullPath(folder).Replace('\\', '/').EndsWith(WorldModel.Folder, StringComparison.OrdinalIgnoreCase))
         {
             var root = Path.GetFullPath(Path.Combine(folder, "..", "..", ".."));
-            var report = GuidanceReport.Build(GuidanceReportRun.Inputs(root));
-            File.WriteAllText(Path.Combine(root, GuidanceReportRun.ReportPath), GuidanceReportRun.Write(report), new UTF8Encoding(false));
+            var (json, report, _) = GuidanceReportRun.Text(GuidanceReportRun.Inputs(root));
+            File.WriteAllText(Path.Combine(root, GuidanceReportRun.ReportPath), json, new UTF8Encoding(false));
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"wrote {GuidanceReportRun.ReportPath}: {report.Count} lines"));
         }
         return 0;

@@ -284,7 +284,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
         var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={tries} searched={searched}");
         if (path is null)
         {
-            // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
+            // A kept edge goal with no path to it, as from a start island elsewhere, is looked for again.
             edgeMemo = null;
             // Not round a spot to avoid (#1755): the cells left out there cut the way, not the files.
             if (avoid is null && NavGaps.Lead(graph, first, target, floorKnown) is { } lead)
@@ -313,22 +313,28 @@ public sealed class NavRoutePlanner : IRoutePlanner
         return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}{bridged}{(edged ? " edge" : "")}"), edgeAt);
     }
 
-    // NavGaps.EdgeGoal, kept for the same graph and target.
+    // NavGaps.EdgeGoal, kept for the same graph, target and area of the player's. Kept into another area it leads to the
+    // edge of the one left, though the new one may go nearer the target (#2482: Metaphor.FieldWalk's walk to flag 0x3c3d,
+    // straight aim on, build 548ddc95: on map 189 the goal kept over a gap was 3,650 units from the marker, that of the
+    // area come into 770, and the walk went past the first into a dead end). A start island (NavGaps.MaxStartIsland) is
+    // no area the player came into: the goal kept stays, since OtherStarts leaves the island for it.
     private NavCell? EdgeGoal(WalkGraph graph, Vector3 target, Vector3 start, NavCell first)
     {
-        if (edgeMemo is { } memo && memo.Graph == graph && memo.Target == target)
+        var area = AreaLabels.For(graph).Of(first);
+        if (edgeMemo is { } memo && memo.Graph == graph && memo.Target == target &&
+            (memo.Area == area || NavGaps.Area(graph, first, NavGaps.MaxStartIsland) is not null))
         {
             return memo.Cell;
         }
         var cell = NavGaps.EdgeGoal(graph, target, start, first);
         if (cell is { } found)
         {
-            edgeMemo = new(graph, target, found);
+            edgeMemo = new(graph, target, area, found);
         }
         return cell;
     }
 
-    private sealed record EdgeMemo(WalkGraph Graph, Vector3 Target, NavCell Cell);
+    private sealed record EdgeMemo(WalkGraph Graph, Vector3 Target, int Area, NavCell Cell);
 
     // The corners of NavAreas.Route's legs: each gap's near side (the last of a leg) and far side (the first of the
     // next) in turn, so the beacon aims across the stairs rather than at a corner beyond them.

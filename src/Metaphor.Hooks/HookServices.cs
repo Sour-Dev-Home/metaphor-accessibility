@@ -141,6 +141,7 @@ internal sealed record HookServices
         CalendarTable,
         CharacterTable,
         DialogueWindow,
+        DisplayModes,
         FieldDatabase,
         FieldFollowers,
         FieldQuestPeople,
@@ -210,6 +211,10 @@ internal sealed record HookServices
 
     /// <summary>Reads the main mission table (#658); the loader locates what it reads.</summary>
     public MissionTableRead MissionTable { get; init; } = new();
+
+    /// <summary>Reads the game's display-mode list for the Resolution row (#2464); the loader locates what it reads.
+    /// </summary>
+    public DisplayModeRead DisplayModes { get; init; } = new();
 
     /// <summary>Reads the game's glyph device for the button names (#778); the loader locates what it reads.</summary>
     public InputDeviceRead InputDevice { get; init; } = new();
@@ -288,6 +293,10 @@ internal sealed record HookServices
     /// <summary>Hears the cooking quantity step (#2124): the step hook hands it each press's dish, count and limit; null
     /// for none.</summary>
     public ICookingQuantityObserver? CookingQuantity { get; init; }
+
+    /// <summary>Hears Special Experiments' how many to make (#2124): the step hook hands it each press's recipe, count and
+    /// limit; null for none.</summary>
+    public IExperimentCountObserver? ExperimentCount { get; init; }
 
     /// <summary>Pauses the field while the settings menu is open (#955): the field frame hook runs it each frame; null
     /// for none.</summary>
