@@ -67,7 +67,8 @@ internal static class HookServicesBuilder
         var calendarGate = new CalendarGateRead();
         // The BGM object (#1615), read by the dev-mode playthrough probes and the music-synced cues.
         var bgmObject = new BgmObjectRead();
-        // The lip-sync controller, for the voice hold (#1091); read only while the dialogue window holds a line.
+        // The lip-sync controller, for the voice hold (#1091), which reads it only while the dialogue window holds a line,
+        // and for a scene's silent opening (#2495), which has none yet.
         var voiceController = new VoiceControllerRead();
         var calendarEvents = new CalendarEventLabels(
             calendarTable, calendarGate, gameData.StoryFlag, log is null ? null : log.MenuNote);
@@ -103,6 +104,7 @@ internal static class HookServicesBuilder
             VoiceLanguage = voiceLanguage.Read,
             TextLanguage = textLanguage.Read,
             Voice = () => window.Read() is > 0 ? voiceController.Read() : null,
+            VoiceWithNoLine = voiceController.Read,
             StoryFlag = gameData.StoryFlag,
             TravelPosition = () => gameData.WeatherKeys() is { } keys
                 ? new Core.Menus.TravelPlace(keys.Counter30, keys.Counter31)

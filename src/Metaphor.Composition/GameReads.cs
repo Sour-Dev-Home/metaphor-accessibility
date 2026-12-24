@@ -88,6 +88,10 @@ public sealed record GameReads
     /// is up or it can't be read.</summary>
     public Func<VoiceSample?> Voice { get; init; } = () => null;
 
+    /// <summary>The lip-sync controller with a line up or not (#2495), for a scene's silent opening, before its first
+    /// line; null when it can't be read.</summary>
+    public Func<VoiceSample?> VoiceWithNoLine { get; init; } = () => null;
+
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 

@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Core\Metaphor.Core.csproj" />
+    <ProjectReference Include="..\..\src\Metaphor.Features.Dialogue\Metaphor.Features.Dialogue.csproj" />
     <ProjectReference Include="..\Metaphor.CpkExtract\Metaphor.CpkExtract.csproj" />
   </ItemGroup>
 

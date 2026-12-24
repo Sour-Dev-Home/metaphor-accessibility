@@ -54,6 +54,7 @@ public static class RecordedReads
             VoiceLanguage = () => b.Read("VoiceLanguage", null, reads.VoiceLanguage),
             TextLanguage = () => b.Read("TextLanguage", null, reads.TextLanguage),
             Voice = () => b.Read("Voice", null, reads.Voice),
+            VoiceWithNoLine = () => b.Read("VoiceWithNoLine", null, reads.VoiceWithNoLine),
             StoryFlag = flag => b.Read("StoryFlag", RecordJson.Args(flag), () => reads.StoryFlag(flag)),
             TravelPosition = () => b.Read("TravelPosition", null, reads.TravelPosition),
             PickupTaken = pickup => b.Read("PickupTaken", RecordJson.Args(pickup), () => reads.PickupTaken(pickup)),

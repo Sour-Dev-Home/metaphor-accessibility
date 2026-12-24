@@ -998,7 +998,8 @@ public sealed class FeatureModulesTests
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
         Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
-        DevMode? devMode = null, bool testingOn = false, Func<long>? clock = null)
+        DevMode? devMode = null, bool testingOn = false, Func<long>? clock = null,
+        IBattleScene? battle = null, VoicePlayingNow? voice = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -1029,7 +1030,7 @@ public sealed class FeatureModulesTests
             BoundKeys = boundKeys ?? BoundKeys.Defaults,
             Tutorials = new TutorialTableSource(),
             BattleParty = new NoParty(),
-            BattleScene = new NoBattle(),
+            BattleScene = battle ?? new NoBattle(),
             VoiceLanguage = () => VoiceLanguage.Unknown,
             StoryFlag = storyFlag ?? (_ => null),
             OpenArchive = openArchive ?? (() => throw new FileNotFoundException("no archive in a test")),
@@ -1043,6 +1044,10 @@ public sealed class FeatureModulesTests
         if (freeRoam is not null)
         {
             context.Provide(freeRoam);
+        }
+        if (voice is not null)
+        {
+            context.Provide(voice);
         }
         if (probes is not null)
         {

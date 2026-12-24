@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Features;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
@@ -14,9 +15,16 @@ internal static class SceneDescriptionsWiring
     public static void Register(FeatureContext context, SpeechSource speech)
     {
         var log = context.Log;
-        var cards = SceneCards.Load(
-            Path.Combine(context.ModFolder, "data", "scene-cards"),
-            problem => log?.Requested("SceneCards", problem));
+        var report = context.Report;
+        // First among the file observers here, so every reader of the cards sees an edited one at its scene's start (#2494).
+        var files = new SceneCardFiles(
+            Path.Combine(context.ModFolder, "data", "scene-cards"), problem =>
+            {
+                log?.Requested("SceneCards", problem);
+                report?.Note($"scene-card problem: {problem}");
+            });
+        context.Events.ObserveFiles(files);
+        var cards = files.Cards;
         var output = context.Output(DialogueFeature.Dialogue, DialogueFeature.SceneDescriptions);
         // The hero name through GameNames.Typed, which hands it to the log scrubber before it is returned, so a
         // description that says it is logged with the name scrubbed (#824, ModComposition's TypedNameRead).
@@ -24,7 +32,6 @@ internal static class SceneDescriptionsWiring
         var text = new DescriptionText(context.Cleaner, () => names.Typed(TypedName.Hero));
         // The flag key (#1021), testing: flags go to the report log; its tip comes once with a description.
         var flagOutput = context.Output(DialogueFeature.DescriptionFlags);
-        var report = context.Report;
         // Flags need the descriptions on too; Output is on while any of its features is, so both are asked here.
         bool FlagsOn() => flagOutput.IsOn && output.IsOn;
         var flags = new DescriptionFlags(context.Clock, line => report?.Note(line), flagOutput.Now)
@@ -45,6 +52,18 @@ internal static class SceneDescriptionsWiring
             () => tips.Remember(BootMovieOnce.MarkerId));
         context.Events.ObserveFiles(bootMovie);
         context.Layouts.Observe(bootMovie);
+        // A silent opening's summary (#2495) is its own source of speech, so a line can stop it and nothing else.
+        var openingSpeech = context.Stoppable.Source();
+        var voice = context.Find<VoicePlayingNow>();
+        var opening = new SilentOpening(
+            context.Clock, () => voice?.Read() != false, openingSpeech.Through(output.Reader), () =>
+            {
+                openingSpeech.Shown();
+                openingSpeech.StopSpeaking();
+            })
+        {
+            Probe = log is null ? null : log.Capture,
+        };
         SceneDescriptions? descriptions = null;
         var cueCards = new MovieCueDescriptions(cards, cuePause, (scene, entry) =>
         {
@@ -63,9 +82,10 @@ internal static class SceneDescriptionsWiring
             Probe = log is null ? null : log.Capture,
             MovieCardSkipped = cueCards.CardSkipped,
             Untouched = bootMovie.Untouched,
-            Said = (scene, entries) =>
+            Opening = opening,
+            Said = flags.Said,
+            TipMayFollow = () =>
             {
-                flags.Said(scene, entries);
                 if (FlagsOn())
                 {
                     tips.Say(
@@ -81,6 +101,14 @@ internal static class SceneDescriptionsWiring
         context.Events.ObserveLines(descriptions);
         context.Events.ObserveShownLines(descriptions);
         RegisterMovieCues(context, cuePause, cueCards);
+        // The key is the scene's own between its lines too (#2495). With no free-roam read nothing ends a scene, so it
+        // stays with the window's lines.
+        var span = context.Find<FreeRoamNow>() is { } roam
+            ? new DescribedSceneSpan(
+                () => descriptions.Playing, () => roam.Read() || context.BattleScene.InBattle(),
+                ShoulderTaps.MenuOpen(context.Screens, context.Cursors), context.Clock)
+            : null;
+        context.AddControls(settings.Input(DialogueFeature.SceneDescriptions, new EveryKeysRead(descriptions.Poll)));
         context.AddControls(context.Settings.Input(
             DialogueFeature.SceneDescriptions,
             new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), () =>
@@ -95,6 +123,7 @@ internal static class SceneDescriptionsWiring
             })
             {
                 AlsoActive = () => cuePause.Holding || cuePause.MinorReady,
+                InScene = lineUp => span?.Playing(lineUp) == true,
             }));
         context.AddControls(context.Settings.Input(
             DialogueFeature.DescriptionFlags,

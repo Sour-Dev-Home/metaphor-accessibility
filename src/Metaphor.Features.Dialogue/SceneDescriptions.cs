@@ -11,7 +11,8 @@ namespace Metaphor.Features.Dialogue;
 /// <list type="bullet">
 /// <item>In-engine summary: said once, queued behind the scene's first unvoiced line. Over a voiced line nothing is
 /// said (ADR 0031): the summary waits for the details key or the next unvoiced line, since the mod can't yet tell
-/// when a box's voice ends (#1424).</item>
+/// when a box's voice ends (#1424). An essential one is said by itself as the scene opens when it fits the silence there
+/// (<see cref="SilentOpening"/>, #2495), and then not again at the first unvoiced line.</item>
 /// <item>Box descriptions: one starts at the line its label anchors and stays in effect until the next; the details
 /// key reads the one in effect, after the summary when the summary hasn't been heard. A second press repeats.</item>
 /// <item>Movies: the card is said, queued, when the movie's file compiles (ADR 0027; <see cref="MovieSubtitles"/>
@@ -39,6 +40,10 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     private SceneCard? scene;
     private SceneEntry? inEffect;
     private bool summaryPending;
+    // The opening's summary was stopped by a line or a voice: the details key still owes it.
+    private bool summaryCut;
+    private int scenesStarted;
+    private int sceneLines;
     private bool movieOver;
     private bool fileAfterMovie;
     // The label last requested, until the window shows it: the request and the showing are one box (as DialogueLines).
@@ -80,16 +85,44 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     /// </summary>
     public Action<string, IReadOnlyList<SceneEntry>>? Said { get; init; }
 
+    /// <summary>Called after a description where a tip may follow it: not after a silent opening's summary (#2495), as the
+    /// scene's first voice may be next. None when omitted.</summary>
+    public Action? TipMayFollow { get; init; }
+
+    /// <summary>Says an essential summary in the scene's silent opening (#2495); never when omitted.</summary>
+    public SilentOpening? Opening { get; init; }
+
+    /// <summary>The in-engine scene whose card is in effect and has something to read, for
+    /// <see cref="DescribedSceneSpan"/>; null with none, or a movie.</summary>
+    public DescribedScene? Playing
+    {
+        get
+        {
+            lock (gate)
+            {
+                return scene is { Kind: SceneKind.Event } card && card.Entries.Any(entry => entry.Type is "orientation" or "box")
+                    ? new(scenesStarted, sceneLines)
+                    : null;
+            }
+        }
+    }
+
     /// <summary>Chooses the card of the scene whose file compiled. An event file with no card ends the scene; any other
     /// file with none changes nothing but counts as a file after a movie.</summary>
     public void Observe(MessageFileCompiled file)
     {
         ArgumentNullException.ThrowIfNull(file);
         var name = Path.GetFileNameWithoutExtension(file.Path);
-        if (!cards.TryGetValue(name, out var card) || Untouched(file))
+        var eventFile = file.Path.Replace('\\', '/').Contains("event/", StringComparison.OrdinalIgnoreCase);
+        var described = cards.TryGetValue(name, out var card);
+        if (eventFile || described)
         {
-            var eventFile = file.Path.Replace('\\', '/').Contains("event/", StringComparison.OrdinalIgnoreCase);
-            if (eventFile && !cards.ContainsKey(name))
+            // Another scene starts: the last one's opening is over.
+            Opening?.Over();
+        }
+        if (card is null || Untouched(file))
+        {
+            if (eventFile && !described)
             {
                 Probe?.Invoke(SceneProbe.NoCard(name));
             }
@@ -100,7 +133,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
                 {
                     scene = null;
                     inEffect = null;
-                    summaryPending = false;
+                    summaryPending = summaryCut = false;
                 }
             }
             return;
@@ -115,8 +148,17 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             fileAfterMovie = false;
             inEffect = card.Kind == SceneKind.Movie ? skipped ? null : card.Card : card.Orientation;
             summaryPending = card.Kind == SceneKind.Event && card.Orientation is not null;
+            summaryCut = false;
+            scenesStarted++;
+            sceneLines = 0;
         }
         Probe?.Invoke(SceneProbe.Card(card));
+        if (Opening is { } opening && card is { Kind: SceneKind.Event, Orientation: { Detail: false, Room: { } room } summary }
+            && On())
+        {
+            opening.Plan(card.Scene, text.Clean(summary.Text), room);
+            Poll();
+        }
         if (card.Kind == SceneKind.Movie && card.Card is { } movieCard && !skipped)
         {
             Say(automatic, card.Scene, [movieCard], interrupt: false);
@@ -138,7 +180,12 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     public void Observe(LineRequested line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (line.Kind == 0 && !(line.LineStillUp && LinesWait()) && messages.Find(line.Label) is { } message)
+        if (line.Kind != 0 || (line.LineStillUp && LinesWait()))
+        {
+            return;
+        }
+        LineComes();
+        if (messages.Find(line.Label) is { } message)
         {
             Line(message, shown: false);
         }
@@ -147,9 +194,55 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     public void Observe(LineShown line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (line.Kind == 0 && !(line.Deferred && LinesWait()) && messages.FindByLabelHash(line.LabelHash) is { } message)
+        if (line.Kind != 0 || (line.Deferred && LinesWait()))
+        {
+            return;
+        }
+        LineComes();
+        if (messages.FindByLabelHash(line.LabelHash) is { } message)
         {
             Line(message, shown: true);
+        }
+    }
+
+    /// <summary>On each input read: says a silent opening's summary once no voice plays, and stops it when one starts
+    /// (<see cref="SilentOpening.Poll"/>).</summary>
+    public void Poll()
+    {
+        if (On() && Opening?.Poll(SayOpening) == true)
+        {
+            OweSummary();
+        }
+    }
+
+    // A line shows, and its voice comes with it: an opening's summary still being said is stopped.
+    private void LineComes()
+    {
+        if (Opening?.Over() == true)
+        {
+            OweSummary();
+        }
+    }
+
+    private void OweSummary()
+    {
+        lock (gate)
+        {
+            summaryCut = true;
+        }
+    }
+
+    private void SayOpening()
+    {
+        SceneCard? card;
+        lock (gate)
+        {
+            card = summaryPending ? scene : null;
+            summaryPending = false;
+        }
+        if (card?.Orientation is { } summary)
+        {
+            Say(Opening!.Announcer, card.Scene, [summary], interrupt: false, tip: false);
         }
     }
 
@@ -160,15 +253,16 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         {
             return;
         }
+        Opening?.Asked();
         List<SceneEntry> parts = [];
         string? sceneName;
         lock (gate)
         {
             sceneName = scene?.Scene;
-            if (summaryPending && scene?.Orientation is { } summary)
+            if ((summaryPending || summaryCut) && scene?.Orientation is { } summary)
             {
                 parts.Add(summary);
-                summaryPending = false;
+                summaryPending = summaryCut = false;
             }
             if (inEffect is { } entry && !parts.Contains(entry))
             {
@@ -236,6 +330,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
                     inEffect = box;
                 }
                 probe = SceneProbe.Line(card.Scene, label, showing, box);
+                sceneLines++;
                 if (summaryPending && !VoiceClips.ReadsTheWholeLine(message.Text))
                 {
                     summaryPending = false;
@@ -253,7 +348,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         }
     }
 
-    private void Say(IAnnouncer announcer, string sceneName, IReadOnlyList<SceneEntry> entries, bool interrupt)
+    private void Say(IAnnouncer announcer, string sceneName, IReadOnlyList<SceneEntry> entries, bool interrupt, bool tip = true)
     {
         if (!On())
         {
@@ -267,5 +362,9 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         history.Add(said);
         announcer.Announce(new Announcement(said, interrupt));
         Said?.Invoke(sceneName, entries);
+        if (tip)
+        {
+            TipMayFollow?.Invoke();
+        }
     }
 }
