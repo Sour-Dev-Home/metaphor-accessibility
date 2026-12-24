@@ -111,8 +111,9 @@ public enum DialogueFeature
         Description = "Described cutscenes, where the mod has a description for the scene: a short summary as " +
         "the scene opens when it starts in a silence long enough for it, else after the scene's first unvoiced line; " +
         "the description of what is on screen when you press the details key (F3, or R3 on the pad) during " +
-        "the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's description before it plays and its recap on the details " +
-        "key after. The repeat key reads a description again. Needs `dialogue`.")]
+        "the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's recap on " +
+        "the details key after it, with its description before it plays only when the movie does not pause for its " +
+        "descriptions (`movieCuePauses`). The repeat key reads a description again. Needs `dialogue`.")]
     SceneDescriptions,
 
     /// <summary>Movie pauses at described moments (#1018, #822's design, <see cref="MovieCueDescriptions"/>): a movie's

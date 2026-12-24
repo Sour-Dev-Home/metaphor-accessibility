@@ -60,6 +60,7 @@ public sealed class SceneCardFilesTests : IDisposable
     [InlineData("""{"scene": "e90_001_001", "entries": []}""")]
     [InlineData("""{"scene": "e90_002_001", "entries": [{"type": "orientation", "brief": "Elsewhere."}]}""")]
     [InlineData("""{"entries": [{"type": "orientation", "brief": "Odd.", "seq": "first"}]}""")]
+    [InlineData("""{"entries": [{"type": "box", "label": "x", "brief": "Odd.", "occurrence": "second"}]}""")]
     public void ABrokenCardKeepsTheLastGoodOneAndIsSaidOnceUntilItChanges(string broken)
     {
         Write(Card("One."));
@@ -111,6 +112,17 @@ public sealed class SceneCardFilesTests : IDisposable
         Start(files);
         Start(files);
         Assert.Equal(2, problems.Count);
+    }
+
+    [Fact]
+    public void AFieldOfTheWrongKindAtStartUpLeavesOutOnlyItsOwnCard()
+    {
+        Write("""{"entries": [{"type": "orientation", "brief": "Odd.", "seq": "first"}]}""");
+        Write(Card("Fine.", "e90_002_001"), "e90_002_001");
+        var files = new SceneCardFiles(folder, problems.Add);
+        Assert.Null(Text(files));
+        Assert.Equal("Fine.", Text(files, "e90_002_001"));
+        Assert.Single(problems);
     }
 
     // An editor's or a player's backup of a scene's folder.
