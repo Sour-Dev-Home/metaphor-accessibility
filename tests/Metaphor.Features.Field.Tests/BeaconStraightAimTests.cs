@@ -89,8 +89,32 @@ public sealed class BeaconStraightAimTests
         Assert.Equal(0, beacon.Bearing!.Value, 6);
     }
 
-    private sealed class Planner(Vector3[] corners, Func<Vector3, Vector3, bool>? straight, bool aim = true) : IRoutePlanner
+    // #2498: over ground the walking map leaves out the player walks on toward the target, off the route's first leg.
+    [Theory]
+    [InlineData(Footing.LeftOut, 2)]
+    [InlineData(Footing.Unknown, 4)]
+    public void OnLeftOutGroundARouteLeftIsPlannedOnce(Footing under, int plans)
     {
+        var planner = new Planner(LShape, null, under: under);
+        var beacon = Routed(planner);
+        beacon.Start(Person(1000, 1000));
+        beacon.Tick();
+
+        for (var step = 1; step <= 7; step++)
+        {
+            now += 200;
+            field.Pose = field.Pose!.Value with { X = step * 100, Z = step * 100 };
+            beacon.Tick();
+        }
+
+        Assert.Equal(plans, planner.Plans);
+    }
+
+    private sealed class Planner(
+        Vector3[] corners, Func<Vector3, Vector3, bool>? straight, bool aim = true, Footing under = Footing.Unknown) : IRoutePlanner
+    {
+        public Footing Under(int? mapId, Vector3 at) => under;
+
         public bool StraightAim => aim && straight is not null;
 
         public int Plans { get; private set; }

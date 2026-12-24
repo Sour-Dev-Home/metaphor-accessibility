@@ -36,6 +36,9 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// (#2035).</summary>
     public const int LongFailedSearch = 200_000;
 
+    // The detail's marker of a route that starts over ground the cells leave out (#2498).
+    internal const string LeftOutMark = " left-out";
+
     private readonly Func<int, (int A, int B)?> fileFor;
     private readonly Func<int, int, Task<WalkGraph?>?> load;
     private readonly Func<int, int, FieldLinks?> links;
@@ -167,8 +170,15 @@ public sealed class NavRoutePlanner : IRoutePlanner
         List<ActionCrossing> open = spots is null ? []
             : [.. spots.Crossings.Concat(spots.Ladders).Where(c => usable(c.Flag) && (c.Kind != CrossingKind.Ladder || ladders(c.Shut))),
                 .. moves() ? spots.Moves.Where(c => usable(c.Flag)) : []];
-        if ((graph.NearestCell(start, vertical, StartRadiusCells) ?? ActionCrossings.StartAt(graph, start, open, spots?.Holes ?? [], vertical))
-            is not { } first)
+        var near = graph.NearestCell(start, vertical, StartRadiusCells);
+        var crossed = near is null ? ActionCrossings.StartAt(graph, start, open, spots?.Holes ?? [], vertical) : null;
+        // Over ground the cells leave out, by the edge that makes the whole walk shortest (#2498). Not round a spot to
+        // avoid: it may stand on that ground, where no cell shows it.
+        if (avoid is null && crossed is null && AcrossLeftOut(graph, start, target, vertical, floorKnown, spot, player) is { } overLeftOut)
+        {
+            return overLeftOut;
+        }
+        if ((near ?? crossed) is not { } first)
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
         }
@@ -311,6 +321,27 @@ public sealed class NavRoutePlanner : IRoutePlanner
         // can say the player is as near as the cells go; the route still aims on, as an exit past the edge needs.
         Vector3? edgeAt = edged ? graph.Centre(goal) : null;
         return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}{bridged}{(edged ? " edge" : "")}"), edgeAt);
+    }
+
+    // The route from start on ground the cells leave out to the best goal (LeftOutGround.Path), its first corner the cell
+    // the ground is left by, or null when it is on none or finds none.
+    private static RoutePlan? AcrossLeftOut(
+        WalkGraph graph, Vector3 start, Vector3 target, float vertical, bool floorKnown, NavCell? spot, string player)
+    {
+        if (LeftOutGround.Under(graph, start) != Footing.LeftOut)
+        {
+            return null;
+        }
+        var searched = 0;
+        if ((spot ?? RouteSearch.GoalCells(graph, target, vertical, floorKnown).Select(cell => (NavCell?)cell).FirstOrDefault())
+            is not { } goal || LeftOutGround.Path(graph, start, goal, ref searched) is not { } path)
+        {
+            return null;
+        }
+        List<Vector3> corners = [.. PathFinder.Corners(graph, path).Prepend(path[0]).Select(graph.Centre)];
+        corners[^1] = target;
+        return new(RouteOutcome.Found, corners, Text(
+            $"{player} cell={Cell(graph, path[0])} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried=1 searched={searched} path={path.Count} corners={corners.Count}{LeftOutMark}"));
     }
 
     // NavGaps.EdgeGoal, kept for the same graph, target and area of the player's. Kept into another area it leads to the

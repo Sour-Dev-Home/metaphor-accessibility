@@ -390,4 +390,91 @@ public sealed class RouteFollowerTests
 
         Assert.Equal(Spot, follower.Step(new(0, 0, 200), 100, Open).Aim);
     }
+
+    // #2498: off the cells the aim is kept, 200 off the leg, while the player comes nearer the target (1000, 1000).
+    private RouteStep Off(float x, float z, long now, Footing under) => follower.Step(new(x, 0, z), now, under: _ => under);
+
+    [Fact]
+    public void OnLeftOutGroundItPlansOnceAndKeepsTheAimWhileThePlayerNearsTheTarget()
+    {
+        Following();
+        Assert.Equal("off path", Off(300, 200, 100, Footing.LeftOut).Replan);
+        follower.Accept(LShape, Start, 150);
+
+        for (var i = 1; i <= 25; i++)
+        {
+            // Out by a border too: the ground crossed was no wall's.
+            Assert.Null(Off(300 + (10 * i), 200 + (10 * i), 100 + (100 * i), i > 20 ? Footing.Border : Footing.LeftOut).Replan);
+        }
+        Assert.Equal("off path", Off(560, 460, 2700, Footing.Cells).Replan);
+    }
+
+    [Fact]
+    public void OnLeftOutGroundWithNoProgressTheAimIsNotKept()
+    {
+        Following();
+        Off(300, 200, 100, Footing.LeftOut);
+        follower.Accept(LShape, Start, 150);
+
+        Assert.Null(Off(300, 200, 100 + RouteFollower.LeftOutMilliseconds - 1, Footing.LeftOut).Replan);
+        Assert.Equal("off path", Off(300, 200, 100 + RouteFollower.LeftOutMilliseconds, Footing.LeftOut).Replan);
+    }
+
+    [Fact]
+    public void OnLeftOutGroundTheStuckRuleHolds()
+    {
+        Following();
+        Off(990, 200, 100, Footing.LeftOut);
+        follower.Accept(new(RouteOutcome.Found, [new(0, 0, 200), new(1000, 0, 1000)], ""), new(0, 0, 200), 200);
+
+        // Nearer the target all the while, but no nearer the corner aimed at.
+        var asked = Enumerable.Range(1, 40).Select(i => (At: 200 + (i * 100), Off(990, 400 + (10 * i), 200 + (i * 100), Footing.LeftOut).Replan))
+            .First(step => step.Replan is not null);
+
+        Assert.Equal("stuck", asked.Replan);
+        Assert.InRange(asked.At, RouteFollower.StuckMilliseconds, 300 + RouteFollower.StuckMilliseconds);
+    }
+
+    [Fact]
+    public void BesideACellTheAimIsKeptNoLongerThanCrossingAWallsBorderTakes()
+    {
+        Following();
+
+        Assert.Null(Off(300, 200, 100, Footing.Border).Replan);
+        Assert.Null(Off(340, 240, 399, Footing.Border).Replan);
+        Assert.Equal("off path", Off(380, 280, 400, Footing.Border).Replan);
+    }
+
+    // Back on the cells while the plan asked for is made: what is left next starts anew.
+    [Fact]
+    public void TheCellsCrossedWhileAPlanIsMadeEndTheLeftOutGround()
+    {
+        Following();
+        Assert.Equal("off path", Off(300, 200, 100, Footing.LeftOut).Replan);
+        Off(320, 220, 200, Footing.Cells);
+        follower.Accept(LShape, Start, 250);
+
+        Assert.Null(Off(340, 240, 300, Footing.Border).Replan);
+        Assert.Null(Off(400, 300, 599, Footing.Border).Replan);
+        Assert.Equal("off path", Off(460, 360, 600, Footing.Border).Replan);
+    }
+
+    [Fact]
+    public void BesideACellGoingAwayFromTheTargetPlansAtOnce()
+    {
+        Following();
+        Assert.Null(Off(300, 200, 100, Footing.Border).Replan);
+
+        Assert.Equal("off path", Off(270, 170, 116, Footing.Border).Replan);
+    }
+
+    [Theory]
+    [InlineData(Footing.Cells)]
+    [InlineData(Footing.Unknown)]
+    public void OnTheCellsOrWithNothingKnownLeavingThePathPlansAtOnce(Footing under)
+    {
+        Following();
+
+        Assert.Equal("off path", Off(300, 200, 100, under).Replan);
+    }
 }

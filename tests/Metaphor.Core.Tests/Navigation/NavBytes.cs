@@ -156,7 +156,7 @@ internal static class NavBytes
     /// run of tiles (whose count the header gives), then <paramref name="trailing"/> bytes.</summary>
     public static byte[] File(IEnumerable<byte[]> entries, float cellSize = 10, float cellHeight = 1, int tileCells = 4,
         byte[]? gap = null, byte[]? trailing = null, int version = 3, int? headerTiles = null, float climb = 2,
-        Vector3 origin = default)
+        float radius = 5, float height = 15, Vector3 origin = default)
     {
         var list = entries.ToList();
         var header = new byte[version == 3 ? 0xb0 : 0x5c];
@@ -168,8 +168,8 @@ internal static class NavBytes
         Float(header, 0x38, cellHeight);
         Int(header, 0x3c, tileCells);
         Int(header, 0x40, tileCells);
-        Float(header, 0x44, 15);
-        Float(header, 0x48, 5);
+        Float(header, 0x44, height);
+        Float(header, 0x48, radius);
         Float(header, 0x4c, climb);
         var bytes = new List<byte>(header);
         bytes.AddRange(gap ?? []);

@@ -30,30 +30,41 @@ public static class PathFinder
 
     // Path, with how many cells the search closed in closed: its cost, for the planner's log (#652).
     internal static IReadOnlyList<NavCell>? Find(WalkGraph graph, NavCell from, NavCell to, out int closed,
-        float? climb = null, int maxVisited = DefaultMaxVisited)
+        float? climb = null, int maxVisited = DefaultMaxVisited) =>
+        Find(graph, [(from, 0)], to, out closed, climb, maxVisited);
+
+    // The path to to whose length and its first cell's cost, in cells, come to the least, starting at one of from.
+    internal static IReadOnlyList<NavCell>? Find(WalkGraph graph, IReadOnlyList<(NavCell Cell, float Cost)> from, NavCell to,
+        out int closed, float? climb = null, int maxVisited = DefaultMaxVisited)
     {
         ArgumentNullException.ThrowIfNull(graph);
         closed = 0;
-        if (!graph.IsWalkable(from) || !graph.IsWalkable(to))
+        from = [.. from.Where(start => graph.IsWalkable(start.Cell))];
+        if (!graph.IsWalkable(to))
         {
             return null;
         }
         if (climb is null)
         {
             var areas = AreaLabels.For(graph);
-            if (areas.Of(from) != areas.Of(to))
-            {
-                return null;
-            }
+            from = [.. from.Where(start => areas.Of(start.Cell) == areas.Of(to))];
         }
         var limit = climb ?? graph.Climb;
         var goal = graph.GridCell(to);
-        var costs = new Dictionary<NavCell, float> { [from] = 0 };
-        var parents = new Dictionary<NavCell, NavCell> { [from] = from };
+        var costs = new Dictionary<NavCell, float>();
+        var parents = new Dictionary<NavCell, NavCell>();
         var done = new HashSet<NavCell>();
         var open = new PriorityQueue<NavCell, float>();
         var steps = new List<(NavCell Cell, float Cost)>(2 * Sides);
-        open.Enqueue(from, Octile(graph.GridCell(from), goal));
+        foreach (var (start, cost) in from)
+        {
+            if (!costs.TryGetValue(start, out var known) || cost < known)
+            {
+                // A cell with no step to it is its own parent.
+                (costs[start], parents[start]) = (cost, start);
+                open.Enqueue(start, cost + Octile(graph.GridCell(start), goal));
+            }
+        }
         while (open.TryDequeue(out var cell, out _))
         {
             if (!done.Add(cell))
@@ -63,7 +74,7 @@ public static class PathFinder
             closed = done.Count;
             if (cell == to)
             {
-                return Trace(parents, from, to);
+                return Trace(parents, to);
             }
             if (done.Count >= maxVisited)
             {
@@ -210,10 +221,10 @@ public static class PathFinder
         return dx + dz + ((Diagonal - 2) * Math.Min(dx, dz));
     }
 
-    private static List<NavCell> Trace(Dictionary<NavCell, NavCell> parents, NavCell from, NavCell to)
+    private static List<NavCell> Trace(Dictionary<NavCell, NavCell> parents, NavCell to)
     {
         var path = new List<NavCell> { to };
-        for (var at = to; at != from; at = parents[at])
+        for (var at = to; at != parents[at]; at = parents[at])
         {
             path.Add(parents[at]);
         }

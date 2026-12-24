@@ -160,6 +160,21 @@ public sealed class StraightWalksTests
         Assert.Equal(RouteOutcome.NoPath, planner.Plan(Map, At(2, 2), At(29, 25), null, floorKnown: true, floor: null).Outcome);
     }
 
+    // #2498: whether or not straight walks are on, for the route followed corner by corner too.
+    [Fact]
+    public void WhatThePlayerStandsOnIsToldWhateverTheSwitchSays()
+    {
+        on = false;
+        var walks = Walks(Graph(Walled()));
+        var planner = new StraightRoutePlanner(new NoRoutes(), walks);
+
+        Assert.Equal(Footing.Cells, planner.Under(Map, At(4, 4)));
+        Assert.Equal(Footing.Border, planner.Under(Map, At(16, 4)));
+        Assert.Equal(Footing.Unknown, planner.Under(Map + 1, At(4, 4)));
+        Assert.Equal(Footing.Unknown, planner.Under(null, At(4, 4)));
+        Assert.Equal(Footing.Unknown, ((IRoutePlanner)new NoRoutes()).Under(Map, At(4, 4)));
+    }
+
     [Fact]
     public async Task ASpotBlocksTheCellsWithinTheAgentRadiusAndAStraightWalkThroughThem()
     {

@@ -13,7 +13,7 @@ namespace Metaphor.Core.Navigation;
 /// the nearest cell tested nothing beside a narrow way, where four sweep walks then stuck). Making that graph can take
 /// a while (the ledges' margin), so it is asked for inside <c>run</c>, off the game's thread, at most every <see cref="RefreshMilliseconds"/> by
 /// <c>milliseconds</c>; the last one made is used meanwhile. False while <c>on</c> says no, and before a graph of the
-/// map is made: it never waits for one.</summary>
+/// map is made: it never waits for one. The same graph tells what the player stands on (<see cref="Under"/>).</summary>
 public sealed class StraightWalks(
     Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load, Func<bool> on,
     Func<Func<WalkGraph?>, Task<WalkGraph?>> run, Func<long> milliseconds)
@@ -56,6 +56,13 @@ public sealed class StraightWalks(
         (start.Y, goal.Y) = (graph.Centre(first).Y, graph.Centre(last).Y);
         return Beside(graph, start + side, goal + side) && Beside(graph, start - side, goal - side);
     }
+
+    /// <summary>What <paramref name="at"/> on map <paramref name="mapId"/> stands on (#2498), whatever <c>on</c> says;
+    /// <see cref="Footing.Unknown"/> before a graph of the map is made.</summary>
+    public Footing Under(int? mapId, Vector3 at) =>
+        mapId is { } id && fileFor(id) is { } file && Graph(file.A, file.B) is { } graph
+            ? LeftOutGround.Under(graph, at)
+            : Footing.Unknown;
 
     /// <summary>Whether <c>on</c> says yes: <see cref="Clear"/> can.</summary>
     public bool On => on();
@@ -140,4 +147,7 @@ public sealed class StraightRoutePlanner(IRoutePlanner routes, StraightWalks str
 
     /// <inheritdoc/>
     public bool StraightAim => straight.On;
+
+    /// <inheritdoc/>
+    public Footing Under(int? mapId, Vector3 at) => straight.Under(mapId, at);
 }
