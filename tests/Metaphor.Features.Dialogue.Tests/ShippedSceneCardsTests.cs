@@ -7,7 +7,8 @@ namespace Metaphor.Features.Dialogue.Tests;
 [Trait("Category", "Unit")]
 public sealed class ShippedSceneCardsTests
 {
-    private static readonly string[] Fields = ["id", "type", "seq", "label", "occurrence", "at", "importance", "brief", "full"];
+    private static readonly string[] Fields = ["id", "type", "seq", "label", "occurrence", "at", "importance", "brief", "full",
+        "room"];
 
     private static readonly string Folder = Path.Combine(RepositoryRoot(), "data", "scene-cards");
 
@@ -37,6 +38,8 @@ public sealed class ShippedSceneCardsTests
         using var document = Document(scene);
         Assert.Equal(document.RootElement.GetProperty("entries").GetArrayLength(), card.Entries.Count);
         Assert.NotNull(kind == SceneKind.Movie ? card.Recap : card.Orientation);
+        // Without its room a silent opening is never described (#2495).
+        Assert.True(kind == SceneKind.Movie || card.Orientation?.Room > 0, $"{scene}'s summary has no room");
         // The types the mod plays for the kind (ADR 0027); a cue is found by its time and a box by its line.
         Assert.All(card.Entries, entry => Assert.True(
             kind == SceneKind.Movie ? entry.Type is "card" or "recap" || (entry.Type == "cue" && entry.At is not null)
