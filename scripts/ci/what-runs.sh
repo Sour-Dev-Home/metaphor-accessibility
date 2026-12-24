@@ -204,6 +204,13 @@ select_runs() {
     if [[ "$f" == data/travel/* ]]; then
       mark tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj "$f changed (the travel data, which these tests check)"
     fi
+    # The scene cards (#2493): the dialogue tests load them, the core tests check the coverage page counts them, and the
+    # architecture tests check the hook layer's build carries them.
+    if [[ "$f" == data/scene-cards/* ]]; then
+      for p in Metaphor.Features.Dialogue.Tests Metaphor.Core.Tests Metaphor.Architecture.Tests; do
+        mark "tests/$p/$p.csproj" "$f changed (the scene cards, which these tests check)"
+      done
+    fi
     # Metaphor.Core embeds the released fields' links (#1869), which its own tests read.
     if [[ "$f" == data/fields/maps/* || "$f" == data/fields/released-fields.txt ]]; then
       mark tests/Metaphor.Core.Tests/Metaphor.Core.Tests.csproj "$f changed (the field links Metaphor.Core ships)"

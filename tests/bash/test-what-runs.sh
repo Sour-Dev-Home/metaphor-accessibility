@@ -73,6 +73,13 @@ out="$(sel data/travel/grand.json)"
 check "a travel data file runs the menus tests, which parse it for the trip line" has \
   "dotnet tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj data/travel/grand.json changed (the travel data"
 
+out="$(sel data/scene-cards/e90_001_001/scene-card.json)"
+for p in Metaphor.Features.Dialogue.Tests Metaphor.Core.Tests Metaphor.Architecture.Tests; do
+  check "a scene card runs $p, which checks the cards (#2493)" has \
+    "dotnet tests/$p/$p.csproj data/scene-cards/e90_001_001/scene-card.json changed (the scene cards"
+done
+check "a scene card skips the other features' tests" lacks "Metaphor.Features.Field.Tests"
+
 out="$(sel data/fields/chapter1-interactables.json)"
 check "a field data file runs the field tests, which check the pickups it holds" has \
   "dotnet tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj data/fields/chapter1-interactables.json changed (the field data"

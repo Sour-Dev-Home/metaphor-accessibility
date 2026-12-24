@@ -40,8 +40,14 @@ idea credit to Arcana).
      "brief": "A lamp flickers."}]}
   ```
 
-- **Movie cues** (decided on #1018, 2026-12-09; the pause itself is testing): a movie card's `cue` entries also carry
-  `at`, in seconds of movie time, not tied to subtitle lines. The mod pauses the movie there through the game's own
+- **Where the cards live** (amended 2026-12-23, [#2493](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2493)):
+  the description text may be public, so the cards that passed are committed in `data/scene-cards/` and the build, a
+  session deploy and the release zip carry them. `scene-cards --from <export>`
+  ([how](../contributors/how-to/build-the-script-table.md#import-the-scene-cards)) keeps `schema`, `scene`, `kind` and,
+  per entry, `id` and the fields read above, with `full` only where there is no `brief`, and leaves out
+  entries of types the mod doesn't play.
+- **Movie cues** (decided on #1018, 2026-12-09; the pause is on by default since #2493): a movie card's `cue`
+  entries also carry `at`, in seconds of movie time, not tied to subtitle lines. The mod pauses the movie there through the game's own
   pause and says the cue ([movie cue pause](../findings/movie-cue-pause-static.md)); a cue without `at` is never
   played. `importance` decides whether it stops the movie
   ([#2489](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2489), 2026-12-22): at `essential` it pauses;
@@ -54,7 +60,8 @@ idea credit to Arcana).
   the game while a movie is held: a press answers the game's unseen Skip? question
   ([session finding](../findings/movie-start-order-and-focus-pause-session.md)) and a click resumed one
   ([click finding](../findings/movie-hold-mouse-click-session.md)).
-- **Never ships:** footage, frames, transcripts, drafts or game content (rule 4); capture never changes the game (rule 5).
+- **Never ships:** footage, frames, transcripts, drafts, the export's pipeline fields or game content (rule 4);
+  capture never changes the game (rule 5).
 
 ## Considered options
 

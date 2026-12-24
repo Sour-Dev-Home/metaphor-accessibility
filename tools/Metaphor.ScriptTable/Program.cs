@@ -10,6 +10,7 @@
 //        --cards <scene cards folder>
 // Or, to list the scene descriptions flagged in a report log, with their text (#2494, local only): ... -- description-flags
 //        --log <report-log.txt> [--cards <scene cards folder>]
+// Or, for the cards the mod ships, trimmed from gpu-fleet's export (#2493): ... -- scene-cards --from <export folder>
 // Exit 0 on success, 1 when the files couldn't be read, 2 on a usage error or a refused path.
 
 using Metaphor.ScriptTable;
@@ -22,6 +23,7 @@ return args switch
         SceneListCommand.Run(rest, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
     ["scene-coverage", .. var rest] => SceneCoverageReportCommand.Run(rest, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
     ["description-flags", .. var rest] => DescriptionFlagsCommand.Run(rest, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
+    ["scene-cards", .. var rest] => SceneCardImportCommand.Run(rest, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
     ["coverage", .. var rest] => SceneCoverageCommand.Run(rest, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
     _ => ScriptTableCommand.Run(args, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
 };

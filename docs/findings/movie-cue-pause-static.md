@@ -85,9 +85,9 @@ Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
 
 ### By ear, what only the game can confirm
 
-With `speech.movieCuePauses` and `speech.sceneDescriptions` on (a `pwsh scripts/dev/session.ps1 deploy` session turns
-testing settings on), and a scene card for a movie (for example `data/scene-cards/e01_002_001/scene-card.json`,
-`"kind": "movie"`, with a `cue` entry `"at": 20` and a short `brief`), play to that movie:
+With `speech.movieCuePauses` and `speech.sceneDescriptions` on (the defaults since #2493), and a scene card
+for a movie in the deployed mod's `data/scene-cards/<scene>/scene-card.json` edited to hold one `cue` entry, `"at": 20`
+with a short `brief` (the shipped cards have other times), play to that movie:
 
 1. At about 20 s the picture and the sound stop, and the description is said. Listen for any voice or music going on.
 2. Press Confirm (A or Enter), the taught way on (maintainer decision on #1018): the movie goes on from where it

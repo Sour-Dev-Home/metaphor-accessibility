@@ -300,6 +300,9 @@ Describe 'the package' {
         $project | Should -Match ([regex]::Escape('<None Include="../../data/travel/grand.json" Link="data/travel/grand.json"'))
         $project | Should -Match ([regex]::Escape('<None Include="../../data/fields/*-interactables.json" Link="data/fields/%(Filename)%(Extension)"'))
         $project | Should -Match ([regex]::Escape('<None Include="../../data/sounds/*.wav" Link="data/sounds/%(Filename)%(Extension)"'))
+        $project | Should -Match ('<None Include="\.\./\.\./data/scene-cards/\*\*/scene-card\.json" ' +
+            'Link="data/scene-cards/%\(RecursiveDir\)%\(Filename\)%\(Extension\)"\s+' +
+            'CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"')
         $project | Should -Not -Match 'scripts/dev/ReloadedDev\.psm1'
     }
 

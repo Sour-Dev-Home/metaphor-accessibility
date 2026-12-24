@@ -67,8 +67,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say party member 1, 2, 3 or 4, by party slot | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
 | Say the command wheel's commands and their keys | `F6` or `9` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
-| Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter` or `Space`, or the details key `F3` or `.` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at a described moment |
-| Pause a movie and hear its latest minor detail (testing: `movieCuePauses`) | The details key, `F3` or `.` | The details key, right stick press (`R3`) | An animated cutscene playing, after a minor detail has passed |
+| Let a movie paused for its description go on (`movieCuePauses`) | `Enter` or `Space`, or the details key `F3` or `.` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at a described moment |
+| Pause a movie and hear its latest minor detail (`movieCuePauses`) | The details key, `F3` or `.` | The details key, right stick press (`R3`) | An animated cutscene playing, after a minor detail has passed |
 | Flag the last scene description: too long, wrong, missing something, too early, too late ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` or `\` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` or backtick | `LT` and `RT` held, then `View` | Anywhere in the game |

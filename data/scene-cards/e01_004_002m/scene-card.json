@@ -1,0 +1,32 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_004_002m",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "Protagonist walks across red desert sand toward a vast grey inverted-triangle structure; Gallica hovers behind."
+    },
+    {
+      "id": "box:e01_004_002m:6",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e01_004_002m_008",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Gallica hovers with arms crossed over the rocky desert."
+    },
+    {
+      "id": "box:e01_004_002m:9",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e01_004_002m_014",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Gallica's magic glows and golden musical notes swirl around Protagonist, who looks down at their hands."
+    }
+  ]
+}

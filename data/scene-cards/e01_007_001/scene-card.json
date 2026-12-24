@@ -1,0 +1,77 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_007_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "A cloudy city square. Protagonist and Gallica stand among townspeople."
+    },
+    {
+      "id": "box:e01_007_001:3",
+      "type": "box",
+      "seq": 2,
+      "label": "MES_e01_007_001_002",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Gallica hovers beside Protagonist as townspeople pass by."
+    },
+    {
+      "id": "box:e01_007_001:4",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e01_007_001_003",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Protagonist looks up at Gallica, who flutters beside them."
+    },
+    {
+      "id": "box:e01_007_001:5",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e01_007_001_005",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Protagonist faces forward as Gallica hovers; townspeople chat nearby."
+    },
+    {
+      "id": "box:e01_007_001:7",
+      "type": "box",
+      "seq": 5,
+      "label": "MES_e01_007_001_007",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Two women talk, one holding a crate, one a broom. Protagonist walks up and watches."
+    },
+    {
+      "id": "box:e01_007_001:9",
+      "type": "box",
+      "seq": 6,
+      "label": "MES_e01_007_001_013",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Protagonist turns to look right toward two men resting by the flower bed."
+    },
+    {
+      "id": "box:e01_007_001:10",
+      "type": "box",
+      "seq": 7,
+      "label": "MES_e01_007_001_015",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Anxious Companion and Resting Soldier drink from small bottles."
+    },
+    {
+      "id": "box:e01_007_001:12",
+      "type": "box",
+      "seq": 8,
+      "label": "MES_e01_007_001_017",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Protagonist looks off to the left while Gallica hovers beside them."
+    }
+  ]
+}

@@ -84,13 +84,13 @@ flags the nodes playing it need, need off, set and clear. `--out` must be under 
 
 ```sh
 dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- coverage \
-  --index data/scenes/chapter1-scenes.json --cards <mod folder>/data/scene-cards
+  --index data/scenes/chapter1-scenes.json --cards data/scene-cards
 ```
 
 Give `--index` once per chapter; the chapter is the number in `chapter<n>-scenes.json`. A card counts as described when
 an entry has a `type` and a `brief` or `full` text, as the mod plays it. Per chapter it prints the scenes, how many are described and the share, then
-the ids not described yet, and last any described scene no index lists. On 2026-12-05, chapter 1 had 144 scenes and
-none described, since no card ships yet.
+the ids not described yet, and last any described scene no index lists. On 2026-12-23, chapter 1 had 144 scenes and
+7 described; the eighth card, `e01_001_001`, is a movie the index doesn't list.
 
 In dev mode the mod's message log shows each anchor firing as a play-through goes, as `capture` lines:
 `scene-card scene=… kind=evt anchors=orientation,box:<label>:<showing>,…` when a card is chosen,
@@ -101,21 +101,38 @@ fired.
 ## Fix a flagged description
 
 `description-flags` lists the scene descriptions a player flagged (#2494), from the `report-log.txt` they sent: the scene,
-the entry's id in its card, its time in the movie when it has one, the last kind flagged, and the text from your local
+the entry's id in its card, its time in the movie when it has one, the last kind flagged, and the text from the
 cards. A flag cleared again is only counted.
 
 ```sh
 dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- description-flags \
-  --log <report-log.txt> --cards <mod folder>/data/scene-cards
+  --log <report-log.txt>
 ```
 
-It prints to the console only: a description retells the story, so don't paste its text into an issue or PR.
+The cards are the repository's `data/scene-cards` unless `--cards <folder>` names others. It prints to the console only:
+a description retells the story, so don't paste its text into an issue or PR.
 
 Edit the entry in that scene's `scene-card.json` in the mod's folder while the game runs, then play the scene again (load
 a save before it): the mod reads a changed card as its scene starts. A scene already playing keeps the card it started
 with. A file that can't be used, such as one half written, keeps the last good card and writes
-`scene-card problem: <scene>/scene-card.json: <why>` to the report log. Carry the fix over to where the cards are kept,
-since the next deploy may replace the mod folder's.
+`scene-card problem: <scene>/scene-card.json: <why>` to the report log. Make the same change in
+`data/scene-cards`, since the next deploy replaces the mod folder's.
+
+## Import the scene cards
+
+The cards the mod ships are in `data/scene-cards/<scene>/scene-card.json` (#2493,
+[ADR 0027](../../adr/0027-cutscene-descriptions-mapped-by-dialogue-anchors.md)). To add or correct some, point
+`scene-cards` at a gpu-fleet export holding only the scenes the maintainer passed, then regenerate the coverage page:
+
+```sh
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- scene-cards --from <export folder>
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- scene-coverage --scene-list data/scenes/scene-list.json --out docs/contributors/reference/scene-coverage.md
+```
+
+It keeps the fields the mod reads and each entry's `id`, with a summary's `room` (the scene's silent opening, in
+seconds), and changes no text, time or importance. An entry of a type the mod doesn't play is left out and named. It replaces the exported scenes' cards and leaves the others; a
+card with a missing field (a cue's time, a box's label, any text) is named and nothing is written.
+Read the diff before you commit: the text is public, and none of it may be the game's own lines.
 
 ## The whole-game scene list
 
@@ -129,8 +146,7 @@ dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --events <extr
 dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- scene-list --story-events out/sf/story-events.json --out data/scenes/scene-list.json
 ```
 
-`scene-coverage` turns the list and the cards in `data/scene-cards` (none are committed yet; gpu-fleet exports them, ADR
-0027) into [the coverage page](../reference/scene-coverage.md): per chapter and per id series, events and movies apart.
+`scene-coverage` turns the list and the cards in `data/scene-cards` ([imported](#import-the-scene-cards)) into [the coverage page](../reference/scene-coverage.md): per chapter and per id series, events and movies apart.
 `--out <page.md>` writes it; `--check <page.md>` exits 1 when the page is stale. The unit test
 `TheCommittedCoveragePageIsWhatTheCommittedListAndCardsGive` runs that check, so a new card or list fails the build until
 the page is regenerated.
