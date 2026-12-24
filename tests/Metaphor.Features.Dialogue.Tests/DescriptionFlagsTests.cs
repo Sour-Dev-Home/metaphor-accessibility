@@ -26,17 +26,25 @@ public sealed class DescriptionFlagsTests
     {
         flags.Said("e90_001_001", [Summary, Box]);
 
-        for (var press = 0; press < 5; press++)
+        for (var press = 0; press < 7; press++)
         {
             now += 1_000;
             flags.Press();
         }
 
-        const string Flag = "description-flag scene=e90_001_001 anchor=orientation,box:MES_e90_001_001_002:1 kind=";
+        const string Flag = "description-flag scene=e90_001_001 anchor=orientation,box:MES_e90_001_001_002:1 " +
+            "entry=orientation,box:MES_e90_001_001_002:1 kind=";
         Assert.Equal(
-            [Flag + "too-long", Flag + "wrong", Flag + "missing", Flag + "cleared", Flag + "too-long"], report);
+            [
+                Flag + "too-long", Flag + "wrong", Flag + "missing", Flag + "too-early", Flag + "too-late",
+                Flag + "cleared", Flag + "too-long",
+            ],
+            report);
         Assert.Equal(
-            ["Flagged: too long", "Flagged: wrong", "Flagged: missing something", "Flag cleared", "Flagged: too long"],
+            [
+                "Flagged: too long", "Flagged: wrong", "Flagged: missing something", "Flagged: too early",
+                "Flagged: too late", "Flag cleared", "Flagged: too long",
+            ],
             announcer.Said.Select(said => said.Text));
         Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
     }
@@ -68,7 +76,24 @@ public sealed class DescriptionFlagsTests
         flags.Said("e90_002_001m", [new SceneEntry("card", "A cliff.")]);
         flags.Press();
 
-        Assert.Equal("description-flag scene=e90_002_001m anchor=card kind=too-long", report[^1]);
+        Assert.Equal("description-flag scene=e90_002_001m anchor=card entry=card kind=too-long", report[^1]);
+    }
+
+    // #2494: a movie's cues share one anchor, so the card's id and time tell which one was flagged.
+    [Fact]
+    public void AMovieCuesFlagNamesTheCueAndItsTime()
+    {
+        flags.Said("e90_002_001m", [new SceneEntry("cue", "A gull lands.", At: 12.5, Id: "silent:3")]);
+        flags.Press();
+        flags.Said("e90_002_001m", [new SceneEntry("cue", "A gull leaves.", Id: "not an id")]);
+        flags.Press();
+
+        Assert.Equal(
+            [
+                "description-flag scene=e90_002_001m anchor=cue entry=silent:3 at=12.5 kind=too-long",
+                "description-flag scene=e90_002_001m anchor=cue entry=cue kind=too-long",
+            ],
+            report);
     }
 
     [Fact]
@@ -148,8 +173,10 @@ public sealed class DescriptionFlagsTests
     [Fact]
     public void TheTipNamesTheBoundKey()
     {
-        Assert.StartsWith("Press 8 during a description, or up to 30 seconds after, to flag it: once for too long,",
-            DescriptionFlags.TipText(DescriptionFlagKey.Binding.Default), StringComparison.Ordinal);
+        Assert.Equal(
+            "Press 8 during a description, or up to 30 seconds after, to flag it: once for too long, twice for wrong, " +
+            "three times for missing something, four times for too early, five times for too late, six times to clear.",
+            DescriptionFlags.TipText(DescriptionFlagKey.Binding.Default));
         Assert.Null(DescriptionFlags.TipText(0));
     }
 

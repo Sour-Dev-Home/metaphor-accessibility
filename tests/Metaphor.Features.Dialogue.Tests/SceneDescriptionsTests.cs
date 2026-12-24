@@ -78,6 +78,15 @@ public sealed class SceneDescriptionsTests
     }
 
     [Fact]
+    public void TheLoaderReadsAnEntrysIdAndASummarysRoom()
+    {
+        var card = SceneCards.Parse(
+            """{"entries": [{"type": "orientation", "brief": "Dusk.", "id": "orientation", "room": 13.5}, {"type": "box", "brief": "A lamp.", "room": -1}]}""", "x")!;
+        Assert.Equal(("orientation", 13.5), (card.Entries[0].Id, card.Entries[0].Room));
+        Assert.Equal((null, null), (card.Entries[1].Id, card.Entries[1].Room));
+    }
+
+    [Fact]
     public void TheLoaderReadsEachSceneFolderAndReportsABadFile()
     {
         var folder = Directory.CreateTempSubdirectory("scene-cards-").FullName;

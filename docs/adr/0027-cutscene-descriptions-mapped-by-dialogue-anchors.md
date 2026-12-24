@@ -24,9 +24,12 @@ idea credit to Arcana).
   the mod reads gpu-fleet's export (`scene-card-v2`, gpu-fleet ADR 0067) from
   `data/scene-cards/<scene>/scene-card.json`, `<scene>` being the message file's name (`e01_007_001`). It reads only
   `scene`, `kind` (`evt` or `movie`) and, per entry, `type`, `seq`, `brief` (else `full`), `label` and `occurrence`
-  (a movie cue also `at` and `importance`, below); it plays `orientation`, `box`, `card` and `recap`, and ignores other
+  (a movie cue also `at` and `importance`, below; a summary also `importance` and `room`, its scene's silent opening in
+  seconds, ADR 0031; any entry an `id`, which a flag names); it plays `orientation`, `box`, `card` and `recap`, and ignores other
   fields and types. A missing field is tolerated (scene from the folder, kind from a `card` entry, file order without
   `seq`); an entry with no text is left out.
+  A card file changed on disk is read again when its scene next starts
+  ([#2494](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2494)).
   Text goes through the dialogue's cleaner, and `<HERO_NAME>` says the typed name or "the protagonist", never dropped
   (`DescriptionText`). Example, invented text:
 

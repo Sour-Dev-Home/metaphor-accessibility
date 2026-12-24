@@ -212,9 +212,9 @@ select_runs() {
     if [[ "$f" == docs/players/reference/settings.md ]]; then
       mark tests/Metaphor.Settings.Tests/Metaphor.Settings.Tests.csproj "$f changed (generated, which these tests check)"
     fi
-    # The choice catalogue and its page (#1946) are generated; the menus tests check them against the mod, the dialogue
-    # feature's choice classes included, which those tests don't otherwise reference.
-    if [[ "$f" == data/choices/* || "$f" == docs/contributors/reference/choice-catalogue.md || "$f" == src/Metaphor.Features.Dialogue/* ]]; then
+    # The choice catalogue and its page (#1946) are generated; the menus tests check them against the mod. The
+    # dialogue feature's choice classes reach those tests by reference, through the script table tool (#2494).
+    if [[ "$f" == data/choices/* || "$f" == docs/contributors/reference/choice-catalogue.md ]]; then
       mark tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj "$f changed (the choice catalogue, which these tests check)"
     fi
     [ -z "$owner" ] || [ -z "${pester_built[$owner]:-}" ] || reads="${reads:-$f}"

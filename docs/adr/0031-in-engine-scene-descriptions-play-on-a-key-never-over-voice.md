@@ -14,10 +14,20 @@ Nothing is read automatically over a voiced line; only a key press can.
   line's voice or earlier on a key press. Moving it before the first box is `[NEEDS VERIFICATION]` (spike pending: a
   scene's message file is compiled 3 to 10 s before its first box and its path names the scene,
   [event-start signals](../findings/event-start-and-voice-end-signals.md), #1424).
+  Amended 2026-12-23 ([#2495](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2495)): an essential summary
+  is said as the scene opens, before any line, when the card's `room` (the opening's silence in seconds) is long enough
+  to finish it, and then not again. The game gives no earlier warning of a voice than the line itself
+  ([scene start and end reads](../findings/in-engine-scene-start-and-end-reads-logged.md)), so with too little `room`, or
+  none given, it stays quiet and waits as above. A line that comes early stops it, as does a voice the lip-sync
+  controller shows, unless another notice was said since; the details key still has it. The controller misses some event
+  voices, so `room` and the line are the real guard.
 - **Details key** (F3, R3 on the pad; F until 2026-12-04, amended: F is the game's own Skip and fast-forward, [#1575](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1575)): reads the description in effect at the open text box; a second press repeats
   it. The repeat key stays for dialogue. During a choice it reads the description in effect at that choice's box, the
   same way (amended 2026-12-04, [#1513](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1513):
   choices often come mid-scene and the description is still useful); the arrows still say the options.
+  Amended 2026-12-23 (#2495): in a described in-engine scene the key works, hidden from the game, from the scene's start
+  to its end, not only at a text box. It is the game's in free roam, in a battle, while a menu is open, and after two
+  minutes with no line, so a missed end can't take it away.
 - **Like a message window** (amended 2026-12-04, [#1549](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1549);
   idea from Arcana v0.10.0's release notes, credited in `CREDITS.md`): a spoken description is read as the game
   reads a message window. With the game's Auto on, the box waits until the reading ends, then moves on as it would.

@@ -3,7 +3,7 @@ using Metaphor.Core.Input;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Reads the lip-sync controller for the voice hold (#1091): its playing byte at <c>+0x50</c> and the length
+/// <summary>Reads the lip-sync controller for the voice hold (#1091) and a scene's silent opening (#2495): its playing byte at <c>+0x50</c> and the length
 /// word at <c>+0x54</c> (<see cref="VoiceSample"/>). The controller (<c>0x2ee89b0</c>) is a static object the loader
 /// locates by the <c>lea rcx,[rip+disp32]</c> (7 bytes) that hands it to <c>LipSyncIsActive</c> inside
 /// <c>VoicePlayByName</c> (<c>.ecode</c>; docs/findings/message-voice-play-path-static.md), so only a known build reads
@@ -17,7 +17,7 @@ internal sealed class VoiceControllerRead : IReadsGlobal
 
     private static readonly GlobalSpec Spec = new(
         "voice controller", [GameBuilds.Steam18330018], "VoicePlayLipSyncCheck",
-        LoadOffset: 0, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "the voice hold");
+        LoadOffset: 0, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "the voice hold and a scene's opening summary");
 
     // Set once by the loader before any hook goes live; a pointer-sized field is read and written whole.
     private nint controller;

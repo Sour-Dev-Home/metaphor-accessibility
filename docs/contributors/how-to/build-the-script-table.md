@@ -98,6 +98,25 @@ In dev mode the mod's message log shows each anchor firing as a play-through goe
 `scene-movie-over scene=… anchor=recap` when a movie ends. An anchor in the card with no `scene-line` naming it never
 fired.
 
+## Fix a flagged description
+
+`description-flags` lists the scene descriptions a player flagged (#2494), from the `report-log.txt` they sent: the scene,
+the entry's id in its card, its time in the movie when it has one, the last kind flagged, and the text from your local
+cards. A flag cleared again is only counted.
+
+```sh
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- description-flags \
+  --log <report-log.txt> --cards <mod folder>/data/scene-cards
+```
+
+It prints to the console only: a description retells the story, so don't paste its text into an issue or PR.
+
+Edit the entry in that scene's `scene-card.json` in the mod's folder while the game runs, then play the scene again (load
+a save before it): the mod reads a changed card as its scene starts. A scene already playing keeps the card it started
+with. A file that can't be used, such as one half written, keeps the last good card and writes
+`scene-card problem: <scene>/scene-card.json: <why>` to the report log. Carry the fix over to where the cards are kept,
+since the next deploy may replace the mod folder's.
+
 ## The whole-game scene list
 
 `scene-list` writes `data/scenes/scene-list.json` (#1019): every in-engine scene (`COMMON/event/*.EVT`) and every movie

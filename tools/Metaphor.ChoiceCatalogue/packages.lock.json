@@ -17,6 +17,12 @@
           "Metaphor.Core": "[1.0.0, )"
         }
       },
+      "metaphor.features.dialogue": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
       "metaphor.features.field": {
         "type": "Project",
         "dependencies": {
@@ -40,7 +46,8 @@
         "type": "Project",
         "dependencies": {
           "Metaphor.Core": "[1.0.0, )",
-          "Metaphor.CpkExtract": "[1.0.0, )"
+          "Metaphor.CpkExtract": "[1.0.0, )",
+          "Metaphor.Features.Dialogue": "[1.0.0, )"
         }
       }
     }

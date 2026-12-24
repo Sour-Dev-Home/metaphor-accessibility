@@ -16,9 +16,11 @@ public enum SceneKind
 /// another the mod doesn't play yet), its text as stored (tags and all), and, for a box, the label of the line it is
 /// anchored to and which showing of that label (1 for the first). A movie's <c>cue</c> has <see cref="At"/>, its time
 /// in seconds from the movie's start (#1018), and may be a <see cref="Detail"/>, read only on the details key (#2489).
-/// </summary>
+/// <see cref="Id"/> is the card's own id for the entry, null when it has none; <see cref="Room"/>, on a summary, is how
+/// many seconds of the scene's opening have no voice (#2495), null when the card doesn't say.</summary>
 public sealed record SceneEntry(
-    string Type, string Text, string? Label = null, int Occurrence = 1, double? At = null, bool Detail = false);
+    string Type, string Text, string? Label = null, int Occurrence = 1, double? At = null, bool Detail = false,
+    string? Id = null, double? Room = null);
 
 /// <summary>A scene's descriptions (#1563, ADR 0027), in play order.</summary>
 public sealed record SceneCard(string Scene, SceneKind Kind, IReadOnlyList<SceneEntry> Entries)
@@ -55,7 +57,8 @@ public sealed record SceneCard(string Scene, SceneKind Kind, IReadOnlyList<Scene
 /// <c>card</c> entry, and an entry without text is left out; <c>seq</c> orders the entries, file order when absent. A
 /// <c>cue</c> entry's <c>at</c> is its time in the movie, in seconds (#1018); a cue without one is never played.
 /// Its <c>importance</c> is <c>detail</c> for a cue that doesn't pause the movie; anything else, or none, counts as
-/// <c>essential</c> (#2489), so an older card loses nothing.
+/// <c>essential</c> (#2489), so an older card loses nothing. An entry's <c>id</c> names it in a flag (#2494), and a
+/// summary's <c>room</c> is its scene's silent opening in seconds (#2495).
 /// A file that isn't JSON is left out and said to <c>problem</c>. The shape is in ADR 0027.</summary>
 public static class SceneCards
 {
@@ -65,33 +68,7 @@ public static class SceneCards
     /// <summary>Every card under <paramref name="folder"/>, by scene; none when the folder is missing.</summary>
     public static IReadOnlyDictionary<string, SceneCard> Load(string folder, Action<string> problem)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-        ArgumentNullException.ThrowIfNull(problem);
-        var cards = new Dictionary<string, SceneCard>(StringComparer.OrdinalIgnoreCase);
-        if (!Directory.Exists(folder))
-        {
-            return cards;
-        }
-        foreach (var scene in Directory.EnumerateDirectories(folder))
-        {
-            var file = Path.Combine(scene, FileName);
-            if (!File.Exists(file))
-            {
-                continue;
-            }
-            try
-            {
-                if (Parse(File.ReadAllText(file), Path.GetFileName(scene)) is { } card)
-                {
-                    cards[card.Scene] = card;
-                }
-            }
-            catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
-            {
-                problem($"{Path.GetFileName(scene)}/{FileName}: {exception.Message}");
-            }
-        }
-        return cards;
+        return new SceneCardFiles(folder, problem).Cards;
     }
 
     /// <summary>The card in <paramref name="json"/>, named <paramref name="folderScene"/> when it names no scene; null
@@ -148,12 +125,13 @@ public static class SceneCards
         }
         var label = Text(item, "label") is { } l ? Plain(l) : null;
         var occurrence = item.TryGetProperty("occurrence", out var o) && o.TryGetInt32(out var n) && n > 0 ? n : 1;
-        return new SceneEntry(type, text, label, occurrence, Seconds(item), Text(item, "importance") == "detail");
+        return new SceneEntry(type, text, label, occurrence, Seconds(item, "at"), Text(item, "importance") == "detail", Text(item, "id"),
+            Seconds(item, "room"));
     }
 
-    // A cue's time (#1018): a finite, non-negative number of seconds; anything else is no time.
-    private static double? Seconds(JsonElement item) =>
-        item.TryGetProperty("at", out var at) && at.ValueKind == JsonValueKind.Number && at.TryGetDouble(out var s) &&
+    // A cue's time (#1018) or a summary's room: a finite, non-negative number of seconds; anything else is none.
+    private static double? Seconds(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var at) && at.ValueKind == JsonValueKind.Number && at.TryGetDouble(out var s) &&
         double.IsFinite(s) && s >= 0
             ? s
             : null;

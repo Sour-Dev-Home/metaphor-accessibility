@@ -108,9 +108,10 @@ public enum DialogueFeature
     /// descriptions on the details key, and a movie's card and recap (<see cref="SceneDescriptions"/>). Its own
     /// setting while it is tested.</summary>
     [SettingKey("speech", "sceneDescriptions", "Scene descriptions", Order = 1214,
-        Description = "Described cutscenes, where the mod has a description for the scene: a short summary after " +
-        "the scene's first unvoiced line, the description of what is on screen when you press the details key (F3, " +
-        "or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details " +
+        Description = "Described cutscenes, where the mod has a description for the scene: a short summary as " +
+        "the scene opens when it starts in a silence long enough for it, else after the scene's first unvoiced line; " +
+        "the description of what is on screen when you press the details key (F3, or R3 on the pad) during " +
+        "the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's description before it plays and its recap on the details " +
         "key after. The repeat key reads a description again. Needs `dialogue`.")]
     SceneDescriptions,
 
@@ -147,7 +148,7 @@ public enum DialogueFeature
     [SettingKey("speech", "descriptionFlags", "Description flags", Order = 1247,
         Description = "The flag key (8) for scene descriptions: press it during or up to 30 seconds after a " +
         "description to note it in the report log for fixing. Once is too long, twice wrong, three times missing " +
-        "something, four times clears the flag. Needs `sceneDescriptions`.")]
+        "something, four times too early, five times too late, six times clears the flag. Needs `sceneDescriptions`.")]
     DescriptionFlags,
 
     /// <summary>The repeat binding says the loot screen's item description again (#1305). Its own setting while it is

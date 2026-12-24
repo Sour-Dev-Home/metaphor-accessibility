@@ -28,7 +28,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Stop the speech | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
 | Say who is speaking, even with automatic speech off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
 | Say the line on screen, without its speaker, even with automatic speech off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
-| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` or `.` | `R3` | A dialogue window is open |
+| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` or `.` | `R3` | A dialogue window is open, or a described in-engine scene is playing |
 | Turn automatic speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
@@ -69,7 +69,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say the command wheel's commands and their keys | `F6` or `9` | `LB` held, then D-pad `Left`; or hold `R3` | In a battle |
 | Let a movie paused for its description go on (testing: `movieCuePauses`) | `Enter` or `Space`, or the details key `F3` or `.` | `A`, or the details key, right stick press (`R3`) | An animated cutscene waiting at a described moment |
 | Pause a movie and hear its latest minor detail (testing: `movieCuePauses`) | The details key, `F3` or `.` | The details key, right stick press (`R3`) | An animated cutscene playing, after a minor detail has passed |
-| Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
+| Flag the last scene description: too long, wrong, missing something, too early, too late ([flag key](#flag-key-report-a-scene-description)) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` or `\` | Hold `LT` and `RT`, then press `Menu`, for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` or backtick | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here | `F1` or `/` | `LT` and `RT` held, then `Y` | Anywhere in the game |
@@ -111,9 +111,9 @@ value.
 
 `F3` is the "tell me more" key everywhere: in dialogue it describes the scene, in a menu it reads the focused entry's
 details, in the field it describes the area and then its doors and exits, and in a battle it says what the enemy looks
-like. On the controller it is `R3` in dialogue and menus only: in the field `R3` resets the game's camera, and in a
-battle a tap of `R3` is the game's Auto Battle and a hold the command wheel, so the field keeps `RB` with `X` and a
-battle `LB` with `Y`. `P` (`LB` with `View`) and `I` (`LB` with `Y`) still say the area and the enemy's look alone. With
+like. On the controller it is `R3` in dialogue, described scenes and menus only: in the field `R3` resets the game's
+camera, and in a battle a tap of `R3` is the game's Auto Battle and a hold the command wheel, so the field keeps `RB`
+with `X` and a battle `LB` with `Y`. `P` (`LB` with `View`) and `I` (`LB` with `Y`) still say the area and the enemy's look alone. With
 `areaArrival` on (testing), an area's description is also said once, the first time you arrive there.
 
 The rows above are in the code on `main`; the `v0.1.0` section of [`CHANGELOG.md`](../../../CHANGELOG.md) says what shipped in
@@ -132,9 +132,9 @@ mark key and the chord in the settings file (`report.markKey`, `report.markButto
 
 `8` on the keyboard, anywhere in the game, with `descriptionFlags` and `sceneDescriptions` on: during a scene
 description or up to 30 seconds after it, press `8` once to flag it as too long, twice as wrong, three times as
-missing something, four times to clear the flag; each press gives you another 30 seconds. The mod says the flag and writes it to `report-log.txt` with the
+missing something, four times as too early, five times as too late, six times to clear the flag; each press gives you another 30 seconds. The mod says the flag and writes it to `report-log.txt` with the
 scene and the description's place in it, such as `description-flag scene=e01_007_001 anchor=orientation
-kind=too-long`; the last flag written for a description is the one that counts. With no description that recent it
+entry=orientation kind=too-long`, with the time in the movie for a description that has one; the last flag written for a description is the one that counts. With no description that recent it
 says "No description to flag". The first description you hear with the setting on ends with a one-time tip naming
 the key. The game never sees `8` while the setting is on; move it with `dialogue.flagKey`.
 `[NEEDS VERIFICATION]` By ear.

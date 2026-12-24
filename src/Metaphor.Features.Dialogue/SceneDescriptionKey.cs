@@ -27,9 +27,9 @@ public sealed record SceneDescriptionBindings(int Key, int Buttons)
     public int SecondKey { get; init; } = Core.Input.SecondKey.Period;
 }
 
-/// <summary>The details key (#1563, ADR 0031): while the dialogue window holds a message, a press reads the scene
-/// description in effect, and the key is hidden from the game; elsewhere, but for <see cref="AlsoActive"/>,
-/// it does nothing and the game keeps it. A press
+/// <summary>The details key (#1563, ADR 0031): while the dialogue window holds a message, or a described in-engine scene
+/// plays (<see cref="InScene"/>, #2495), a press reads the scene description in effect, and the key is hidden from the
+/// game; elsewhere, but for <see cref="AlsoActive"/>, it does nothing and the game keeps it. A press
 /// is an up-to-down edge on any pad or the keyboard, as for <see cref="DialogueContextKeys"/>.</summary>
 [FeatureSetting<DialogueFeature>(DialogueFeature.SceneDescriptions)]
 public sealed class SceneDescriptionKey : IWindowInputControls
@@ -82,13 +82,23 @@ public sealed class SceneDescriptionKey : IWindowInputControls
     /// omitted.</summary>
     public Func<bool> AlsoActive { get; init; } = () => false;
 
+    /// <summary>Whether a described in-engine scene plays, given whether the window holds a message
+    /// (<see cref="DescribedSceneSpan.Playing"/>). Never when omitted.</summary>
+    public Func<bool, bool> InScene { get; init; } = _ => false;
+
     // Records what the source holds, reads on a press, and says whether the binding is hidden: while the window is open,
-    // or while it is active elsewhere.
+    // while a described scene plays, or while it is active elsewhere.
     private bool Read(int source, bool now)
     {
         bool pressed;
         bool inDialogue;
-        var elsewhere = AlsoActive();
+        bool lineUp;
+        lock (gate)
+        {
+            lineUp = open;
+        }
+        // Outside the lock: both read the game.
+        var elsewhere = InScene(lineUp) || AlsoActive();
         lock (gate)
         {
             inDialogue = open || elsewhere;
