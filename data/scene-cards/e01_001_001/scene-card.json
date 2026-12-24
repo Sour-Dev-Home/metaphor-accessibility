@@ -1,0 +1,149 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_001_001",
+  "kind": "movie",
+  "entries": [
+    {
+      "id": "card",
+      "type": "card",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "A horned blond noble kills an aged, horned ruler in bed. A council of robed figures then finds the body and demands to know who did it."
+    },
+    {
+      "id": "silent:1",
+      "type": "cue",
+      "seq": 2,
+      "at": 16.75,
+      "importance": "detail",
+      "brief": "A white-robed person holds a pouch. A ragged child reaches out in an alley."
+    },
+    {
+      "id": "silent:2",
+      "type": "cue",
+      "seq": 3,
+      "at": 34.3,
+      "importance": "essential",
+      "brief": "An old man lies in bed. A white-coated figure draws a sword."
+    },
+    {
+      "id": "silent:3",
+      "type": "cue",
+      "seq": 4,
+      "at": 38.36,
+      "importance": "detail",
+      "brief": "The blond horned figure looks down sternly."
+    },
+    {
+      "id": "silent:4",
+      "type": "cue",
+      "seq": 5,
+      "at": 49.58,
+      "importance": "essential",
+      "brief": "The king is stabbed in the throat."
+    },
+    {
+      "id": "silent:5",
+      "type": "cue",
+      "seq": 6,
+      "at": 67.73,
+      "importance": "essential",
+      "brief": "Old man dies; blond stands."
+    },
+    {
+      "id": "silent:6",
+      "type": "cue",
+      "seq": 7,
+      "at": 74.87,
+      "importance": "detail",
+      "brief": "Noblemen line up around the king's bed in the morning light."
+    },
+    {
+      "id": "silent:7",
+      "type": "cue",
+      "seq": 8,
+      "at": 82.75,
+      "importance": "essential",
+      "brief": "Council members gather around a bed. A body lies under a bloodstained white cover."
+    },
+    {
+      "id": "silent:8",
+      "type": "cue",
+      "seq": 9,
+      "at": 95.36,
+      "importance": "essential",
+      "brief": "An Elder nobleman appears."
+    },
+    {
+      "id": "silent:9",
+      "type": "cue",
+      "seq": 10,
+      "at": 98.49,
+      "importance": "detail",
+      "brief": "the Elder nobleman frowns."
+    },
+    {
+      "id": "silent:10",
+      "type": "cue",
+      "seq": 11,
+      "at": 103.73,
+      "importance": "essential",
+      "brief": "They all face the bed."
+    },
+    {
+      "id": "silent:11",
+      "type": "cue",
+      "seq": 12,
+      "at": 112.033,
+      "importance": "essential",
+      "brief": "Dead man, bloody mouth; elder stern."
+    },
+    {
+      "id": "silent:12",
+      "type": "cue",
+      "seq": 13,
+      "at": 121.83,
+      "importance": "detail",
+      "brief": "A caped blond figure walks into the hall. A stern Elder nobleman gazes aside."
+    },
+    {
+      "id": "silent:13",
+      "type": "cue",
+      "seq": 14,
+      "at": 131.24,
+      "importance": "detail",
+      "brief": "The blond man bows courteously."
+    },
+    {
+      "id": "silent:14",
+      "type": "cue",
+      "seq": 15,
+      "at": 140.52,
+      "importance": "detail",
+      "brief": "The Council sits looking ahead gravely. A shadow spreads behind the white-haired elder."
+    },
+    {
+      "id": "silent:15",
+      "type": "cue",
+      "seq": 16,
+      "at": 147.49,
+      "importance": "detail",
+      "brief": "Blond figure walks toward the council."
+    },
+    {
+      "id": "silent:16",
+      "type": "cue",
+      "seq": 17,
+      "at": 150.49,
+      "importance": "essential",
+      "brief": "The blond figure gives a slight knowing smile."
+    },
+    {
+      "id": "recap",
+      "type": "recap",
+      "seq": 18,
+      "importance": "detail",
+      "brief": "A horned blond noble kills an old king in bed. The council finds the body. The killer enters, bows and smiles."
+    }
+  ]
+}

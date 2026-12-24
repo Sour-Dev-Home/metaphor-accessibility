@@ -7,7 +7,7 @@ speech.dialogueKeys | Dialogue keys | on | done
 speech.lineWhenShown | Line when shown | off | testing
 speech.messageLog | Message log | on | done
 speech.moreTermNames | More term names | on | done
-speech.movieCuePauses | Movie description pauses | off | testing
+speech.movieCuePauses | Movie description pauses | on | done
 speech.movieSubtitles | Movie subtitles | on | done
 speech.nameStandIn | Name stand-in | on | done
 speech.narration | Narration | on | done

@@ -1,0 +1,173 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_006_001",
+  "kind": "movie",
+  "entries": [
+    {
+      "id": "card",
+      "type": "card",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "Protagonist and Gallica arrive in a city beneath a colossal tilted stone structure."
+    },
+    {
+      "id": "silent:1",
+      "type": "cue",
+      "seq": 2,
+      "at": 8.27,
+      "importance": "essential",
+      "brief": "Close-up on the protagonist's eye, where a city with a tall spire is reflected."
+    },
+    {
+      "id": "silent:2",
+      "type": "cue",
+      "seq": 3,
+      "at": 10.368,
+      "importance": "detail",
+      "brief": "A broad city avenue lies under a huge tilted stone structure, with people strolling about."
+    },
+    {
+      "id": "silent:3",
+      "type": "cue",
+      "seq": 4,
+      "at": 18.301,
+      "importance": "detail",
+      "brief": "Protagonist looks up uneasily while Gallica hovers beside."
+    },
+    {
+      "id": "silent:4",
+      "type": "cue",
+      "seq": 5,
+      "at": 21.25,
+      "importance": "detail",
+      "brief": "Protagonist walks down stone steps into a night alley, where a couple embraces."
+    },
+    {
+      "id": "silent:5",
+      "type": "cue",
+      "seq": 6,
+      "at": 23.201,
+      "importance": "detail",
+      "brief": "Protagonist stands before wide stairs in a dim stone passage."
+    },
+    {
+      "id": "silent:6",
+      "type": "cue",
+      "seq": 7,
+      "at": 26.184,
+      "importance": "essential",
+      "brief": "Protagonist and Gallica face a crowd gathered before a gallows."
+    },
+    {
+      "id": "silent:7",
+      "type": "cue",
+      "seq": 8,
+      "at": 28.201,
+      "importance": "essential",
+      "brief": "A captive with animal ears stands on the gallows as a horned man in the crowd sneers."
+    },
+    {
+      "id": "silent:8",
+      "type": "cue",
+      "seq": 9,
+      "at": 31.984,
+      "importance": "essential",
+      "brief": "A captive with a rope round the neck and bound hands looks up in terror."
+    },
+    {
+      "id": "silent:9",
+      "type": "cue",
+      "seq": 10,
+      "at": 35.168,
+      "importance": "detail",
+      "brief": "A blond animal-eared onlooker shouts angrily."
+    },
+    {
+      "id": "silent:10",
+      "type": "cue",
+      "seq": 11,
+      "at": 37.801,
+      "importance": "essential",
+      "brief": "The captive, sweating and scratched, stares ahead with gritted teeth, a noose beside the head."
+    },
+    {
+      "id": "silent:11",
+      "type": "cue",
+      "seq": 12,
+      "at": 41.751,
+      "importance": "detail",
+      "brief": "A guard in a white and silver helmet fills the screen."
+    },
+    {
+      "id": "silent:12",
+      "type": "cue",
+      "seq": 13,
+      "at": 48.068,
+      "importance": "essential",
+      "brief": "The captive cries out, then the view drops to bare feet."
+    },
+    {
+      "id": "silent:13",
+      "type": "cue",
+      "seq": 14,
+      "at": 50.934,
+      "importance": "essential",
+      "brief": "Protagonist stands alone at the foot of stairs while a crowd cheers."
+    },
+    {
+      "id": "silent:14",
+      "type": "cue",
+      "seq": 15,
+      "at": 56.941,
+      "importance": "detail",
+      "brief": "Protagonist stands in profile, facing left."
+    },
+    {
+      "id": "silent:15",
+      "type": "cue",
+      "seq": 16,
+      "at": 61.134,
+      "importance": "detail",
+      "brief": "Man Living on Street kneels beside Protagonist, an open palm held out."
+    },
+    {
+      "id": "silent:16",
+      "type": "cue",
+      "seq": 17,
+      "at": 70.45,
+      "importance": "detail",
+      "brief": "Gallica swoops to Protagonist's face as many hands reach up from below."
+    },
+    {
+      "id": "silent:17",
+      "type": "cue",
+      "seq": 18,
+      "at": 80.434,
+      "importance": "detail",
+      "brief": "Gallica flies to a barred jewelry display."
+    },
+    {
+      "id": "silent:18",
+      "type": "cue",
+      "seq": 19,
+      "at": 89.95,
+      "importance": "detail",
+      "brief": "Protagonist, calm and serious, looks steadily ahead."
+    },
+    {
+      "id": "silent:19",
+      "type": "cue",
+      "seq": 20,
+      "at": 97.531,
+      "importance": "essential",
+      "brief": "The view tilts up from Protagonist and Gallica to a colossal tilted stone structure."
+    },
+    {
+      "id": "recap",
+      "type": "recap",
+      "seq": 21,
+      "importance": "detail",
+      "brief": "Protagonist and Gallica pass a crowd at a gallows, where a bound captive faces hanging. Later a kneeling beggar approaches them, and they walk the city under a huge tilted structure."
+    }
+  ]
+}

@@ -63,6 +63,9 @@
          data/sounds/ in the mod folder. -->
     <None Include="../../data/sounds/*.wav" Link="data/sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
+    <!-- The cutscene descriptions (#2493, ADR 0027), our own text, one folder per scene, read from data/scene-cards/. -->
+    <None Include="../../data/scene-cards/**/scene-card.json" Link="data/scene-cards/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../scripts/player/check-install.ps1;../../scripts/player/install.ps1;../../scripts/player/install.cmd;../../scripts/player/uninstall.cmd;../../scripts/player/MetaphorInstall.psm1;../../scripts/player/install-pins.json;../../scripts/player/settings-presets.json"
           Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

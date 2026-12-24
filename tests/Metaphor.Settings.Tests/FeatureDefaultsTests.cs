@@ -187,6 +187,15 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(MenusFeature.SoundLibrary));
     }
 
+    // #2493: the maintainer judged the chapter 1 descriptions with the pauses on (2026-12-23), so they ship on.
+    [Fact]
+    public void MovieDescriptionPausesAreOnByDefaultWithTheDescriptions()
+    {
+        Assert.False(SettingKey.Of(DialogueFeature.MovieCuePauses).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(DialogueFeature.MovieCuePauses));
+        Assert.True(ModSettings.Defaults.IsOn(DialogueFeature.SceneDescriptions));
+    }
+
     // #1151: every sound default is 10 up from before, capped at 100; a player's saved values still win.
     [Fact]
     public void EverySoundDefaultVolumeIsTenAboveTheOldOne()

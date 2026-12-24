@@ -1,0 +1,32 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_004_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "A desert thick with dust. A lone figure lies motionless on the sand."
+    },
+    {
+      "id": "box:e01_004_001:1",
+      "type": "box",
+      "seq": 2,
+      "label": "MES_e01_004_001_000",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Gallica hovers over the protagonist, who lies face down, then pushes up onto hands and knees."
+    },
+    {
+      "id": "box:e01_004_001:8",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e01_004_001_006",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Gallica hovers facing the protagonist, who stands with their back to us. Teal shapes then sweep across the screen."
+    }
+  ]
+}
