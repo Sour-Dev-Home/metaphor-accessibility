@@ -117,9 +117,9 @@ public enum DialogueFeature
     /// <summary>Movie pauses at described moments (#1018, #822's design, <see cref="MovieCueDescriptions"/>): a movie's
     /// essential <c>cue</c> entries pause it at their time and say the description, its detail ones only when the details
     /// key asks (#2489), with no card said before it (#2160), and Confirm resumes it (the taught way,
-    /// decided on #1018), as does the details key; while it waits the game gets no input (<see cref="MovieHoldKeys"/>). Testing
-    /// until heard in the game.</summary>
-    [SettingKey("speech", "movieCuePauses", "Movie description pauses", Testing = true, Order = 1250,
+    /// decided on #1018), as does the details key; while it waits the game gets no input (<see cref="MovieHoldKeys"/>). On
+    /// since the chapter 1 descriptions were judged with it (#2493).</summary>
+    [SettingKey("speech", "movieCuePauses", "Movie description pauses", Order = 1250,
         Description = "In an animated cutscene with descriptions, the movie waits at each essential described " +
         "moment while its description is read, with no summary before it. It does not wait at a minor detail: press the " +
         "details key (F3, or R3 on the pad) while the movie plays to pause it and hear the latest one since it last " +

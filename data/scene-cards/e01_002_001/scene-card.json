@@ -1,0 +1,269 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_002_001",
+  "kind": "movie",
+  "entries": [
+    {
+      "id": "card",
+      "type": "card",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "The protagonist rides in a covered wagon with the fairy with orange hair and fellow travelers through a desert canyon."
+    },
+    {
+      "id": "silent:1",
+      "type": "cue",
+      "seq": 2,
+      "at": 8.194,
+      "importance": "detail",
+      "brief": "The protagonist looks out, troubled, while Gallica peeks from a satchel."
+    },
+    {
+      "id": "silent:2",
+      "type": "cue",
+      "seq": 3,
+      "at": 13.594,
+      "importance": "detail",
+      "brief": "The protagonist sits wide-eyed in the wagon, hand on the satchel."
+    },
+    {
+      "id": "silent:3",
+      "type": "cue",
+      "seq": 4,
+      "at": 18.461,
+      "importance": "detail",
+      "brief": "The red-haired elf faces the protagonist, who looks back, troubled."
+    },
+    {
+      "id": "silent:4",
+      "type": "cue",
+      "seq": 5,
+      "at": 23.461,
+      "importance": "detail",
+      "brief": "A horse and wagon are on a sandy track."
+    },
+    {
+      "id": "silent:5",
+      "type": "cue",
+      "seq": 6,
+      "at": 25.35,
+      "importance": "essential",
+      "brief": "In the foreground, a huge clawed hand looms over the wagon."
+    },
+    {
+      "id": "silent:6",
+      "type": "cue",
+      "seq": 7,
+      "at": 27.474,
+      "importance": "detail",
+      "brief": "The protagonist faces the red-haired elf in the dim light."
+    },
+    {
+      "id": "silent:7",
+      "type": "cue",
+      "seq": 8,
+      "at": 35.377,
+      "importance": "detail",
+      "brief": "The red-haired elf turns away. The protagonist and the capped traveler slump, eyes closed."
+    },
+    {
+      "id": "silent:8",
+      "type": "cue",
+      "seq": 9,
+      "at": 38.627,
+      "importance": "essential",
+      "brief": "A giant walking machine looms over the wagon."
+    },
+    {
+      "id": "silent:9",
+      "type": "cue",
+      "seq": 10,
+      "at": 47.03,
+      "importance": "detail",
+      "brief": "A horned man frowns down, speaking."
+    },
+    {
+      "id": "silent:10",
+      "type": "cue",
+      "seq": 11,
+      "at": 48.027,
+      "importance": "detail",
+      "brief": "A banner hangs over a city street; a person sits in an alley."
+    },
+    {
+      "id": "silent:11",
+      "type": "cue",
+      "seq": 12,
+      "at": 53.044,
+      "importance": "detail",
+      "brief": "The horned man and a lavender-haired elf stand stern on the deck."
+    },
+    {
+      "id": "silent:12",
+      "type": "cue",
+      "seq": 13,
+      "at": 59.41,
+      "importance": "essential",
+      "brief": "The wagon group looks up. A lavender-haired elf appears."
+    },
+    {
+      "id": "silent:13",
+      "type": "cue",
+      "seq": 14,
+      "at": 67.3,
+      "importance": "essential",
+      "brief": "The staff blazes and a huge fireball erupts toward the wagon."
+    },
+    {
+      "id": "silent:14",
+      "type": "cue",
+      "seq": 15,
+      "at": 68.94,
+      "importance": "detail",
+      "brief": "Gallica rubs her eye, puzzled and uneasy."
+    },
+    {
+      "id": "silent:15",
+      "type": "cue",
+      "seq": 16,
+      "at": 75.044,
+      "importance": "essential",
+      "brief": "The staff glows with orange lines as the three bandits smile."
+    },
+    {
+      "id": "silent:16",
+      "type": "cue",
+      "seq": 17,
+      "at": 77.994,
+      "importance": "detail",
+      "brief": "The red-haired elf and a worried green-haired elf look up."
+    },
+    {
+      "id": "silent:17",
+      "type": "cue",
+      "seq": 18,
+      "at": 81.494,
+      "importance": "essential",
+      "brief": "The wagon sits on a rocky ledge facing the bandits and their airship."
+    },
+    {
+      "id": "silent:18",
+      "type": "cue",
+      "seq": 19,
+      "at": 90.3,
+      "importance": "essential",
+      "brief": "A bare-chested green-haired man takes a pouch from the protagonist."
+    },
+    {
+      "id": "silent:19",
+      "type": "cue",
+      "seq": 20,
+      "at": 94.384,
+      "importance": "detail",
+      "brief": "The green-haired man smiles while the protagonist looks wary."
+    },
+    {
+      "id": "silent:20",
+      "type": "cue",
+      "seq": 21,
+      "at": 98.46,
+      "importance": "detail",
+      "brief": "The green-haired man grins, eyes blue with red marks."
+    },
+    {
+      "id": "silent:21",
+      "type": "cue",
+      "seq": 22,
+      "at": 105.704,
+      "importance": "essential",
+      "brief": "The horned man seizes the protagonist by the collar."
+    },
+    {
+      "id": "silent:22",
+      "type": "cue",
+      "seq": 23,
+      "at": 115.361,
+      "importance": "essential",
+      "brief": "The horned man and the protagonist struggle over a thick gold-trimmed book."
+    },
+    {
+      "id": "silent:23",
+      "type": "cue",
+      "seq": 24,
+      "at": 118.26,
+      "importance": "essential",
+      "brief": "The horned man pushes the book out and the protagonist grips it."
+    },
+    {
+      "id": "silent:24",
+      "type": "cue",
+      "seq": 25,
+      "at": 125.75,
+      "importance": "essential",
+      "brief": "The grey-haired man bolts and the swordsman grips his sword."
+    },
+    {
+      "id": "silent:25",
+      "type": "cue",
+      "seq": 26,
+      "at": 127.44,
+      "importance": "essential",
+      "brief": "The swordsman strikes the grey-haired man, blood spraying."
+    },
+    {
+      "id": "silent:26",
+      "type": "cue",
+      "seq": 27,
+      "at": 135.49,
+      "importance": "essential",
+      "brief": "The group stands on a sandy ledge."
+    },
+    {
+      "id": "silent:27",
+      "type": "cue",
+      "seq": 28,
+      "at": 137.76,
+      "importance": "essential",
+      "brief": "The green-haired swordsman looks left."
+    },
+    {
+      "id": "silent:28",
+      "type": "cue",
+      "seq": 29,
+      "at": 142.13,
+      "importance": "essential",
+      "brief": "The red-haired elf drives a blade through the swordsman's chest."
+    },
+    {
+      "id": "silent:29",
+      "type": "cue",
+      "seq": 30,
+      "at": 145.7,
+      "importance": "essential",
+      "brief": "The red-haired elf pulls the bloodied blade from the swordsman."
+    },
+    {
+      "id": "silent:30",
+      "type": "cue",
+      "seq": 31,
+      "at": 151.694,
+      "importance": "essential",
+      "brief": "The horned man and the protagonist tug at the book."
+    },
+    {
+      "id": "silent:31",
+      "type": "cue",
+      "seq": 32,
+      "at": 157.98,
+      "importance": "essential",
+      "brief": "The horned man kicks the protagonist off the ledge, and they fall."
+    },
+    {
+      "id": "recap",
+      "type": "recap",
+      "seq": 33,
+      "importance": "detail",
+      "brief": "Bandits on a giant machine stop the wagon. Fire erupts, a fight breaks out, and the protagonist is kicked off a cliff with the book."
+    }
+  ]
+}

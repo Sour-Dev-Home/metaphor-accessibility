@@ -1,0 +1,41 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e01_008_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "brief": "A dim stone chamber."
+    },
+    {
+      "id": "box:e01_008_001:2",
+      "type": "box",
+      "seq": 2,
+      "label": "MES_e01_008_001_002",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "From above, thorny red tendrils writhe over the pale-haired figure lying on a slab."
+    },
+    {
+      "id": "box:e01_008_001:5",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e01_008_001_005",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "The glowing tendrils keep writhing over the body as the others stay gathered."
+    },
+    {
+      "id": "box:e01_008_001:8",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e01_008_001_008",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Protagonist faces forward, serious, with Gallica hovering beside them. The scene fades to black."
+    }
+  ]
+}
