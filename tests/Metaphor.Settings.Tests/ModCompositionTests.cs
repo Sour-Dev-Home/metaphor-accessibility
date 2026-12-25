@@ -589,6 +589,55 @@ public sealed class ModCompositionTests
         }
     }
 
+    // #2502: lines the screen reader takes but doesn't speak play their own cue, outside any feature's setting and with
+    // the log's folder missing; only NVDA, the reader the rule was set from, counts.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UnspokenLinesPlayTheirWarningAndOnlyOnNvda(bool nvda)
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+        var cues = new OneShotCues();
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(), new StoppableAnnouncer(announcer, () => { }, new ReaderProgress(nvda)), cues,
+            settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        composed.SpeechTiming.Unspoken();
+
+        Assert.Equal([Cue.LinesNotSpoken], cues.Played);
+        Assert.Equal(nvda, composed.SpeechTiming.UnspokenApplies());
+    }
+
+    private sealed class ReaderProgress(bool nvda) : ISpeechProgress
+    {
+        public long Cuts => 0;
+
+        public bool EstimatesEnd => nvda;
+
+        public bool? IsSpeaking() => false;
+    }
+
+    private sealed class OneShotCues : ICuePlayer
+    {
+        public List<Cue> Played { get; } = [];
+
+        public void Play(Cue cue) => Played.Add(cue);
+
+        public void Play(Cue cue, double pan) => Played.Add(cue);
+
+        public void Hold(ToneChannel channel, HeldTone tone)
+        {
+        }
+
+        public void Silence(ToneChannel channel)
+        {
+        }
+    }
+
     [Fact]
     public void TheBoundKeysReadTheGamesLiveBindings()
     {

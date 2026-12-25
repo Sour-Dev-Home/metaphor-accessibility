@@ -194,8 +194,18 @@ public sealed class SpeechTimingTests : IDisposable
     }
 
     [Fact]
-    public void OpenInAFolderThatIsntThereLogsNothing() =>
-        Assert.Same(SpeechTiming.None, SpeechTiming.Open(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "missing"), progress, text => text, 0));
+    public void OpenInAFolderThatIsntThereLogsNothing()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "missing");
+
+        using (var opened = SpeechTiming.Open(missing, progress, text => text, 0, clock))
+        {
+            opened.Sent(Line("Attack"), interrupt: true);
+            opened.Pressed(1);
+        }
+
+        Assert.False(Directory.Exists(missing));
+    }
 
     // The event without its stamp.
     private static string Event(string line) => line[(line.IndexOf(' ', StringComparison.Ordinal) + 1)..];
