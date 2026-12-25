@@ -32,8 +32,9 @@ public enum Cue
 
     /// <summary>A field enemy came within the strike's reach in front of the player (#186): three quick notes rising an
     /// octave, bright and short.</summary>
-    [SettingKey("sounds", "strikeInReach", "Strike in reach sound", Description = "A field enemy is in reach of your " +
-        "strike, in front of you, from its side. Needs `field.strikeReach`.")]
+    [SettingKey("sounds", "strikeInReach", "Strike in reach sound", OffByDefault = true, Description = "A field " +
+        "enemy is in reach of your strike, in front of you, from its side. Off unless you turn it on. Needs " +
+        "`field.strikeReach`.")]
     StrikeInReach,
 
     /// <summary>A field enemy came within reach of the Squad Battle engage (#1583): a low note twice, then a fifth up,

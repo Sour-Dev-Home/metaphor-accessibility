@@ -14,6 +14,6 @@ sounds.mark | Mark sound | on | done
 sounds.newArchetype | New archetype sound | on | done
 sounds.sidePath | Side path sound | on | done
 sounds.squadBattleInReach | Squad Battle cue sound | on | done
-sounds.strikeInReach | Strike in reach sound | on | done
+sounds.strikeInReach | Strike in reach sound | off | done
 speech.policy | Speech policy | on | done
 speech.voiceHold | Hold notices for voices | off | testing

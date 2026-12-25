@@ -288,7 +288,7 @@ public sealed class CuePlayerTests
         var sample = TestWav.Sample(TestWav.Sine(441, peak: 20000));
         using (var player = new CuePlayer(device, () => settings, logged.Add))
         {
-            player.Play(Cue.StrikeInReach, -0.5, headShadow: false, sample);
+            player.Play(Cue.SquadBattleInReach, -0.5, headShadow: false, sample);
         }
 
         short[] scaled = [.. sample.Samples.ToArray().Select(s => (short)Math.Round(s * (short.MaxValue * 0.25)))];

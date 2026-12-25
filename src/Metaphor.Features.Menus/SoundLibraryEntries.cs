@@ -53,7 +53,8 @@ public static class SoundLibraryEntries
             "a field enemy is in reach of your strike",
             "A field enemy came within reach of your strike, in front of you: attack now and the strike lands. Three " +
             "quick high notes climbing an octave, from the enemy's side. With navigation sound files on and sound set " +
-            "1 or 3 they are bright bell strokes; this plays that sound.",
+            "1 or 3 they are bright bell strokes; this plays that sound. Off, here too, until you turn on Strike in " +
+            "reach sound.",
             Cue: Cue.StrikeInReach,
             SampleFile: "strike-in-reach.wav"),
         Cue.SquadBattleInReach => new(
