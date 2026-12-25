@@ -61,12 +61,6 @@ public sealed class RouteFollower
     /// the target: the mod's own choice, to tune by ear.</summary>
     public const long LeftOutMilliseconds = 1000;
 
-    /// <summary>How long the aim is kept beside a cell, where the map can't tell left-out ground from a wall's border
-    /// (#2498): the logged run crossed the border in under 200. No longer than that needs, since along a wall it holds up
-    /// the way back: by <c>Metaphor.FieldWalk</c>'s walk up map 167 (build 548ddc95) 1000 lost the way from each of five
-    /// starts a few units apart, 200 to 600 kept it.</summary>
-    public const long BorderMilliseconds = 300;
-
     /// <summary>The steepest leg a straight walk looks past, as rise over run: a steeper one is stairs, a gap or a drop
     /// the cells leave out (#652), walked only as the route goes. The mod's own choice.</summary>
     public const double MaxStraightSlope = 1;
@@ -90,9 +84,8 @@ public sealed class RouteFollower
     private bool straightPaused;
     private bool pauseNext;
     private Vector2 pausedAt;
-    // Off the route and off the cells (#2498), from when until back on them: null while not. leftOut once farther from any
-    // cell than a wall's border reaches, leftOutPlanned once a route was asked for from there.
-    private long? offCellsSince;
+    // Off the route on left-out ground (#2498), from farther from any cell than a wall's border reaches until back on the
+    // cells; leftOutPlanned once a route was asked for from there.
     private bool leftOut;
     private bool leftOutPlanned;
     private double nearestTarget;
@@ -120,7 +113,6 @@ public sealed class RouteFollower
         crossings = [];
         requested = false;
         last = null;
-        offCellsSince = null;
     }
 
     /// <summary>Takes the plan last asked for, planned from <paramref name="from"/>: its route, or its lead part of the
@@ -152,7 +144,7 @@ public sealed class RouteFollower
     /// until the player is <see cref="OffPathDistance"/> from where it was planned; on that route a corner no straight
     /// walk goes on from is passed only within <see cref="HeldRadius"/>.
     /// <para>With <paramref name="under"/>, what a point stands on (#2498), leaving the route for ground the walking map
-    /// leaves out plans once from there, then keeps the aim until back on the cells while the player comes nearer the
+    /// leaves out plans once from there, then keeps the aim until beside a cell while the player comes nearer the
     /// target (<see cref="LeftOutMilliseconds"/>); the stuck rule holds as ever.</para></summary>
     public RouteStep Step(
         Vector3 player, long now, Func<Vector3, Vector3, bool>? straight = null, Func<Vector3, Footing>? under = null)
@@ -160,7 +152,7 @@ public sealed class RouteFollower
         var at = Flat(player);
         if (corners.Count == 0)
         {
-            offCellsSince = null;
+            leftOut = false;
             if (requested)
             {
                 return new(null, null);
@@ -215,19 +207,19 @@ public sealed class RouteFollower
             if (Vector2.Distance(at, Flat(aim)) <= Math.Max(spot.Reach, SpotRadius) && Math.Abs(player.Y - aim.Y) <= SpotHeight)
             {
                 bestAt = now;
-                offCellsSince = null;
+                leftOut = false;
                 // The game tests the way from the spot, not from the player, who may stand past it or beside it.
                 return new(player + land - aim, null, aim, spot.Kind);
             }
             if (!requested && now - bestAt < StuckMilliseconds && Between(at, Flat(aim), Flat(land)))
             {
-                offCellsSince = null;
+                leftOut = false;
                 return new(land, null);
             }
         }
         // Told while a plan is made too, so ground come back to meanwhile ends what was left.
         var off = SegmentDistance(at, legStart, Flat(aim)) > OffPathDistance;
-        var kept = under is not null && (off || offCellsSince is not null) && KeepsAim(under(player), at, now);
+        var kept = under is not null && (off || leftOut) && KeepsAim(under(player), at, now);
         if (requested)
         {
             return new(aim, null);
@@ -263,29 +255,28 @@ public sealed class RouteFollower
         return new(aim, why);
     }
 
-    // Whether the aim is kept though the player at at has left the route, standing on footing (#2498): beside a cell for
-    // BorderMilliseconds at most, as that may be a wall's border; on left-out ground, and on the way out of it, once a
-    // route was planned there; and either way only while the player comes nearer the target.
+    // Whether the aim is kept though the player at at has left the route, standing on footing (#2498): only on left-out
+    // ground, once a route was planned there, while the player comes nearer the target. Never beside a cell, which may be
+    // a wall's border: waiting 300 there before planning lost three walks main reaches (Metaphor.FieldWalk's quests 41 and
+    // 98 and, with straight aim and stuck spots on, flag 0x3c31; build 548ddc95).
     private bool KeepsAim(Footing footing, Vector2 at, long now)
     {
-        if (footing is Footing.Cells or Footing.Unknown)
+        if (footing != Footing.LeftOut)
         {
-            offCellsSince = null;
+            leftOut &= footing == Footing.Border;
             return false;
         }
         var left = Vector2.Distance(at, Flat(corners[^1]));
-        if (offCellsSince is null)
+        if (!leftOut)
         {
-            (offCellsSince, leftOut, leftOutPlanned) = (now, false, false);
+            (leftOut, leftOutPlanned) = (true, false);
             (nearestTarget, nearestTargetAt) = (left, now);
         }
-        leftOut |= footing == Footing.LeftOut;
         if (left < nearestTarget - ProgressDistance)
         {
             (nearestTarget, nearestTargetAt) = (left, now);
         }
-        var nearing = left <= nearestTarget + ProgressDistance && now - nearestTargetAt < LeftOutMilliseconds;
-        return nearing && (leftOut ? leftOutPlanned : now - offCellsSince < BorderMilliseconds);
+        return leftOutPlanned && left <= nearestTarget + ProgressDistance && now - nearestTargetAt < LeftOutMilliseconds;
     }
 
     // Aims at the farthest corner up to the next crossing's spot that a straight walk from player reaches, as the leg

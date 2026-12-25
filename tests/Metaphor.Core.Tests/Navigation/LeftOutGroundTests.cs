@@ -47,10 +47,11 @@ public sealed class LeftOutGroundTests
 
     private static float Across(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
 
-    // Walks from start to the goal in a straight line, 10 units each 16 ms, planning on graph where the follower asks,
-    // each plan taken 64 ms on: the plans asked for, and each aim with where the player was.
+    // Walks from start through each of ways in straight lines, 10 units each 16 ms, planning to goal on graph where the
+    // follower asks, each plan taken 64 ms on: the plans asked for, and each aim with where the player was. The follower
+    // is told what the player stands on unless told is false.
     private static (List<string> Asked, List<(Vector3 Player, Vector3 Aim)> Aims) Walk(
-        WalkGraph graph, Vector3 start, Vector3 goal)
+        WalkGraph graph, Vector3 start, Vector3 goal, Vector3[]? ways = null, bool told = true)
     {
         var planner = Planner(graph);
         var follower = new RouteFollower();
@@ -59,21 +60,27 @@ public sealed class LeftOutGroundTests
         var asked = new List<string>();
         var aims = new List<(Vector3, Vector3)>();
         (RoutePlan Plan, Vector3 From, long At)? pending = null;
-        var steps = (int)(Across(start, goal) / 10);
-        for (var i = 0; i < steps; i++)
+        var track = new List<Vector3>();
+        var from = start;
+        foreach (var way in ways ?? [goal])
+        {
+            var steps = (int)(Across(from, way) / 10);
+            track.AddRange(Enumerable.Range(0, steps).Select(step => Vector3.Lerp(from, way, (float)step / steps)));
+            from = way;
+        }
+        foreach (var (player, i) in track.Select((player, i) => (player, i)))
         {
             var now = i * 16L;
-            var player = Vector3.Lerp(start, goal, (float)i / steps);
             if (pending is { } done && now >= done.At)
             {
                 follower.Accept(done.Plan, done.From, now);
                 pending = null;
             }
-            var step = follower.Step(player, now, under: at => LeftOutGround.Under(graph, at));
+            var step = follower.Step(player, now, under: told ? at => LeftOutGround.Under(graph, at) : null);
             aims.Add((player, step.Aim ?? goal));
             if (step.Replan is { } why)
             {
-                asked.Add(why);
+                asked.Add($"{why} at {player.X:0},{player.Z:0}");
                 pending = (planner.Plan(Map, player, goal), player, now + 64);
             }
         }
@@ -129,6 +136,21 @@ public sealed class LeftOutGroundTests
         Assert.Contains(" cell=0:54,45 ", plan.Detail, StringComparison.Ordinal);
         Assert.Equal(At(54, 45).X, plan.Corners[0].X, 200f);
         Assert.DoesNotContain("left-out", plan.Detail, StringComparison.Ordinal);
+    }
+
+    // The player leaves the route round a wall's end for the wall itself and slides along it, in its border, away from the
+    // way round and back: each plan comes where it does with nothing told, not later (a wait there lost three virtual
+    // walks: Metaphor.FieldWalk's quests 41 and 98 and flag 0x3c31, build 548ddc95).
+    [Fact]
+    public void AlongAWallTheRouteIsPlannedAsWithNothingTold()
+    {
+        var graph = Graph((x, y) => x is < 55 or > 65 || y > 100);
+        Vector3[] ways = [At(58, 60), At(58, 30), At(57, 80), At(50, 104)];
+
+        var (asked, _) = Walk(graph, At(30, 60), Goal, ways);
+
+        Assert.NotEmpty(asked);
+        Assert.Equal(Walk(graph, At(30, 60), Goal, ways, told: false).Asked, asked);
     }
 
     // The ground past the patch lies 100 below (a drop) or 200 above (another floor), joined to the near side by a slope
@@ -223,5 +245,9 @@ public sealed class LeftOutGroundTests
         Assert.Equal(Footing.LeftOut, LeftOutGround.Under(graph, At(46, 45)));
         Assert.Equal(Footing.LeftOut, LeftOutGround.Under(graph, At(51, 45)));
         Assert.Equal(Footing.Border, LeftOutGround.Under(graph.Without(cell => cell.X < 40), At(39, 45)));
+        // Past the edge of a ledge whose margin, three cells, the graph blocks: a border still, and no further in.
+        var ledged = graph.Without(cell => cell.X is >= 37 and < 40);
+        Assert.Equal(Footing.Border, LeftOutGround.Under(ledged, At(44, 45)));
+        Assert.Equal(Footing.LeftOut, LeftOutGround.Under(ledged, At(46, 45)));
     }
 }

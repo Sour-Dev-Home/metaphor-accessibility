@@ -23,11 +23,11 @@ public enum Footing
 /// <summary>Ground the player can walk and the walking map leaves out (#2498): on a slope of f_0150_001 a patch about
 /// 1,100 units across, where each plan started at the nearest cell, first at the edge come in by, then at the far one,
 /// and the beacon swung back and forth (offline replay of the logged positions over the game's own file, game build
-/// 548ddc95). Within the agent's radius of a cell the map can't tell such a patch from a wall's border, so the start is
-/// chosen there as before. Farther in it is no wall's border, but the cells still don't say whether a wall stands
-/// between the player and a cell across the patch [NEEDS VERIFICATION by ear]: only a cell about level with the player
-/// counts, never one past other cells or past ground a prop, a ledge or a pushed spot blocks, and the ground between
-/// costs <see cref="WalkCost"/> times its length.</summary>
+/// 548ddc95). Within the agent's radius and a cell more of a cell the map can't tell such a patch from a wall's border,
+/// so the start is chosen there as before. Farther in it is no wall's border, but the cells still don't say whether a
+/// wall stands between the player and a cell across the patch [NEEDS VERIFICATION by ear]: only a cell about level with
+/// the player counts, never one past other cells or past ground a prop, a ledge or a pushed spot blocks, and the ground
+/// between costs <see cref="WalkCost"/> times its length.</summary>
 public static class LeftOutGround
 {
     /// <summary>How far, in cells, the edge across a patch is looked for: 1,280 units of 20-unit cells, so the far edge
@@ -43,13 +43,15 @@ public static class LeftOutGround
     public const float NearestLead = 5;
 
     /// <summary>The steepest rise or fall to a cell across, over the distance, beside the climb: more is a drop or
-    /// another floor. The patch of #2498 rises 0.2; the mod's own choice.</summary>
+    /// another floor. The climb logged over the patch of #2498 rose 205 over 943 units, 0.22; the mod's own
+    /// choice.</summary>
     public const float MaxGrade = 1 / 3f;
 
     private const int Directions = 64;
 
     /// <summary>What <paramref name="position"/> stands on. An island of at most <see cref="NavGaps.MaxStartIsland"/>
-    /// cells counts as none (#1580); a cell the graph blocks (a prop, a ledge's margin) counts as a border.</summary>
+    /// cells counts as none (#1580); near a cell the graph blocks (a prop, a ledge's margin) is a border as near any
+    /// other: past a ledge the drop itself is.</summary>
     public static Footing Under(WalkGraph graph, Vector3 position)
     {
         ArgumentNullException.ThrowIfNull(graph);
@@ -59,7 +61,7 @@ public static class LeftOutGround
         {
             return Footing.Cells;
         }
-        return graph.BlockedAt(position, vertical) ||
+        return graph.BlockedNear(position, vertical, graph.WallStartRadiusCells) ||
             graph.CellsNear(position, vertical, graph.WallStartRadiusCells).Any(cell => !OnIsland(graph, cell, islands))
             ? Footing.Border
             : Footing.LeftOut;

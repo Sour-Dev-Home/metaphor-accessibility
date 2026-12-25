@@ -147,11 +147,29 @@ public sealed class WalkGraph
     /// <summary>Whether the file has a walkable cell at <paramref name="position"/>, as <see cref="CellAt"/> looks for one,
     /// but this graph leaves out every such cell (<see cref="Without"/>, <see cref="Avoiding"/>): something is known to
     /// stand there.</summary>
-    internal bool BlockedAt(Vector3 position, float maxVertical) =>
-        blocked is not null && CellAt(position, maxVertical) is null &&
-        Column(position.X, file.Origin.X, round: false) is { } column &&
-        Column(position.Z, file.Origin.Z, round: false) is { } row &&
-        Nearest(column, row, position.Y, maxVertical, except: -1, withBlocked: true) is not null;
+    internal bool BlockedAt(Vector3 position, float maxVertical) => BlockedNear(position, maxVertical, radiusCells: 0);
+
+    /// <summary>As <see cref="BlockedAt"/>, of any column within <paramref name="radiusCells"/> of the position's.</summary>
+    internal bool BlockedNear(Vector3 position, float maxVertical, int radiusCells)
+    {
+        if (blocked is null || Column(position.X, file.Origin.X, round: false) is not { } column ||
+            Column(position.Z, file.Origin.Z, round: false) is not { } row)
+        {
+            return false;
+        }
+        for (var z = row - radiusCells; z <= row + radiusCells; z++)
+        {
+            for (var x = column - radiusCells; x <= column + radiusCells; x++)
+            {
+                if (Nearest(x, z, position.Y, maxVertical, except: -1) is null &&
+                    Nearest(x, z, position.Y, maxVertical, except: -1, withBlocked: true) is not null)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /// <summary>The cell <see cref="CellAt"/> gives, or failing that the nearest walkable cell within
     /// <paramref name="radiusCells"/> cells across (searched in rings outward, at most 32), or null.</summary>
