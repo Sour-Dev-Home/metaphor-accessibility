@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Metaphor.Features.Dialogue;
 
 /// <summary>The scene descriptions' capture probe lines (#1019, dev mode: the message log's <c>capture</c> lines):
@@ -15,6 +17,31 @@ public static class SceneProbe
             ? $"box:{SceneCards.Plain(label)}:{entry.Occurrence}"
             : entry.Type;
     }
+
+    /// <summary>Where <paramref name="entries"/> are, for a flag's line (#2494): their anchors, then their ids in the card
+    /// (<c>entry=cue:3</c>), which tell one of a movie's cues from another, and the time when one has it (<c>at=12.5</c>). An
+    /// entry whose id is missing, or holds anything but letters, digits and <c>_ : . -</c>, goes by its anchor.</summary>
+    public static string Places(IReadOnlyList<SceneEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        var at = entries.Select(entry => entry.At).FirstOrDefault(time => time is not null);
+        return $"anchor={string.Join(',', entries.Select(Anchor))} entry={string.Join(',', entries.Select(EntryId))}" +
+               (at is { } seconds ? string.Create(CultureInfo.InvariantCulture, $" at={seconds:0.###}") : "");
+    }
+
+    /// <summary>The id <see cref="Places"/> writes for an entry.</summary>
+    public static string EntryId(SceneEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.Id is { Length: > 0 } id && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or ':' or '.' or '-')
+            ? id
+            : Anchor(entry);
+    }
+
+    /// <summary>What became of a scene's silent opening (#2495): <c>scene-opening scene=e01_007_001 summary=said</c>;
+    /// <c>no-room</c> when the silence is too short for it, <c>voice</c> when a line or a voice came before it was said, and
+    /// <c>cut</c> when one stopped it.</summary>
+    public static string Opening(string scene, string summary) => $"scene-opening scene={scene} summary={summary}";
 
     /// <summary>A card was chosen as its scene's file compiled: <c>scene-card scene=e01_007_001 kind=evt
     /// anchors=orientation,box:MES_e01_007_001_005:1</c>.</summary>

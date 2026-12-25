@@ -47,6 +47,14 @@ public sealed class SceneCardImportTests
             """.ReplaceLineEndings("\n"),
             Trim(Export));
 
+    // #2495: the mod says a summary as its scene opens only when the card gives the silence there.
+    [Fact]
+    public void ASummaryKeepsItsRoom() =>
+        Assert.Contains("\"room\": 13.70", Trim("""
+            {"schema": "scene-card-v2", "scene": "e90_001_001", "kind": "evt", "entries": [
+              {"id": "orientation", "type": "orientation", "room": 13.70, "fits_chars": 200, "brief": "Dusk."}]}
+            """), StringComparison.Ordinal);
+
     [Fact]
     public void ATrimmedCardTrimsToItself()
     {

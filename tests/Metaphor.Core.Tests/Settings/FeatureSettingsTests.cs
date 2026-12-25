@@ -24,12 +24,13 @@ public sealed class FeatureSettingsTests
     }
 
     [Fact]
-    public void EveryFeatureAndCueIsOnByDefaultButTheTwoNoticeCues()
+    public void EveryFeatureAndCueIsOnByDefaultButTheNoticeAndStrikeCues()
     {
         Assert.All(SampleSettings.Catalogue.Features.Where(feature => !SettingKey.Of(feature).Testing),
             feature => Assert.True(ModSettings.Defaults.IsOn(feature)));
-        // #2486: the enemy noticed and gave-up sounds are off until the file turns them on; the rest play.
-        Cue[] off = [Cue.EnemyNoticed, Cue.EnemyGaveUp];
+        // #2486, #2501: the enemy noticed, gave-up and strike-in-reach sounds are off until the file turns them on; the
+        // rest play.
+        Cue[] off = [Cue.EnemyNoticed, Cue.EnemyGaveUp, Cue.StrikeInReach];
         Assert.All(Enum.GetValues<Cue>().Except(off), cue => Assert.Equal(new CueSetting(true, 100), ModSettings.Defaults.Sound(cue)));
         Assert.All(off, cue => Assert.Equal(new CueSetting(false, 100), ModSettings.Defaults.Sound(cue)));
     }

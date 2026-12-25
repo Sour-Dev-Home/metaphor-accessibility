@@ -113,7 +113,7 @@ public static partial class SettingsLayout
                 "sounds.hitWeak.on", "sounds.hitWeak.volume", "sounds.hitCritical.on", "sounds.hitCritical.volume",
                 "sounds.hitNulled.on", "sounds.hitNulled.volume", "sounds.hitResist.on", "sounds.hitResist.volume",
                 "sounds.hitMissed.on", "sounds.hitMissed.volume", "sounds.newArchetype.on",
-                "sounds.newArchetype.volume",
+                "sounds.newArchetype.volume", "sounds.linesNotSpoken.on", "sounds.linesNotSpoken.volume",
                 "limits.field.sonarLoudest",
                 "limits.field.sonarQuietest", "limits.field.soundSet", "field.sampledSounds"]),
         new(Sounds, "Hear the sounds",

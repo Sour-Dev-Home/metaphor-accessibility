@@ -5,8 +5,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Dialogue;
 
 /// <summary>The flag key (#1021, testing): during or right after a scene description, a press flags it in the report
-/// log for fixing. Each press within the window steps the flag on: too long, wrong, missing something, cleared, and
-/// round again; every step is logged, so the last line for a description is the flag that stands. The window is
+/// log for fixing. Each press within the window steps the flag on: too long, wrong, missing something, too early, too
+/// late (#2494), cleared, and round again; every step is logged, so the last line for a description is the flag that stands. The window is
 /// <see cref="WindowMilliseconds"/> after the description was said or the last press, since the mod can't tell when
 /// speech ends (#1424).</summary>
 [FeatureSetting<DialogueFeature>(DialogueFeature.DescriptionFlags)]
@@ -27,6 +27,8 @@ public sealed class DescriptionFlags
         ("too-long", "Flagged: too long"),
         ("wrong", "Flagged: wrong"),
         ("missing", "Flagged: missing something"),
+        ("too-early", "Flagged: too early"),
+        ("too-late", "Flagged: too late"),
         ("cleared", "Flag cleared"),
     ];
 
@@ -35,7 +37,7 @@ public sealed class DescriptionFlags
     private readonly IAnnouncer announcer;
     private readonly Lock gate = new();
     private string? scene;
-    private string anchors = "";
+    private string places = "";
     private long lastAt;
     private int kind = -1;
 
@@ -69,7 +71,7 @@ public sealed class DescriptionFlags
         lock (gate)
         {
             this.scene = scene;
-            anchors = string.Join(',', entries.Select(SceneProbe.Anchor));
+            places = SceneProbe.Places(entries);
             lastAt = milliseconds();
             kind = -1;
         }
@@ -97,7 +99,7 @@ public sealed class DescriptionFlags
             {
                 kind = (kind + 1) % Kinds.Length;
                 lastAt = now;
-                line = $"description-flag scene={scene} anchor={anchors} kind={Kinds[kind].Kind}";
+                line = $"description-flag scene={scene} {places} kind={Kinds[kind].Kind}";
                 said = Kinds[kind].Said;
             }
         }
@@ -120,7 +122,8 @@ public sealed class DescriptionFlags
         return name is null
             ? null
             : $"Press {name} during a description, or up to 30 seconds after, to flag it: once for too long, twice for " +
-              "wrong, three times for missing something, four times to clear.";
+              "wrong, three times for missing something, four times for too early, five times for too late, six times " +
+              "to clear.";
     }
 }
 

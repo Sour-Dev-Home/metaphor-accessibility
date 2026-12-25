@@ -62,7 +62,7 @@ public static class ModComposition
         // The speech policy (#1326), testing: each line's kind, not its call, decides whether it cuts or waits. A stop
         // drops its waiting lines.
         // The speech timing log (#1462), in every build: each line's queue, start, end, cut and drop, and the presses.
-        var timing = SpeechTimingWiring.Open(modFolder, stoppable.Progress, modLog);
+        var timing = SpeechTimingWiring.Open(modFolder, stoppable.Progress, modLog, cues);
         stoppable.Timing = timing;
         // The scene hold (#1705), behind the voice hold's setting, between the policy and the speech: status lines wait
         // while a scene runs, until the player roams with the controls unlocked. The field reads come later, below.
@@ -234,6 +234,11 @@ public static class ModComposition
         context.Provide(field);
         // The dialogue reads free roam too, to end its scene (#1408); it can't see the field's types.
         context.Provide(new FreeRoamNow(field.InFreeRoam));
+        // For a scene's silent opening (#2495): the controller's playing byte, or the length it gives a clip, since either
+        // alone has missed voices (docs/findings/event-start-and-voice-end-signals.md). Its own clock, told no lines, as the
+        // opening has none; it is read only while a summary waits or is said there. Unread counts as a voice.
+        var openingVoice = new DialogueVoiceClock(reads.Clock, reads.VoiceWithNoLine);
+        context.Provide(new VoicePlayingNow(() => openingVoice.Playing() || reads.VoiceWithNoLine() is not { Playing: false }));
         // The key list closes when the player loses the controls or the map changes (#2074).
         context.Provide(new FieldControlNow(() => field.InFreeRoam() && !field.InputLocked(), field.MapId));
         // The playing BGM, for the cues that follow the music (#1615).

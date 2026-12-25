@@ -222,7 +222,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `choiceDelay` | A reply choice's options waiting until they are on screen, not said straight after the prompt. Needs `dialogue`. | `true` |
 | `windowCloseStop` | A closed dialogue window stopping the line still being spoken. Needs `dialogue`. | `true` |
 | `dialogueKeys` | In dialogue, the keys that stop the speech, say who is speaking and say the line on screen, with the reader on or off. | `true` |
-| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary after the scene's first unvoiced line, the description of what is on screen when you press the details key (F3, or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details key after. The repeat key reads a description again. Needs `dialogue`. | `true` |
+| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary as the scene opens when it starts in a silence long enough for it, else after the scene's first unvoiced line; the description of what is on screen when you press the details key (F3, or R3 on the pad) during the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's recap on the details key after it, with its description before it plays only when the movie does not pause for its descriptions (`movieCuePauses`). The repeat key reads a description again. Needs `dialogue`. | `true` |
 | `messageLog` | The game's message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move through it. | `true` |
 | `speakerOncePerScene` | In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when you can walk freely again. Needs `dialogue`. | `true` |
 | `narration` | The day count ("1 day remains") and the narration that opens a place, said without a speaker, after the line being said rather than over it. Needs `dialogue`. | `true` |
@@ -244,7 +244,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `screenKeysOnOpen` | The first time a menu screen opens, after its own line, the game's keys for that screen, in the button names of the device you last used; "Replay tips" says them again. The mod's own keys are the first-time tip `menuKeysOnOpen` says; the screen keys key says both. | `true` |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
 | `battleReserveHealth` | On the battle Party screen's reserve list, each ally's HP, MP and front or back row after their name. Needs `battlePartyScreen`. | `true` |
-| `descriptionFlags` | The flag key (8) for scene descriptions: press it during or up to 30 seconds after a description to note it in the report log for fixing. Once is too long, twice wrong, three times missing something, four times clears the flag. Needs `sceneDescriptions`. | `true` |
+| `descriptionFlags` | The flag key (8) for scene descriptions: press it during or up to 30 seconds after a description to note it in the report log for fixing. Once is too long, twice wrong, three times missing something, four times too early, five times too late, six times clears the flag. Needs `sceneDescriptions`. | `true` |
 | `repeatLoot` | The repeat key (R, or X on the pad) says a chest's item description again, for up to 30 seconds after the loot screen said it. The game still gets the key. Needs `dialogue`. | `true` |
 | `repeatRow` | The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration included, but not while Key Configuration waits for a key to bind. The game still gets the key. On an opened quest, where the game's Jump to Map is on the same button, it says nothing; R, or the key you set, still repeats there. Needs `dialogue`. | `true` |
 | `movieCuePauses` | In an animated cutscene with descriptions, the movie waits at each essential described moment while its description is read, with no summary before it. It does not wait at a minor detail: press the details key (F3, or R3 on the pad) while the movie plays to pause it and hear the latest one since it last waited. The movie goes on when you press Confirm (Enter or Space, or A on the pad) or the details key, or by itself after a minute. While it waits no other press reaches the game; to skip the movie, let it go on, then press Menu or Escape. Needs `sceneDescriptions`. | `true` |
@@ -315,7 +315,7 @@ the game.
 | `routeAroundStuck` | While the guidance beep guides, pushing into something the walking map misses, so the blocked bump plays, marks the spot just ahead as blocked until you leave the area, and the route goes round it. Pushing into a wall the map knows marks nothing. Still being tested. | testing, off |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Its items are their own setting, `fieldResultItems`. | `true` |
 | `fieldResultItems` | With the Field Result box on, adds the items a field defeat gave to its line: "Items: Healing Herb, 2 Copper Ore". Still being tested. | testing, off |
-| `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. | `true` |
+| `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Silent until you turn on its sound, `sounds.strikeInReach`, which is off by default. | `true` |
 | `squadBattleCue` | A low call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved away. The distance is in `limits`; its sound has its own key in `sounds`. Still being tested. | testing, off |
 | `enemyClose` | Says "Enemy close, left" when a field enemy that isn't stunned comes within the range in `limits`, or is about to see you, so you can stop before a sneaking section's enemy spots you. Once per approach, then "Clear" when every one has moved away. Auto-walk pauses while it lasts ("Auto-walk paused, enemy close") and walks on by itself after ("Clear, auto-walk on"); the walk key or chord still stops it. For now only in the mine's sneak-past (map 145), where being seen sends you back, and in three later sneaking stretches (maps 212, 215 and 217), where being seen starts a fight. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
@@ -402,7 +402,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `mark` | The mark key wrote a marker. | on, volume 100 |
 | `enemyNoticed` | A field enemy noticed you, from its side. Off unless you turn it on. Needs `field.enemyAwareness`. | off, volume 100 |
 | `enemyGaveUp` | A field enemy gave up the search, from its side. Off unless you turn it on. Needs `field.enemyAwareness`. | off, volume 100 |
-| `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Needs `field.strikeReach`. | on, volume 100 |
+| `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Off unless you turn it on. Needs `field.strikeReach`. | off, volume 100 |
 | `squadBattleInReach` | A field enemy is close enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`. | on, volume 100 |
 | `sidePath` | An opening on the left or right, from its side, or a fork, in the middle. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
 | `deadEnd` | The floor ends a few steps ahead with no way on. Needs `field.sidePaths` with `field.sidePathSound` set to cue. | on, volume 100 |
@@ -412,6 +412,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `hitResist` | An action was resisted, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `hitMissed` | An action missed. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `newArchetype` | A member gained an archetype, as its line is queued. Needs `speech.newArchetype`. | on, volume 100 |
+| `linesNotSpoken` | NVDA takes the mod's lines but isn't speaking them, most likely in sleep mode. At most once a minute, until it speaks again. | on, volume 100 |
 
 ## Limits
 
@@ -840,6 +841,8 @@ read as one list, without its group names.
   - `sounds.hitMissed.volume`
   - `sounds.newArchetype.on`
   - `sounds.newArchetype.volume`
+  - `sounds.linesNotSpoken.on`
+  - `sounds.linesNotSpoken.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`

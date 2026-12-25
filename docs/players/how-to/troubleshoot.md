@@ -22,12 +22,14 @@ If you hear the first message, the install worked. Hearing nothing at all is the
 
 ## No speech
 
-You started the game and heard no message from the mod, or the mod stopped speaking.
+You started the game and heard no message from the mod, or the mod stopped speaking. If you hear two short rings now and then, go to
+[Two rings and no speech](#two-rings-and-no-speech).
 
 1. Start the game from the desktop shortcut "Metaphor ReFantazio with accessibility", not from Steam. The
    install guide starts the game only from that shortcut.
 2. Check that your screen reader is running before you start the game. The mod speaks through NVDA, JAWS or ZoomText,
-   and through Windows' own voice when none of them is running.
+   and through Windows' own voice when none of them is running. With NVDA, check that sleep mode is off in the game
+   window: [Two rings and no speech](#two-rings-and-no-speech) gives the keys.
 3. Press `T` while a dialogue line is on screen. The mod may be switched off: it says "Automatic speech on" or
    "Automatic speech off". `T` works only while a dialogue window is open.
 4. Run the installer again, as in [Install the mod](install-the-mod.md#install-with-the-spoken-installer). It ends
@@ -39,6 +41,19 @@ You started the game and heard no message from the mod, or the mod stopped speak
 5. If the check finds nothing wrong and the mod is still silent, [report it](#report-it).
 6. If the only thing wrong is that a PlayStation or Switch pad does nothing,
    [use it through Steam Input](use-a-playstation-or-switch-pad.md).
+
+## Two rings and no speech
+
+The mod spoke before, now you hear nothing from it but two short rings, like an old telephone, now and then. The rings
+mean NVDA takes the mod's lines but isn't speaking them.
+
+1. The likely cause is NVDA's sleep mode, which silences NVDA in one program only. In the game window, press
+   `NVDA+Shift+S`, or `NVDA+Shift+Z` on NVDA's laptop keyboard layout. NVDA then says that sleep mode is off.
+2. If NVDA says sleep mode is on, it was off before: press the same keys again.
+3. If it still doesn't speak, NVDA's speech may be off everywhere. Press `NVDA+S` until you hear NVDA talk.
+
+The rings stop once NVDA speaks again. To turn them off, turn off "Lines not spoken sound" in the mod's settings menu,
+in Sounds and volume.
 
 ## The mod did not load
 

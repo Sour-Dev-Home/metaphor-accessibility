@@ -53,7 +53,8 @@ public static class SoundLibraryEntries
             "a field enemy is in reach of your strike",
             "A field enemy came within reach of your strike, in front of you: attack now and the strike lands. Three " +
             "quick high notes climbing an octave, from the enemy's side. With navigation sound files on and sound set " +
-            "1 or 3 they are bright bell strokes; this plays that sound.",
+            "1 or 3 they are bright bell strokes; this plays that sound. Off, here too, until you turn on Strike in " +
+            "reach sound.",
             Cue: Cue.StrikeInReach,
             SampleFile: "strike-in-reach.wav"),
         Cue.SquadBattleInReach => new(
@@ -112,6 +113,13 @@ public static class SoundLibraryEntries
             "A party member gained an archetype, as the line that names it is queued, with new archetypes on. A " +
             "major chord climbed quickly, a breath, then the top note: a small fanfare.",
             Cue: Cue.NewArchetype),
+        Cue.LinesNotSpoken => new(
+            "Lines not spoken",
+            "NVDA isn't speaking the mod's lines",
+            "NVDA takes the mod's lines but isn't speaking them, most likely because its sleep mode " +
+            "is on in the game window. To turn it off, press NVDA, Shift and S in the game window, or NVDA, Shift and " +
+            "Z on the laptop layout. Two short rings, like an old telephone, at most once a minute.",
+            Cue: Cue.LinesNotSpoken),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 

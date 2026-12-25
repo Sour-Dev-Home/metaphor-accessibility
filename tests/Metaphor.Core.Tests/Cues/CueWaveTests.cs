@@ -10,11 +10,24 @@ public sealed class CueWaveTests
 
     [Theory]
     [MemberData(nameof(EveryCue))]
-    public void EveryCueIsWellUnder200Milliseconds(Cue cue)
+    public void EveryCueIsWellUnder200MillisecondsButTheLinesNotSpokenWarning(Cue cue)
     {
         var samples = CueWave.Samples(CueCatalogue.For(cue), 100);
 
-        Assert.InRange(samples.Length * 1000 / CueWave.SampleRate, 50, 150);
+        // The lines-not-spoken warning (#2502) is long on purpose: nothing is being spoken for it to hold up.
+        var (least, most) = cue == Cue.LinesNotSpoken ? (600, 700) : (50, 150);
+        Assert.InRange(samples.Length * 1000 / CueWave.SampleRate, least, most);
+    }
+
+    [Fact]
+    public void TheLinesNotSpokenWarningRingsTwiceWhereNoOtherCueRepeatsABurst()
+    {
+        var steps = CueCatalogue.For(Cue.LinesNotSpoken).Steps;
+        var gap = steps.ToList().FindIndex(step => step.Hertz == 0);
+
+        Assert.Equal(steps.Take(gap), steps.Skip(gap + 1));
+        Assert.True(gap >= 8, $"a burst of {gap} notes");
+        Assert.True(steps[gap].Milliseconds >= 100);
     }
 
     [Theory]

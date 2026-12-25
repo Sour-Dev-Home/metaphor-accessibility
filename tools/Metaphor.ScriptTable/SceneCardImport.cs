@@ -5,7 +5,8 @@ using System.Text.Json;
 namespace Metaphor.ScriptTable;
 
 /// <summary>Trims a scene card gpu-fleet exported (ADR 0027) to what the mod ships (#2493): the fields the mod reads,
-/// with the schema and each entry's id so a description can be traced back. A pipeline field is dropped, and
+/// with the schema and each entry's id so a description can be traced back; <c>room</c>, a scene's silent opening (#2495), only on a
+/// summary. A pipeline field is dropped, and
 /// <c>full</c> stays only where there is no <c>brief</c>. An entry of a type the mod doesn't play is left out. Text, times and importance pass unchanged.</summary>
 public static class SceneCardImport
 {
@@ -74,7 +75,7 @@ public static class SceneCardImport
                 var text = Text(entry, "brief") is not null ? "brief" : "full";
                 Require(Text(entry, text) is not null, $"entry {number} has no brief or full text");
                 writer.WriteStartObject();
-                Copy(entry, [.. EntryFields, text], writer);
+                Copy(entry, type == "orientation" ? [.. EntryFields, "room", text] : [.. EntryFields, text], writer);
                 writer.WriteEndObject();
             }
             Require(kept > 0, "it has no entry the mod plays");

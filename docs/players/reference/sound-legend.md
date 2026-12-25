@@ -138,10 +138,10 @@ With `field.enemyAwareness`, from the side the enemy is on, each with its own se
 
 With `field.strikeReach`, from the side the enemy is on:
 
-- **Strike in reach** (`sounds.strikeInReach`): three quick high notes climbing an octave, once when a field enemy
-  comes within reach of your strike in front of you. Attack then and the first strike lands. It plays again only after
-  the enemy has left your reach. With `soundFiles` on in sound set 1 or 3 the notes are bright bell strokes; in set 2
-  they are plain notes.
+- **Strike in reach** (`sounds.strikeInReach`, off unless you turn it on): three quick high notes climbing an octave,
+  once when a field enemy comes within reach of your strike in front of you. Attack then and the first strike lands. It
+  plays again only after the enemy has left your reach. With `soundFiles` on in sound set 1 or 3 the notes are bright
+  bell strokes; in set 2 they are plain notes.
 
 With `field.squadBattleCue` (testing), from the side the enemy is on:
 
@@ -217,6 +217,19 @@ When a party member gains an archetype, with `speech.newArchetype` on, the mod p
 short breath, then C6 (`sounds.newArchetype`), then says "New archetype" and its name. It is the only sound that climbs
 a major chord, and it sits in the middle, below the strike-in-reach climb. Several archetypes or members gained at once
 play it once.
+
+## Lines not spoken
+
+Two short rings, like an old telephone, a little over half a second in all (`sounds.linesNotSpoken`, on by default). It
+means NVDA takes the mod's lines but isn't speaking them, most likely because its sleep mode is on in the
+game window. To turn sleep mode off, press `NVDA+Shift+S` in the game window (`NVDA+Shift+Z` on the laptop layout).
+More in [troubleshooting](../how-to/troubleshoot.md#two-rings-and-no-speech).
+
+It plays anywhere in the game, in menus and scenes too, after three long lines running that NVDA took and never began to
+speak. A line you stopped, or pressed something within a second of, doesn't count. While lines
+still go unspoken it plays again, at most once a minute, and it stops once speech is back. It works only with NVDA, and only in versions that can tell the mod
+whether they are speaking. It needs to have heard NVDA speak at least once since the game started.
+`[NEEDS VERIFICATION]` by ear.
 
 ## Not described
 

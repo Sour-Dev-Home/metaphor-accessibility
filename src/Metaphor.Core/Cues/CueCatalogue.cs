@@ -32,8 +32,9 @@ public enum Cue
 
     /// <summary>A field enemy came within the strike's reach in front of the player (#186): three quick notes rising an
     /// octave, bright and short.</summary>
-    [SettingKey("sounds", "strikeInReach", "Strike in reach sound", Description = "A field enemy is in reach of your " +
-        "strike, in front of you, from its side. Needs `field.strikeReach`.")]
+    [SettingKey("sounds", "strikeInReach", "Strike in reach sound", OffByDefault = true, Description = "A field " +
+        "enemy is in reach of your strike, in front of you, from its side. Off unless you turn it on. Needs " +
+        "`field.strikeReach`.")]
     StrikeInReach,
 
     /// <summary>A field enemy came within reach of the Squad Battle engage (#1583): a low note twice, then a fifth up,
@@ -85,6 +86,12 @@ public enum Cue
     [SettingKey("sounds", "newArchetype", "New archetype sound", Description = "A member gained an archetype, as its " +
         "line is queued. Needs `speech.newArchetype`.")]
     NewArchetype,
+
+    /// <summary>The screen reader takes the mod's lines but speaks none (#2502, <c>UnspokenSpeech</c>): two bursts of a
+    /// fast ring, like an old telephone, the only long cue.</summary>
+    [SettingKey("sounds", "linesNotSpoken", "Lines not spoken sound", Description = "NVDA takes the mod's " +
+        "lines but isn't speaking them, most likely in sleep mode. At most once a minute, until it speaks again.")]
+    LinesNotSpoken,
 }
 
 /// <summary>One note of a cue: a sine at <paramref name="Hertz"/> for <paramref name="Milliseconds"/>.</summary>
@@ -161,6 +168,14 @@ public static class CueCatalogue
         new ToneStep(523, 30), new ToneStep(659, 30), new ToneStep(784, 30), new ToneStep(0, 15),
         new ToneStep(1047, 45)]);
 
+    // D-sharp 5 and G5 in turn, 25 ms each, ten in a burst, two bursts 150 ms apart: 650 ms, an old telephone ringing
+    // twice (#2502). Over four times as long as any other cue, since no line is being spoken for it to hold up;
+    // that and its two bursts tell it from the notice's single high see-saw and the critical's trill.
+    private static readonly CueTone LinesNotSpoken = new([.. Ring, new ToneStep(0, 150), .. Ring]);
+
+    private static IEnumerable<ToneStep> Ring =>
+        Enumerable.Range(0, 10).Select(n => new ToneStep(n % 2 == 0 ? 622 : 784, 25));
+
     /// <summary>The notes <paramref name="cue"/> plays.</summary>
     public static CueTone For(Cue cue) => cue switch
     {
@@ -179,6 +194,7 @@ public static class CueCatalogue
         Cue.HitResist => HitResist,
         Cue.HitMissed => HitMissed,
         Cue.NewArchetype => NewArchetype,
+        Cue.LinesNotSpoken => LinesNotSpoken,
         _ => throw new ArgumentOutOfRangeException(nameof(cue)),
     };
 }
