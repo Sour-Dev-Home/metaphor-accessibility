@@ -48,7 +48,7 @@
       "seq": 6,
       "at": 67.73,
       "importance": "essential",
-      "brief": "Old man dies; blond stands."
+      "brief": "Old man dies; the blond stands."
     },
     {
       "id": "silent:6",
@@ -71,7 +71,7 @@
       "type": "cue",
       "seq": 9,
       "at": 95.36,
-      "importance": "essential",
+      "importance": "detail",
       "brief": "An Elder nobleman appears."
     },
     {
@@ -87,7 +87,7 @@
       "type": "cue",
       "seq": 11,
       "at": 103.73,
-      "importance": "essential",
+      "importance": "detail",
       "brief": "They all face the bed."
     },
     {
@@ -95,7 +95,7 @@
       "type": "cue",
       "seq": 12,
       "at": 112.033,
-      "importance": "essential",
+      "importance": "detail",
       "brief": "Dead man, bloody mouth; elder stern."
     },
     {
@@ -103,7 +103,7 @@
       "type": "cue",
       "seq": 13,
       "at": 121.83,
-      "importance": "detail",
+      "importance": "essential",
       "brief": "A caped blond figure walks into the hall. A stern Elder nobleman gazes aside."
     },
     {
@@ -111,7 +111,7 @@
       "type": "cue",
       "seq": 14,
       "at": 131.24,
-      "importance": "detail",
+      "importance": "essential",
       "brief": "The blond man bows courteously."
     },
     {
