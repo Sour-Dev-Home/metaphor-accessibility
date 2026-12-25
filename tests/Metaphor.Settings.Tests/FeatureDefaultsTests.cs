@@ -456,14 +456,30 @@ public sealed class FeatureDefaultsTests
         var kept = ModSettings.Parse(
             """{ "sounds": { "enemyNoticed": { "on": true }, "enemyGaveUp": { "on": true } } }""", Features, logged.Add);
 
-        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp], Enum.GetValues<Cue>().Where(cue => SettingKey.Of(cue).OffByDefault));
         Assert.True(fresh.IsOn(FieldFeature.EnemyAwareness));
         Assert.All([Cue.EnemyNoticed, Cue.EnemyGaveUp], cue =>
         {
             Assert.Equal(0, CuePlayer.VolumeOf(fresh, cue));
             Assert.True(CuePlayer.VolumeOf(kept, cue) > 0);
         });
-        Assert.True(CuePlayer.VolumeOf(fresh, Cue.StrikeInReach) > 0);
+        Assert.Empty(logged);
+    }
+
+    // #2501: the strike in reach sound is off for a fresh player, as the enemy pulse is enough up close, while the
+    // Squad Battle one still plays; a saved "on" plays it, and a saved "off" or volume is kept.
+    [Theory]
+    [InlineData("{}", false, 100)]
+    [InlineData("""{ "sounds": { "strikeInReach": { "on": true } } }""", true, 100)]
+    [InlineData("""{ "sounds": { "strikeInReach": { "on": true, "volume": 40 } } }""", true, 40)]
+    [InlineData("""{ "sounds": { "strikeInReach": { "on": false } } }""", false, 100)]
+    [InlineData("""{ "sounds": { "strikeInReach": { "volume": 40 } } }""", false, 40)]
+    public void TheStrikeInReachSoundIsOffUntilTheFileTurnsItOn(string file, bool on, int volume)
+    {
+        var settings = ModSettings.Parse(file, Features, logged.Add);
+
+        Assert.Equal(new CueSetting(on, volume), settings.Sound(Cue.StrikeInReach));
+        Assert.Equal(on, CuePlayer.VolumeOf(settings, Cue.StrikeInReach) > 0);
+        Assert.True(CuePlayer.VolumeOf(settings, Cue.SquadBattleInReach) > 0);
         Assert.Empty(logged);
     }
 

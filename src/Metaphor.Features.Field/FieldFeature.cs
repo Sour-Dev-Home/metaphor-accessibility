@@ -183,8 +183,8 @@ public enum FieldFeature
     /// <summary>The cue when a field enemy comes within the strike's reach in front of you (#186).</summary>
     [SettingKey("field", "strikeReach", "Strike in reach", Order = 2155, Description = "A short " +
         "bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so " +
-        "attacking now lands the first strike. Once per approach: again only after it has left your reach. Its " +
-        "sound has its own key in `sounds`.")]
+        "attacking now lands the first strike. Once per approach: again only after it has left your reach. Silent " +
+        "until you turn on its sound, `sounds.strikeInReach`, which is off by default.")]
     StrikeReach,
 
     /// <summary>The cue when a field enemy comes within reach of the game's Squad Battle engage (#1583).</summary>
