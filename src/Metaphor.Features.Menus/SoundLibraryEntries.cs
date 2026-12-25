@@ -113,6 +113,13 @@ public static class SoundLibraryEntries
             "A party member gained an archetype, as the line that names it is queued, with new archetypes on. A " +
             "major chord climbed quickly, a breath, then the top note: a small fanfare.",
             Cue: Cue.NewArchetype),
+        Cue.LinesNotSpoken => new(
+            "Lines not spoken",
+            "NVDA isn't speaking the mod's lines",
+            "NVDA takes the mod's lines but isn't speaking them, most likely because its sleep mode " +
+            "is on in the game window. To turn it off, press NVDA, Shift and S in the game window, or NVDA, Shift and " +
+            "Z on the laptop layout. Two short rings, like an old telephone, at most once a minute.",
+            Cue: Cue.LinesNotSpoken),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 

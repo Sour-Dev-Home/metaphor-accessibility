@@ -49,6 +49,7 @@ public sealed class SpeechTiming : IDisposable
     private readonly bool enabled;
     private readonly ConditionalWeakTable<Announcement, Entry> entries = new();
     private readonly List<Entry> unfinished = [];
+    private readonly UnspokenSpeech unspoken;
     private long nextId;
     private long lastSent;
     private bool? tells;
@@ -84,6 +85,7 @@ public sealed class SpeechTiming : IDisposable
         this.startMilliseconds = startMilliseconds;
         this.enabled = enabled;
         origin = clock.GetTimestamp();
+        unspoken = new UnspokenSpeech(clock);
     }
 
     /// <summary>A timing log that records nothing, for speech with no log.</summary>
@@ -94,13 +96,25 @@ public sealed class SpeechTiming : IDisposable
     /// <see cref="SpeechContexts.Other"/>.</summary>
     public Func<Announcement, string> Context { get; set; } = _ => SpeechContexts.Other;
 
+    /// <summary>Told when the backend takes the mod's lines and is never heard speaking them (<see cref="UnspokenSpeech"/>,
+    /// #2502), on the poll's thread. It doesn't depend on the log: with none that opens, the poll runs all the same.
+    /// </summary>
+    public Action Unspoken { get; set; } = () => { };
+
+    /// <summary>Whether <see cref="Unspoken"/> is for the backend speaking now, read at each poll; always until set.
+    /// </summary>
+    public Func<bool> UnspokenApplies { get; set; } = () => true;
+
     /// <summary>Starts a fresh log in <paramref name="folder"/>, keeping the last run's as
-    /// <see cref="PreviousFileName"/>; <see cref="None"/> when it can't be opened.</summary>
+    /// <see cref="PreviousFileName"/>. When it can't be opened nothing is written, but <see cref="Unspoken"/> still
+    /// warns. <paramref name="clock"/> is the system's by default.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A timing log must never stop the mod.")]
     [SuppressMessage("Reliability", "CA2000", Justification = "Lives as long as the game process.")]
     public static SpeechTiming Open(
-        string folder, ISpeechProgress progress, Func<string, string> clean, long startMilliseconds)
+        string folder, ISpeechProgress progress, Func<string, string> clean, long startMilliseconds,
+        TimeProvider? clock = null)
     {
+        clock ??= TimeProvider.System;
         try
         {
             var path = Path.Combine(folder, FileName);
@@ -113,14 +127,14 @@ public sealed class SpeechTiming : IDisposable
             {
                 AutoFlush = true,
             };
-            return new SpeechTiming(writer.WriteLine, progress, TimeProvider.System, clean, startMilliseconds)
+            return new SpeechTiming(writer.WriteLine, progress, clock, clean, startMilliseconds)
             {
                 owned = writer,
             };
         }
         catch (Exception)
         {
-            return None;
+            return new SpeechTiming(_ => { }, progress, clock, clean, startMilliseconds);
         }
     }
 
@@ -197,6 +211,7 @@ public sealed class SpeechTiming : IDisposable
                 Write($"sent id={entry.Id} ahead={unfinished.Count}");
             }
             lastSent = clock.GetTimestamp();
+            unspoken.Sent(line.Text.Length, behind: unfinished.Count > 0);
             unfinished.Add(entry);
             if (!disposed)
             {
@@ -217,6 +232,7 @@ public sealed class SpeechTiming : IDisposable
         {
             Forget();
             CutAll(cause);
+            unspoken.Excused();
         }
     }
 
@@ -230,6 +246,7 @@ public sealed class SpeechTiming : IDisposable
         lock (gate)
         {
             Write($"press n={count}");
+            unspoken.Excused();
         }
     }
 
@@ -238,20 +255,44 @@ public sealed class SpeechTiming : IDisposable
     public void Check()
     {
         bool? speaking;
+        var applies = true;
         try
         {
             speaking = progress.IsSpeaking();
+            applies = UnspokenApplies();
         }
         catch (Exception)
         {
             speaking = null;
         }
+        if (!Polled(speaking, applies))
+        {
+            return;
+        }
+        try
+        {
+            Unspoken();
+        }
+        catch (Exception)
+        {
+            // A warning that can't be given changes nothing.
+        }
+    }
+
+    // Logs the lines the poll's answer ends, and says whether the warning is due (UnspokenSpeech).
+    private bool Polled(bool? speaking, bool applies)
+    {
         lock (gate)
         {
             if (disposed)
             {
-                return;
+                return false;
             }
+            if (!applies)
+            {
+                unspoken.NotForThisBackend();
+            }
+            var warn = applies && speaking is { } heard && unspoken.Polled(heard);
             var tell = speaking is not null;
             if (tells != tell)
             {
@@ -259,21 +300,21 @@ public sealed class SpeechTiming : IDisposable
                 Write($"progress tell={(tell ? "yes" : "no")}");
             }
             Forget();
-            if (unfinished.Count == 0 || speaking is null)
-            {
-                StopPoll();
-                return;
-            }
             if (speaking == true)
             {
                 heardSpeaking = clock.GetTimestamp();
             }
-            else if (clock.GetElapsedTime(lastSent) >= PacedBackend.Settle)
+            else if (speaking == false && unfinished.Count > 0 && clock.GetElapsedTime(lastSent) >= PacedBackend.Settle)
             {
                 Write($"finished ids={Ids()}");
                 unfinished.Clear();
+            }
+            // With nothing left to end, the poll goes on only to hear a voice that starts late.
+            if (speaking is null || (unfinished.Count == 0 && !unspoken.Waiting))
+            {
                 StopPoll();
             }
+            return warn;
         }
     }
 

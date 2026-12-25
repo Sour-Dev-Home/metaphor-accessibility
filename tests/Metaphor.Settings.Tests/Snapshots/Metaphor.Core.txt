@@ -10,6 +10,7 @@ sounds.hitMissed | Missed hit sound | on | done
 sounds.hitNulled | Nulled hit sound | on | done
 sounds.hitResist | Resisted hit sound | on | done
 sounds.hitWeak | Weak hit sound | on | done
+sounds.linesNotSpoken | Lines not spoken sound | on | done
 sounds.mark | Mark sound | on | done
 sounds.newArchetype | New archetype sound | on | done
 sounds.sidePath | Side path sound | on | done

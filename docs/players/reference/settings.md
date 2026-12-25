@@ -412,6 +412,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `hitResist` | An action was resisted, after the hit sound. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `hitMissed` | An action missed. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `newArchetype` | A member gained an archetype, as its line is queued. Needs `speech.newArchetype`. | on, volume 100 |
+| `linesNotSpoken` | NVDA takes the mod's lines but isn't speaking them, most likely in sleep mode. At most once a minute, until it speaks again. | on, volume 100 |
 
 ## Limits
 
@@ -840,6 +841,8 @@ read as one list, without its group names.
   - `sounds.hitMissed.volume`
   - `sounds.newArchetype.on`
   - `sounds.newArchetype.volume`
+  - `sounds.linesNotSpoken.on`
+  - `sounds.linesNotSpoken.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`

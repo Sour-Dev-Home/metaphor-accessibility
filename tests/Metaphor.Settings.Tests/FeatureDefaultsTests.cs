@@ -483,6 +483,19 @@ public sealed class FeatureDefaultsTests
         Assert.Empty(logged);
     }
 
+    // #2502: on for everyone, since a player who needs it can't hear why; its own switch turns it off.
+    [Theory]
+    [InlineData("{}", true)]
+    [InlineData("""{ "sounds": { "linesNotSpoken": { "on": false } } }""", false)]
+    [InlineData("""{ "soundCues": false }""", false)]
+    public void TheLinesNotSpokenWarningIsOnUnlessTheFileTurnsItOff(string file, bool heard)
+    {
+        var settings = ModSettings.Parse(file, Features, logged.Add);
+
+        Assert.Equal(heard, CuePlayer.VolumeOf(settings, Cue.LinesNotSpoken) > 0);
+        Assert.Empty(logged);
+    }
+
     public static TheoryData<string, Enum> OneOff => new()
     {
         { """{ "speech": { "dialogue": false } }""", DialogueFeature.Dialogue },

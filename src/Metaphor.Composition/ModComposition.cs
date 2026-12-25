@@ -62,7 +62,7 @@ public static class ModComposition
         // The speech policy (#1326), testing: each line's kind, not its call, decides whether it cuts or waits. A stop
         // drops its waiting lines.
         // The speech timing log (#1462), in every build: each line's queue, start, end, cut and drop, and the presses.
-        var timing = SpeechTimingWiring.Open(modFolder, stoppable.Progress, modLog);
+        var timing = SpeechTimingWiring.Open(modFolder, stoppable.Progress, modLog, cues);
         stoppable.Timing = timing;
         // The scene hold (#1705), behind the voice hold's setting, between the policy and the speech: status lines wait
         // while a scene runs, until the player roams with the controls unlocked. The field reads come later, below.
