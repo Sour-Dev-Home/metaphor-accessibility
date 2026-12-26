@@ -72,4 +72,9 @@ public interface IRoutePlanner
     /// <summary>Whether <see cref="Straight"/> can say yes now: the beep's straight aim is on (#2457). While it isn't, the
     /// beacon's route is followed with no straight walks at all, as before them.</summary>
     bool StraightAim => false;
+
+    /// <summary>What <paramref name="at"/> on map <paramref name="mapId"/> stands on, by the cells this planner plans on
+    /// (#2498, <see cref="LeftOutGround"/>). Called on the game's thread, so it never waits. A planner that can't tell says
+    /// <see cref="Footing.Unknown"/>, and a route left is planned again at once, as before.</summary>
+    Footing Under(int? mapId, Vector3 at) => Footing.Unknown;
 }

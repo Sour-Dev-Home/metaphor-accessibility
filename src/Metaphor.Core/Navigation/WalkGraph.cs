@@ -144,6 +144,33 @@ public sealed class WalkGraph
         return Nearest(column, row, position.Y, maxVertical, except: -1);
     }
 
+    /// <summary>Whether the file has a walkable cell at <paramref name="position"/>, as <see cref="CellAt"/> looks for one,
+    /// but this graph leaves out every such cell (<see cref="Without"/>, <see cref="Avoiding"/>): something is known to
+    /// stand there.</summary>
+    internal bool BlockedAt(Vector3 position, float maxVertical) => BlockedNear(position, maxVertical, radiusCells: 0);
+
+    /// <summary>As <see cref="BlockedAt"/>, of any column within <paramref name="radiusCells"/> of the position's.</summary>
+    internal bool BlockedNear(Vector3 position, float maxVertical, int radiusCells)
+    {
+        if (blocked is null || Column(position.X, file.Origin.X, round: false) is not { } column ||
+            Column(position.Z, file.Origin.Z, round: false) is not { } row)
+        {
+            return false;
+        }
+        for (var z = row - radiusCells; z <= row + radiusCells; z++)
+        {
+            for (var x = column - radiusCells; x <= column + radiusCells; x++)
+            {
+                if (Nearest(x, z, position.Y, maxVertical, except: -1) is null &&
+                    Nearest(x, z, position.Y, maxVertical, except: -1, withBlocked: true) is not null)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /// <summary>The cell <see cref="CellAt"/> gives, or failing that the nearest walkable cell within
     /// <paramref name="radiusCells"/> cells across (searched in rings outward, at most 32), or null.</summary>
     public NavCell? NearestCell(Vector3 position, float maxVertical, int radiusCells)
@@ -198,10 +225,12 @@ public sealed class WalkGraph
     }
 
     /// <summary>True when <paramref name="cell"/> names a cell of this graph that can be walked on.</summary>
-    public bool IsWalkable(NavCell cell) =>
+    public bool IsWalkable(NavCell cell) => InFile(cell) && blocked?.Invoke(cell) != true;
+
+    // Whether the file has cell walkable, blocked or not.
+    private bool InFile(NavCell cell) =>
         cell.Tile >= 0 && cell.Tile < file.Tiles.Count && tileOrigins[cell.Tile].Column != int.MinValue &&
-        file.Tiles[cell.Tile].Contains(cell.X, cell.Y) && file.Tiles[cell.Tile].Area(cell.X, cell.Y) != NullArea &&
-        blocked?.Invoke(cell) != true;
+        file.Tiles[cell.Tile].Contains(cell.X, cell.Y) && file.Tiles[cell.Tile].Area(cell.X, cell.Y) != NullArea;
 
     /// <summary>The cell linked to <paramref name="cell"/> in <paramref name="direction"/> (0 to 3), or null when that
     /// side is an edge.</summary>
@@ -330,7 +359,7 @@ public sealed class WalkGraph
     /// that the nearest within the agent's radius and a cell more (<see cref="NavMeshFile.WalkableRadius"/>, or
     /// <see cref="NavRoutePlanner.StartRadiusCells"/> when the file gives none), or null. The player stands in the eroded border
     /// along every wall, where <see cref="CellAt"/> finds nothing (#830).</summary>
-    public NavCell? WallStart(Vector3 position) => NearestCell(position, MaxVertical(), WallStartRadiusCells());
+    public NavCell? WallStart(Vector3 position) => NearestCell(position, MaxVertical(), WallStartRadiusCells);
 
     /// <summary>How far, in world units, from <paramref name="position"/> along <paramref name="heading"/> (x, z) the
     /// wall is: <see cref="DistanceToEdge"/> from <see cref="WallStart"/>'s cell, plus the agent's radius that the
@@ -365,7 +394,8 @@ public sealed class WalkGraph
 
     private float Radius() => float.IsFinite(file.WalkableRadius) && file.WalkableRadius > 0 ? file.WalkableRadius : 0;
 
-    private int WallStartRadiusCells() => Radius() > 0 && file.CellSize > 0
+    /// <summary>How many cells round a position <see cref="WallStart"/> looks: as far as a wall's border reaches.</summary>
+    internal int WallStartRadiusCells => Radius() > 0 && file.CellSize > 0
         ? (int)Math.Min(Math.Ceiling((double)Radius() / file.CellSize) + 1, 32)
         : NavRoutePlanner.StartRadiusCells;
 
@@ -403,8 +433,8 @@ public sealed class WalkGraph
     }
 
     // The walkable cell at global column and row whose floor is nearest height and within maxVertical, skipping tile
-    // except (the cell's own layer, when looking for another).
-    private NavCell? Nearest(int column, int row, float height, float maxVertical, int except)
+    // except (the cell's own layer, when looking for another); withBlocked counts the cells this graph blocks too.
+    private NavCell? Nearest(int column, int row, float height, float maxVertical, int except, bool withBlocked = false)
     {
         if (!tilesAt.TryGetValue((FloorDiv(column, file.TileCells), FloorDiv(row, file.TileCells)), out var list))
         {
@@ -416,7 +446,7 @@ public sealed class WalkGraph
         {
             var (originColumn, originRow) = tileOrigins[index];
             var cell = new NavCell(index, column - originColumn, row - originRow);
-            if (index == except || !IsWalkable(cell))
+            if (index == except || !(withBlocked ? InFile(cell) : IsWalkable(cell)))
             {
                 continue;
             }

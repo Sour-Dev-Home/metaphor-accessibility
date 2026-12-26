@@ -87,7 +87,9 @@ public sealed class LedgeRoutePlanner(IRoutePlanner aroundLedges, IRoutePlanner 
         {
             return cells with { Detail = cells.Detail + " ledges-other" };
         }
-        return Length(around) <= (Length(cells) * MaxDetour) + DetourSlack
+        // Over ground the cells leave out (#2498) the plain route may cross the very ledge the other keeps off.
+        return cells.Detail.Contains(NavRoutePlanner.LeftOutMark, StringComparison.Ordinal) ||
+            Length(around) <= (Length(cells) * MaxDetour) + DetourSlack
             ? around with { Detail = around.Detail + " ledges" }
             : cells with { Detail = cells.Detail + " ledges-longer" };
     }

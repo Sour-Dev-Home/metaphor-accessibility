@@ -15,6 +15,7 @@ internal sealed class BeaconRoute(
     private readonly RouteFollower follower = new();
     private int? straightMap;
     private Func<Vector3, Vector3, bool>? walksStraight;
+    private Func<Vector3, Footing>? standsOn;
     private Task<RoutePlan>? pending;
     private Vector3 pendingFrom;
     private bool saidStraight;
@@ -142,7 +143,9 @@ internal sealed class BeaconRoute(
         var player = new Vector3(pose.X, pose.Y, pose.Z);
         noRoute = TakePlan(now) ?? noRoute;
         var walks = Straight();
-        var step = follower.Step(player, now, walks);
+        // Made once, as Straight's test, not on each poll.
+        standsOn ??= at => routes.Under(field.MapId(), at);
+        var step = follower.Step(player, now, walks, standsOn);
         if (step.Replan is { } why && pending is null)
         {
             Ask(routes, field.MapId(), player, target);
@@ -151,7 +154,7 @@ internal sealed class BeaconRoute(
             noRoute = TakePlan(now) ?? noRoute;
             if (pending is null)
             {
-                step = follower.Step(player, now, walks);
+                step = follower.Step(player, now, walks, standsOn);
             }
         }
         here = step;
