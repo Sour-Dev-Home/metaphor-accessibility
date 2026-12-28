@@ -22,7 +22,7 @@ public enum SonarKind
 /// per loop (#1110, <see cref="SonarLimits"/>: every pacing and volume value is a setting). People play a synthesized
 /// voice-like murmur, objects a gentle shimmer and exits a soft filtered breeze (<see cref="NavSamples"/>; distinct
 /// fallback pitches when sound files are off); pickups have a voice of their own (#1584,
-/// <see cref="VoiceOf"/>). Enemies don't sound here: their drone is their one sound (#2458, <see cref="SightZoneWarning"/>). Farther things play both quieter and duller (a distance low-pass), and
+/// <see cref="VoiceOf"/>). Enemies don't sound here: their pulse is their one sound (#2458, <see cref="SightZoneWarning"/>). Farther things play both quieter and duller (a distance low-pass), and
 /// things well above or below (#650, moved into #928) shift higher and brighter above the player or lower and duller below
 /// (<see cref="Nearby.HeightThreshold"/>); past <see cref="FloorBand"/>, on another floor, they don't sound (#1710).
 /// Path-finding beeps (<see cref="Beacon"/>, <see cref="RoutePings"/>) sit

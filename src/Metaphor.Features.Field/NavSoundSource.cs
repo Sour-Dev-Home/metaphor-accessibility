@@ -4,24 +4,24 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>The field's answer to "what does this sound play now?" (#2067, <see cref="INavSoundSource"/>), built on the
-/// same <see cref="NavSamples"/> lookups the sonar, wall tones, route pings, landmarks, blocked bump and enemy drone
+/// same <see cref="NavSamples"/> lookups the sonar, wall tones, route pings, landmarks, blocked bump and enemy pulse
 /// use, and on the settings that change them (<see cref="WallNoise.Choice"/>, <see cref="SightZoneSounds.Choice"/>), so
 /// a settings menu row can't play another file than the field.</summary>
 public sealed class NavSoundSource(NavSamples samples, Func<ModSettings> settings) : INavSoundSource
 {
-    /// <summary>The set 1 file name that stands for the enemy drone, whichever sound <c>field.sightZoneSound</c> picks.
+    /// <summary>The set 1 file name that stands for the enemy pulse, whichever sound <c>field.sightZoneSound</c> picks.
     /// </summary>
-    public const string EnemyDroneKey = "enemy-drone.wav";
+    public const string EnemyPulseKey = "sight-zone.wav";
 
     /// <inheritdoc />
     public (CueSample? Sample, string? File) Resolve(string setOneFile)
     {
         ArgumentNullException.ThrowIfNull(setOneFile);
         var now = settings();
-        if (setOneFile.Equals(EnemyDroneKey, StringComparison.OrdinalIgnoreCase))
+        if (setOneFile.Equals(EnemyPulseKey, StringComparison.OrdinalIgnoreCase))
         {
-            var drone = SightZoneSounds.FileName(SightZoneSounds.From(now));
-            return samples.Resolve(_ => drone);
+            var pulse = SightZoneSounds.FileName(SightZoneSounds.From(now));
+            return samples.Resolve(_ => pulse);
         }
         if (setOneFile.Equals(NavSamples.LandmarkFileName, StringComparison.OrdinalIgnoreCase))
         {

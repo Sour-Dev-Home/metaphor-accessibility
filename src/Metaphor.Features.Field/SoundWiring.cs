@@ -134,7 +134,7 @@ internal static class SoundWiring
                 ? objective.Find(view.MapId, view.Pose).Target?.Unit : null,
             Names = w.NearbyNames,
             Samples = samples,
-            // An enemy pings with a piece of the enemy drone (#2458).
+            // An enemy pings with the enemy pulse's sound (#2458).
             EnemySound = () => SightZoneSounds.From(settings.Current),
             Placement = w.Placement,
             Listener = w.Listener,

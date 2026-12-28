@@ -2,13 +2,13 @@ namespace Metaphor.Features.Field;
 
 /// <summary>What the sonar sounds (#928, #1584): which kind's voice a thing takes, and the nearest things it picks
 /// to voice. Split from <c>Sonar.cs</c> when pickups and enemies got voices of their own; enemies lost theirs to the
-/// enemy drone (#2458).</summary>
+/// enemy pulse (#2458).</summary>
 public sealed partial class Sonar
 {
     /// <summary>The sonar's kind for a thing the nearby list calls <paramref name="kind"/>, or null for one it never
     /// sounds. Pickups (<see cref="NearbyKind.Item"/>) and unopened chests (<see cref="NearbyKind.Chest"/>, #2148; an opened one says
     /// <see cref="NearbyKind.Obstacle"/>, and with <c>field.openedChests</c> off the mod can't tell, so every chest sounds as a pickup) have their own voice (#1584); whether
-    /// it plays is <see cref="VoiceOf"/>'s. Enemies never sound here: their drone (<see cref="SightZoneWarning"/>) is
+    /// it plays is <see cref="VoiceOf"/>'s. Enemies never sound here: their pulse (<see cref="SightZoneWarning"/>) is
     /// their one sound (#2458).</summary>
     public static SonarKind? KindOf(NearbyKind kind) => kind switch
     {

@@ -69,15 +69,15 @@ public sealed class SoundLibrary
         {
             return;
         }
-        if (entry.Drone)
+        if (entry.Pulse)
         {
             lock (gate)
             {
                 activeChannel = channel;
             }
-            // Its real level: the field's own volume, and through the 3D audio while that is on, as the field plays it.
+            // Its real level: the field's own volumes, and through the 3D audio while that is on, as the field plays it.
             cues.Hold(channel, new HeldTone(
-                EnemyDrone.Hertz, entry.Pan, EnemyDrone.SeenVolume, EnemyDrone.Preview(DroneOf(entry)),
+                EnemyPulse.Hertz, entry.Pan, EnemyPulse.SeenVolume, EnemyPulse.Preview(PulseOf(entry)),
                 Hrtf: switches.IsOn("field.hrtf", settings())));
             return;
         }
@@ -97,8 +97,8 @@ public sealed class SoundLibrary
     private CueSample? SampleOf(string setOneFile) =>
         source() is { } field ? field.Resolve(setOneFile).Sample : bank().Find(setOneFile);
 
-    private CueSample DroneOf(SoundLibraryEntry entry) =>
-        (entry.SampleFile is { } file ? SampleOf(file) : null) ?? EnemyDrone.Tone;
+    // The enemy pulse's file as the field plays it; null for its tone.
+    private CueSample? PulseOf(SoundLibraryEntry entry) => entry.SampleFile is { } file ? SampleOf(file) : null;
 
     // The named entries' sounds at their own volumes, each cut to the spacing and faded out at its end, one spacing
     // apart, each a little quieter than the one before, as a scan's farther pings are.
@@ -110,8 +110,8 @@ public sealed class SoundLibrary
         for (var n = 0; n < names.Count; n++)
         {
             var entry = SoundLibraryEntries.All.Single(e => e.Spoken == names[n]);
-            var played = entry.Drone
-                ? DroneOf(entry)
+            var played = entry.Pulse
+                ? EnemyPulse.Shaped(PulseOf(entry))
                 : (entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry);
             if (played is not { } part)
             {

@@ -28,7 +28,7 @@ internal interface IHeldSource : IMixerSource
 {
     StereoStage Stage { get; }
 
-    /// <summary>Glides to silence over the next buffer, or the tone's own glide, then finishes.</summary>
+    /// <summary>Glides to silence over the next buffer, then finishes.</summary>
     void FadeOut();
 }
 
@@ -60,7 +60,6 @@ internal sealed class SampledSource(CueSample sample, bool loops) : IHeldSource
             : Math.Min(maxFrames, pitch == 1
                 ? samples.Length - (int)position
                 : Math.Max(1, (int)Math.Ceiling((samples.Length - position) / pitch)));
-        Stage.BeginBuffer();
         var written = 0;
         for (var i = 0; i < count; i++)
         {
@@ -120,7 +119,6 @@ internal sealed class WaveSource : IHeldSource
         }
         var count = buffer.Length / 2;
         var step = 2 * Math.PI * hertz / CueWave.SampleRate;
-        Stage.BeginBuffer();
         for (var i = 0; i < count; i++)
         {
             Stage.WriteSample(buffer, i, count, CueWave.Broadband(phase, partials));

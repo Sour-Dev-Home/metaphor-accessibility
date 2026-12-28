@@ -4,9 +4,9 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The enemy drone (#693, #1704, #2487): every field enemy within range holds a steady drone from where it
-/// stands, louder and throbbing on the same pitch once it can see the player; up to three at once, each on its own pitch;
-/// nothing out of range, off or out of free roam.</summary>
+/// <summary>The enemy pulse (#693, #1704): every field enemy within range pulses from where it stands, quiet and slow
+/// until it can see the player, then louder and faster; up to three at once; nothing out of range, off or out of free
+/// roam.</summary>
 [Trait("Category", "Unit")]
 public sealed class SightZoneWarningTests
 {
@@ -35,7 +35,7 @@ public sealed class SightZoneWarningTests
         return cues.Now(ToneChannel.SightZone);
     }
 
-    private HeldTone?[] Drones() => [.. Channels.Select(cues.Now)];
+    private HeldTone?[] Pulses() => [.. Channels.Select(cues.Now)];
 
     // An enemy at (x, z) facing along (fx, fz), patrolling (state 8) unless told otherwise.
     private static FieldUnit Enemy(
@@ -50,52 +50,78 @@ public sealed class SightZoneWarningTests
     // Straight ahead `distance` away, facing the player.
     private static FieldUnit Watching(float distance) => Enemy(0, distance, 0, -1);
 
+    private static int Every(HeldTone tone) => tone.Sample!.Samples.Length * 1000 / CueWave.SampleRate;
+
     [Fact]
-    public void AnUnawareNearbyEnemyHoldsASteadyDroneFromWhereItStands()
+    public void AnUnawareNearbyEnemyPulsesQuietlyAndSlowlyFromWhereItStands()
     {
         var tone = Read(Unaware(800))!.Value;
 
         Assert.Equal(0, tone.Pan, 6);
         Assert.True(tone.Loops);
-        Assert.Equal(0, tone.ThrobHertz);
-        Assert.InRange(tone.Volume, EnemyDrone.FarVolume, EnemyDrone.NearVolume);
-        Assert.True(tone.GlideMilliseconds >= SightZoneWarning.CheckIntervalMilliseconds / 2);
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds, Every(tone));
+        Assert.InRange(tone.Volume, SightZoneWarning.FarVolume, SightZoneWarning.QuietVolume);
 
         // On the left, facing further left: still unaware, heard from the left.
         Assert.True(Read(Enemy(800, 0, 1, 0))!.Value.Pan < -0.9);
     }
 
-    // The maintainer, 2026-12-28: louder and throbbing when seen, and never higher, which is grating.
     [Fact]
-    public void AnEnemyThatSeesThePlayerGetsLouderAndThrobsAtTheSamePitch()
+    public void AnEnemyThatSeesThePlayerPulsesLouderAndFaster()
     {
-        var quiet = Read(Unaware(800, "a"))!.Value;
-        var seen = Read(Watching(800) with { Id = "a" })!.Value;
+        var quiet = Read(Unaware(800))!.Value;
+        var seen = Read(Watching(800))!.Value;
 
-        Assert.Equal(EnemyDrone.SeenVolume, seen.Volume);
-        Assert.True(seen.Volume > EnemyDrone.NearVolume);
-        Assert.Equal(EnemyDrone.ThrobHertz, seen.ThrobHertz);
-        Assert.Equal(quiet.Pitch, seen.Pitch);
-        Assert.Equal(quiet.Hertz, seen.Hertz);
-        // The same loop goes on: a new sample would start over.
-        Assert.Same(quiet.Sample, seen.Sample);
+        Assert.Equal(SightZoneWarning.SeenVolume, seen.Volume);
+        Assert.True(seen.Volume > quiet.Volume, $"{seen.Volume} should be louder than {quiet.Volume}");
+        Assert.Equal(SightZoneWarning.SeenEveryMilliseconds, Every(seen));
+        Assert.True(Every(seen) < Every(quiet));
+    }
+
+    // #2487: a seen enemy repeats every 700 ms, not every pulse back to back (400), and one that doesn't see you
+    // stays at 1200; the two values are no longer tied.
+    [Fact]
+    public void ASeenEnemyPulsesEverySevenHundredMillisecondsAndAnUnseenOneEveryTwelveHundred()
+    {
+        Assert.Equal(700, Every(Read(Watching(800))!.Value));
+        Assert.Equal(1200, Every(Read(Unaware(800))!.Value));
+        Assert.Equal(400, SightZoneWarning.PulseMilliseconds);
+        Assert.NotEqual(SightZoneWarning.PulseMilliseconds, SightZoneWarning.SeenEveryMilliseconds);
+    }
+
+    // Slots start at different moments in the loop so pulses together don't land at once; in a seen enemy's 700 ms
+    // loop, 300 ms past the pulse, the old clamp put two of the three at the same moment.
+    [Theory]
+    [InlineData(700)]
+    [InlineData(1200)]
+    public void TheThreeSlotsStartAtThreeDifferentMomentsInEitherLoop(int every)
+    {
+        int[] offsets = [.. Enumerable.Range(0, SightZoneWarning.Slots).Select(index => SightZoneWarning.Offset(every, index))];
+
+        Assert.Equal(offsets.Length, offsets.Distinct().Count());
+        Assert.All(offsets, offset => Assert.InRange(offset, 0, every - SightZoneWarning.PulseMilliseconds));
     }
 
     [Fact]
-    public void ThreeEnemiesEachHoldTheirOwnPitch()
-    {
-        Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"));
+    public void NearerAnUnawareEnemyIsLouder() =>
+        Assert.True(Read(Unaware(200))!.Value.Volume > Read(Unaware(1400))!.Value.Volume);
 
-        Assert.Equal(EnemyDrone.PitchRatios, Drones().Select(drone => drone!.Value.Pitch));
+    [Fact]
+    public void AnEnemyTwentyNineStepsAwayPulsesWhereTheHissOnceTookOver()
+    {
+        // #2458: the pulse reaches the hiss's 30 steps, now the hiss is gone.
+        Assert.Equal(30 * Nearby.UnitsPerStep, SightZoneWarning.Range);
+        Assert.NotNull(Read(Unaware(29 * (float)Nearby.UnitsPerStep)));
+        Assert.Null(Read(Unaware(31 * (float)Nearby.UnitsPerStep)));
     }
 
     // The mod reads no id for an enemy, so a walking one is a new place at every check; keyed by its place, as before
-    // #2487, two walking past each other swapped slots, and so pitches.
+    // #2487, two walking past each other swapped slots, and restarted.
     [Fact]
     public void WalkingEnemiesWithNoIdKeepTheirSlotsAsTheyPassEachOther()
     {
         Read(Enemy(600, 1000, 0, 1), Enemy(-600, 700, 0, 1));
-        var pans = Drones().Take(2).Select(drone => Math.Sign(drone!.Value.Pan)).ToArray();
+        var pans = Pulses().Take(2).Select(pulse => Math.Sign(pulse!.Value.Pan)).ToArray();
         Assert.Equal(1, pans[0]);
         Assert.Equal(-1, pans[1]);
 
@@ -103,9 +129,12 @@ public sealed class SightZoneWarningTests
         for (var step = 1; step <= 10; step++)
         {
             Read(Enemy(600, 1000 - (step * 80), 0, 1), Enemy(-600, 700 + (step * 80), 0, 1));
-            Assert.Equal(pans, Drones().Take(2).Select(drone => Math.Sign(drone!.Value.Pan)));
+            Assert.Equal(pans, Pulses().Take(2).Select(pulse => Math.Sign(pulse!.Value.Pan)));
         }
         Assert.DoesNotContain(cues.Calls, call => call.Tone is null);
+        // One loop each throughout: a new one would start the pulse over.
+        Assert.Single(cues.Held(ToneChannel.SightZone).Select(tone => tone.Sample).Distinct());
+        Assert.Single(cues.Held(ToneChannel.SightZoneSecond).Select(tone => tone.Sample).Distinct());
     }
 
     [Fact]
@@ -128,23 +157,10 @@ public sealed class SightZoneWarningTests
     {
         Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(620, "d"));
         Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(580, "d"));
-        Assert.Equal(SightZoneWarning.Volume(600, false), Drones()[2]!.Value.Volume);
+        Assert.Equal(SightZoneWarning.Volume(600, false), Pulses()[2]!.Value.Volume);
 
         Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(300, "d"));
-        Assert.Equal(SightZoneWarning.Volume(300, false), Drones()[2]!.Value.Volume);
-    }
-
-    [Fact]
-    public void NearerAnUnawareEnemyIsLouder() =>
-        Assert.True(Read(Unaware(200))!.Value.Volume > Read(Unaware(1400))!.Value.Volume);
-
-    [Fact]
-    public void AnEnemyTwentyNineStepsAwaySounds()
-    {
-        // #2458: it reaches the 30 steps the sonar's hiss did.
-        Assert.Equal(30 * Nearby.UnitsPerStep, SightZoneWarning.Range);
-        Assert.NotNull(Read(Unaware(29 * (float)Nearby.UnitsPerStep)));
-        Assert.Null(Read(Unaware(31 * (float)Nearby.UnitsPerStep)));
+        Assert.Equal(SightZoneWarning.Volume(300, false), Pulses()[2]!.Value.Volume);
     }
 
     [Fact]
@@ -159,11 +175,11 @@ public sealed class SightZoneWarningTests
     [Fact]
     public void InRangeButOutsideItsSightReachItStaysQuiet() =>
         // Facing the player, 1400 away: its sight reaches 1000, so the player is outside it.
-        Assert.Equal(0, Read(Watching(1400))!.Value.ThrobHertz);
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds, Every(Read(Watching(1400))!.Value));
 
     [Fact]
     public void AZoneThatSeesAllRoundSeesBehindToo() =>
-        Assert.Equal(EnemyDrone.SeenVolume, Read(Enemy(0, 300, 0, 1, halfAngle: MathF.PI))!.Value.Volume);
+        Assert.Equal(SightZoneWarning.SeenVolume, Read(Enemy(0, 300, 0, 1, halfAngle: MathF.PI))!.Value.Volume);
 
     [Theory]
     [InlineData(30, null)]
@@ -176,42 +192,43 @@ public sealed class SightZoneWarningTests
     [InlineData(11, 5)]
     public void OnceItHasNoticedItSeesThePlayerWhereverItFaces(int state, int? requested)
     {
-        Assert.NotEqual(EnemyDrone.SeenVolume, Read(Enemy(0, 200, 0, 1))!.Value.Volume);
+        Assert.NotEqual(SightZoneWarning.SeenVolume, Read(Enemy(0, 200, 0, 1))!.Value.Volume);
 
-        Assert.Equal(EnemyDrone.SeenVolume, Read(Enemy(0, 200, 0, 1, state, requested))!.Value.Volume);
+        Assert.Equal(SightZoneWarning.SeenVolume, Read(Enemy(0, 200, 0, 1, state, requested))!.Value.Volume);
     }
 
     [Fact]
     public void AStunnedEnemyNeverSeesAndADefeatedOneIsSilent()
     {
-        Assert.NotEqual(EnemyDrone.SeenVolume, Read(Enemy(0, 300, 0, -1, stunned: true))!.Value.Volume);
+        Assert.NotEqual(SightZoneWarning.SeenVolume, Read(Enemy(0, 300, 0, -1, stunned: true))!.Value.Volume);
         Assert.NotEqual(
-            EnemyDrone.SeenVolume,
+            SightZoneWarning.SeenVolume,
             Read(Enemy(0, 300, 0, -1, state: SightZoneWarning.NoticedState, stunned: true))!.Value.Volume);
         Assert.Null(Read(Enemy(0, 300, 0, -1, hp: 0)));
     }
 
     [Fact]
-    public void AnEnemyWithNoStateOrSightStillSoundsSteadily()
+    public void AnEnemyWithNoStateOrSightStillPulsesQuietly()
     {
-        Assert.Equal(0, Read(Unaware(500) with { AiState = null })!.Value.ThrobHertz);
-        Assert.Equal(0, Read(new FieldUnit(FieldKind.Enemy, 0, 0, 500, Hp: 130))!.Value.ThrobHertz);
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds, Every(Read(Unaware(500) with { AiState = null })!.Value));
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds,
+            Every(Read(new FieldUnit(FieldKind.Enemy, 0, 0, 500, Hp: 130))!.Value));
     }
 
     [Fact]
-    public void AtMostThreeSoundTheNearestAndThoseThatSeeFirst()
+    public void AtMostThreePulseTheNearestAndThoseThatSeeFirst()
     {
-        // Four unaware enemies: the three nearest sound, the farthest doesn't.
+        // Four unaware enemies: the three nearest pulse, the farthest doesn't.
         Read(Unaware(1300, "far"), Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"));
-        var drones = Drones();
-        Assert.All(drones, drone => Assert.NotNull(drone));
-        Assert.DoesNotContain(drones, drone => drone!.Value.Volume == SightZoneWarning.Volume(1300, false));
+        var pulses = Pulses();
+        Assert.All(pulses, pulse => Assert.NotNull(pulse));
+        Assert.DoesNotContain(pulses, pulse => pulse!.Value.Volume == SightZoneWarning.Volume(1300, false));
         Assert.Equal(SightZoneWarning.Slots, Channels.Length);
 
         // The far one turns to watch the player from inside its sight's reach: it takes a slot from the farthest.
         Read(Enemy(0, 900, 0, -1, id: "far"), Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"));
-        Assert.Contains(Drones(), drone => drone!.Value.Volume == EnemyDrone.SeenVolume);
-        Assert.DoesNotContain(Drones(), drone => drone!.Value.Volume == SightZoneWarning.Volume(600, false));
+        Assert.Contains(Pulses(), pulse => pulse!.Value.Volume == SightZoneWarning.SeenVolume);
+        Assert.DoesNotContain(Pulses(), pulse => pulse!.Value.Volume == SightZoneWarning.Volume(600, false));
     }
 
     [Fact]
@@ -253,7 +270,7 @@ public sealed class SightZoneWarningTests
         Read(Unaware(500, "a"), Unaware(700, "b"));
         on = false;
         Read(Unaware(500, "a"), Unaware(700, "b"));
-        Assert.All(Drones(), drone => Assert.Null(drone));
+        Assert.All(Pulses(), pulse => Assert.Null(pulse));
 
         on = true;
         Assert.NotNull(Read(Unaware(500)));
@@ -305,7 +322,7 @@ public sealed class SightZoneWarningTests
     }
 
     // By ear 2026-12-04: the zone sounded through walls. The wall tones' navmesh probe along the line to the enemy
-    // finds a wall well short of it: it can't see the player, so it sounds steadily; a wall only past it, or no mesh
+    // finds a wall well short of it: it can't see the player, so it pulses quietly; a wall only past it, or no mesh
     // loaded yet: it sees them.
     [Theory]
     [InlineData(500f, false)]
@@ -329,7 +346,7 @@ public sealed class SightZoneWarningTests
         now += SightZoneWarning.CheckIntervalMilliseconds;
         walled.Check();
 
-        Assert.Equal(sees, cues.Now(ToneChannel.SightZone)!.Value.Volume == EnemyDrone.SeenVolume);
+        Assert.Equal(sees, cues.Now(ToneChannel.SightZone)!.Value.Volume == SightZoneWarning.SeenVolume);
         if (wall is not null)
         {
             // From the player, toward the enemy ahead (+z), as far as the enemy.
@@ -354,15 +371,15 @@ public sealed class SightZoneWarningTests
     [Fact]
     public void AnEnemyThatSeesThePlayerFromTwentyFiveStepsOutranksThreeNearerOnes()
     {
-        // #2458: one that sees you still takes a place first, across the whole wider range.
+        // #2458: the sees-you pulse still takes a place first, across the whole wider range.
         var far = 25 * (float)Nearby.UnitsPerStep;
         Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(far, "far"));
-        Assert.DoesNotContain(Drones(), drone => drone?.Volume == EnemyDrone.SeenVolume);
+        Assert.DoesNotContain(Pulses(), pulse => pulse?.Volume == SightZoneWarning.SeenVolume);
 
         Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"),
             Enemy(0, far, 0, 1, state: SightZoneWarning.NoticedState, id: "far"));
 
-        Assert.Contains(Drones(), drone => drone?.Volume == EnemyDrone.SeenVolume);
-        Assert.DoesNotContain(Drones(), drone => drone?.Volume == SightZoneWarning.Volume(600, false));
+        Assert.Contains(Pulses(), pulse => pulse?.Volume == SightZoneWarning.SeenVolume);
+        Assert.DoesNotContain(Pulses(), pulse => pulse?.Volume == SightZoneWarning.Volume(600, false));
     }
 }

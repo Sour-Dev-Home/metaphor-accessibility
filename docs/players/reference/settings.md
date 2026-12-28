@@ -351,7 +351,7 @@ the game.
 | `peopleReach` | The reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". It's meant to say only people you can talk to, each time the prompt moves to someone else; still being checked by ear. | `true` |
 | `hidePassersBy` | The nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people you may be able to talk to. Turn it off to list passers-by again. | `true` |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. | `true` |
-| `sightZones` | Every field enemy within 30 steps holds a low, steady drone (`sightZoneSound`) from where it stands, the 3 nearest at once, each on its own low note, louder as it nears, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see with no wall between, or it has noticed you) gets louder and throbs on the same note, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
+| `sightZones` | Every field enemy within 30 steps gives a slow pulse (`sightZoneSound`) from where it stands, louder as it nears, the 3 nearest at once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see with no wall between, or it has noticed you) pulses louder and almost twice as fast, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
 | `examineObjects` | The nearby list also lists the game's field objects you can act on, those a pickup is tied to, as "Something to examine" under Examine, and the sonar sounds them as objects. Scenery is left out. | `true` |
 | `openedChests` | A chest you have already opened is no longer said as a chest: the nearby list says "Object" under Examine, it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it. | `true` |
 | `checkPrompts` | Something the game stores as a person but prompts you to check rather than talk to, such as a shop's igniter, is said as "Something to examine" under Examine in the nearby list, not as a person. Someone the game prompts you to listen to stays with people, said with "listen", such as "Igniter Shopper, listen". | `true` |
@@ -373,7 +373,7 @@ the game.
 | `mapJump` | For testing the mod only: it does nothing in a player's install, even when on. Still being tested. | testing, off |
 | `sidePathSound` | How the side paths (`sidePaths`) are told: words, such as "Opening on the left"; or cue, a short soft sound from the opening's side, in the middle for a fork, and a low falling one for a dead end. Testing. | `"words"` |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
-| `sightZoneSound` | What the enemy drone (`sightZones`) holds: cello (the default), a low bowed string; horn, a soft, round horn; hum, a plain warm hum. All three are steady, equally loud and at the same low pitches. The older pulsed sounds are gone: a file that names one plays the cello, or the new hum for hum. Testing. | `"cello"` |
+| `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: marimba (the default), two soft wooden notes falling a minor third; pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, a little louder than the rest. Testing. | `"marimba"` |
 
 ## Report
 
@@ -458,7 +458,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
 | `field.nearbyRadius` | How far the nearby list looks (`nearby`), in steps. 5 to 60, in steps of 5. | `30` |
-| `field.sightZoneHeight` | How far above or below you an enemy can be and still sound (`sightZones`), in game units; past it the enemy is taken to be on another floor. 50 to 1000, in steps of 50. | `300` |
+| `field.sightZoneHeight` | How far above or below you an enemy can be and still pulse (`sightZones`), in game units; past it the enemy is taken to be on another floor. 50 to 1000, in steps of 50. | `300` |
 
 ## Where each setting is in F2
 

@@ -12,7 +12,7 @@ Most important first.
 - **Battle targeting says the enemy's name and place, not its HP.** `battleTargetSpeech` says "Sword Scourge, 2 of 3".
   The enemy keys (`K`, `J`, `L`) say HP. [#253](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/253)
 - **The "enemy noticed you" cue may still miss some chases.** It stays silent when an enemy goes straight into an
-  attack, since the game sounds its own. The steady drone from every nearby enemy (`field.sightZones`) is new and not yet
+  attack, since the game sounds its own. The pulse from every nearby enemy (`field.sightZones`) is new and not yet
   heard in the game. [#649](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/649),
   [#1704](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1704)
 - **Poison is not confirmed by ear.** The `battleConditions` setting now reads what a hit gives, but no poisoning

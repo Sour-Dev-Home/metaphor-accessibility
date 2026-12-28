@@ -12,7 +12,7 @@ public enum ScanKind
     Exits,
     Pickups,
 
-    /// <summary>A living field enemy, with a piece of the enemy drone (#2458), not a sonar voice.</summary>
+    /// <summary>A living field enemy, with the enemy pulse's sound (#2458), not a sonar voice.</summary>
     Enemies,
 
     /// <summary>The nearest point of a ledge with a drop past it (#2215's edges data), with the wall's sound.</summary>

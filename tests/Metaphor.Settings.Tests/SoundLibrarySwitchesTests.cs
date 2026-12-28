@@ -13,6 +13,40 @@ public sealed class SoundLibrarySwitchesTests
     private static readonly IReadOnlyList<PlayerSetting> Rows =
         new SoundLibrary(new SilentCuePlayer(), catalogue: Catalogue).Rows();
 
+    // The field plays the pulse through the 3D audio while that is on, and so must its row (#2487).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheEnemyPulseRowFollowsThe3DAudioSetting(bool on)
+    {
+        var settings = ModSettings.Parse($$"""{ "field": { "hrtf": {{(on ? "true" : "false")}} } }""", Catalogue, _ => { });
+        var cues = new HeldCues();
+
+        new SoundLibrary(cues, settings: () => settings, catalogue: Catalogue)
+            .Play(SoundLibraryEntries.All.Single(entry => entry.Spoken == "Enemy pulse"));
+
+        Assert.Equal(on, Assert.Single(cues.Held).Hrtf);
+    }
+
+    private sealed class HeldCues : ICuePlayer
+    {
+        public List<HeldTone> Held { get; } = [];
+
+        public void Play(Cue cue)
+        {
+        }
+
+        public void Play(Cue cue, double pan)
+        {
+        }
+
+        public void Hold(ToneChannel channel, HeldTone tone) => Held.Add(tone);
+
+        public void Silence(ToneChannel channel)
+        {
+        }
+    }
+
     private static PlayerSetting Row(string name) => Rows.Single(row => row.Spoken == name);
 
     [Fact]
@@ -50,12 +84,12 @@ public sealed class SoundLibrarySwitchesTests
         Assert.EndsWith(
             " It plays in the game while Side path sound is on, Side paths is on and Side paths told by is set to cue.",
             Row("Side path").Description, StringComparison.Ordinal);
-        Assert.EndsWith(" It plays in the game while Enemy drone is on.", Row("Enemy drone").Description, StringComparison.Ordinal);
+        Assert.EndsWith(" It plays in the game while Enemy pulse is on.", Row("Enemy pulse").Description, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("Enemy drone", "{}", false)]
-    [InlineData("Enemy drone", """{ "field": { "sightZones": false } }""", true)]
+    [InlineData("Enemy pulse", "{}", false)]
+    [InlineData("Enemy pulse", """{ "field": { "sightZones": false } }""", true)]
     [InlineData("Enemy gave up", "{}", true)]
     [InlineData("Strike in reach", "{}", true)]
     [InlineData("Strike in reach", """{ "sounds": { "strikeInReach": { "on": true } } }""", false)]
@@ -65,6 +99,7 @@ public sealed class SoundLibrarySwitchesTests
     [InlineData("Sonar: pickup", "{}", false)]
     [InlineData("Sonar: pickup", """{ "field": { "pickups": false } }""", false)]
     [InlineData("Sonar: pickup", """{ "limits": { "field": { "pickupVoiceVolume": 0 } } }""", true)]
+    [InlineData("Route ping: straight", """{ "field": { "routePings": true, "nearby": false } }""", true)]
     [InlineData("Guidance beep", """{ "field": { "guidance": false, "objectiveGuidance": true } }""", false)]
     [InlineData("Guidance beep", """{ "field": { "guidance": false, "objectiveGuidance": false } }""", true)]
     [InlineData("Mark", """{ "report": { "markKey": false }, "field": { "guidance": false, "objectiveGuidance": false } }""", true)]

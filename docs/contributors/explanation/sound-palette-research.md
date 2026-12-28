@@ -5,8 +5,7 @@ For [#1085](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1085)
 problems:
 
 > **Since [#2458](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2458) (2026-12-21)** the sonar's enemy
-> hiss is gone: an enemy sounds only as the enemy drone (a held sound since #2487). Mentions of
-> the hiss and the enemy pulse below describe the mod as it was then.
+> hiss is gone: an enemy sounds only as the enemy pulse. Mentions of the hiss below describe the mod as it was then.
 
 - **Crowding:** the sonar's short notes fuse into "different notes", so people, objects and exits can't be told
   apart, even at 800 ms with a 6 s loop; hums are easier.

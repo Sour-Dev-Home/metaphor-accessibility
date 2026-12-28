@@ -76,7 +76,7 @@ internal static class WalkWiring
             hold: () => w.EnemyClose?.Close == true);
         w.AutoWalk = autoWalk;
         context.AddControls(autoWalk);
-        // The enemy awareness, strike-in-reach and Squad Battle cues, the enemy drone and the enemy-close warning
+        // The enemy awareness, strike-in-reach and Squad Battle cues, the sight-zone pulse and the enemy-close warning
         // auto-walk pauses for (#2144).
         var walker = autoWalk;
         w.EnemyClose = EnemyCuesWiring.Register(

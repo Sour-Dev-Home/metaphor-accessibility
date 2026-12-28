@@ -78,7 +78,8 @@ public sealed class CueMixer : IDisposable
     }
 
     /// <summary>Starts the tone on its voice, or moves the one already held there to it: the pitch changes without
-    /// a break in the wave, and the loudness, position, filter and head-shadow glide over the next buffer.</summary>
+    /// a break in the wave, and the loudness, position, filter and head-shadow glide over the next buffer. One that
+    /// takes another sound's place fades in as the other fades out (#2487), so neither clicks.</summary>
     /// <param name="channel">The tone's channel.</param>
     /// <param name="tone">Its pitch, place and volume; values out of range are clamped.</param>
     /// <param name="masterVolume">The sound cue volume setting, 0 to 100.</param>
@@ -103,11 +104,10 @@ public sealed class CueMixer : IDisposable
                     return;
                 }
                 playing = new SampledSource(sample, tone.Loops);
-                voice.Source = playing;
+                voice.Replace(playing);
             }
             playing.Pitch = double.IsNaN(tone.Pitch) ? 1 : Math.Clamp(tone.Pitch, 0.25, 4);
-            playing.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim,
-                tone.ThrobHertz, tone.GlideMilliseconds);
+            playing.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim);
             return;
         }
         var hertz = double.IsNaN(tone.Hertz)
@@ -116,15 +116,13 @@ public sealed class CueMixer : IDisposable
         if (voice.Source is not WaveSource held)
         {
             held = new WaveSource();
-            voice.Source = held;
+            voice.Replace(held);
         }
         held.Target(hertz, tone.Broadband ? CueWave.Partials(hertz) : 1);
-        held.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim,
-            tone.ThrobHertz, tone.GlideMilliseconds);
+        held.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim);
     }
 
-    /// <summary>Fades the channel's tone out over one buffer (or its own glide, <see cref="HeldTone.GlideMilliseconds"/>),
-    /// then leaves the voice idle.</summary>
+    /// <summary>Fades the channel's tone out over one buffer, then leaves the voice idle.</summary>
     public void Silence(ToneChannel channel)
     {
         if (voices[CueChannels + (int)channel].Source is IHeldSource held)
@@ -148,11 +146,11 @@ public sealed class CueMixer : IDisposable
             Fail(e);
             foreach (var voice in voices)
             {
-                voice.Source = null;
+                voice.Clear();
             }
             Close();
         }
-        return voices.Any(voice => voice.Source is not null) || stream is { Playing: true };
+        return voices.Any(voice => voice.Busy) || stream is { Playing: true };
     }
 
     /// <summary>Stops every voice and closes the stream.</summary>
@@ -160,7 +158,7 @@ public sealed class CueMixer : IDisposable
     {
         foreach (var voice in voices)
         {
-            voice.Source = null;
+            voice.Clear();
         }
         Close();
     }
@@ -171,7 +169,7 @@ public sealed class CueMixer : IDisposable
     private void Refill()
     {
         stream?.Reclaim();
-        while (voices.Any(voice => voice.Source is not null))
+        while (voices.Any(voice => voice.Busy))
         {
             stream ??= new WaveSlots(device.Open(Slots, FramesPerSlot), Slots);
             if (stream.FreeSlots == 0)
@@ -182,24 +180,16 @@ public sealed class CueMixer : IDisposable
             var maxFrames = 0;
             foreach (var voice in voices)
             {
-                if (voice.Source is not { } source)
-                {
-                    continue;
-                }
-                var count = source.Render(voiceScratch);
-                if (count == 0)
+                if (voice.Source is { } source && Mix(source, ref maxFrames) == 0)
                 {
                     voice.Source = null;
-                    continue;
                 }
-                var samples = count * 2;
-                for (var i = 0; i < samples; i++)
+                for (var i = voice.Leaving.Count - 1; i >= 0; i--)
                 {
-                    mixScratch[i] += voiceScratch[i];
-                }
-                if (count > maxFrames)
-                {
-                    maxFrames = count;
+                    if (Mix(voice.Leaving[i], ref maxFrames) == 0)
+                    {
+                        voice.Leaving.RemoveAt(i);
+                    }
                 }
             }
             if (maxFrames == 0)
@@ -213,6 +203,18 @@ public sealed class CueMixer : IDisposable
             }
             stream.Write(outScratch.AsSpan(0, totalSamples));
         }
+    }
+
+    // Adds a source's next buffer to the mix; how many frames it had.
+    private int Mix(IMixerSource source, ref int maxFrames)
+    {
+        var count = source.Render(voiceScratch);
+        for (var i = 0; i < count * 2; i++)
+        {
+            mixScratch[i] += voiceScratch[i];
+        }
+        maxFrames = Math.Max(maxFrames, count);
+        return count;
     }
 
     private void Close()
@@ -300,5 +302,28 @@ public sealed class CueMixer : IDisposable
     private sealed class Voice
     {
         public IMixerSource? Source { get; set; }
+
+        /// <summary>The held sounds that others took the place of, each fading out: gone after a buffer or two.</summary>
+        public List<IHeldSource> Leaving { get; } = [];
+
+        /// <summary>Whether it has sound still to come.</summary>
+        public bool Busy => Source is not null || Leaving.Count > 0;
+
+        /// <summary>Puts <paramref name="next"/> in, the sound held until now fading out.</summary>
+        public void Replace(IHeldSource next)
+        {
+            if (Source is IHeldSource held)
+            {
+                held.FadeOut();
+                Leaving.Add(held);
+            }
+            Source = next;
+        }
+
+        public void Clear()
+        {
+            Source = null;
+            Leaving.Clear();
+        }
     }
 }

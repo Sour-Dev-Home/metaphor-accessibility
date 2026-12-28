@@ -89,11 +89,10 @@ public sealed partial class FirstTimeLinesTests
     [Fact]
     public void ANoteOnAChangedDefaultIsDueUntilHeardThenAfterAResetAgain()
     {
-        // Any choice, with a note of the test's own: no shipped one has a changed default to tell of now (#2487).
-        var choice = Catalogue.Choices[0] with { DefaultChangedNote = "{default} is now recommended. Yours stays {saved}." };
+        var choice = Catalogue.Choices.First(choice => choice.DefaultChangedNote is not null);
         var other = Enumerable.Range(0, choice.SaidAs.Count).First(level => level != choice.Default);
         file = SettingsText.Set(
-            "{ }", [.. choice.Path.Split('.')], $"\"{choice.Names[other]}\"") ?? throw new InvalidOperationException();
+            "{ }", [.. choice.Path.Split('.')], $"\"{choice.SaidAs[other]}\"") ?? throw new InvalidOperationException();
         var tips = Launch();
 
         var (id, note) = Current.DefaultChange(choice)!.Value;

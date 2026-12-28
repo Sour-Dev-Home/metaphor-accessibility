@@ -90,7 +90,6 @@ public sealed class RecordedCues(ICuePlayer inner, IRecorder recorder) : ICuePla
             tone.Hrtf,
             tone.Bearing,
             tone.Elevation,
-            tone.ThrobHertz,
         });
         Changed(channel, json, json is null ? RecordKind.Unrecordable : RecordKind.Cue, "Hold");
         inner.Hold(channel, tone);

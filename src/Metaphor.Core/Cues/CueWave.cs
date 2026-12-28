@@ -33,10 +33,6 @@ public static class CueWave
     /// <summary>The far ear's low-pass cutoff at full lateral pan when head-shadow stereo is on (#1035).</summary>
     public const double HeadShadowMinHertz = 1800;
 
-    /// <summary>How much of its level a throbbing tone (<see cref="HeldTone.ThrobHertz"/>) loses at its quietest: down to
-    /// 0.35 of it, about 9 dB, so it never falls silent.</summary>
-    public const double ThrobDepth = 0.65;
-
     // The bound of the partial sums of sin(nx)/n, the Wilbraham-Gibbs constant Si(π), so a broadband tone scaled by it
     // never peaks above its sine.
     private const double SawBound = 1.8519370519824662;
@@ -56,10 +52,6 @@ public static class CueWave
         state = coefficient >= 1 ? input : state + (coefficient * (input - state));
         return state;
     }
-
-    /// <summary>A throb's gain <paramref name="turns"/> whole throbs in: 1 at the start of each, down to 1 -
-    /// <see cref="ThrobDepth"/> halfway and back, smoothly.</summary>
-    public static double Throb(double turns) => 1 - (ThrobDepth * (1 - Math.Cos(2 * Math.PI * turns)) / 2);
 
     /// <summary>How many partials a broadband tone at <paramref name="hertz"/> sums: every harmonic up to
     /// <see cref="BroadbandHertz"/>, at most <see cref="MaxPartials"/>, and at least the fundamental.</summary>

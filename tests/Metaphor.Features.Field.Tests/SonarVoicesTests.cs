@@ -90,9 +90,9 @@ public sealed class SonarVoicesTests
     }
 
     [Fact]
-    public void AnEnemyNeverSoundsInTheSonarOnlyItsDrone()
+    public void AnEnemyNeverSoundsInTheSonarOnlyItsPulse()
     {
-        // #2458: one enemy sound, the drone (SightZoneWarning); the sonar's hiss is gone.
+        // #2458: one enemy sound, the pulse (SightZoneWarning); the sonar's hiss is gone.
         limits = SonarLimits.Default;
         field.Units = [Enemy(300), Enemy(2500, id: "far")];
         sonar.Tick();

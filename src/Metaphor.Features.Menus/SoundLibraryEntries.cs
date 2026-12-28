@@ -6,12 +6,12 @@ namespace Metaphor.Features.Menus;
 /// and the fuller description (meaning and sound) on the details key. An entry with a <paramref name="Sequence"/>
 /// (#2287) plays the sounds of the entries it names, by their spoken names, one after another. <paramref name="Switches"/>
 /// are the settings, besides a cue's own, that the sound needs to play in the game (<see cref="SoundSwitches"/>); a
-/// <paramref name="Drone"/> is the enemy drone, held first as an enemy that can't see the player, then as one that can
+/// <paramref name="Pulse"/> is the enemy pulse, first of an enemy that can't see the player, then of one that can
 /// (#2487).</summary>
 public sealed record SoundLibraryEntry(
     string Spoken, string Meaning, string Description, Cue? Cue = null, ToneChannel? Channel = null,
     string? SampleFile = null, IReadOnlyList<ToneStep>? FallbackSteps = null, double Pan = 0, int Volume = 100,
-    IReadOnlyList<string>? Sequence = null, IReadOnlyList<string>? Switches = null, bool Drone = false);
+    IReadOnlyList<string>? Sequence = null, IReadOnlyList<string>? Switches = null, bool Pulse = false);
 
 /// <summary>What <see cref="SoundLibrary"/> lists (#906, #651): the entry for each <see cref="Cue"/> and the field
 /// navigation sounds. Split from <c>SoundLibrary.cs</c>, which plays them (#2455).</summary>
@@ -203,23 +203,22 @@ public static class SoundLibraryEntries
             "one press pings what is around you, nearest first",
             "The scan pulse key or chord sends one ring out around you. Each thing it reaches pings once from the side " +
             "it is on, with its sonar sound, so nearer things ping first and farther ones quieter: here a person, a " +
-            "door, a pickup and an enemy, each farther than the last. An enemy pings with a short piece of its drone, a drop " +
+            "door, a pickup and an enemy, each farther than the last. An enemy pings with its enemy pulse, a drop " +
             "with the wall's sound and the objective with the guidance beep's note. Testing, off by default.",
             Channel: ToneChannel.ScanPulse,
-            Sequence: ["Sonar: person", "Sonar: exit", "Sonar: pickup", "Enemy drone"],
+            Sequence: ["Sonar: person", "Sonar: exit", "Sonar: pickup", "Enemy pulse"],
             Switches: ["field.scanPulse"]),
         new(
-            "Enemy drone",
-            "a field enemy near you, held from where it stands",
-            "A field enemy within 30 steps holds a low, steady drone from where it stands, louder as it nears, so you know " +
-            "where enemies are without looking. Once it can see you it gets louder and throbs on the same note. This " +
-            "plays the sound chosen under Sight zone sound as an enemy beside you: two seconds before it sees you, then " +
-            "two seconds after.",
+            "Enemy pulse",
+            "a field enemy near you, pulsing from where it stands",
+            "A field enemy within 30 steps pulses from where it stands, louder as it nears, so you know where enemies are " +
+            "without looking. Once it can see you it pulses louder and almost twice as fast, on the same notes. This plays the " +
+            "sound chosen under Sight zone sound as an enemy beside you: two pulses before it sees you, then three after.",
             Channel: ToneChannel.SightZone,
-            SampleFile: "enemy-drone.wav",
-            Volume: EnemyDrone.NearVolume,
+            SampleFile: "sight-zone.wav",
+            Volume: EnemyPulse.NearVolume,
             Switches: ["field.sightZones"],
-            Drone: true),
+            Pulse: true),
         new(
             "Wall ahead",
             "a wall ahead of you in the field",
@@ -279,7 +278,7 @@ public static class SoundLibraryEntries
             Channel: ToneChannel.Route,
             SampleFile: "route-straight.wav",
             FallbackSteps: [new ToneStep(1319, 50), new ToneStep(0, 30), new ToneStep(1319, 50)],
-            Switches: ["field.routePings", "limits.field.routePingVolume"]),
+            Switches: ["field.nearby", "field.routePings", "limits.field.routePingVolume"]),
         new(
             "Route ping: around a corner",
             "a path that bends around a corner",
@@ -287,7 +286,7 @@ public static class SoundLibraryEntries
             Channel: ToneChannel.Route,
             SampleFile: "route-around.wav",
             FallbackSteps: [new ToneStep(784, 60), new ToneStep(1175, 60)],
-            Switches: ["field.routePings", "limits.field.routePingVolume"]),
+            Switches: ["field.nearby", "field.routePings", "limits.field.routePingVolume"]),
         new(
             "Route ping: no path",
             "no walking path found to the place",
@@ -295,6 +294,6 @@ public static class SoundLibraryEntries
             Channel: ToneChannel.Route,
             SampleFile: "route-nopath.wav",
             FallbackSteps: [new ToneStep(220, 150)],
-            Switches: ["field.routePings", "limits.field.routePingVolume"]),
+            Switches: ["field.nearby", "field.routePings", "limits.field.routePingVolume"]),
     ];
 }

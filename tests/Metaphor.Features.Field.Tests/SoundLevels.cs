@@ -76,28 +76,6 @@ internal static class SoundLevels
         return (at, 10 * Math.Log10(best / (2 * Window) / (32768.0 * 32768)));
     }
 
-    /// <summary>The share of <paramref name="samples"/>' power above <paramref name="hertz"/>, over its first second.
-    /// </summary>
-    public static double PowerAbove(float[] samples, double hertz)
-    {
-        // By Parseval: the power of all less that of the 1 Hz bins up to the pitch.
-        var second = samples.AsSpan(0, CueWave.SampleRate).ToArray();
-        var total = second.Sum(value => (double)value * value);
-        var below = 0.0;
-        for (var bin = 0; bin <= (int)hertz; bin++)
-        {
-            var turn = 2 * Math.PI * bin / second.Length;
-            double previous = 0, before = 0;
-            foreach (var value in second)
-            {
-                (previous, before) = (value + (2 * Math.Cos(turn) * previous) - before, previous);
-            }
-            var power = (previous * previous) + (before * before) - (2 * Math.Cos(turn) * previous * before);
-            below += (bin == 0 ? 1 : 2) * power / second.Length;
-        }
-        return Math.Max(0, 1 - (below / total));
-    }
-
     /// <summary>IEC 61672-1's A-weighting at <paramref name="hertz"/>, in decibels.</summary>
     public static double AWeighting(double hertz)
     {

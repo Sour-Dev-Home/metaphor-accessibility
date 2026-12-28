@@ -191,17 +191,17 @@ public sealed class SoundLibraryTests
     }
 
     [Fact]
-    public void TheEnemyDroneTheLandmarkChimeAndTheBlockedBumpHaveRows()
+    public void TheEnemyPulseTheLandmarkChimeAndTheBlockedBumpHaveRows()
     {
         // #2067: the three sounds the audit found missing; the bump and the landmark hold on their own channels.
         var names = SoundLibraryEntries.All.Select(entry => entry.Spoken).ToList();
 
-        Assert.Contains("Enemy drone", names);
+        Assert.Contains("Enemy pulse", names);
         Assert.Contains("Landmark chime", names);
         Assert.Contains("Blocked bump", names);
         Assert.Equal(ToneChannel.Bump, SoundLibraryEntries.All.Single(e => e.Spoken == "Blocked bump").Channel);
         Assert.Equal(ToneChannel.Landmark, SoundLibraryEntries.All.Single(e => e.Spoken == "Landmark chime").Channel);
-        Assert.Equal(ToneChannel.SightZone, SoundLibraryEntries.All.Single(e => e.Spoken == "Enemy drone").Channel);
+        Assert.Equal(ToneChannel.SightZone, SoundLibraryEntries.All.Single(e => e.Spoken == "Enemy pulse").Channel);
     }
 
     [Fact]
@@ -256,32 +256,39 @@ public sealed class SoundLibraryTests
 
         var held = Assert.Single(cues.HeldTones);
         Assert.Equal(ToneChannel.ScanPulse, held.Channel);
-        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "enemy-drone.wav"], source.Asked);
+        Assert.Equal(["sonar-people.wav", "sonar-exits.wav", "sonar-pickups.wav", "sight-zone.wav"], source.Asked);
         var samples = held.Tone.Sample!.Samples.ToArray();
         var spacing = SoundLibrary.SequenceSpacingMilliseconds * CueWave.SampleRate / 1000;
         Assert.Equal(4 * spacing, samples.Length);
-        var starts = Enumerable.Range(0, 4).Select(n => samples[n * spacing]).ToList();
+        var starts = Enumerable.Range(0, 4).Select(n => samples[(n * spacing) + (spacing / 8)]).ToList();
         Assert.Equal(starts.OrderDescending(), starts);
         Assert.True(starts[3] > 0);
     }
 
     [Fact]
-    public void TheEnemyDroneRowPlaysTheChosenDroneUnseenThenSeenAtTheFieldsVolumes()
+    public void TheEnemyPulseRowPlaysTheChosenSoundUnseenThenSeenAtTheFieldsVolumesAndRates()
     {
-        var drone = CueSample.FromSamples("enemy-drone-horn.wav", [.. Enumerable.Repeat(0.5f, CueWave.SampleRate)]);
-        var library = new SoundLibrary(cues, source: () => new FakeSource { Answer = drone });
+        var file = CueSample.FromSamples("sight-zone-pulse.wav", [.. Enumerable.Repeat(0.5f, CueWave.SampleRate)]);
+        var library = new SoundLibrary(cues, source: () => new FakeSource { Answer = file });
 
-        library.Play(SoundLibraryEntries.All.Single(e => e.Spoken == "Enemy drone"));
+        library.Play(SoundLibraryEntries.All.Single(e => e.Spoken == "Enemy pulse"));
 
         var (channel, tone) = Assert.Single(cues.HeldTones);
         Assert.Equal(ToneChannel.SightZone, channel);
         Assert.False(tone.Loops);
-        Assert.Equal(EnemyDrone.SeenVolume, tone.Volume);
+        Assert.Equal(EnemyPulse.SeenVolume, tone.Volume);
         var samples = tone.Sample!.Samples.ToArray();
-        // One second in, the level an unaware enemy beside you has; then the seen one's.
-        var near = Math.Pow(EnemyDrone.NearVolume / 100.0, 2) * 0.5;
-        Assert.Equal(near, samples[CueWave.SampleRate] * Math.Pow(tone.Volume / 100.0, 2), 3);
-        Assert.Equal(0.5, samples[(samples.Length / 2)..].Max(), 2);
+        // 100 ms into each pulse, two of an unaware enemy beside you, then three of one that sees you; silence between.
+        double At(int milliseconds) => samples[milliseconds * CueWave.SampleRate / 1000];
+        var near = 0.5 * EnemyPulse.NearVolume * EnemyPulse.NearVolume / 10000;
+        Assert.Equal(near, At(100), 3);
+        Assert.Equal(near, At(1300), 3);
+        Assert.Equal(0.5, At(2500), 3);
+        Assert.Equal(0.5, At(3200), 3);
+        Assert.Equal(0.5, At(3900), 3);
+        Assert.Equal(0, At(10));
+        Assert.Equal(0, At(1000));
+        Assert.Equal(0, At(3000));
     }
 
     // #2487: "Enemy noticed", "Enemy gave up" and "Strike in reach" are off by default and their rows were silent. Through
@@ -345,7 +352,7 @@ public sealed class SoundLibraryTests
         Assert.StartsWith("silent while Mark sound volume is 0, ",
             Value("Mark", """{ "sounds": { "mark": { "volume": 0 } } }"""), StringComparison.Ordinal);
         Assert.StartsWith("silent while Sonar volume is 0, ",
-            Value("Enemy drone", """{ "limits": { "cues": { "sonarVolume": 0 } } }"""), StringComparison.Ordinal);
+            Value("Enemy pulse", """{ "limits": { "cues": { "sonarVolume": 0 } } }"""), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -432,7 +439,7 @@ public sealed class SoundLibraryTests
     // #2067: a preview plays at the volume the field plays the sound at, from the same constant.
     [Theory]
     [InlineData("Landmark chime", FieldToneVolumes.LandmarkChime)]
-    [InlineData("Enemy drone", EnemyDrone.NearVolume)]
+    [InlineData("Enemy pulse", EnemyPulse.NearVolume)]
     public void APreviewPlaysAtTheFieldsOwnVolume(string name, int volume) =>
         Assert.Equal(volume, SoundLibraryEntries.All.Single(entry => entry.Spoken == name).Volume);
 }

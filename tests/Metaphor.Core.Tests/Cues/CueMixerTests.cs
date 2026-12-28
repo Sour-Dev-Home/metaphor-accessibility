@@ -32,6 +32,62 @@ public sealed class CueMixerTests
         Assert.Empty(logged);
     }
 
+    // #2487: an enemy pulse changing rate mid-note, or a preview played again, cut the old sound off with a click.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AHeldSoundThatAnotherReplacesFadesOut(bool loops)
+    {
+        var device = new FakeWaveDevice();
+        using var mixer = new CueMixer(device, logged.Add);
+        var steady = CueSample.FromSamples("steady", [.. Enumerable.Repeat(0.5f, CueWave.SampleRate)]);
+        var silence = CueSample.FromSamples("silence", new float[CueWave.SampleRate]);
+        mixer.Hold(ToneChannel.SightZone, new HeldTone(330, 0, 100, steady, loops), 100, restart: true);
+        mixer.Pump();
+        mixer.Hold(ToneChannel.SightZone, new HeldTone(330, 0, 100, silence, loops), 100, restart: true);
+        mixer.Hold(ToneChannel.SightZone, new HeldTone(330, 0, 100, silence, loops), 100, restart: true);
+        var output = Assert.Single(device.Opened);
+        output.Finish(2);
+        mixer.Pump();
+
+        var left = output.Frames.Where((_, i) => i % 2 == 0).ToArray();
+        var held = left[(CueMixer.Slots * CueMixer.FramesPerSlot) - 1];
+        Assert.True(held > 5000);
+        Assert.Equal(0, left[^1]);
+        Assert.True(left.Zip(left.Skip(1)).Max(pair => Math.Abs(pair.Second - pair.First)) < held / 100, "it is cut off");
+    }
+
+    // One replaced a buffer after it came, while the sound before it still fades, fades out too.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void ASoundReplacedWhileAnotherStillFadesIsNotCutOff(int buffersApart, bool hrtf)
+    {
+        var device = new FakeWaveDevice();
+        using var mixer = new CueMixer(device, logged.Add);
+        var steps = CueWave.SampleRate / 100;
+        CueSample Low(string name) => CueSample.FromSamples(
+            name, [.. Enumerable.Range(0, steps * 100).Select(i => (float)(0.5 * Math.Sin(2 * Math.PI * i / steps)))]);
+        void Play(CueSample sample, int buffers)
+        {
+            mixer.Hold(ToneChannel.SightZone, new HeldTone(100, 0, 100, sample, Loops: true, Hrtf: hrtf), 100, restart: true);
+            for (var i = 0; i < buffers; i++)
+            {
+                mixer.Pump();
+                device.Opened.Single().Finish(1);
+            }
+        }
+
+        Play(Low("first"), 10);
+        Play(Low("second"), buffersApart);
+        Play(CueSample.FromSamples("silence", new float[CueWave.SampleRate]), 10);
+
+        var left = device.Opened.Single().Frames.Where((_, i) => i % 2 == 0).Select(sample => (int)sample).ToArray();
+        // A 100 Hz wave's own steepest step is 1.4% of its peak; a cut is a large part of it.
+        Assert.True(left.Zip(left.Skip(1)).Max(pair => Math.Abs(pair.Second - pair.First)) < left.Max() * 0.05, "it is cut off");
+        Assert.Equal(0, left[^1]);
+    }
+
     [Fact]
     public void ACueIsDroppedWhileEveryCueChannelIsBusyAndPlaysOnceOneIsFree()
     {
