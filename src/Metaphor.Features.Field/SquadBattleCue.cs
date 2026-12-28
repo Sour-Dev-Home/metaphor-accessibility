@@ -7,11 +7,12 @@ namespace Metaphor.Features.Field;
 
 /// <summary>A cue when a field enemy comes close enough for the game's engage (Y on the pad) to start a Squad Battle
 /// (#1583), stunned or not (the maintainer, 2026-12-04). The game's own engage test isn't found; the reach is a setting
-/// (<see cref="ReachSlider"/>) whose default is the mod's: every engage press logged with an enemy within 1500 units on
-/// game build 548ddc95… (Steam build 18330018) started a battle, the farthest about 415 units away, and none missed
-/// (docs/findings/field-squad-battle-engage-logged.md), so 400 is inside every logged start, and the real edge is
-/// [NEEDS VERIFICATION]. Whether the engage needs the enemy in front, as the strike does, is [NEEDS VERIFICATION]
-/// too; the cue doesn't ask.
+/// (<see cref="ReachSlider"/>) whose default is the mod's: on game build 548ddc95… (Steam build 18330018) the 11 engage
+/// presses first logged each started a battle, at 103 to 415 units, and one of the later presses that near did not
+/// (docs/findings/field-squad-battle-engage-logged.md); the real edge is [NEEDS VERIFICATION]. The cue also plays in the
+/// opening, where the maintainer says no battle can be started: what unlocks the engage isn't found
+/// (docs/findings/field-squad-battle-unlock-not-found.md), so nothing gates it. Whether the engage needs
+/// the enemy in front, as the strike does, is [NEEDS VERIFICATION] too; the cue doesn't ask.
 /// <para>Any live enemy counts: its HP above 0, or unread. The cue plays once, from the nearest enemy in reach, when the
 /// first comes into reach, and again only after every one has left it by <see cref="LeaveSlack"/> more, as
 /// <see cref="StrikeReach"/> does. The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the
