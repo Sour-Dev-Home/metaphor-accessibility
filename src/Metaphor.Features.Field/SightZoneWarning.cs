@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Numerics;
 using Metaphor.Core;
 using Metaphor.Core.Cues;
@@ -8,12 +7,12 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>The enemy pulse (#693, #1704): every field enemy within <see cref="Range"/> pulses from where it stands, up to
-/// <see cref="Slots"/> at once, so a blind player knows where enemies are even when not looking for them (the
-/// maintainer's decision of 2026-12-05, replacing the warning that sounded only near an unaware enemy's sight). An enemy
-/// that can't see the player pulses quietly and slowly, every <see cref="QuietEveryMilliseconds"/>, at up to
-/// <see cref="QuietVolume"/> (nearer is louder, down to <see cref="FarVolume"/> at the range); one that can pulses at
-/// <see cref="SeenVolume"/> every <see cref="SeenEveryMilliseconds"/>, almost twice as fast (#2487).
+/// <summary>The enemy drone (#693, #1704, #2487): every field enemy within <see cref="Range"/> holds a low, steady drone
+/// from where it stands, up to <see cref="Slots"/> at once, so a blind player knows where enemies are even when not looking
+/// for them (the maintainer's decisions of 2026-12-05, and of 2026-12-28 for a held sound in place of the pulses). An enemy
+/// that can't see the player sounds at up to <see cref="EnemyDrone.NearVolume"/> (nearer is louder, down to
+/// <see cref="EnemyDrone.FarVolume"/> at the range); one that can sounds at <see cref="EnemyDrone.SeenVolume"/> and throbs
+/// <see cref="EnemyDrone.ThrobHertz"/> times a second, at the same pitch.
 /// <para>An enemy that isn't stunned sees the player when it has noticed them (its state or the one it is asked to change to is in
 /// <see cref="NoticedStates"/>, docs/findings/field-enemy-chase-states.md), or when the player stands inside its sight
 /// with no wall between (<see cref="Walled"/>, the navmesh's <see cref="Core.Navigation.WalkGraph.DistanceToWall"/>).
@@ -22,13 +21,14 @@ namespace Metaphor.Features.Field;
 /// 2026-12-01 session logs on game build 548ddc95… (Steam build 18330018)
 /// (docs/findings/field-enemy-sight-sector-angle-static.md). That the player is seen the moment they cross it is
 /// [NEEDS VERIFICATION], as is whether every edge of the mesh, such as a railing, stops the game's own sight. An enemy
-/// past <see cref="Height"/> above or below, or defeated, doesn't pulse.</para>
-/// <para>It is the one sound an enemy makes (#2458): the sonar's enemy hiss went, and the pulse took its reach.</para>
-/// <para>The nearest enemies take the slots, those that see the player first. Each keeps its slot while it stays chosen
-/// (as the sonar's voices do), so its rhythm never restarts under the player. The pulse is the first
-/// <see cref="PulseMilliseconds"/> of the sound <c>field.sightZoneSound</c> chooses (<see cref="SightZoneSounds"/>, from
-/// <c>tools/Metaphor.NavSounds</c>, ADR 0030), shaped by <see cref="SonarBurst"/> into a loop as long as the enemy's
-/// rate; or a tone at <see cref="Hertz"/> with the sound files off. The idea is Arcana's "Shadow sight" (Persona 3
+/// past <see cref="Height"/> above or below, or defeated, doesn't sound.</para>
+/// <para>It is the one sound an enemy makes (#2458): the sonar's enemy hiss went, and this took its reach.</para>
+/// <para>The nearest enemies take the slots, those that see the player first. Each keeps its slot, and so its pitch
+/// (<see cref="EnemyDrone.PitchRatios"/>), while it stays chosen: the mod reads no id for an enemy, so a slot follows the
+/// enemy nearest to where its own last stood (<see cref="Follow"/>). The drone is the loop <c>field.sightZoneSound</c>
+/// chooses (<see cref="SightZoneSounds"/>, from <c>tools/Metaphor.NavSounds</c>, ADR 0030), or
+/// <see cref="EnemyDrone.Tone"/> with the sound files off; the mixer glides its level, side and throb
+/// (<see cref="EnemyDrone.GlideMilliseconds"/>). The idea is Arcana's "Shadow sight" (Persona 3
 /// Reload access mod, github.com/ChipsAhoiMcCoy/arcana, Zlib, <c>main</c> at <c>ed3b005f</c>, <c>src/sight.cpp</c>), a
 /// sound from an enemy's sight, as docs/raw-sources/arcana-combat-navigation-2026-11-22.md describes it; idea only, no
 /// code copied (CREDITS.md).</para>
@@ -40,59 +40,35 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>The least time between two reads of the field: ten a second, as the strike-in-reach cue.</summary>
     public const long CheckIntervalMilliseconds = 100;
 
-    /// <summary>How near, across the ground in the field's units, an enemy pulses: 30 steps
+    /// <summary>How near, across the ground in the field's units, an enemy sounds: 30 steps
     /// (<see cref="Nearby.UnitsPerStep"/>), a fixed value, not tied to the sonar's range or the strikes' reach
     /// (<see cref="StrikeReach.ReachDistance"/>). It was 20 (the maintainer's accepted proposal of 2026-12-08), with the
-    /// sonar's enemy hiss on to 30; #2458 made the pulse the one enemy sound, so it takes the hiss's reach and the 20 to
+    /// sonar's enemy hiss on to 30; #2458 made this the one enemy sound, so it takes the hiss's reach and the 20 to
     /// 30 steps players heard are kept. The mod's choice, [NEEDS VERIFICATION by ear] and the value to tune.</summary>
     public const double Range = 3000;
 
-    /// <summary>How many enemies pulse at once: the sonar's three voices (<see cref="Sonar"/>'s slots). Kept at three
-    /// when the range grew (#2458): before it, up to three pulses and two hisses could sound at once, so a crowded
-    /// dungeon now has fewer enemy sounds, not more.</summary>
+    /// <summary>How many enemies sound at once: the sonar's three voices (<see cref="Sonar"/>'s slots).</summary>
     public const int Slots = 3;
 
-    /// <summary>How long one pulse lasts: the part of the sound <c>field.sightZoneSound</c> chooses that is played, which
-    /// every sound in <c>tools/Metaphor.NavSounds</c> fits.</summary>
-    public const int PulseMilliseconds = 400;
+    /// <summary>How far an enemy may have moved between two checks and still be the same one: three steps in about a tenth
+    /// of a second, faster than anything on foot. The mod's choice.</summary>
+    public const double FollowDistance = 300;
 
-    /// <summary>How often an enemy that can't see the player pulses: a third of the old warning's rate.</summary>
-    public const int QuietEveryMilliseconds = 1200;
+    /// <summary>How much nearer another enemy must be to take a place from one that already sounds, so two at about the
+    /// same distance don't swap in and out.</summary>
+    public const double HoldMargin = 100;
 
-    /// <summary>How often an enemy that sees the player pulses: 700 ms, a 300 ms gap after the pulse (#2487; it was
-    /// <see cref="PulseMilliseconds"/>, back to back, the old warning's 2.5 a second, which was too fast by ear
-    /// 2026-12-21). Its own value, not tied to <see cref="PulseMilliseconds"/>.</summary>
-    public const int SeenEveryMilliseconds = 700;
-
-    // #1762 raised the first mix 2 dB and #1795 another 4 (to 99, 49, 25); #2458 took 2 dB off again (the maintainer's
-    // by-ear decision of 2026-12-21). Gain is the volume's square (CueWave.Peak), so 2 dB down is x10^(-2/40) = 0.891
-    // in volume: 88 and 44, rounded to the nearest (-2.05 and -1.87 dB). The fall-off keeps its old slope (24 volume
-    // over 20 steps) out to the wider range, so the far end is 49 - 36 = 13 at 30 steps, 2 dB down to 12, and every
-    // distance the old pulse reached sounds 1.3 to 2.1 dB quieter than it did (rounding to whole volumes).
-
-    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 2 dB
-    /// down on the 49 it was (#2458).</summary>
-    public const int QuietVolume = FieldToneVolumes.EnemyPulseNearest;
-
-    /// <summary>The volume of an enemy that sees the player, wherever it is: 2 dB down (#2458) on the 99 it was.
-    /// </summary>
-    public const int SeenVolume = 88;
-
-    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: the old fall-off continued to
-    /// 30 steps, 2 dB down (#2458).</summary>
-    public const int FarVolume = 12;
-
-    /// <summary>How far above or below an enemy pulses by default: <see cref="Nearby.HeightThreshold"/>. The game picks
+    /// <summary>How far above or below an enemy sounds by default: <see cref="Nearby.HeightThreshold"/>. The game picks
     /// a zone by the height difference (docs/findings/field-enemy-sight-zones-static.md), so zone 1 alone past this is
     /// [NEEDS VERIFICATION].</summary>
     public const double HeightReach = Nearby.HeightThreshold;
 
     /// <summary>The settings file's <c>limits.field.sightZoneHeight</c>: how far above or below the player, in game
-    /// units, an enemy still pulses; past it the enemy counts as on another floor (by ear 2026-12-04).</summary>
+    /// units, an enemy still sounds; past it the enemy counts as on another floor (by ear 2026-12-04).</summary>
     public static SliderLimit Height { get; } = new("field", "sightZoneHeight", (int)HeightReach, 50, 1000, 50)
     {
         Spoken = "Sight zone height",
-        Description = "How far above or below you an enemy can be and still pulse (`sightZones`), in game units; past " +
+        Description = "How far above or below you an enemy can be and still sound (`sightZones`), in game units; past " +
             "it the enemy is taken to be on another floor.",
         Order = 150,
     };
@@ -101,9 +77,6 @@ public sealed class SightZoneWarning : IInputControls
     /// may stand in the strip along a wall the mesh leaves out. The mod's choice [NEEDS VERIFICATION: by ear].
     /// </summary>
     public const double WallSlack = 100;
-
-    /// <summary>The fallback tone with no sound file: E4, broadband.</summary>
-    public const double Hertz = 330;
 
     /// <summary>The states that mean the enemy has noticed: <see cref="EnemyAwareness.NoticedStates"/>, the attack
     /// (5, 6), the discovery (30) and the perception test's choice (31) (docs/findings/field-enemy-chase-states.md).
@@ -132,14 +105,14 @@ public sealed class SightZoneWarning : IInputControls
     private long checkedAt;
     private bool checkedOnce;
 
-    /// <summary>Where the pulse's sound comes from; <see cref="NavSamples.None"/> when no sound files were given.</summary>
+    /// <summary>Where the drone's sound comes from; <see cref="NavSamples.None"/> when no sound files were given.</summary>
     public NavSamples Samples => samples;
 
-    /// <summary>An enemy pulse that reads <paramref name="field"/>, holds its sounds on <paramref name="cues"/>,
+    /// <summary>An enemy drone that reads <paramref name="field"/>, holds its sounds on <paramref name="cues"/>,
     /// keeps time by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so. Its far ear is
     /// shaded while <paramref name="headShadow"/> says so (#1035), off when null; with a sound in
-    /// <paramref name="samples"/> it pulses that instead of its tone: the one <paramref name="sound"/> names on each read
-    /// (<c>field.sightZoneSound</c>), the pulse when null. While <paramref name="hrtf"/> says so (#834,
+    /// <paramref name="samples"/> it holds that instead of its tone: the one <paramref name="sound"/> names on each read
+    /// (<c>field.sightZoneSound</c>), the cello when null. While <paramref name="hrtf"/> says so (#834,
     /// <see cref="SoundFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.
     /// <paramref name="walls"/> gives a map's walls once loaded (the wall tones' <see cref="MapEdges"/>), null before;
     /// with none nothing is walled. <paramref name="height"/>, read on each check, is <see cref="Height"/>;
@@ -160,7 +133,7 @@ public sealed class SightZoneWarning : IInputControls
         this.headShadow = headShadow ?? (() => false);
         this.hrtf = hrtf ?? (() => false);
         this.samples = samples ?? NavSamples.None;
-        this.sound = sound ?? (() => SightZoneSound.Marimba);
+        this.sound = sound ?? (() => SightZoneSound.Cello);
         this.walls = walls ?? (_ => null);
         this.height = height ?? (() => (int)HeightReach);
         roam = new FreeRoamGate(field);
@@ -176,7 +149,7 @@ public sealed class SightZoneWarning : IInputControls
         return keys;
     }
 
-    /// <summary>Reads the field when a check is due and pulses the chosen enemies, silencing every slot when none is
+    /// <summary>Reads the field when a check is due and sounds the chosen enemies, silencing every slot when none is
     /// near, the feature is off or the player isn't roaming freely. A read that throws silences them, so it never
     /// reaches the game.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it goes quiet.")]
@@ -198,7 +171,7 @@ public sealed class SightZoneWarning : IInputControls
                     Quiet();
                     return;
                 }
-                Voice(view, Chosen(view, height(), view.MapId is { } map ? walls(map) : null), now);
+                Voice(view, Chosen(view, height(), view.MapId is { } map ? walls(map) : null));
             }
             catch (Exception)
             {
@@ -207,16 +180,14 @@ public sealed class SightZoneWarning : IInputControls
         }
     }
 
-    /// <summary>The volume of an enemy <paramref name="distance"/> away across the ground: <see cref="SeenVolume"/>
-    /// when it <paramref name="sees"/> the player, else <see cref="QuietVolume"/> beside them down to
-    /// <see cref="FarVolume"/> at <see cref="Range"/>.</summary>
+    /// <summary>The volume of an enemy <paramref name="distance"/> away across the ground:
+    /// <see cref="EnemyDrone.SeenVolume"/> when it <paramref name="sees"/> the player, else
+    /// <see cref="EnemyDrone.NearVolume"/> beside them down to <see cref="EnemyDrone.FarVolume"/> at
+    /// <see cref="Range"/>.</summary>
     public static int Volume(double distance, bool sees) => sees
-        ? SeenVolume
-        : (int)Math.Round(QuietVolume - ((QuietVolume - FarVolume) * Math.Clamp(distance / Range, 0, 1)));
-
-    /// <summary>How often an enemy pulses, in milliseconds: <see cref="SeenEveryMilliseconds"/> when it
-    /// <paramref name="sees"/> the player, else <see cref="QuietEveryMilliseconds"/>.</summary>
-    public static int Every(bool sees) => sees ? SeenEveryMilliseconds : QuietEveryMilliseconds;
+        ? EnemyDrone.SeenVolume
+        : (int)Math.Round(EnemyDrone.NearVolume -
+            ((EnemyDrone.NearVolume - EnemyDrone.FarVolume) * Math.Clamp(distance / Range, 0, 1)));
 
     /// <summary>How far across the ground (<paramref name="x"/>, <paramref name="z"/>) is outside
     /// <paramref name="sight"/>: 0 inside, else the distance to the nearest point of its sector. A sight with no
@@ -294,55 +265,106 @@ public sealed class SightZoneWarning : IInputControls
             EdgeDistance(sight, view.X, view.Z) <= 0 && !Walled(walls, view, sight)));
     }
 
-    // The enemies that pulse: within the range on the player's floor and not defeated, those that see the player
-    // first, then the nearest, at most Slots of them.
-    private static List<(FieldUnit Unit, double Distance, bool Sees)> Chosen(FieldView view, int height, NavEdges? walls)
+    // The enemies that sound, each with the slot it already has (-1 for none): within the range on the player's floor and
+    // not defeated, those that see the player first, then the nearest, at most Slots of them. Called under the gate.
+    private List<(FieldUnit Unit, double Distance, bool Sees, int Slot)> Chosen(FieldView view, int height, NavEdges? walls)
     {
-        var near = new List<(FieldUnit Unit, double Distance, bool Sees)>();
+        var near = new List<(FieldUnit Unit, double Distance)>();
         foreach (var unit in view.Units)
         {
             if (unit.Kind != FieldKind.Enemy || unit.Hp is <= 0 || Math.Abs(unit.Y - view.Y) >= height)
             {
                 continue;
             }
-            var dx = unit.X - view.X;
-            var dz = unit.Z - view.Z;
-            var distance = Math.Sqrt((dx * dx) + (dz * dz));
+            var distance = Across(unit, view.X, view.Z);
             if (distance <= Range)
             {
-                near.Add((unit, distance, Sees(unit, view, walls)));
+                near.Add((unit, distance));
             }
         }
-        return [.. near.OrderByDescending(n => n.Sees).ThenBy(n => n.Distance).Take(Slots)];
+        var follow = Follow([.. slots.Select(slot => slot.Enemy)], [.. near.Select(n => n.Unit)]);
+        return [.. near.Select((n, i) => (n.Unit, n.Distance, Sees: Sees(n.Unit, view, walls), Slot: Array.IndexOf(follow, i)))
+            .OrderByDescending(n => n.Sees).ThenBy(n => n.Distance - (n.Slot >= 0 ? HoldMargin : 0)).Take(Slots)];
+    }
+
+    /// <summary>Which of <paramref name="units"/> each of <paramref name="last"/>'s enemies is now, by index, or -1 for one
+    /// that is gone or was null. One with an id is the unit with that id; one without, as every enemy the mod
+    /// reads (<c>FieldUnitReads.Identify</c>), is the unit without an id nearest to where it stood, within
+    /// <see cref="FollowDistance"/>, each unit once, so that the squares of the ways moved add up to the least: enemies
+    /// walking in a line don't take each other's places.</summary>
+    public static int[] Follow(IReadOnlyList<FieldUnit?> last, IReadOnlyList<FieldUnit> units)
+    {
+        ArgumentNullException.ThrowIfNull(last);
+        ArgumentNullException.ThrowIfNull(units);
+        var ways = last.Select(was => units
+            .Select((unit, at) => (At: at, Moved: was is null || was.Id != unit.Id ? double.PositiveInfinity
+                : was.Id is null ? Across(unit, was.X, was.Z) : 0))
+            .Where(way => way.Moved <= FollowDistance).ToList()).ToList();
+        var now = new int[last.Count];
+        int[] best = [.. Enumerable.Repeat(-1, last.Count)];
+        var least = double.PositiveInfinity;
+        // Every matching of at most three slots; an enemy lost costs as much as the furthest it may move.
+        Match(0, 0);
+        return best;
+
+        void Match(int slot, double cost)
+        {
+            if (cost >= least)
+            {
+                return;
+            }
+            if (slot == now.Length)
+            {
+                least = cost;
+                now.CopyTo(best, 0);
+                return;
+            }
+            foreach (var (at, moved) in ways[slot])
+            {
+                if (Array.IndexOf(now, at, 0, slot) < 0)
+                {
+                    now[slot] = at;
+                    Match(slot + 1, cost + (moved * moved));
+                }
+            }
+            now[slot] = -1;
+            Match(slot + 1, cost + (FollowDistance * FollowDistance));
+        }
+    }
+
+    private static double Across(FieldUnit unit, double x, double z)
+    {
+        var dx = unit.X - x;
+        var dz = unit.Z - z;
+        return Math.Sqrt((dx * dx) + (dz * dz));
     }
 
     private static bool Noticed(FieldUnit unit) =>
         (unit.AiState is { } state && NoticedStates.Contains(state)) ||
         (unit.AiRequested is { } requested && NoticedStates.Contains(requested));
 
-    // Keeps each chosen enemy on its slot, silences freed slots, and holds each pulse. Called under the gate.
-    private void Voice(FieldView view, List<(FieldUnit Unit, double Distance, bool Sees)> chosen, long now)
+    // Keeps each chosen enemy on its slot, silences freed slots, and holds each drone. Called under the gate.
+    private void Voice(FieldView view, List<(FieldUnit Unit, double Distance, bool Sees, int Slot)> chosen)
     {
-        var keys = chosen.Select(c => Key(c.Unit)).ToList();
         for (var i = 0; i < slots.Length; i++)
         {
-            if (slots[i].Key is { } key && !keys.Contains(key, StringComparer.Ordinal))
+            if (slots[i].Enemy is not null && !chosen.Exists(c => c.Slot == i))
             {
                 slots[i].Clear();
                 cues.Silence(Channels[i]);
             }
         }
-        var source = samples.SightZone(sound());
-        for (var c = 0; c < chosen.Count; c++)
+        var source = samples.SightZone(sound()) ?? EnemyDrone.Tone;
+        foreach (var (unit, distance, sees, slot) in chosen)
         {
-            var (unit, distance, sees) = chosen[c];
-            var index = Array.FindIndex(slots, s => s.Key == keys[c]);
-            index = index >= 0 ? index : Array.FindIndex(slots, s => s.Key is null);
-            slots[index].Key = keys[c];
+            var index = slot >= 0 ? slot : Array.FindIndex(slots, s => s.Enemy is null);
+            slots[index].Enemy = unit;
             var bearing = CameraFrame.Bearing(view.Pose, unit.X, unit.Z);
+            var pitch = EnemyDrone.PitchRatios[index];
             var tone = new HeldTone(
-                Hertz, CameraFrame.Pan(bearing), Volume(distance, sees), slots[index].Burst(source, Every(sees), index, now),
-                Loops: true, Broadband: true, HeadShadow: headShadow(), Hrtf: hrtf(), Bearing: bearing);
+                EnemyDrone.Hertz * pitch, CameraFrame.Pan(bearing), Volume(distance, sees), source, Loops: true,
+                Pitch: pitch, HeadShadow: headShadow(), Hrtf: hrtf(), Bearing: bearing,
+                ThrobHertz: sees ? EnemyDrone.ThrobHertz : 0, GlideMilliseconds: EnemyDrone.GlideMilliseconds);
             if (slots[index].Tone != tone)
             {
                 slots[index].Tone = tone;
@@ -351,15 +373,12 @@ public sealed class SightZoneWarning : IInputControls
         }
     }
 
-    private static string Key(FieldUnit unit) =>
-        unit.Id ?? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(unit.X)},{Math.Round(unit.Z)}");
-
     // Silences every slot that plays. Called under the gate.
     private void Quiet()
     {
         for (var i = 0; i < slots.Length; i++)
         {
-            if (slots[i].Key is not null)
+            if (slots[i].Enemy is not null)
             {
                 slots[i].Clear();
                 cues.Silence(Channels[i]);
@@ -367,42 +386,17 @@ public sealed class SightZoneWarning : IInputControls
         }
     }
 
-    /// <summary>Where in a loop of <paramref name="every"/> milliseconds slot <paramref name="index"/>'s pulse starts, so
-    /// pulses together don't land at once: the slots spread evenly over the room the loop has after the pulse, 0, 400 and
-    /// 800 ms in the quiet loop as before, 0, 150 and 300 ms in a seen enemy's (#2487: the old offsets were clamped to
-    /// the room, so two slots coincided).</summary>
-    public static int Offset(int every, int index) =>
-        index * (every - PulseMilliseconds) / (Slots - 1);
-
+    // The enemy a slot sounds, as last read, and the tone it holds.
     private sealed class Slot
     {
-        private (CueSample? Source, int Every)? shapedFor;
-        private CueSample? shaped;
-
-        public string? Key { get; set; }
+        public FieldUnit? Enemy { get; set; }
 
         public HeldTone? Tone { get; set; }
 
-        // This slot's pulse loop, made once and kept while its sound and rate stay, so the held tone stays equal and
-        // the loop never restarts; each slot starts a little later in the loop, so pulses together don't land at once.
-        public CueSample Burst(CueSample? source, int every, int index, long now)
-        {
-            if (shaped is null || shapedFor != (source, every))
-            {
-                shapedFor = (source, every);
-                shaped = SonarBurst.Make(
-                    source?.Name ?? "sight-zone-tone", source, Hertz, every, PulseMilliseconds,
-                    Offset(every, index), now);
-            }
-            return shaped;
-        }
-
         public void Clear()
         {
-            Key = null;
+            Enemy = null;
             Tone = null;
-            shaped = null;
-            shapedFor = null;
         }
     }
 }

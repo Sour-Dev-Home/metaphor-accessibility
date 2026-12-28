@@ -62,7 +62,7 @@ public sealed class DevOnlyFieldEnemyStateTests
         Assert.True(readsHp);
     }
 
-    // The awareness cue and the enemy pulse passed by ear (#1704), so the AI state and sight are read in every build.
+    // The awareness cue and the enemy sound passed by ear (#1704), so the AI state and sight are read in every build.
     [Fact]
     public void TheHookLayerReadsFieldEnemyAiAndSightInEveryBuild()
     {

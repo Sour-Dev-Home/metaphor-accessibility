@@ -106,7 +106,8 @@ public sealed class CueMixer : IDisposable
                 voice.Source = playing;
             }
             playing.Pitch = double.IsNaN(tone.Pitch) ? 1 : Math.Clamp(tone.Pitch, 0.25, 4);
-            playing.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim);
+            playing.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim,
+                tone.ThrobHertz, tone.GlideMilliseconds);
             return;
         }
         var hertz = double.IsNaN(tone.Hertz)
@@ -118,10 +119,12 @@ public sealed class CueMixer : IDisposable
             voice.Source = held;
         }
         held.Target(hertz, tone.Broadband ? CueWave.Partials(hertz) : 1);
-        held.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim);
+        held.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim,
+            tone.ThrobHertz, tone.GlideMilliseconds);
     }
 
-    /// <summary>Fades the channel's tone out over one buffer, then leaves the voice idle.</summary>
+    /// <summary>Fades the channel's tone out over one buffer (or its own glide, <see cref="HeldTone.GlideMilliseconds"/>),
+    /// then leaves the voice idle.</summary>
     public void Silence(ToneChannel channel)
     {
         if (voices[CueChannels + (int)channel].Source is IHeldSource held)

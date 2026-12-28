@@ -74,7 +74,7 @@ public sealed class NavSoundFilesTests
             Assert.All(Enum.GetValues<RoutePingKind>(), kind => Assert.Contains(NavSamples.FileName(kind, set), names));
             Assert.Contains(NavSamples.BumpFileName(set), names);
         }
-        Assert.Contains("sight-zone.wav", names);
+        Assert.All(Enum.GetValues<SightZoneSound>(), sound => Assert.Contains(SightZoneSounds.FileName(sound), names));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class NavSoundFilesTests
     [Fact]
     public void NoSetRendersTheRetiredEnemyHiss()
     {
-        // #2458: enemies sound only as their pulse, so no set makes the sonar's enemy voice.
+        // #2458: enemies sound only as their drone, so no set makes the sonar's enemy voice.
         Assert.DoesNotContain(NavSoundSet.Render(), sound => sound.Name.StartsWith("sonar-enemies", StringComparison.Ordinal));
     }
 

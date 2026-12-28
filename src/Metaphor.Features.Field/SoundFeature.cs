@@ -173,12 +173,12 @@ public enum SoundFeature
         "(`sonarLoop`).")]
     SonarGrid,
 
-    /// <summary>The pulse from every nearby field enemy, faster once it can see you (#693, #1704,
+    /// <summary>The drone from every nearby field enemy, throbbing once it can see you (#693, #1704, #2487,
     /// <see cref="SightZoneWarning"/>); the one sound an enemy makes since #2458.</summary>
-    [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
-        "enemy within 30 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
-        "once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see " +
-        "with no wall between, or it has noticed you) pulses louder and almost twice as fast, and takes a place " +
+    [SettingKey("field", "sightZones", "Enemy drone", Order = 2400, Description = "Every field " +
+        "enemy within 30 steps holds a low, steady drone (`sightZoneSound`) from where it stands, the 3 nearest at " +
+        "once, each on its own low note, louder as it nears, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see " +
+        "with no wall between, or it has noticed you) gets louder and throbs on the same note, and takes a place " +
         "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]
     SightZones,
 }

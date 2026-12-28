@@ -219,9 +219,9 @@ public sealed class ScanPulseTests
     }
 
     [Fact]
-    public void AnEnemyPingsWithItsPulseNotTheHiss()
+    public void AnEnemyPingsWithAPieceOfItsDrone()
     {
-        // #2458: one enemy sound; the scan plays the enemy pulse's note at the pulse's level for that distance.
+        // #2458: one enemy sound; the scan plays a short piece of the enemy drone at the drone's level there (#2487).
         field.Units = [new(FieldKind.Enemy, 1000, 0, 0, Id: "e", Hp: 10)];
         var scan = Control();
 
@@ -230,8 +230,10 @@ public sealed class ScanPulseTests
         scan.Keys([]);
 
         var ping = Assert.Single(Pings());
-        Assert.Equal(SightZoneWarning.Hertz, ping.Hertz, 3);
+        Assert.Equal(EnemyDrone.Hertz, ping.Hertz, 3);
         Assert.Equal(SightZoneWarning.Volume(1000, sees: false), ping.Volume);
+        Assert.Equal(ScanPulseControl.EnemyPingMilliseconds, ping.Sample!.Milliseconds);
+        Assert.False(ping.Loops);
     }
 
     [Fact]

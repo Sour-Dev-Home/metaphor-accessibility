@@ -42,7 +42,6 @@ public static class NavSoundSet
     // The thud's gain tops out at 1; the rest of the +5 dB is BlockedBump.ThudVolume (#1200).
     private const double BumpGain = 1.0;
     private const double LandmarkGain = 0.50;
-    private const int SightZoneVolume = 100;
 
     /// <summary>Every sound across sets A (1), B (2) and C (3), in name order.</summary>
     public static IReadOnlyList<NavSound> Render()
@@ -61,12 +60,8 @@ public static class NavSoundSet
         var hidden = Synth.Bursts(Seed, 3, 1000.0 / 80, 0, 260, 60);
         sounds.Add(new("sight-hidden-left.wav", Synth.Wav(hidden, -1)));
         sounds.Add(new("sight-hidden-right.wav", Synth.Wav(hidden, 1)));
-        // The sight-zone warning (#693) loops this sizzle; at volume 100 its RMS is about -24 dBFS, near the sonar's
-        // people sound (-22.3), where at 60 it was -32.9 and lost under the field's other loops.
-        var sizzle = Synth.Bursts(Seed + 1, 3, 1000.0 / 35, 0.5, 0, SightZoneVolume);
-        sounds.Add(new(NavSamples.SightZoneFileName, Synth.Wav(sizzle, 0)));
-        // Its smoother candidates (#693, field.sightZoneSound), at the sizzle's level.
-        sounds.AddRange(SightZoneRecipes.All(sizzle));
+        // The enemy drone's three timbres (#693, #2487, field.sightZoneSound).
+        sounds.AddRange(EnemyDroneRecipes.All());
         // Landmark chime (#905), one set: a soft sine bell, quieter and rounder than the struck route pings.
         sounds.Add(new(NavSamples.LandmarkFileName, Synth.Wav(Synth.NotesWithGain(Landmarks.Steps, LandmarkGain), 0)));
         return [.. sounds.OrderBy(sound => sound.Name, StringComparer.Ordinal)];

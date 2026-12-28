@@ -100,6 +100,35 @@ public sealed class CuePlayerTests
         Assert.Equal(Expected(Cue.EnemyHit, 30, 0), device.Opened.Single().Frames);
     }
 
+    [Theory]
+    [InlineData("""{ "sounds": { "enemyNoticed": { "on": false, "volume": 50 } } }""", 30)]
+    [InlineData("""{ "sounds": { "enemyNoticed": { "on": true, "volume": 50 } } }""", 30)]
+    [InlineData("{}", 60)]
+    public void APreviewPlaysACueThatIsOffAtItsOwnVolume(string file, int volume)
+    {
+        // #2487: "Enemy noticed", off by default, played nothing in "Hear the sounds".
+        var device = new FakeWaveDevice { Instant = true };
+        var settings = ModSettings.Parse(file, SettingCatalogue.Empty, logged.Add);
+        using (var player = new CuePlayer(device, () => settings, logged.Add))
+        {
+            player.Preview(Cue.EnemyNoticed, null);
+        }
+
+        Assert.Equal(Expected(Cue.EnemyNoticed, volume, 0), device.Opened.Single().Frames);
+    }
+
+    [Fact]
+    public void APreviewIsSilentWithTheMasterSwitchOff()
+    {
+        var device = new FakeWaveDevice { Instant = true };
+        using (var player = new CuePlayer(device, () => ModSettings.Defaults with { SoundCues = false }, logged.Add))
+        {
+            player.Preview(Cue.EnemyNoticed, null);
+        }
+
+        Assert.Empty(device.Opened);
+    }
+
     [Fact]
     public void ASonarVolumeOfZeroSilencesOnlyTheSonar()
     {

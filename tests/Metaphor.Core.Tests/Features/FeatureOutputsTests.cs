@@ -37,12 +37,13 @@ public sealed class FeatureOutputsTests
         menus.Cues.Play(Cue.AllyHit, 0.5);
         menus.Cues.Play(Cue.AllyHit, 0.5, headShadow: true);
         menus.Cues.Play(Cue.AllyHit, 0.5, headShadow: false, CueSample.FromSamples("designed.wav", [0.5f]));
+        menus.Cues.Preview(Cue.AllyHit, null);
         menus.Cues.Hold(ToneChannel.Guidance, new HeldTone(440, 0, 100));
 
         Assert.True(menus.IsOn);
         Assert.Equal(["now"], now.Said.Select(said => said.Text));
         Assert.Equal(["reader"], reader.Said.Select(said => said.Text));
-        Assert.Equal(["play", "play pan", "play pan shaded", "play designed.wav", "hold"], cues.Calls);
+        Assert.Equal(["play", "play pan", "play pan shaded", "play designed.wav", "preview", "hold"], cues.Calls);
     }
 
     [Fact]
@@ -60,6 +61,7 @@ public sealed class FeatureOutputsTests
         menus.Cues.Play(Cue.AllyHit, 0.5);
         menus.Cues.Play(Cue.AllyHit, 0.5, headShadow: true);
         menus.Cues.Play(Cue.AllyHit, 0.5, headShadow: false, CueSample.FromSamples("designed.wav", [0.5f]));
+        menus.Cues.Preview(Cue.AllyHit, null);
         menus.Cues.Hold(ToneChannel.Guidance, new HeldTone(440, 0, 100));
         menus.Cues.Silence(ToneChannel.Guidance);
 
@@ -151,6 +153,8 @@ public sealed class FeatureOutputsTests
 
         public void Play(Cue cue, double pan, bool headShadow, CueSample? sample) =>
             Calls.Add(sample is null ? "play pan" : $"play {sample.Name}");
+
+        public void Preview(Cue cue, CueSample? sample) => Calls.Add("preview");
 
         public void Hold(ToneChannel channel, HeldTone tone) => Calls.Add("hold");
 

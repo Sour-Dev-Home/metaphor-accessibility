@@ -147,6 +147,14 @@ public sealed class FeatureOutput
             }
         }
 
+        public void Preview(Cue cue, CueSample? sample)
+        {
+            if (on())
+            {
+                inner.Preview(cue, sample);
+            }
+        }
+
         public void Hold(ToneChannel channel, HeldTone tone)
         {
             if (on())

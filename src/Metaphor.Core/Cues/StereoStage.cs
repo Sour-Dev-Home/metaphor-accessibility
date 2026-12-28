@@ -58,6 +58,19 @@ internal sealed class StereoStage
     private bool hrtfOn;
     private double mono;
     private double targetMono;
+    private Place place;
+    private Place goal;
+    private double share = 1;
+    private bool gliding;
+    private bool fading;
+    private double throbHertz;
+    private double throbTurns;
+    private double throbFrom;
+    private double throbTo;
+
+    // Where a held tone is, or is going: what a glide moves through between two reads of the field.
+    private readonly record struct Place(
+        double Peak, double Pan, bool Muffled, double? CutoffHertz, bool HeadShadow, HrtfAim? Aim, double Throb);
 
     public bool Finished => stopping && silent;
 
@@ -66,10 +79,83 @@ internal sealed class StereoStage
 
     private bool StereoNeeded => !hrtfOn || aim is null;
 
+    /// <summary>Moves the voice to this level, place and throb: over the next buffer, or, with
+    /// <paramref name="glideMilliseconds"/>, a share of the way each buffer (<see cref="BeginBuffer"/>), that being the
+    /// time constant. A silent voice given a glide starts at its place and swells in there.</summary>
     public void Target(
-        double peak, double pan, bool muffled, double? cutoffHertz, bool headShadow, HrtfAim? hrtfAim = null)
+        double peak, double pan, bool muffled, double? cutoffHertz, bool headShadow, HrtfAim? hrtfAim = null,
+        double throb = 0, int glideMilliseconds = 0)
     {
-        var clampedPan = double.IsNaN(pan) ? 0 : Math.Clamp(pan, -1, 1);
+        goal = new Place(peak, double.IsNaN(pan) ? 0 : Math.Clamp(pan, -1, 1), muffled, cutoffHertz, headShadow, hrtfAim,
+            throb > 0 ? 1 : 0);
+        throbHertz = throb > 0 ? throb : throbHertz;
+        fading = false;
+        gliding = glideMilliseconds > 0;
+        if (gliding)
+        {
+            share = 1 - Math.Exp(-1000.0 * CueMixer.FramesPerSlot / CueWave.SampleRate / glideMilliseconds);
+            stopping = false;
+            if (silent)
+            {
+                place = goal with { Peak = 0 };
+            }
+            return;
+        }
+        share = 1;
+        place = goal;
+        Aim(goal);
+    }
+
+    /// <summary>Takes a glide's next step and the throb's; each source calls it before a buffer's first sample.</summary>
+    public void BeginBuffer()
+    {
+        if (gliding)
+        {
+            place = Toward(place, goal, share);
+            gliding = place != goal;
+            Aim(place);
+            if (fading && place.Peak <= 0)
+            {
+                Stop();
+            }
+        }
+        throbFrom = throbTo;
+        throbTo = place.Throb;
+        if (throbFrom == 0 && throbTo == 0)
+        {
+            throbTurns = 0;
+        }
+    }
+
+    // The place a share of the way from one to the other, the bearing the short way round; the last hair's breadth is
+    // taken at once, so it arrives.
+    private static Place Toward(Place from, Place to, double share)
+    {
+        double Step(double a, double b, double close) => Math.Abs(b - a) <= close ? b : a + ((b - a) * share);
+        var aim = to.Aim;
+        if (from.Aim is { } was && to.Aim is { } will)
+        {
+            var turn = Math.IEEERemainder(will.Bearing - was.Bearing, 2 * Math.PI);
+            aim = will with
+            {
+                Bearing = Math.Abs(turn) <= 0.002
+                    ? will.Bearing
+                    : Math.IEEERemainder(was.Bearing + (turn * share), 2 * Math.PI),
+                Elevation = Step(was.Elevation, will.Elevation, 0.002),
+            };
+        }
+        return to with
+        {
+            Peak = Step(from.Peak, to.Peak, 8),
+            Pan = Step(from.Pan, to.Pan, 0.002),
+            Aim = aim,
+            Throb = Step(from.Throb, to.Throb, 0.01),
+        };
+    }
+
+    private void Aim(Place to)
+    {
+        var (peak, clampedPan, muffled, cutoffHertz, headShadow, hrtfAim, _) = to;
         var (panLeft, panRight) = headShadow
             ? CueWave.HeadShadowPanGains(clampedPan)
             : CueWave.PanGains(clampedPan);
@@ -120,6 +206,18 @@ internal sealed class StereoStage
 
     public void FadeOut()
     {
+        if (share < 1)
+        {
+            goal = goal with { Peak = 0 };
+            fading = true;
+            gliding = true;
+            return;
+        }
+        Stop();
+    }
+
+    private void Stop()
+    {
         targetLeft = 0;
         targetRight = 0;
         targetMono = 0;
@@ -130,6 +228,12 @@ internal sealed class StereoStage
     {
         var t = (frame + 1) / (double)count;
         var muffleCoeff = t >= 1 ? muffleTarget : muffleFrom + ((muffleTarget - muffleFrom) * t);
+        if (throbFrom != 0 || throbTo != 0)
+        {
+            var depth = throbFrom + ((throbTo - throbFrom) * t);
+            rawWave *= 1 + (depth * (CueWave.Throb(throbTurns) - 1));
+            throbTurns += throbHertz / CueWave.SampleRate;
+        }
         var wave = CueWave.LowPass(rawWave, muffleCoeff, ref muffleState);
         if (HrtfNeeded)
         {

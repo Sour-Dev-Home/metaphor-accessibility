@@ -76,7 +76,7 @@ public sealed class NavSoundSourceTests
         Assert.Same(samples.Landmark(), source.Resolve(NavSamples.LandmarkFileName).Sample);
         Assert.Same(samples.Bump(), source.Resolve(NavSamples.BumpFileName()).Sample);
         Assert.Same(
-            samples.SightZone(SightZoneSounds.From(settings)), source.Resolve(NavSoundSource.EnemyPulseKey).Sample);
+            samples.SightZone(SightZoneSounds.From(settings)), source.Resolve(NavSoundSource.EnemyDroneKey).Sample);
         foreach (var direction in Enum.GetValues<WallDirection>())
         {
             var expected = wall switch

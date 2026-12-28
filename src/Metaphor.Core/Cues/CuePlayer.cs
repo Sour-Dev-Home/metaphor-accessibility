@@ -40,13 +40,13 @@ public enum ToneChannel
     /// <summary>The quiet chime from an exit far off, so the player can orient by ear (#905).</summary>
     Landmark,
 
-    /// <summary>The first field enemy's pulse (#693, #1704), quiet and slow until it can see the player.</summary>
+    /// <summary>The first field enemy's drone (#693, #1704, #2487), steady until it can see the player.</summary>
     SightZone,
 
-    /// <summary>The second field enemy's pulse (#1704).</summary>
+    /// <summary>The second field enemy's drone (#1704).</summary>
     SightZoneSecond,
 
-    /// <summary>The third field enemy's pulse (#1704).</summary>
+    /// <summary>The third field enemy's drone (#1704).</summary>
     SightZoneThird,
 
     /// <summary>The scan pulse's pings (#2287), taking turns with <see cref="ScanPulseSecond"/>.</summary>
@@ -68,11 +68,14 @@ public enum ToneChannel
 /// <see cref="CueWave.BroadbandHertz"/> (#839). An <paramref name="Hrtf"/> tone (#834) on a channel
 /// <see cref="CueMixer.Spatialised"/> passes is rendered through the HRTF from <paramref name="Bearing"/> (radians, left
 /// positive) and <paramref name="Elevation"/> (radians, up positive) instead of panned; its pan and head shadow are then
-/// unused.</summary>
+/// unused. With <paramref name="ThrobHertz"/> above 0 (#2487) its level throbs that many times a second at the same
+/// pitch (<see cref="CueWave.Throb"/>). With <paramref name="GlideMilliseconds"/> above 0 it swells in, fades out and
+/// moves to each new volume, side and throb over about that long (the time constant), for a sound held so long that a
+/// step ten times a second would be heard; at 0 it moves within one buffer.</summary>
 public readonly record struct HeldTone(
     double Hertz, double Pan, int Volume, CueSample? Sample = null, bool Loops = false, bool Muffled = false,
     bool Broadband = false, double? CutoffHertz = null, double Pitch = 1, bool HeadShadow = false, bool Hrtf = false,
-    double Bearing = 0, double Elevation = 0)
+    double Bearing = 0, double Elevation = 0, double ThrobHertz = 0, int GlideMilliseconds = 0)
 {
     /// <summary>The lowest pitch a held tone plays.</summary>
     public const double MinHertz = 40;
@@ -100,6 +103,11 @@ public interface ICuePlayer
     /// sound from <c>data/sounds</c>, #1085) instead of its notes when one is given; the cue's own setting still
     /// decides whether and how loud. A player that can't play samples plays the notes.</summary>
     void Play(Cue cue, double pan, bool headShadow, CueSample? sample) => Play(cue, pan, headShadow);
+
+    /// <summary>Plays the cue in the centre for the settings menu's "Hear the sounds", as <paramref name="sample"/> when
+    /// one is given: whether or not the cue's own setting is on, so a row for a sound that is off isn't silent. Its own
+    /// volume and the sound cue volume still apply. A player with no settings plays it.</summary>
+    void Preview(Cue cue, CueSample? sample) => Play(cue, 0, headShadow: false, sample);
 
     /// <summary>Starts the tone on <paramref name="channel"/>, or changes the one held there.</summary>
     void Hold(ToneChannel channel, HeldTone tone);
@@ -176,18 +184,29 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
     public static int VolumeOf(ModSettings now, Cue cue)
     {
         ArgumentNullException.ThrowIfNull(now);
-        var own = now.Sound(cue);
-        return !now.SoundCues || !own.On ? 0 : now.SoundCueVolume * own.Volume / 100 * CueVolumes.Other.From(now) / 100;
+        return now.Sound(cue).On ? PreviewVolumeOf(now, cue) : 0;
+    }
+
+    /// <summary>The volume a preview of <paramref name="cue"/> plays at under <paramref name="now"/>:
+    /// <see cref="VolumeOf"/>, but its own setting being off doesn't silence it.</summary>
+    public static int PreviewVolumeOf(ModSettings now, Cue cue)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        return now.SoundCues ? now.SoundCueVolume * now.Sound(cue).Volume / 100 * CueVolumes.Other.From(now) / 100 : 0;
     }
 
     public void Play(Cue cue, double pan) => Play(cue, pan, headShadow: false);
 
     public void Play(Cue cue, double pan, bool headShadow) => Play(cue, pan, headShadow, sample: null);
 
-    public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
+    public void Play(Cue cue, double pan, bool headShadow, CueSample? sample) =>
+        Enqueue(cue, pan, VolumeOf(settings(), cue), headShadow, sample);
+
+    public void Preview(Cue cue, CueSample? sample) =>
+        Enqueue(cue, 0, PreviewVolumeOf(settings(), cue), headShadow: false, sample);
+
+    private void Enqueue(Cue cue, double pan, int volume, bool headShadow, CueSample? sample)
     {
-        var now = settings();
-        var volume = VolumeOf(now, cue);
         if (disposing || volume == 0)
         {
             return;

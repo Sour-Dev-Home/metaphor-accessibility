@@ -465,7 +465,7 @@ public sealed class FeatureDefaultsTests
         Assert.Empty(logged);
     }
 
-    // #2501: the strike in reach sound is off for a fresh player, as the enemy pulse is enough up close, while the
+    // #2501: the strike in reach sound is off for a fresh player, as the enemy drone is enough up close, while the
     // Squad Battle one still plays; a saved "on" plays it, and a saved "off" or volume is kept.
     [Theory]
     [InlineData("{}", false, 100)]

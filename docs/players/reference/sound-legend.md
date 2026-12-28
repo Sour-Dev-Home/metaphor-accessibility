@@ -62,7 +62,7 @@ the objective changes or you enter the area again, loading a save included. Shop
 stays in the nearby list. Objects include things to examine and chests you have opened. Things to pick up (`field.pickups`) and chests not yet
 opened have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
 under them; with it off they sound as objects. With `field.openedChests` off the mod can't tell which chests are opened, so
-every chest sounds as a pickup. Field enemies don't sound in the sonar: their one sound is the enemy pulse
+every chest sounds as a pickup. Field enemies don't sound in the sonar: their one sound is the enemy drone
 ([below](#enemies-in-the-field)).
 
 Each kind has its own pitch, so you can tell people, objects, exits and pickups apart without looking:
@@ -85,8 +85,8 @@ holds the sonar.
 
 The scan pulse (`field.scanPulse`, testing) plays the same kind sounds once each, on a press of `PageDown` or `LT` and
 `RT` held then `X`: a ring goes out to the sonar's range over 2 seconds (`limits.field.scanPulseTime`), and each thing
-pings as it is reached, so nearer things come first. An enemy pings with its enemy pulse, as loud as its pulse from
-there, a drop with the wall-ahead sound and the objective with the guidance beep's note. At most 8 (`limits.field.scanPulsePings`), at least 0.3 seconds apart. `[NEEDS VERIFICATION]` by
+pings as it is reached, so nearer things come first. An enemy pings with a short piece of its drone, as loud as the
+drone from there, a drop with the wall-ahead sound and the objective with the guidance beep's note. At most 8 (`limits.field.scanPulsePings`), at least 0.3 seconds apart. `[NEEDS VERIFICATION]` by
 ear.
 
 ## Walls and the edge of where you can walk
@@ -153,26 +153,25 @@ With `field.squadBattleCue` (testing), from the side the enemy is on:
 
 With `field.sightZones`, from the side the enemy is on:
 
-- **Enemy pulse**: every field enemy within 30 steps pulses from where it stands, so you know where enemies are
-  without looking. It is the one sound an enemy makes. Up to 3 pulse at once, the nearest, as the sonar plays up to 3 things.
-  - An enemy that can't see you pulses quietly and slowly, once every 1.2 seconds, louder the nearer it is.
-  - An enemy that can see you pulses about twice as loud and almost twice as fast, once every 0.7 seconds, and
-    takes one of the 3 places first. It sees you when you're inside what it can see with no wall between you, or once
-    it has noticed or is attacking you. A stunned enemy never sees you, so a slow pulse close by means you can sneak
-    up for the first strike.
-  - An enemy on another floor (more than `limits.field.sightZoneHeight` above or below you) doesn't pulse.
+- **Enemy drone**: every field enemy within 30 steps holds a low, steady sound from where it stands, so you know where
+  enemies are without looking. It is the one sound an enemy makes. Up to 3 sound at once, the nearest, as the sonar
+  plays up to 3 things, each on its own low note (G3, D3 and B3), which it keeps while it moves.
+  - An enemy that can't see you sounds steady, with only a slow swell, louder the nearer it is. Beside you it is a
+    little louder than the sonar's sounds at their default volume.
+  - An enemy that can see you gets louder, wherever it is, and throbs three times a second on the same note: it never
+    goes higher. It takes one of the 3 places first. It sees you when you're inside what it can see with no wall
+    between you, or once it has noticed or is attacking you. A stunned enemy never sees you, so a steady drone close
+    by means you can sneak up for the first strike.
+  - An enemy on another floor (more than `limits.field.sightZoneHeight` above or below you) doesn't sound.
 
-  Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound` picks the sound
-  each pulse plays (its first 0.4 seconds):
-  - **marimba** (the default): two soft wooden notes falling a minor third, A3 then F#3, 0.17 seconds apart, like
-    a marimba's bar being struck.
-  - **pulse**: a soft mid tone, G4, that swells in and out.
-  - **hum**: a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
-    the music) with a slow shimmer and no noise, about 6 dB louder to the ear than the others.
-  - **thump**: a muted low double thump, like a slow heartbeat, once a second.
-  - **swell**: a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a
-    pitch and doesn't read as plain noise, rising and falling every two seconds.
-  - **sizzle**: the first sound, dense short bursts of noise, like crackling.
+  Its volume follows `sonarVolume`; with `soundFiles` off it is a plain warm tone. `field.sightZoneSound` picks the
+  sound; all three are at the same low notes and about equally loud. `[NEEDS VERIFICATION]` by ear.
+  - **cello** (the default): one long bowed note on a low string, the easiest to place.
+  - **horn**: a soft, round horn, darker than the cello.
+  - **hum**: a plain warm hum, the smoothest.
+
+  The older pulsed sounds are gone. A settings file that names marimba, pulse, thump, swell or sizzle plays the cello;
+  one that names the old `hum` plays the new one.
 
 ## Blocked bump
 
