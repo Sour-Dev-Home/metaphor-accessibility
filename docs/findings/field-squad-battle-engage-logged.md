@@ -1,4 +1,4 @@
-# Every logged engage press within about 415 units of a field enemy was followed by a battle start
+# Engage presses within about 415 units of a field enemy nearly always start a battle in the logs
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Our own Reloaded-II mod reading the running game's memory and hooking its functions, as those community
@@ -40,6 +40,12 @@ to the player, read every 255 ms or so, so it may lag a running player by up to 
   [NEEDS VERIFICATION]: no keyboard engage is logged.
 - **Stun.** Most of these starts followed field strikes; the 12-01c 907 start at 1106994 ms had no strike before it,
   so an unstunned enemy can be engaged, as the maintainer said on #1583.
+- **Later misses.** On 2026-12-04 (`2026-12-04b/run2`, map 372) a press at 1418284 ms, the last line 162 units away,
+  started nothing, and the next, 969 ms later, did. On 2026-12-08 (`run2`, map 138) four presses with that distance at
+  472 to 676 started nothing, and a fifth, at 615, did, so distance alone doesn't explain them. A battle start is
+  credited to the last press before it. The game was handed all six. Why the five failed is [NEEDS VERIFICATION].
+- **What unlocks the engage** isn't found:
+  [`field-squad-battle-unlock-not-found.md`](field-squad-battle-unlock-not-found.md).
 - **Only one enemy per line.** `capture zone` logs the enemy whose zone the mod tracks, which may not be the one
   engaged. [NEEDS VERIFICATION]
 
