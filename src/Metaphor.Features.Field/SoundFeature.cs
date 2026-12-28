@@ -176,7 +176,7 @@ public enum SoundFeature
     /// <summary>The pulse from every nearby field enemy, faster once it can see you (#693, #1704,
     /// <see cref="SightZoneWarning"/>); the one sound an enemy makes since #2458.</summary>
     [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
-        "enemy within 30 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
+        "enemy within 30 steps gives a slow pulse (`sightZoneSound`) from where it stands, louder as it nears, the 3 nearest at " +
         "once, so you know where enemies are without looking. It is the one sound an enemy makes. One that can see you (you're inside what it can see " +
         "with no wall between, or it has noticed you) pulses louder and almost twice as fast, and takes a place " +
         "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]

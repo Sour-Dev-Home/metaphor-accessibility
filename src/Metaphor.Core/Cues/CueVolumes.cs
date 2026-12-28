@@ -37,13 +37,17 @@ public static class CueVolumes
 
     /// <summary>The volume, 0 to 100, <paramref name="settings"/> give the kind of sound on <paramref name="channel"/>;
     /// 100 for a channel whose kind has its own level in the field's limits.</summary>
-    public static int For(ToneChannel channel, ModSettings settings) => channel switch
+    public static int For(ToneChannel channel, ModSettings settings) => SliderOf(channel)?.From(settings) ?? 100;
+
+    /// <summary>The slider of the kind of sound on <paramref name="channel"/>, or null for a kind with its own level in the
+    /// field's limits.</summary>
+    public static SliderLimit? SliderOf(ToneChannel channel) => channel switch
     {
         ToneChannel.Sonar or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Landmark
             or ToneChannel.SightZone or ToneChannel.SightZoneSecond or ToneChannel.SightZoneThird
-            or ToneChannel.ScanPulse or ToneChannel.ScanPulseSecond => Sonar.From(settings),
-        ToneChannel.Guidance => Guidance.From(settings),
-        ToneChannel.Bump => Other.From(settings),
-        _ => 100,
+            or ToneChannel.ScanPulse or ToneChannel.ScanPulseSecond => Sonar,
+        ToneChannel.Guidance => Guidance,
+        ToneChannel.Bump => Other,
+        _ => null,
     };
 }

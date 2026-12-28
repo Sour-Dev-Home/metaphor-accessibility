@@ -6,7 +6,8 @@ namespace Metaphor.Features.Menus;
 
 /// <summary>A sound library section in the mod's settings menu (#906, #651): lists every mod sound cue (<see cref="Cue"/>
 /// and the field navigation sounds from <c>docs/players/reference/sound-cues.md</c>) and plays it on focus, and again on
-/// Enter, A, Left or Right, with its spoken name and what it means, so players learn the sounds outside play.
+/// Enter, A, Left or Right, with its spoken name and what it means, so players learn the sounds outside play. A row plays
+/// whether or not its own sound is on, and says when it is off (#2487, <see cref="SoundSwitches"/>).
 /// <para>Idea from Coswars (MERLIN), a blind-accessible shooter, coswars.com, its public blog pages (read 2026-11-24);
 /// idea only, no code published or read (CREDITS.md).</para></summary>
 [FeatureSetting<MenusFeature>(MenusFeature.SoundLibrary)]
@@ -23,6 +24,7 @@ public sealed class SoundLibrary
     private readonly Func<SoundBank> bank;
     private readonly Func<INavSoundSource?> source;
     private readonly Func<ModSettings> settings;
+    private readonly SoundSwitches switches;
     private readonly Lock gate = new();
     private readonly Dictionary<string, CueSample> fallbackSamples = new(StringComparer.Ordinal);
     private ToneChannel? activeChannel;
@@ -32,14 +34,17 @@ public sealed class SoundLibrary
     /// <param name="source">What the field plays for each navigation sound under the settings now (#2067), read on each
     /// preview; null before the field provides it, when a row plays the set 1 file from <paramref name="bank"/>.</param>
     /// <param name="settings">The settings in force, read on each preview.</param>
+    /// <param name="catalogue">Every module's settings, for what turns each sound on; none when omitted.</param>
     public SoundLibrary(
-        ICuePlayer cues, Func<SoundBank>? bank = null, Func<INavSoundSource?>? source = null, Func<ModSettings>? settings = null)
+        ICuePlayer cues, Func<SoundBank>? bank = null, Func<INavSoundSource?>? source = null, Func<ModSettings>? settings = null,
+        SettingCatalogue? catalogue = null)
     {
         ArgumentNullException.ThrowIfNull(cues);
         this.cues = cues;
         this.bank = bank ?? (() => SoundBank.Empty);
         this.source = source ?? (() => null);
         this.settings = settings ?? (() => ModSettings.Defaults);
+        switches = new SoundSwitches(catalogue ?? SettingCatalogue.Empty);
     }
 
     /// <summary>The rows to append to <see cref="SettingsMenu"/> while <see cref="MenusFeature.SoundLibrary"/> is on.
@@ -47,7 +52,7 @@ public sealed class SoundLibrary
     public IReadOnlyList<PlayerSetting> Rows() =>
         [.. SoundLibraryEntries.All.Select(entry => (PlayerSetting)new Row(this, entry))];
 
-    /// <summary>Plays <paramref name="entry"/> once.</summary>
+    /// <summary>Plays <paramref name="entry"/> once, whether or not its sound is on.</summary>
     public void Play(SoundLibraryEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -57,21 +62,28 @@ public sealed class SoundLibrary
             // The battle hits play their recorded files under sampled sounds, as the battle does (#855); a cue with a
             // designed sound (#1085) plays what the field plays for it, else its notes.
             var hit = SampledSounds.For(cue, bank(), SampledSounds.On(settings()));
-            cues.Play(cue, 0, headShadow: false, hit ?? (entry.SampleFile is { } designed ? SampleOf(designed) : null));
+            cues.Preview(cue, hit ?? (entry.SampleFile is { } designed ? SampleOf(designed) : null));
             return;
         }
         if (entry.Channel is not { } channel)
         {
             return;
         }
+        if (entry.Pulse)
+        {
+            lock (gate)
+            {
+                activeChannel = channel;
+            }
+            // Its real level: the field's own volumes, and through the 3D audio while that is on, as the field plays it.
+            cues.Hold(channel, new HeldTone(
+                EnemyPulse.Hertz, entry.Pan, EnemyPulse.SeenVolume, EnemyPulse.Preview(PulseOf(entry)),
+                Hrtf: switches.IsOn("field.hrtf", settings())));
+            return;
+        }
         var sample = entry.Sequence is { } sequence
             ? Sequenced(entry.Spoken, sequence)
             : (entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry);
-        if (sample is not null && entry.ClipMilliseconds is { } clip)
-        {
-            var kept = Math.Min(sample.Samples.Length, clip * CueWave.SampleRate / 1000);
-            sample = CueSample.FromSamples(sample.Name + " (clipped)", sample.Samples[..kept].ToArray());
-        }
         var hertz = entry.FallbackSteps is { Count: > 0 } steps && steps[0].Hertz > 0 ? steps[0].Hertz : 440;
         lock (gate)
         {
@@ -85,8 +97,11 @@ public sealed class SoundLibrary
     private CueSample? SampleOf(string setOneFile) =>
         source() is { } field ? field.Resolve(setOneFile).Sample : bank().Find(setOneFile);
 
-    // The named entries' sounds, each cut to the spacing and faded out at its end, one spacing apart, each a little
-    // quieter than the one before, as a scan's farther pings are.
+    // The enemy pulse's file as the field plays it; null for its tone.
+    private CueSample? PulseOf(SoundLibraryEntry entry) => entry.SampleFile is { } file ? SampleOf(file) : null;
+
+    // The named entries' sounds at their own volumes, each cut to the spacing and faded out at its end, one spacing
+    // apart, each a little quieter than the one before, as a scan's farther pings are.
     private CueSample? Sequenced(string name, IReadOnlyList<string> names)
     {
         var spacing = SequenceSpacingMilliseconds * CueWave.SampleRate / 1000;
@@ -95,11 +110,15 @@ public sealed class SoundLibrary
         for (var n = 0; n < names.Count; n++)
         {
             var entry = SoundLibraryEntries.All.Single(e => e.Spoken == names[n]);
-            if (((entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry)) is not { } part)
+            var played = entry.Pulse
+                ? EnemyPulse.Shaped(PulseOf(entry))
+                : (entry.SampleFile is { } file ? SampleOf(file) : null) ?? SampleFor(entry);
+            if (played is not { } part)
             {
                 continue;
             }
-            var gain = 1f - (0.15f * n);
+            // Gain is the volume's square, as the mixer's.
+            var gain = (1f - (0.15f * n)) * (entry.Volume / 100f) * (entry.Volume / 100f);
             var length = Math.Min(spacing, part.Samples.Length);
             for (var i = 0; i < length; i++)
             {
@@ -172,12 +191,13 @@ public sealed class SoundLibrary
     }
 
     private sealed record Row(SoundLibrary Library, SoundLibraryEntry Entry)
-        : PlayerSetting(SoundLibrary.Section, Entry.Spoken, Entry.Description), IPreviewRow
+        : PlayerSetting(SoundLibrary.Section, Entry.Spoken, Entry.Description + Library.switches.Help(Entry)), IPreviewRow
     {
         // In Sounds and volume, "Hear the sounds" (#1174).
         public override string Key => SettingsLayout.HearTheSoundsKey;
 
-        public override string Value(ModSettings settings) => Entry.Meaning;
+        public override string Value(ModSettings settings) =>
+            Library.switches.Prefix(Entry, settings) + Entry.Meaning;
 
         public override SettingChange? Change(ModSettings settings, int steps) => null;
 

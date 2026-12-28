@@ -101,6 +101,11 @@ public interface ICuePlayer
     /// decides whether and how loud. A player that can't play samples plays the notes.</summary>
     void Play(Cue cue, double pan, bool headShadow, CueSample? sample) => Play(cue, pan, headShadow);
 
+    /// <summary>Plays the cue in the centre for the settings menu's "Hear the sounds", as <paramref name="sample"/> when
+    /// one is given: whether or not the cue's own setting is on, so a row for a sound that is off isn't silent. Its own
+    /// volume and the sound cue volume still apply. A player with no settings plays it.</summary>
+    void Preview(Cue cue, CueSample? sample) => Play(cue, 0, headShadow: false, sample);
+
     /// <summary>Starts the tone on <paramref name="channel"/>, or changes the one held there.</summary>
     void Hold(ToneChannel channel, HeldTone tone);
 
@@ -176,18 +181,29 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
     public static int VolumeOf(ModSettings now, Cue cue)
     {
         ArgumentNullException.ThrowIfNull(now);
-        var own = now.Sound(cue);
-        return !now.SoundCues || !own.On ? 0 : now.SoundCueVolume * own.Volume / 100 * CueVolumes.Other.From(now) / 100;
+        return now.Sound(cue).On ? PreviewVolumeOf(now, cue) : 0;
+    }
+
+    /// <summary>The volume a preview of <paramref name="cue"/> plays at under <paramref name="now"/>:
+    /// <see cref="VolumeOf"/>, but its own setting being off doesn't silence it.</summary>
+    public static int PreviewVolumeOf(ModSettings now, Cue cue)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        return now.SoundCues ? now.SoundCueVolume * now.Sound(cue).Volume / 100 * CueVolumes.Other.From(now) / 100 : 0;
     }
 
     public void Play(Cue cue, double pan) => Play(cue, pan, headShadow: false);
 
     public void Play(Cue cue, double pan, bool headShadow) => Play(cue, pan, headShadow, sample: null);
 
-    public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
+    public void Play(Cue cue, double pan, bool headShadow, CueSample? sample) =>
+        Enqueue(cue, pan, VolumeOf(settings(), cue), headShadow, sample);
+
+    public void Preview(Cue cue, CueSample? sample) =>
+        Enqueue(cue, 0, PreviewVolumeOf(settings(), cue), headShadow: false, sample);
+
+    private void Enqueue(Cue cue, double pan, int volume, bool headShadow, CueSample? sample)
     {
-        var now = settings();
-        var volume = VolumeOf(now, cue);
         if (disposing || volume == 0)
         {
             return;

@@ -345,7 +345,8 @@ public sealed class ScanPulseControl : IInputControls
             _ => (Samples.For(kind!.Value), Sonar.Hertz(kind!.Value)),
         };
         var share = kind is { } voice ? (long)Sonar.VolumePercent(voice, sonar) * Sonar.LevelTrim(voice, Samples.ActiveSet) : 10000;
-        // An enemy pings as loud as its pulse would sound from there (#2458), the rest at the sonar's level.
+        // An enemy pings as loud as its pulse would sound from there (#2458), the rest at the sonar's level. Placement
+        // still muffles a ping from behind, as the sonar's sounds, where the pulse isn't.
         var volume = thing.Kind == ScanKind.Enemies
             ? SightZoneWarning.Volume(distance, sees: false)
             : (int)Math.Clamp(Sonar.Volume(distance, range, sonar.Loudest, sonar.Quietest) * share / 10000, 0, 100);
@@ -355,10 +356,11 @@ public sealed class ScanPulseControl : IInputControls
         }
         // A file shaped whole (set 3) keeps its envelope unless it must be cut short; anything cut fades out.
         var whole = Samples.WholeMilliseconds(file);
-        var length = thing.Kind == ScanKind.Enemies ? SightZoneWarning.PulseMilliseconds
-            : Math.Min(LongestPingMilliseconds, whole ?? sonar.SoundMilliseconds);
-        var sample = SonarBurst.Make(
-            $"scan-{thing.Kind}", file, hertz, length, length, 0, 0, faded: whole is null || whole > length);
+        var length = Math.Min(LongestPingMilliseconds, whole ?? sonar.SoundMilliseconds);
+        var sample = thing.Kind == ScanKind.Enemies
+            ? EnemyPulse.Shaped(file, EnemyPulse.LeadMilliseconds)
+            : SonarBurst.Make(
+                $"scan-{thing.Kind}", file, hertz, length, length, 0, 0, faded: whole is null || whole > length);
         var pitch = Sonar.PitchForHeight(height) * sonar.PitchRatio;
         var tone = new HeldTone(hertz * pitch, 0, volume, sample, Broadband: true,
             CutoffHertz: Sonar.CutoffHertz(distance, height, range), Pitch: pitch);

@@ -155,7 +155,7 @@ With `field.sightZones`, from the side the enemy is on:
 
 - **Enemy pulse**: every field enemy within 30 steps pulses from where it stands, so you know where enemies are
   without looking. It is the one sound an enemy makes. Up to 3 pulse at once, the nearest, as the sonar plays up to 3 things.
-  - An enemy that can't see you pulses quietly and slowly, once every 1.2 seconds, louder the nearer it is.
+  - An enemy that can't see you pulses slowly, once every 1.2 seconds, louder the nearer it is.
   - An enemy that can see you pulses about twice as loud and almost twice as fast, once every 0.7 seconds, and
     takes one of the 3 places first. It sees you when you're inside what it can see with no wall between you, or once
     it has noticed or is attacking you. A stunned enemy never sees you, so a slow pulse close by means you can sneak
@@ -163,15 +163,16 @@ With `field.sightZones`, from the side the enemy is on:
   - An enemy on another floor (more than `limits.field.sightZoneHeight` above or below you) doesn't pulse.
 
   Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound` picks the sound
-  each pulse plays (its first 0.4 seconds):
+  each pulse plays (its first 0.4 seconds), all about as audible as each other. `[NEEDS VERIFICATION]` by ear for all
+  but the marimba, approved from a sound file on 2026-12-28:
   - **marimba** (the default): two soft wooden notes falling a minor third, A3 then F#3, 0.17 seconds apart, like
     a marimba's bar being struck.
   - **pulse**: a soft mid tone, G4, that swells in and out.
   - **hum**: a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
-    the music) with a slow shimmer and no noise, about 6 dB louder to the ear than the others.
-  - **thump**: a muted low double thump, like a slow heartbeat, once a second.
+    the music) with a slow shimmer and no noise, a little louder to the ear than the others.
+  - **thump**: a muted low double thump, like a slow heartbeat.
   - **swell**: a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a
-    pitch and doesn't read as plain noise, rising and falling every two seconds.
+    pitch and doesn't read as plain noise, rising as it plays.
   - **sizzle**: the first sound, dense short bursts of noise, like crackling.
 
 ## Blocked bump

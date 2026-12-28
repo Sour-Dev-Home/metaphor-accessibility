@@ -65,6 +65,13 @@ public sealed class RecordedCues(ICuePlayer inner, IRecorder recorder) : ICuePla
     }
 
     /// <inheritdoc/>
+    public void Preview(Cue cue, CueSample? sample)
+    {
+        recorder.Note(RecordKind.Cue, "Preview", new { cue, sampled = sample is not null });
+        inner.Preview(cue, sample);
+    }
+
+    /// <inheritdoc/>
     public void Hold(ToneChannel channel, HeldTone tone)
     {
         // The tone's numbers, and whether it plays a sample: the sample's own data isn't written.

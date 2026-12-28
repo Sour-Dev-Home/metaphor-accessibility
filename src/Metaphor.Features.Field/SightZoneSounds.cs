@@ -6,7 +6,7 @@ namespace Metaphor.Features.Field;
 /// sizzle tracked well but sounded like "an awful crackling" (by ear 2026-12-01c), the sizzle itself, and the hum. The
 /// pulse was the default since the hum sounded piercing and the thump too muffled (by ear 2026-12-05); the marimba
 /// replaced it (#2487, by ear 2026-12-21). Each is a file from <c>tools/Metaphor.NavSounds</c> (ADR 0030),
-/// level-matched to the sizzle but for the hum and the marimba, which is matched to the pulse's played 0.4 s.</summary>
+/// made so that its played 0.4 s are as audible as the marimba's (#2487, by the A-weighting curve).</summary>
 public enum SightZoneSound
 {
     /// <summary>A soft G4 tone that swells in and out two and a half times a second: the default from 2026-12-05 (by
@@ -35,7 +35,7 @@ public enum SightZoneSound
 /// <summary>The setting <c>field.sightZoneSound</c> and each sound's file.</summary>
 public static class SightZoneSounds
 {
-    /// <summary>How much louder the hum is than the others (RMS, decibels): the maintainer asked for it louder (by ear
+    /// <summary>How much louder the hum is than the sizzle (RMS, decibels, before its trim): the maintainer asked for it louder (by ear
     /// 2026-12-03).</summary>
     public const double HumLouderDecibels = 6;
 
@@ -49,7 +49,7 @@ public static class SightZoneSounds
         Description = "What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: marimba (the default), two soft " +
             "wooden notes falling a minor third; pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush " +
             "over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady " +
-            "chord with a slow shimmer, louder than the rest. Testing.",
+            "chord with a slow shimmer, a little louder than the rest. Testing.",
         Order = 2405,
         DefaultChangedNote = "{default} is now the recommended sight zone sound. Yours stays {saved}. " +
             "To try {default}, change Sight zone sound in settings.",

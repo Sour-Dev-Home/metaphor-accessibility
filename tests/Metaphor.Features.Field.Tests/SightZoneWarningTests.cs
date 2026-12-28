@@ -115,27 +115,52 @@ public sealed class SightZoneWarningTests
         Assert.Null(Read(Unaware(31 * (float)Nearby.UnitsPerStep)));
     }
 
+    // The mod reads no id for an enemy, so a walking one is a new place at every check; keyed by its place, as before
+    // #2487, two walking past each other swapped slots, and restarted.
     [Fact]
-    public void ThePulseIsTwoDecibelsQuieterThanBeforeTheHissWent()
+    public void WalkingEnemiesWithNoIdKeepTheirSlotsAsTheyPassEachOther()
     {
-        // Was 99, 49 and 25 (#1795); the held tone's gain is the volume's square (CueWave.Peak), so 2 dB down is
-        // x10^(-2/40) = 0.891 in volume (#2458).
-        Assert.Equal(88, SightZoneWarning.SeenVolume);
-        Assert.Equal(44, SightZoneWarning.QuietVolume);
-        Assert.Equal(12, SightZoneWarning.FarVolume);
-        foreach (var (was, now) in new[] { (99, 88), (49, 44) })
-        {
-            Assert.Equal(now, Math.Round(was * Math.Pow(10, -2 / 40.0)));
-        }
+        Read(Enemy(600, 1000, 0, 1), Enemy(-600, 700, 0, 1));
+        var pans = Pulses().Take(2).Select(pulse => Math.Sign(pulse!.Value.Pan)).ToArray();
+        Assert.Equal(1, pans[0]);
+        Assert.Equal(-1, pans[1]);
 
-        // And at every distance the old pulse reached (20 steps, 49 down to 25), not only the ends.
-        for (var step = 0; step <= 20; step++)
+        // The left one comes nearer, the right one goes off, past each other in distance.
+        for (var step = 1; step <= 10; step++)
         {
-            var distance = step * Nearby.UnitsPerStep;
-            var was = (int)Math.Round(49 - (24 * distance / 2000));
-            var gain = 20 * Math.Log10(CueWave.Peak(SightZoneWarning.Volume(distance, false)) / CueWave.Peak(was));
-            Assert.InRange(gain, -2.5, -1.3);
+            Read(Enemy(600, 1000 - (step * 80), 0, 1), Enemy(-600, 700 + (step * 80), 0, 1));
+            Assert.Equal(pans, Pulses().Take(2).Select(pulse => Math.Sign(pulse!.Value.Pan)));
         }
+        Assert.DoesNotContain(cues.Calls, call => call.Tone is null);
+        // One loop each throughout: a new one would start the pulse over.
+        Assert.Single(cues.Held(ToneChannel.SightZone).Select(tone => tone.Sample).Distinct());
+        Assert.Single(cues.Held(ToneChannel.SightZoneSecond).Select(tone => tone.Sample).Distinct());
+    }
+
+    [Fact]
+    public void FollowMatchesTheClosestPairsOnceAndDropsOneTooFarOff()
+    {
+        FieldUnit?[] last = [Unaware(100), null, Unaware(300)];
+
+        Assert.Equal([1, -1, 0], SightZoneWarning.Follow(last, [Unaware(280), Unaware(120), Unaware(2000)]));
+        Assert.Equal([-1, -1, 0], SightZoneWarning.Follow(last, [Unaware(301)]));
+        Assert.Equal([-1, -1, -1], SightZoneWarning.Follow(last, [Unaware(900)]));
+        // Two in a line, both moving more than half the way to the next: neither takes the other's place.
+        Assert.Equal([0, 1], SightZoneWarning.Follow([Unaware(100), Unaware(200)], [Unaware(160), Unaware(260)]));
+        Assert.Equal([1, 0], SightZoneWarning.Follow([Unaware(200), Unaware(100)], [Unaware(250), Unaware(350)]));
+        // By id wherever one is given, never by place.
+        Assert.Equal([1], SightZoneWarning.Follow([Unaware(100, "a")], [Unaware(100, "b"), Unaware(2000, "a")]));
+    }
+
+    [Fact]
+    public void AFourthEnemyBarelyNearerDoesNotTakeAPlace()
+    {
+        Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(620, "d"));
+        Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(580, "d"));
+        Assert.Equal(SightZoneWarning.Volume(600, false), Pulses()[2]!.Value.Volume);
+
+        Read(Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"), Unaware(300, "d"));
+        Assert.Equal(SightZoneWarning.Volume(300, false), Pulses()[2]!.Value.Volume);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Metaphor.Core.Cues;
 using Metaphor.Features.Field;
 
 namespace Metaphor.NavSounds;
@@ -22,17 +23,28 @@ public static class SightZoneRecipes
     /// <summary>The swell's band centre.</summary>
     public const double SwellHertz = 700;
 
+    /// <summary>How much louder than the pulse's RMS the marimba is (#2487): by ear on 2026-12-28 it could not be heard,
+    /// and this with <see cref="EnemyPulse"/>'s volumes gives the level the maintainer then approved.</summary>
+    public const double MarimbaLouderDecibels = 6;
+
+    /// <summary>How much louder than the sizzle's RMS the swell is, so its played 0.4 s, the start of its slow rise, are
+    /// as audible as the marimba's by the A-weighting curve (IEC 61672-1).</summary>
+    public const double SwellLouderDecibels = 8;
+
+    /// <summary>As <see cref="SwellLouderDecibels"/>, for the thump.</summary>
+    public const double ThumpLouderDecibels = 0.5;
+
     /// <summary>The three candidate files and the hum, centred (the mixer places them).</summary>
     public static IEnumerable<NavSound> All(double[] sizzle)
     {
         var rms = Rms(sizzle);
         var pulse = Scale(Pulse(), rms);
         yield return new(SightZoneSounds.FileName(SightZoneSound.Pulse), Synth.Wav(pulse, 0));
-        yield return new(SightZoneSounds.FileName(SightZoneSound.Marimba), Synth.Wav(Marimba(pulse), 0));
-        yield return new(SightZoneSounds.FileName(SightZoneSound.Thump), Synth.Wav(Scale(Thump(), rms), 0));
-        yield return new(SightZoneSounds.FileName(SightZoneSound.Swell), Synth.Wav(Scale(Swell(), rms), 0));
-        var louder = Math.Pow(10, (SightZoneSounds.HumLouderDecibels + HumTrimDecibels) / 20);
-        yield return new(SightZoneSounds.FileName(SightZoneSound.Hum), Synth.Wav(Scale(Hum(), rms * louder), 0));
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Marimba), Synth.Wav([.. Marimba(pulse).Select(value => value * Gain(MarimbaLouderDecibels))], 0));
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Thump), Synth.Wav(Scale(Thump(), rms * Gain(ThumpLouderDecibels)), 0));
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Swell), Synth.Wav(SoftStart(Scale(Swell(), rms * Gain(SwellLouderDecibels))), 0));
+        var louder = Gain(SightZoneSounds.HumLouderDecibels + HumTrimDecibels);
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Hum), Synth.Wav(SoftStart(Scale(Hum(), rms * louder)), 0));
     }
 
     /// <summary>The hum's partials in hertz (#1159): E7 and A7, a fourth (the open fifth's inversion, the cues' A and
@@ -91,9 +103,12 @@ public static class SightZoneRecipes
         return samples;
     }
 
+    /// <summary>The levels of the thump's tone and its overtones, at 2, 3 and more times its pitch.</summary>
+    public static readonly double[] ThumpLevels = [1, 0.8, 0.8, 0.7, 0.6, 0.4];
+
     /// <summary>A muted double thump like a slow heartbeat, once a second: a sine falling from about 95 Hz to
-    /// <see cref="ThumpHertz"/> under a soft attack and a quick decay, with no overtone so it stays under the wall
-    /// band (small speakers may barely carry it); the second beat 0.28 s after the first, at 70%. A 1 s loop, silent
+    /// <see cref="ThumpHertz"/> under a soft attack and a quick decay, with overtones (<see cref="ThumpLevels"/>): alone,
+    /// so low a sine was far too quiet to the ear and small speakers barely carried it (#2487); the second beat 0.28 s after the first, at 70%. A 1 s loop, silent
     /// at both ends.</summary>
     public static double[] Thump()
     {
@@ -201,6 +216,16 @@ public static class SightZoneRecipes
         return envelope;
     }
 
+    /// <summary>Fades in the first quarter of the played 0.4 s of a sound that has no attack of its own. The mod did this
+    /// to every pulse until #2487, which cut the struck ones' attack.</summary>
+    public static double[] SoftStart(double[] samples)
+    {
+        var rise = Frames(SightZoneWarning.PulseMilliseconds / 4);
+        return [.. samples.Select((value, i) => i < rise ? value * Math.Pow(Math.Sin(i * (Math.PI / 2) / rise), 2) : value)];
+    }
+
+    private static double Gain(double decibels) => Math.Pow(10, decibels / 20);
+
     private static void AddBeat(double[] samples, double at, double level)
     {
         var start = (int)(at * Synth.SampleRate);
@@ -211,7 +236,10 @@ public static class SightZoneRecipes
             var hertz = ThumpHertz + (40 * Math.Exp(-seconds / 0.04));
             phase += hertz / Synth.SampleRate;
             var envelope = (1 - Math.Exp(-seconds / 0.006)) * Math.Exp(-seconds / 0.08);
-            samples[i] += level * envelope * Synth.Sin(phase);
+            for (var n = 0; n < ThumpLevels.Length; n++)
+            {
+                samples[i] += level * envelope * ThumpLevels[n] * Synth.Sin((n + 1) * phase);
+            }
         }
     }
 

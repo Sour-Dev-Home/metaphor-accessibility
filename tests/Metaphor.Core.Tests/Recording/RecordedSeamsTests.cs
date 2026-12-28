@@ -31,6 +31,38 @@ public sealed class RecordedSeamsTests
         Assert.Equal(["Play", "Hold", "Hold", "Silence"], recorder.Snapshot().Select(entry => entry.Name));
     }
 
+    // #2487: without its own pass-through a preview falls back to Play, and an off sound's row is silent again.
+    [Fact]
+    public void APreviewIsRecordedAndPassedOnAsAPreview()
+    {
+        var inner = new PreviewList();
+
+        new RecordedCues(inner, recorder).Preview(Cue.EnemyNoticed, null);
+
+        Assert.Equal(["Preview"], recorder.Snapshot().Select(entry => entry.Name));
+        Assert.Equal([Cue.EnemyNoticed], inner.Previewed);
+    }
+
+    // Fails on Play: a preview must arrive as one.
+    private sealed class PreviewList : ICuePlayer
+    {
+        public List<Cue> Previewed { get; } = [];
+
+        public void Play(Cue cue) => Assert.Fail("played, not previewed");
+
+        public void Play(Cue cue, double pan) => Assert.Fail("played, not previewed");
+
+        public void Preview(Cue cue, CueSample? sample) => Previewed.Add(cue);
+
+        public void Hold(ToneChannel channel, HeldTone tone)
+        {
+        }
+
+        public void Silence(ToneChannel channel)
+        {
+        }
+    }
+
     [Fact]
     public void EachPadAndStickReadIsRecordedBeforeAnyControlTakesIt()
     {

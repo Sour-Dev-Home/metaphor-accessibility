@@ -234,6 +234,35 @@ public sealed class ScanPulseTests
         Assert.Equal(SightZoneWarning.Volume(1000, sees: false), ping.Volume);
     }
 
+    // #2487: through the mixer, a ping is as loud as the pulse heard from there, its attack kept.
+    [Theory]
+    [InlineData(100)]
+    [InlineData(1500)]
+    public void AnEnemysPingIsAsLoudAsItsPulseAndKeepsItsAttack(float distance)
+    {
+        var samples = new NavSamples(NavSamplesTests.Shipped, () => true);
+        field.Units = [new(FieldKind.Enemy, 0, 0, distance, Hp: 10)];
+        var scan = new ScanPulseControl(
+            field, cues, said, () => now, () => on, () => ScanPulseBindings.Default, () => Range,
+            () => SonarLimits.Default, () => new ScanPulseLimits(Time, 8))
+        {
+            Samples = samples,
+        };
+        scan.Keys([PageDown]);
+        now += Time;
+        scan.Keys([]);
+        var held = new ChannelCues();
+        new SightZoneWarning(field, held, () => 0, () => true, samples: samples).Check();
+
+        var ping = SoundLevels.Render(30, 60, (ToneChannel.ScanPulse, Assert.Single(Pings())));
+        var pulse = SoundLevels.Render(30, 60, (ToneChannel.SightZone, held.Now(ToneChannel.SightZone)!.Value));
+
+        Assert.Equal(SoundLevels.Loudest(pulse).Decibels, SoundLevels.Loudest(ping).Decibels, 1.5);
+        var lead = EnemyPulse.LeadMilliseconds * CueWave.SampleRate / 1000 * 2;
+        var peak = ping.Skip(lead).Take(4410).Max(sample => Math.Abs((int)sample));
+        Assert.True(Array.FindIndex(ping[lead..], sample => Math.Abs((int)sample) >= 0.8 * peak) < 2 * 5 * CueWave.SampleRate / 1000);
+    }
+
     [Fact]
     public void ADropOrEnemyAtTheObjectiveStillPings()
     {

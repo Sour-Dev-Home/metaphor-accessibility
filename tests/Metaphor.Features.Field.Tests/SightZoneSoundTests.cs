@@ -7,7 +7,8 @@ namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The sight-zone warning's sound (#693, by ear 2026-12-01c: the sizzle tracked well but was "an awful
 /// crackling"): three smoother candidates and the old sizzle, chosen by <c>field.sightZoneSound</c>, the swell
-/// by default (#693), each level-matched to the sizzle and looping without a seam.</summary>
+/// by default (#693), and what each is made to be; <see cref="EnemyPulseLevelTests"/> checks how loud they are
+/// played (#2487).</summary>
 [Trait("Category", "Unit")]
 public sealed class SightZoneSoundTests
 {
@@ -80,35 +81,36 @@ public sealed class SightZoneSoundTests
 
     // Measured as the mixer reads each file: folded to mono, RMS over the whole loop.
     [Theory]
-    [InlineData(SightZoneSound.Pulse)]
-    [InlineData(SightZoneSound.Thump)]
-    [InlineData(SightZoneSound.Swell)]
-    public void EachCandidateIsWithinHalfADecibelOfTheSizzleAndLoopsWithoutASeam(SightZoneSound sound)
+    [InlineData(SightZoneSound.Pulse, 0)]
+    [InlineData(SightZoneSound.Thump, SightZoneRecipes.ThumpLouderDecibels)]
+    [InlineData(SightZoneSound.Swell, SightZoneRecipes.SwellLouderDecibels)]
+    public void EachCandidateIsItsSetDecibelsFromTheSizzleAndLoopsWithoutASeam(SightZoneSound sound, double louder)
     {
         var candidate = Shipped(sound);
         var sizzle = Shipped(SightZoneSound.Sizzle);
 
         var decibels = 20 * Math.Log10(Rms(candidate) / Rms(sizzle));
-        Assert.InRange(decibels, -0.5, 0.5);
+        Assert.InRange(decibels, louder - 0.5, louder + 0.5);
         // The sizzle's -24 dBFS from the generator, centred and summed to mono, reads about 3 dB up.
         Assert.InRange(20 * Math.Log10(Rms(sizzle)), -22, -20);
         // Across the seam it steps no further than it does anywhere inside the loop.
         var step = candidate.Zip(candidate.Skip(1), (a, b) => Math.Abs(b - a)).Max();
         Assert.True(Math.Abs(candidate[0] - candidate[^1]) <= step, $"{sound} loop seam jumped");
-        Assert.True(candidate.Max(Math.Abs) < 0.9, $"{sound} peaks too near full scale");
+        // Only the start is played (#2487).
+        Assert.True(candidate.Take(SightZoneWarning.PulseMilliseconds * 44100 / 1000).Max(Math.Abs) < 0.9, $"{sound} peaks too near full scale");
     }
 
     // #2487: the marimba plays only the pulse's 0.4 s, so it is matched to the pulse over those, not over the 2 s file;
     // it fits them and ends in silence with no click, and stays clear of full scale.
     [Fact]
-    public void TheMarimbaMatchesThePulsesLevelOverTheFirstFourHundredMillisecondsAndEndsSilent()
+    public void TheMarimbaIsSetFromThePulsesLevelOverTheFirstFourHundredMillisecondsAndEndsSilent()
     {
         var marimba = Shipped(SightZoneSound.Marimba);
         var pulse = Shipped(SightZoneSound.Pulse);
         var played = SightZoneWarning.PulseMilliseconds * 44100 / 1000;
 
         var decibels = 20 * Math.Log10(Rms(marimba.Take(played).ToArray()) / Rms(pulse.Take(played).ToArray()));
-        Assert.InRange(decibels, -0.1, 0.1);
+        Assert.Equal(SightZoneRecipes.MarimbaLouderDecibels, decibels, 0.1);
         Assert.All(marimba.Skip(played), sample => Assert.Equal(0f, sample));
         // The last played samples have faded out.
         Assert.True(marimba.Skip(played - 20).Take(20).Max(Math.Abs) < 1e-3, "marimba doesn't fade out");
@@ -121,14 +123,14 @@ public sealed class SightZoneSoundTests
     // loops without a seam, keeps clear of full scale, and has nothing noisy or sharp in it. #1159 moved it up to
     // 2.5-4 kHz, out of the music's busy 100 Hz-1 kHz, trimmed so its A-weighted loudness stays where it was.
     [Fact]
-    public void TheHumIsLouderThanTheSwellBySetDecibelsAndSmooth()
+    public void TheHumIsLouderThanTheSizzleBySetDecibelsAndSmooth()
     {
         var hum = Shipped(SightZoneSound.Hum);
-        var swell = Shipped(SightZoneSound.Swell);
+        var sizzle = Shipped(SightZoneSound.Sizzle);
 
         Assert.Equal(6, SightZoneSounds.HumLouderDecibels);
         var louder = SightZoneSounds.HumLouderDecibels + SightZoneRecipes.HumTrimDecibels;
-        Assert.InRange(20 * Math.Log10(Rms(hum) / Rms(swell)), louder - 0.5, louder + 0.5);
+        Assert.InRange(20 * Math.Log10(Rms(hum) / Rms(sizzle)), louder - 0.5, louder + 0.5);
         var step = hum.Zip(hum.Skip(1), (a, b) => Math.Abs(b - a)).Max();
         Assert.True(Math.Abs(hum[0] - hum[^1]) <= step, "hum loop seam jumped");
         // No clipping: well under full scale, and a crest factor a few sines give, not a crackle's spikes.
@@ -136,14 +138,15 @@ public sealed class SightZoneSoundTests
         Assert.True(hum.Max(Math.Abs) / Rms(hum) < 3, "hum has spikes");
         // Pure sines in the music's quiet 2.5-4 kHz: its partials hold nearly all its power (the rest is the slow
         // shimmer's sidebands, under a hertz away), and nothing in the busy range below or the air above stands out of
-        // the silence.
+        // the silence. Measured on the recipe, before its soft start (#2487).
         Assert.All(SightZoneRecipes.HumHertz, hertz => Assert.InRange(hertz, 2500, 4000));
         var rate = hum.Length / 2.0;
-        var total = Rms(hum) * Rms(hum);
-        Assert.True(SightZoneRecipes.HumHertz.Sum(hertz => 2 * Power(hum, rate, hertz) / hum.Length) > total * 0.9);
+        var steady = SightZoneRecipes.Hum().Select(value => (float)value).ToArray();
+        var total = Rms(steady) * Rms(steady);
+        Assert.True(SightZoneRecipes.HumHertz.Sum(hertz => 2 * Power(steady, rate, hertz) / steady.Length) > total * 0.9);
         foreach (var hertz in new[] { 110.0, 220, 440, 659.5, 880, 1000, 2000, 5000, 8000, 12000, 16000 })
         {
-            Assert.True(Power(hum, rate, hertz) < total * 1e-6, $"hum has energy at {hertz} Hz");
+            Assert.True(Power(steady, rate, hertz) < total * 1e-6, $"hum has energy at {hertz} Hz");
         }
     }
 
