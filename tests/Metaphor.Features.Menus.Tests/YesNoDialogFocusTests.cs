@@ -25,19 +25,23 @@ public sealed class YesNoDialogFocusTests
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
-    private readonly CursorEvents cursors = new();
+    private readonly CursorEvents cursors;
     private readonly MenuScreens screens = new([YesNoDialogFocus.Screen, YesNoDialogFocus.ClassChange]);
+    private readonly FakeClock clock = new();
+    private readonly YesNoDialogFocus focus;
     private string? typedName;
 
     public YesNoDialogFocusTests()
     {
         var library = new MessageLibrary();
+        cursors = new CursorEvents(() => clock.GetTimestamp() / TimeSpan.TicksPerMillisecond);
         screens.MenusRead(open: true);
         messages.ObserveFiles(library);
         cursors.Observe(screens);
-        var focus = new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None))
+        focus = new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None))
         {
             TypedName = () => typedName,
+            Clock = clock,
         };
         screens.Observe(focus);
         messages.ObserveChoices(focus);
@@ -45,8 +49,8 @@ public sealed class YesNoDialogFocusTests
         screens.Observe(new UnknownScreenFocus(announcer));
     }
 
-    private void Cursor(int command, int row, int top = 0, string? screenClass = YesNoClass, long manager = Dialog) =>
-        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, command, Result: 1, top, row, Flags: 0x46, screenClass, Count: 2));
+    private void Cursor(int command, int row, int top = 0, string? screenClass = YesNoClass, long manager = Dialog, int? rowId = null) =>
+        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, command, Result: 1, top, row, Flags: 0x46, screenClass, Count: 2, RowId: rowId));
 
     private void SystemFileCompiled() => messages.Compiled(new MessageFileCompiled(SystemFile, 6, SystemSource));
 
@@ -204,9 +208,65 @@ public sealed class YesNoDialogFocusTests
 
         SelectOpened("System_mode_13");
         Cursor(Settle, row: 0, top: 1);
+        clock.Advance(TimeSpan.FromSeconds(1));
         Cursor(Settle, row: 0, top: 1, manager: 0xb0);
 
         Assert.Equal(["Begin on this one? Nay, 2 of 2", "Nay, 2 of 2"], Said());
+    }
+
+    // #2520: the cursor told the difficulty confirmation's answer again 4 ms after it opened, and the name
+    // confirmation's 272 and then 281 ms after (log of 2026-12-29); each time the answer alone cut the question off.
+    [Theory]
+    [InlineData("System_mode_13", "Begin on this one? Nay, 2 of 2")]
+    [InlineData("System_NameEntry_08", "Is the name Ada? Note: Settled *later. Nay, 2 of 2")]
+    public void AnAnswerToldAgainAsTheDialogOpensDoesNotCutItsQuestion(string prompt, string whole)
+    {
+        SystemFileCompiled();
+        typedName = "Ada";
+
+        SelectOpened(prompt);
+        Cursor(Settle, row: 0, top: 1);
+        After(4, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
+        After(272, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
+        After(281, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
+
+        Assert.Equal([whole], Said());
+    }
+
+    [Fact]
+    public void AnAnswerToldAgainKeepsTheQuestionForRepeatAndEachMoveIsStillSaid()
+    {
+        SystemFileCompiled();
+
+        SelectOpened("System_mode_13");
+        Cursor(Settle, row: 0, top: 1);
+        After(272, () => Cursor(Settle, row: 0, top: 1));
+
+        Assert.Equal("Begin on this one? Nay, 2 of 2", focus.Repeat(announcer.Said[^1].Text));
+
+        After(16, () => Cursor(Settle, row: 0));
+        After(16, () => Cursor(Settle, row: 0, top: 1));
+
+        Assert.Equal(["Begin on this one? Nay, 2 of 2", "Aye, 1 of 2", "Nay, 2 of 2"], Said());
+    }
+
+    [Fact]
+    public void ANewWindowStraightAfterAQuestionIsSaid()
+    {
+        SystemFileCompiled();
+
+        SelectOpened("System_mode_13");
+        Cursor(Settle, row: 0, top: 1);
+        SelectOpened("System_missing");
+        After(272, () => Cursor(Settle, row: 0, top: 1));
+
+        Assert.Equal(["Begin on this one? Nay, 2 of 2", "Nay, 2 of 2"], Said());
+    }
+
+    private void After(int milliseconds, Action happens)
+    {
+        clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+        happens();
     }
 
     // The scripts' choices already speak their prompt (DialogueChoices, #82); the window they open is the same call.

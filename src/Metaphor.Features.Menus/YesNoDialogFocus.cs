@@ -87,6 +87,18 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     private string? lastAnswer;
     private string? lastSaid;
 
+    // The cursor can tell the same answer again just after a dialog opens: 4 ms after for the difficulty list's, 272 and
+    // then 281 ms for the name entry's (#2520's log, 2026-12-29, game build 548ddc95). Past CursorEvents' quiet time that
+    // enters the screen again; sooner, a field the log leaves out changed, the row's own number at a guess
+    // [NEEDS VERIFICATION]. Said again, the answer cut the question off, so one told this soon after the last is dropped.
+    private static readonly TimeSpan SameOpening = TimeSpan.FromMilliseconds(500);
+
+    // The answer last said with a question and when the cursor last told it; null once another line is said.
+    private (string Answer, long At)? asked;
+
+    /// <summary>Times how soon the same answer is told again.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
+
     public YesNoDialogFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner)
         : this(messages, announcer, cleaner, null)
     {
@@ -141,6 +153,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         ArgumentNullException.ThrowIfNull(change);
         string? textLabel = null;
         string? choices;
+        var newWindow = false;
         var waitsItsTurn = false;
         if (change.Change == ScreenChange.Entered)
         {
@@ -148,6 +161,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             {
                 textLabel = change.Screen == Screen ? pendingText : change.Screen == ClassChange ? ClassChangeQuestion : null;
                 waitsItsTurn = change.Screen == Screen && afterScriptsPrompt;
+                newWindow = pendingChoices is not null;
                 openChoices = change.Screen == Screen ? pendingChoices : null;
                 pendingText = null;
                 pendingChoices = null;
@@ -172,10 +186,14 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             : ListFocus.Of(
                 change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
                 index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
+        if (heading is null && !newWindow && ToldAgain(answer?.Text))
+        {
+            return;
+        }
         var said = answer is not null && change.Change == ScreenChange.Entered
             ? answer with { Text = ListFocus.Headed(heading, answer.Text) }
             : answer;
-        Remember(change, answer?.Text, said?.Text, named ? null : heading);
+        Remember(change, answer?.Text, said?.Text, named ? null : heading, asks: heading is not null);
         if (said is not null)
         {
             // The typed name is personal: spoken, recorded by its length only (#585).
@@ -212,8 +230,22 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         }
     }
 
+    // Whether this is only the answer just said with its question, told again. The wait starts over.
+    private bool ToldAgain(string? answer)
+    {
+        lock (gate)
+        {
+            if (asked is not { } last || last.Answer != answer || Clock.GetElapsedTime(last.At) > SameOpening)
+            {
+                return false;
+            }
+            asked = (last.Answer, Clock.GetTimestamp());
+            return true;
+        }
+    }
+
     // Keeps the open dialog's question, its last line said and its focused answer, for Repeat.
-    private void Remember(ScreenEvent change, string? answer, string? said, string? heading)
+    private void Remember(ScreenEvent change, string? answer, string? said, string? heading, bool asks)
     {
         if (change.Screen != Screen && change.Screen != ClassChange)
         {
@@ -225,6 +257,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             openQuestion = answer is null ? null : change.Change == ScreenChange.Entered ? heading : openQuestion;
             lastAnswer = answer;
             lastSaid = said;
+            asked = asks && answer is not null ? (answer, Clock.GetTimestamp()) : null;
         }
     }
 
