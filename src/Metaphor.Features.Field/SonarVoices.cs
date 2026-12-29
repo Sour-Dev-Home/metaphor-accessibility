@@ -33,6 +33,11 @@ public sealed partial class Sonar
         };
     }
 
+    /// <summary>How far <paramref name="kind"/> is heard, in game units: the pickup voice's own range (#2516), the
+    /// sonar's <paramref name="radius"/> for the rest.</summary>
+    public static double RangeOf(SonarKind kind, double radius, SonarLimits limits) =>
+        kind == SonarKind.Pickups ? Math.Max(Beacon.ArrivalDistance + 1, limits.PickupRange) : radius;
+
     /// <summary>The share of the sonar's volume <paramref name="kind"/> plays at, in percent: the pickup voice's own
     /// volume setting (#1584), 100 for the rest.</summary>
     public static int VolumePercent(SonarKind kind, SonarLimits limits) => kind switch
@@ -66,13 +71,15 @@ public sealed partial class Sonar
     public const double FloorBand = 2 * Nearby.HeightThreshold;
 
     /// <summary>Picks up to <paramref name="voices"/> (at most <see cref="MaxVoices"/>) nearest sonar-eligible things
-    /// within <paramref name="maxRadius"/> of <paramref name="view"/> and <see cref="FloorBand"/> of its height, with at
-    /// most <paramref name="perKind"/> of any one <see cref="SonarKind"/> (#928, #1110, #1710).
+    /// within <paramref name="maxRadius"/> of <paramref name="view"/> (pickups within <see cref="RangeOf"/>, #2516) and
+    /// <see cref="FloorBand"/> of its height, with at most <paramref name="perKind"/> of any one
+    /// <see cref="SonarKind"/> (#928, #1110, #1710).
     /// <paramref name="first"/>, the exit that leads on (#1215), comes before everything nearer while it is within
     /// range, from any floor. <paramref name="voicing"/>'s voice settings say which voice each
     /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null. With
     /// <see cref="SonarLimits.Sampled"/> the last slot is kept for the nearest exit in range when no nearer exit took
-    /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.
+    /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing. A slot
+    /// is kept for the nearest pickup in the same way (#2516), as long as one is left for whatever is nearest.
     /// A person <paramref name="heardOut"/> says was talked to doesn't sound (#1969); the next nearest takes the place.
     /// </summary>
     public static IReadOnlyList<FieldUnit> Select(
@@ -89,10 +96,16 @@ public sealed partial class Sonar
         var limits = voicing ?? SonarLimits.Default;
         var counts = new int[Enum.GetValues<SonarKind>().Length];
         var lead = first is null ? [] : Nearby.AllWithin(view with { Units = [first] }, radius: maxRadius);
-        var things = lead.Concat(Nearby.AllWithin(view, radius: maxRadius)
-            .Where(thing => Math.Abs(thing.Unit.Y - view.Y) <= FloorBand)).ToList();
+        var pickupRange = RangeOf(SonarKind.Pickups, maxRadius, limits);
+        var things = lead.Concat(Nearby.AllWithin(view, radius: Math.Max(maxRadius, pickupRange))
+            .Where(thing => (first is null || Key(thing.Unit) != Key(first)) // the lead takes one place, not two
+                && Math.Abs(thing.Unit.Y - view.Y) <= FloorBand
+                && thing.Distance <= (VoiceOf(thing.Unit, limits) == SonarKind.Pickups ? pickupRange : maxRadius)))
+            .ToList();
         var keepForExit = limits.Sampled && perKind > 0
             && things.Exists(t => VoiceOf(t.Unit, limits) == SonarKind.Exits);
+        var keepForPickup = perKind > 0 && limits.PickupVolume > 0 && voices > (keepForExit ? 2 : 1)
+            && things.Exists(t => VoiceOf(t.Unit, limits) == SonarKind.Pickups);
         foreach (var thing in things)
         {
             if (VoiceOf(thing.Unit, limits) is not { } kind || counts[(int)kind] >= perKind
@@ -100,8 +113,9 @@ public sealed partial class Sonar
             {
                 continue;
             }
-            if (keepForExit && kind != SonarKind.Exits && counts[(int)SonarKind.Exits] == 0
-                && picked.Count == voices - 1)
+            var kept = (keepForExit && kind != SonarKind.Exits && counts[(int)SonarKind.Exits] == 0 ? 1 : 0)
+                + (keepForPickup && kind != SonarKind.Pickups && counts[(int)SonarKind.Pickups] == 0 ? 1 : 0);
+            if (picked.Count >= voices - kept)
             {
                 continue;
             }

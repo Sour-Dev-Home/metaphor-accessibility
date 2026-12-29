@@ -59,6 +59,24 @@ public sealed partial class Sonar
         return low + (int)Math.Round((loudest - low) * left * left);
     }
 
+    /// <summary>The least volume the pickup voice falls to at the edge of its range (#2516), before its share and trim.
+    /// The mod's choice: a held tone's amplitude goes with the square of its volume (<c>CueMixer.Gain</c>), so 35 of 70
+    /// is 12 dB down, where the other kinds' 14 is 28 dB down.</summary>
+    public const int PickupFarVolume = 35;
+
+    /// <summary>The volume <paramref name="kind"/> sounds at for a ground <paramref name="distance"/> within
+    /// <paramref name="range"/>: pickups fall in a straight line to <see cref="PickupFarVolume"/> or the quietest
+    /// setting, whichever is louder (#2516), the rest as <see cref="Volume(double, double, int, int)"/>.</summary>
+    public static int VolumeOf(SonarKind kind, double distance, double range, SonarLimits limits)
+    {
+        if (kind != SonarKind.Pickups)
+        {
+            return Volume(distance, range, limits.Loudest, limits.Quietest);
+        }
+        var low = Math.Min(Math.Max(PickupFarVolume, limits.Quietest), limits.Loudest);
+        return limits.Loudest - (int)Math.Round((limits.Loudest - low) * Fraction(distance, range));
+    }
+
     /// <summary>How far along a ground <paramref name="distance"/> is from <see cref="Beacon.ArrivalDistance"/> (0) to
     /// <paramref name="maxRadius"/> (1).</summary>
     public static double Fraction(double distance, double maxRadius = Nearby.Radius) =>

@@ -263,9 +263,10 @@ public sealed partial class Sonar
             var dx = unit.X - pose.X;
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
+            var range = RangeOf(kind, maxRadius, limits);
             // One rounding, so a low share doesn't truncate twice.
             // The kind's level trim (#2148) lifts the quiet files, never past full volume.
-            var volume = (int)Math.Min(100, (long)Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share *
+            var volume = (int)Math.Min(100, (long)VolumeOf(kind, distance, range, limits) * share *
                 VolumePercent(kind, limits) * LevelTrim(kind, samples.ActiveSet) / 1000000);
             if (volume <= 0)
             {
@@ -293,7 +294,7 @@ public sealed partial class Sonar
             var height = unit.Y - pose.Y;
             // The pitch setting (#1085) scales playback with the height's shift, so no file is rebuilt.
             var pitch = PitchForHeight(height) * limits.PitchRatio;
-            var cutoff = CutoffHertz(distance, height, maxRadius);
+            var cutoff = CutoffHertz(distance, height, RangeOf(kind, maxRadius, limits));
             var file = samples.For(kind);
             // One sound per loop (#1110): a file's sound, or the synthesized fallback, cut to the chosen length, faded in
             // and out and set on this voice's offset of the loop. Set 3 plays its files whole, keeping their own

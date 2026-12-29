@@ -22,10 +22,11 @@ namespace Metaphor.Features.Field;
 /// <param name="PickupVolume">The pickup voice's share of the sonar's volume, in percent.</param>
 /// <param name="Sampled">The sampled sounds play (<see cref="SampledSounds.On"/>, sound set 3): exits sound every loop,
 /// whatever <see cref="ExitEvery"/> says, and the nearest exit in range keeps a slot (#636).</param>
+/// <param name="PickupSteps">How far the pickup voice reaches (#2516), in steps.</param>
 public readonly record struct SonarLimits(
     int PerKind, int Voices, int LoopMilliseconds, int SpacingMilliseconds, int SoundMilliseconds, int Loudest,
     int Quietest, int ExitEvery = 2, int PitchSemitones = 0, bool Grid = false, bool PickupVoice = true,
-    int PickupVolume = 100, bool Sampled = false)
+    int PickupVolume = 100, bool Sampled = false, int PickupSteps = 60)
 {
     /// <summary>The settings file's <c>limits.field.pickupVoiceVolume</c> (#1584): the pickup voice's share of the
     /// sonar's volume.</summary>
@@ -35,6 +36,19 @@ public readonly record struct SonarLimits(
         Description = "How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume.",
         Order = 100,
     };
+
+    /// <summary>The settings file's <c>limits.field.pickupRange</c> (#2516), in steps: things to pick up and unopened
+    /// chests are heard from farther than the rest of the sonar.</summary>
+    public static SliderLimit PickupRangeSteps { get; } = new("field", "pickupRange", 60, 5, 60, 5)
+    {
+        Spoken = "Pickup range",
+        Description = "How far the sonar's pickup voice (`pickupVoice`) reaches, in steps: things to pick up and " +
+            "chests not yet opened. The rest of the sonar has its own range, `sonarRange`.",
+        Order = 100,
+    };
+
+    /// <summary>How far the pickup voice reaches, in game units.</summary>
+    public double PickupRange => PickupSteps * Nearby.UnitsPerStep;
 
     /// <summary>The settings file's <c>limits.field.sonarRange</c> (#1085), in steps: the sonar's own range, a little
     /// wider than the nearby list's 30 by default, so widening it leaves the list alone.</summary>
@@ -128,14 +142,15 @@ public readonly record struct SonarLimits(
     public static SliderLimit QuietestSlider { get; } = new("field", "sonarQuietest", 14, 0, 60, 2)
     {
         Spoken = "Sonar quietest volume",
-        Description = "How loud the sonar (`sonar`) is for a thing at the edge of its range.",
+        Description = "How loud the sonar (`sonar`) is for a thing at the edge of its range. Things to pick up " +
+            "and unopened chests never fall below 35.",
         Order = 98,
     };
 
     /// <summary>The sliders, for the field's settings list.</summary>
     public static IReadOnlyList<SliderLimit> Sliders { get; } =
         [PerKindSlider, VoicesSlider, LoopSeconds, Spacing, Length, LoudestSlider, QuietestSlider, ExitEverySlider,
-            PitchSlider, RangeSteps, PickupVolumeSlider];
+            PitchSlider, RangeSteps, PickupVolumeSlider, PickupRangeSteps];
 
     /// <summary>The defaults, as set before any settings file.</summary>
     public static SonarLimits Default => From(ModSettings.Defaults);
@@ -148,6 +163,7 @@ public readonly record struct SonarLimits(
             PerKindSlider.From(settings), VoicesSlider.From(settings), LoopSeconds.From(settings) * 1000,
             Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings),
             ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(SoundFeature.SonarGrid),
-            settings.IsOn(SoundFeature.PickupVoice), PickupVolumeSlider.From(settings), SampledSounds.On(settings));
+            settings.IsOn(SoundFeature.PickupVoice), PickupVolumeSlider.From(settings), SampledSounds.On(settings),
+            PickupRangeSteps.From(settings));
     }
 }
