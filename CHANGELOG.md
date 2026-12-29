@@ -11,6 +11,363 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-29
+
+### Added
+
+- **Weather (testing):** with `hudDate` and `weather` on, the date ends with the weather, such as "rain" or "snow",
+  as the game last worked it out, on loading, on each new day or time of day, and in "Where am I". #192
+  [NEEDS VERIFICATION by ear]
+- **Warning when lines aren't spoken (`sounds.linesNotSpoken`):** two short rings, like an old telephone, when NVDA
+  takes the mod's lines but isn't speaking them, most likely because its sleep mode is on in the game window. Press
+  `NVDA+Shift+S` there (`NVDA+Shift+Z` on the laptop layout) to turn it off. At most once a minute, until speech is
+  back. [#2502](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2502) [NEEDS VERIFICATION by ear]
+- **Flag a scene description as too early or too late.** The flag key (`8`, or `LT` and `RT` held, then `A`) has two
+  more kinds: press it four times for too early and five for too late. Clearing the flag is now six presses, not four.
+  ([#2494](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2494)) [NEEDS VERIFICATION by ear]
+- **Fifteen early cutscenes now come with descriptions.** The mod ships descriptions for the movie before the title
+  screen, for seven scenes early in chapter 1 ("chapter" is our word for a main mission) and for seven in the days after
+  you first reach the capital, which have yet to be heard in the game. The four animated ones pause while an essential
+  description is read, and Confirm (`Enter`, or `A` on the pad) lets them go on; `movieCuePauses` in the settings turns
+  the pauses off. The title screen's movie is described only the first time it plays there.
+  ([#2493](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2493)) [NEEDS VERIFICATION by ear]
+- **Screen Mode and Resolution say their values:** the Display page's Screen Mode row says the game's own name for the
+  mode, and Resolution the resolution as width by height, such as "1920 by 1080", read from the game's own list, as
+  they change and when the row is reached, while settings values are tested. #2464 [NEEDS VERIFICATION by ear]
+- **Routes round where you got stuck (`routeAroundStuck`, testing):** while the guidance beep guides, pushing into
+  something the walking map misses, so the blocked bump plays, marks the spot ahead as blocked until you leave the
+  area, and the route goes round it. #2462 [NEEDS VERIFICATION by ear]
+- **Beep as far as you can walk straight (`beaconStraightAim`, testing):** the guidance beep plays from the farthest
+  point along its route you can walk to in a straight line, the place itself across open ground and the bend where the
+  way turns, and leaving the route while you still get closer no longer pulls it back. #2457 [NEEDS VERIFICATION by ear]
+- **Clock directions (`clockHours`, testing):** directions from where you face are said as clock hours, 12 ahead, 3
+  right, 6 behind and 9 left, such as "Door, 2 o'clock, 5 steps" or "Opening at 9 o'clock": in the scans, the nearby
+  list, the area overview, the map cursor, the enemy warning, the side path, drop and stairs callouts and what a door
+  waits for. Off, the words "ahead", "ahead-left" and so on stay. Compass directions are unchanged. #2450
+  [NEEDS VERIFICATION by ear]
+- **The arena and its harbour stop:** two more areas, where four side quests are given or done, now have the mod's map
+  data: routes, exits, enemies and fixed sounds, and the fast-travel points to them. With the testing setting
+  `objectiveFerries` on, where O looks for the way on, a ferry ride that lands in the objective's area counts too: O
+  leads to the ferry and says "Ferry here. Ride to" and the stop's name. Other rides people give aren't offered.
+  [#2440](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2440) [NEEDS VERIFICATION by ear]
+- **Routes through stairs that move you:** with the testing setting `routeMoves` on, a route on a side dungeon's floor
+  goes into the stairs and warps that move you to another part of the same map, so O can lead to the boss door on the
+  floors where those are the only way. The mod says "Going through. Walk on toward the beep" as you walk in.
+  [#2438](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2438) [NEEDS VERIFICATION by ear]
+- **Side dungeons without a final door:** with the testing setting `objectiveSideDungeons` on and the quest accepted, O
+  on the 9 floors whose quest ends elsewhere leads to the nearest place it ends: the walk-in spot, the chest, a gathering
+  point or an enemy to defeat. It doesn't yet know which of these are already used, and quest 120's chest may be out of
+  reach.
+  [#2434](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2434) [NEEDS VERIFICATION by ear]
+- **Quest givers in the nearby list (testing):** with `questPeople` on, a person who gives a quest you can take now
+  says "quest giver" after their name in the nearby list, and one you turn a quest in to says "takes a quest"; the
+  area overview counts them. The bounty clerk counts for bounties. #2429 [NEEDS VERIFICATION by ear]
+- **Side dungeons describe themselves:** P in a side dungeon's entrance, floor or end room, and in the ferry's two
+  maps, now says a short description drafted from the map data: its shape, where the way on is, and what stands in it.
+  [#2423](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2423) [NEEDS VERIFICATION by ear]
+- **Side dungeons, from quest to end:** with the testing setting `objectiveSideDungeons` on and the dungeon's quest
+  accepted, O on a side dungeon's entrance leads into the dungeon, and on its floor to the door where the final battle
+  starts; the 8 entrance doors the map data lacked are now placed. A story step on the floor still leads first, and with
+  the quest not taken the floor's map point no longer leads.
+  [#2421](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2421)
+  [#2422](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2422) [NEEDS VERIFICATION by ear]
+- **Optional side dungeons:** the 16 dungeons quests send you to now have the mod's map data: routes, exits, switches
+  and jumps, enemies and fixed sounds, and the travel map's gates to them. With the testing setting
+  `objectiveSideDungeons` on, O leads on 11 of their floors to the point the game's map marks near the way to the end.
+  [#2420](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2420) [NEEDS VERIFICATION by ear]
+- **Levers, talks and sneak enemies** (testing, `field.objectiveNeeds`): where a dungeon stage needs something done
+  first, O leads to the nearest one left and says how many, such as "Lever, 2 left" or "Sneak enemies left: 5" (#2410).
+- **Laptop keys for the F-keys:** each F-key action also has a key that needs no `Fn`: `/` for help, backtick for the
+  settings, `.` to tell me more, `Delete` to read the name back, `,` and `5` for chests and items, `9` for the command
+  wheel, `\` to mark a moment and `Backspace` for this screen's keys. F2 can change each (#2407).
+  [NEEDS VERIFICATION by ear]
+- **Map 223's jumps:** with `field.routeCrossings` on, guidance on the long climb of chapter 7 (map 223) leads over
+  the jumps the game makes by itself as you run into them, says "Jumping. Walk on toward the beep" as each starts, and
+  edge callouts name them "Jump on entry". Some spots on that climb jump you off the ledge; routes don't keep you out
+  of them yet. #2387 [NEEDS VERIFICATION by ear]
+- **Guidance heartbeat rumble (testing, `beaconRumble`):** while guidance beeps, a soft low pulse on an Xbox-style
+  controller beside the beep, quicker as you near the target: every 2.4 seconds beyond 30 steps, every 1.2 within 30,
+  every 0.6 within 10. It stops on arrival or when guidance stops, gives way to a drop's rumble, and needs `rumble` on.
+  "Hear the sounds" has a row that plays it far, mid and near. #2296 [NEEDS VERIFICATION by hand]
+- **Drop rumble (testing, `dropRumble`):** with the drop callouts, a drop ahead also pulses an Xbox-style controller:
+  one low thump for a drop, two harder thumps for a high drop, a short high buzz for an edge with no floor, always
+  with the words. A new `rumble` switch turns all the mod's rumble off or on, with its strength in `limits`
+  (`rumbleStrength`); `bumpRumble` now needs it on too. "Hear the sounds" ends with rumble rows to feel each pattern
+  from the pad. #2288 [NEEDS VERIFICATION by hand]
+- **Scan pulse (testing, `scanPulse`):** Page Down, or LT and RT held then X, sends one ring out around you. Each
+  thing it reaches pings once from its side with its sonar sound, nearer things first: people, objects, doors,
+  pickups, enemies, drops (the wall's sound) and the objective (the guidance beep's note, always in). At most 8
+  pings, 0.3 seconds apart or more; the sonar goes quiet meanwhile. "Hear the sounds" has a row for it.
+  #2287 [NEEDS VERIFICATION by ear]
+- **Hit result sounds (testing):** with `battleHitSounds` on and `battleHitResult` set to sounds or both, each battle
+  action line plays one short sound after its hit sound for its most notable result: weak, critical, nulled, resist or
+  missed. Sounds leaves out the words the sound says in full; both keeps them, to learn the sounds. Each is in "Hear the
+  sounds". #2284 [NEEDS VERIFICATION by ear]
+- **Sound landmarks** (testing, `field.objectiveSoundLandmarks`): when the objective's target is within about 5 steps of
+  a fire or running water the game places on the map, the objective key says so after the target: "Guiding to the
+  objective, by the fire". Draft area descriptions of 24 maps also name the fires, crowds and ship sounds there, such
+  as "A crowd to the south-east". [#2259](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2259)
+  [NEEDS VERIFICATION by ear]
+- **Objective people not in sight** (testing, `field.objectivePeople`): when the objective's marker stands at a person
+  the game hasn't loaded, the objective key leads to where the game places them now, or says when they stand there:
+  "Guiding to the objective, there at night".
+  [#2247](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2247) [NEEDS VERIFICATION by ear]
+- **Where a Follower or quest giver is now (testing):** with `whereNow` on, the details key (`F3`, or `R3` on the pad)
+  on the Followers list or the quest list also says where that follower or the quest's giver is now, or when they are
+  around ("Not around now; in the town at night"). A line ends "unconfirmed" while its data is guessed, as for every
+  follower. #2246 [NEEDS VERIFICATION by ear]
+- **Travel map quests (testing):** with `travelMapQuests` on, each destination on the travel map says after its name
+  which quests are there to hand in, under way and to take, with their names; the list keys say the same in place of
+  the quest count. #2242 [NEEDS VERIFICATION by ear]
+- **Follow a quest (testing, `followQuest`):** on the game's quest list, `P`, or `LB` held then `X`, follows the
+  highlighted quest, saying its name and next step; `O` then leads to its giver, its target or whoever takes it in,
+  instead of the story, and goes back to the story by itself when the quest is done, or when pressed again on it.
+  #2240 [NEEDS VERIFICATION by ear]
+- **Chapter 11, the last chapter:** until the deadline the objective key says your time is free in the capital and
+  the runner; on the last night it leads to the inn's bed, on the last day to the runner's map table, and in the last
+  dungeon it follows the game's own dungeon markers, where the mission line says the dungeon's objective. Its ten
+  maps, with drafted descriptions.
+  [#2237](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2237) [NEEDS VERIFICATION by ear]
+- **Chapter 10, the capital's dungeon:** by day the objective key leads from the inn through the capital to the
+  runner's prompt and its map table, by night to the inn's bed; in the dungeon it follows the game's own dungeon
+  markers, with drafts at the doors where a marker stands past one. In the dungeon the mission line says the dungeon's
+  objective. Its nine maps, with drafted descriptions.
+  [#2236](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2236) [NEEDS VERIFICATION by ear]
+- **Chapter 9, the forest:** the objective key says your time is free in the ten days in the mountain town, leads to
+  the inn's bed in the capital, the forest's doors and the scene in its settlement, and the inn door the story waits
+  on. The forest's six maps, with drafted descriptions. The runner's map table now leads to chapter 8's last trip.
+  [#2235](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2235) [NEEDS VERIFICATION by ear]
+- **Chapter 8, the village, the temple and the mountain town:** the objective key leads to the villager the story
+  waits on, the runner and its map table, the inn door and the theatre's square, and says your time is free in the
+  waiting days. The temple's floors, the mountain town, its tavern and the theatre, with drafted descriptions.
+  [#2234](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2234) [NEEDS VERIFICATION by ear]
+- **Chapter 7, the warship and the voyage:** the objective key leads to the ferry and through the warship's floors, to
+  the tavern's staff and the follower you talk to before the voyage, and says your time is free in the days after the
+  warship and on the runner. The warship's floors, the tavern and the village ship, with drafted descriptions.
+  [#2233](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2233) [NEEDS VERIFICATION by ear]
+- **Chapter 6, the trip to Brilhaven:** the objective key says your time is free in the days after the waterway and on
+  the runner's trip, leads to Brilhaven's ferries, the club and the inn's bed, and the game's own markers lead into the
+  warship. Brilhaven's three streets, its inn and the warship's first two maps ship, with drafted descriptions.
+  [#2232](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2232) [NEEDS VERIFICATION by ear]
+- **Chapter 5, the waterway:** the objective key leads from the tavern to the waterway, through the reservoir's six
+  floodgate switches and to the three cell switches in the dungeon below; the game's own markers lead the rest. The
+  waterway's floors past the first two ship, with drafted descriptions.
+  [#2231](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2231) [NEEDS VERIFICATION by ear]
+- **Chapter 4, the sandworm and the waterway:** the objective key says the time is free in the days before the
+  sandworm, leads through the sandworm's burrow and to the hideout's four search spots, and at night back to the
+  tavern's bed. The road to the waterway, the sandworm's floors and the waterway's first two ship, with drafted
+  descriptions. [#2230](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2230) [NEEDS VERIFICATION by ear]
+- **Chapter 3's second town and the runner:** the objective key leads on the runner to the engine room's door and on
+  to what moves the story, and in the second town back to the person to talk to and, at night, to the tavern's bed.
+  Doors there say where they lead, and the new places have drafted descriptions.
+  [#2229](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2229) [NEEDS VERIFICATION by ear]
+- **Objective lifts (testing, `objectiveLifts`):** where O looks for the way on, a dungeon lift that stops in the
+  objective's area counts too, once the story has turned it on: "Guiding to the lift", then at it "Lift here. Interact
+  and choose" and the area's name. #2224 [NEEDS VERIFICATION by ear]
+- **What locked doors wait for (testing, `gateWaits`):** a dungeon door in the nearby list's step or coming into
+  reach is followed by what our map data says it waits for: "Opens from one side only", "Waits for a
+  switch, 12 steps north", "Waits for a chest", "Waits for something in another area". Nothing is added when the data
+  doesn't say, or once the switch or chest it waited for is used. #2223 [NEEDS VERIFICATION by ear]
+- **Routes keep off ledges (testing, `routeAroundLedges`):** routes and auto-walk keep a step back from the edges of
+  ledges you could fall off, instead of running along their lip. The game's own drops and jumps a route needs are
+  still taken, and a narrow path with no wider way, or a route much longer off the edge, goes as before. #2218
+  [NEEDS VERIFICATION by ear]
+- **Drops beside side paths (testing, off).** With `sidePaths` (in words) and `dropCallouts` both on, an opening or
+  fork names a drop or the game's own way down beside it: "Opening on the left, drop beside it", "Opening on the
+  right, jump down beside it". Each drop is named once until you walk away from it. [#2217](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2217) [NEEDS VERIFICATION by ear]
+- **Stairs nearby (testing, off).** While you walk, `stairsCallouts` says "Stairs up on the right" or "Stairs down
+  ahead" as you come near the bottom or top of a run of stairs, once until you walk away. Towns' stairs may be
+  missing. [#2216](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2216) [NEEDS VERIFICATION by ear]
+- **Drops ahead (testing, off).** While you walk, `dropCallouts` says "Drop ahead", "High drop ahead" or "Edge ahead"
+  as you walk toward a ledge a few steps off, and says the game's own jumps as ways to take instead: "Jump down
+  ahead", "Jump across on the left". Each is said once until you walk away from it. [#2215](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2215) [NEEDS VERIFICATION by ear]
+- **Enemy weaknesses before a fight (testing):** with `enemyWeaknesses` on, `Home` (or `LB` and `A`) says the nearest
+  field enemy's fight: each enemy's level and what it is weak to, resists, nulls, repels or drains, weaknesses first.
+  #2211 [NEEDS VERIFICATION by ear]
+- **When shut doors open (testing, `doorHours`):** a door the calendar keeps shut right now says when it opens, such as
+  "Shut. Opens at night", "Shut. Opens in the daytime" or "Shut. Opens on the 12th", on the nearby list's step, the
+  reach callout and the shut-door-ahead line. #2208 [NEEDS VERIFICATION by ear]
+- **Travel map trip days (testing):** with `travelMapTrips` on, each destination on the travel map adds the trip's days
+  from where you are and whether the place is open now ("3 days, open"), as the mod's travel data gives them; for now
+  only the first region's map. Days count the route with the fewest camps. #2201 [NEEDS VERIFICATION by ear]
+- **Routes round spots you bumped (testing, `routeAroundBumps`):** in dev mode the mod writes down where you bump into
+  something the walking map and the box list miss. A spot bumped from two directions at least 60° apart is then kept
+  clear of by routes and auto-walk, as boxes are. Delete, or RB with A, clears the spots near you. Needs
+  `routeAroundProps`. #2198 [NEEDS VERIFICATION by ear]
+- **Routes round boxes (testing, `routeAroundProps`):** routes and auto-walk keep clear of the boxes, crates and
+  other props in dungeons that the game's walking map leaves out, such as the Nord Mines' crates and carts. When that
+  finds no way, the route goes over the map alone, as before. #2189 [NEEDS VERIFICATION by ear]
+- **Chapter 2's dungeon floors:** the objective key routes across the cathedral dungeon's floors, doors there say
+  where they lead, and in the last area it leads to the question at the final room's door.
+  [#2186](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2186) [NEEDS VERIFICATION by ear]
+- **Chests and items in the area (testing):** with `collectables` on, `F10` (or `RB` and `L3`) says every chest not yet
+  opened and item not yet taken in the whole area, nearest first, and `F4` (or `RB` and `B`) guides you to the nearest;
+  the auto-walk key walks you there. "Nothing left to find here" when none are left. #2171 [NEEDS VERIFICATION by ear]
+- **Side paths (testing):** with `sidePaths` on, walking along a corridor says "Opening on the left" or "Opening on the
+  right" where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps
+  ahead, once per spot. Open rooms stay quiet, and nothing is said over other speech. `sidePathSound` set to cue plays
+  a short soft sound from the opening's side instead. #2170 [NEEDS VERIFICATION by ear]
+- **Area overview (testing):** with `areaOverview` on, `6` (or `RB` and `Y`) says what the whole area holds, not only
+  what is near: "This area: 2 doors, 1 not visited; 3 chests, 1 opened; 4 people." `F3` (or `RB` and `X`) then says
+  each door and exit, with where it leads and whether you have been through it, remembered between sessions per
+  area. #2169 [NEEDS VERIFICATION by ear]
+- **Enemy close warning (testing, `enemyClose`):** "Enemy close, left" when a field enemy comes within 8 steps or is
+  about to see you, once per approach, then "Clear" when it has gone. Auto-walk pauses while it lasts ("Auto-walk
+  paused, enemy close") and walks on by itself after. Only in the mine's sneak-past (map 145) for now.
+  #2144 [NEEDS VERIFICATION by ear]
+- **Special Experiments (testing):** the Akademeia's mask and vessel menu, each recipe with the items it uses, how many
+  to make and the confirm are spoken. Turn on `specialExperiments`.
+  [#2124](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2124) [NEEDS VERIFICATION by ear]
+- **"Tell me more" everywhere (`F3`):** in the field `F3`, or `RB` with `X`, describes the area and then, with
+  `areaOverview` on, its doors and exits; in a battle `F3` says what the enemy looks like, as `I` does. With
+  `areaArrival` on (testing), an area's description is also said once, the first time you arrive there. #1037
+  [NEEDS VERIFICATION by ear]
+- **Screen keys on the camp and shop screens:** `F11` (pad: `LT` and `RT` held, then `B`) now says the game's own keys
+  on Party, Status, Equipment, the Calendar, an opened quest, the Followers screen and the shop's lists and quantity
+  box, the main menu's Archetype Tree key, and the archetype details page's Skill Description, with your bindings.
+  [#1029](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1029) [NEEDS VERIFICATION by ear]
+- **New archetype sound:** with `newArchetype` on, a short fanfare plays before "New archetype" and its name, and
+  several archetypes or members gained at once are one sound and one line. It is in "Hear the sounds", and it also
+  speaks when a party member awakens or joins in the story. #625 [NEEDS VERIFICATION by ear]
+- **P describes the rest of chapter 1's areas.** The Mountain Forest Camp, the Nord Forest Trail, the eight mine
+  areas from the Northern Entrance to the Mine Camp, and the Rest Area now each have a short description: size and
+  shape, where you come in, the way on, and what to watch for, such as the timed run on the Miners' Bridge. They're
+  drafts from the map data, to be corrected by ear. #546 [NEEDS VERIFICATION by ear]
+- **Deadline countdown (testing):** with `hudDate` and `deadlineCountdown` on, while a story deadline runs the date
+  ends with the days left to it, such as "8 days left", read from the game's own counter, on loading, on each new
+  day or time of day, and in "Where am I". #192 [NEEDS VERIFICATION by ear]
+- **Item use results (testing):** with `itemTargetVitals` on, a use the Item screen refuses says "Can't use" and the
+  target's HP and MP, and a use says only what changed ("HP up 120 to 300"). #158 [NEEDS VERIFICATION by ear]
+- **Equip result (testing):** with `equipmentChanges` on, going back to the slots after equipping says what you
+  equipped, and who it was swapped with or taken from. #157 [NEEDS VERIFICATION by ear]
+
+### Changed
+
+- **A quiet knock when a scene has nothing to describe (`sounds.nothingToRead`):** press the details key (`F3`, or `R3`
+  on the pad) in a scene, movie or conversation and you hear the description, or a short, quiet knock when there is none
+  for that part. It replaces the spoken "No description". Outside a conversation it stops two minutes after the last
+  line. [#2519](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2519) [NEEDS VERIFICATION by ear]
+- **Items are heard from farther.** Things to pick up and unopened chests now sound from up to 60 steps away instead of
+  40, fade more slowly with distance, and the nearest one always keeps one of the sonar's three places. "Pickup range"
+  in the settings menu (`limits.field.pickupRange`) changes how far. People, objects and exits are as before. #2516
+  [NEEDS VERIFICATION by ear]
+- **Strike in reach sound (`sounds.strikeInReach`):** off by default; the enemy pulse already tells you an enemy is
+  close. Turn it back on in the settings menu (Sounds and volume) or with `"on": true`; a saved `on` stays on.
+  [#2501](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2501)
+- **An edited scene description is heard without a restart.** A scene card changed on disk is used the next time its
+  scene starts. ([#2494](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2494)) [NEEDS VERIFICATION by
+  ear]
+- **Described movies stop only for what matters.** An animated cutscene with descriptions now waits only at its
+  essential descriptions. Press the details key (`F3`, or `R3` on the pad) while it plays to pause it and
+  hear the latest minor detail; Confirm or the details key lets it go on.
+  ([#2489](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2489)) [NEEDS VERIFICATION by ear]
+- **Enemy pulse (`field.sightZoneSound`):** the new default is `marimba`, two soft wooden notes falling a minor third;
+  the other sounds stay, and a saved choice stays, with a note told once. An enemy that sees you now pulses every 0.7
+  seconds instead of back to back, almost twice as fast as one that doesn't, not three times.
+  [#2487](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2487) [NEEDS VERIFICATION by ear]
+- **Louder enemy pulse (`field.sightZones`):** the pulse was too quiet to hear. It is now far louder, most of all from
+  enemies further off, and keeps the start of each note. Every choice of `field.sightZoneSound` is as audible as the
+  marimba. [#2487](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2487) [NEEDS VERIFICATION by ear]
+- **Enemy noticed and gave-up sounds (`sounds.enemyNoticed`, `sounds.enemyGaveUp`):** off by default; the spoken "Enemy
+  noticed you" stays, and the pulse still turns faster and louder when an enemy sees you. Turn either back on in the
+  settings menu (Sounds and volume) or with `"on": true`; a saved `on` stays on.
+  [#2486](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2486) [NEEDS VERIFICATION by ear]
+- **Nearby list:** Everything, the list's first category, now leaves field enemies out, so stepping the list in a
+  dungeon no longer lands on them. They stay in the Enemies category (`]` and `[`, or `RB` with D-pad `Down` and `Up`).
+  #2460 [NEEDS VERIFICATION by ear]
+- **One enemy sound:** field enemies now make only the enemy pulse; the sonar's enemy hiss is gone, along with its
+  settings `enemyVoice`, `enemyVoiceVolume` and `enemyVoiceRange` (a saved file that still has them loads as before).
+  The pulse now reaches 30 steps, where the hiss did, still the 3 nearest at once. One that can see you
+  still pulses faster and louder and takes a place first. The scan pulse pings an enemy with its pulse. #2458 [NEEDS VERIFICATION by ear]
+- **Nearby list on the pad:** with `LB` held, D-pad `Left` and `Right` now step to the thing before and the next one,
+  `Up` says where you are and `Down` starts or stops the guidance beep (they were `Up`, `Down`, `Left` and `Right`).
+  A button you moved to another one is kept. The old layout itself, with nothing else changed, now reads as the new
+  one, also if you set it again in F2. #2456 [NEEDS VERIFICATION by ear]
+- **Four-way scan (`U`, or `RB` with `R3`):** says only the ways that have something, and "Nothing around" once when
+  none has, instead of "Nothing ahead. Nothing left. …". #2450 [NEEDS VERIFICATION by ear]
+- **Map 223's drop-off spots:** routes on the long climb of chapter 7 (map 223) now keep out of the spots that would
+  jump you off the ledge, whatever the settings. #2394 [NEEDS VERIFICATION by ear]
+- **Enemy close warning (testing, `enemyClose`):** now also speaks in three later sneaking stretches (maps 212, 215
+  and 217), where being seen starts a fight. #2384 [NEEDS VERIFICATION by ear]
+- **Guidance aims at where the prompt comes up:** when no walking route reaches a target's own spot, past its wall or
+  on a ledge, guidance now leads to the nearest spot you can walk to inside the area where the game's prompt for it
+  comes up, where the map data has that area. #2368 [NEEDS VERIFICATION by ear]
+- **Routes up and down ladders (testing, `routeLadders`):** with `routeCrossings` on, routes climb the warship's ladders
+  between its decks, until the story shuts them; at a ladder the mod says "Take the ladder here. Face the beep and
+  interact". #2224 [NEEDS VERIFICATION by ear]
+- **Area overview shopkeepers (testing):** with `areaOverview` and `areaOverviewShops` on, the overview says how many
+  of the people are shopkeepers: "4 people, 1 of them a shopkeeper", for people standing where someone whose talk
+  opens a shop stands, by the game's own scripts. #2169 [NEEDS VERIFICATION by ear]
+- **Pickup sonar louder:** the pickup voice, for items and chests, is 6 dB louder than before, so it sits clearly above
+  the game's music. The enemy voice keeps the raise from
+  [#2151](https://github.com/Sour-Dev-Home/metaphor-accessibility/pull/2151). Your own pickup and enemy voice volume
+  settings still apply on top. #2148 [NEEDS VERIFICATION by ear]
+- **Chests sound as pickups:** a chest you have not opened now sounds with the louder pickup voice, not the object bell. An opened chest still sounds as an object (with `openedChests` off the mod cannot tell, so every chest sounds as a pickup). Turning the pickup voice off puts them back on the object bell. #2148 [NEEDS VERIFICATION by ear]
+- **Battle objective is on.** A battle with an objective of its own, such as beating one enemy, says it once on your
+  first turn, after any scripted battle lines, and again only if it changes (`battleObjective`). A fight with no
+  objective says nothing. If you switched it off, it stays off. #2130 [NEEDS VERIFICATION by ear]
+- **Shut doors on the way (`shutDoors`):** "Shut door ahead" is now said again each time you start guidance, also when
+  the door is where it leads, and with `gateWaits` (testing) on the same line adds what the door waits for. #2056
+  [NEEDS VERIFICATION by ear]
+- **Auto Battle names its tactic.** With the testing setting `battleAutoBattle` on, Auto Battle starting says the
+  party's tactic too: "Auto battle on, Let them decide". #257 [NEEDS VERIFICATION by ear]
+
+### Fixed
+
+- **Yes/No questions are heard in full:** the question a dialog asks, such as "Are you ready?" after picking a
+  difficulty, was cut off at once by its own answer, "No, 2 of 2". The repeat key says the question again too. #2520
+  [NEEDS VERIFICATION by ear]
+- **Steady beacon on ground the map leaves out:** some slopes can be walked though the game's walking map leaves them
+  out. There the beacon swung back and forth; it now leads on to the far side and stays there while you get closer.
+  #2498 [NEEDS VERIFICATION by ear]
+- **A described scene that opens in silence is described, and `R3` stays with the mod.** The scene's summary is said
+  as the scene opens when its card gives a silence (`room`) long enough for it; otherwise it waits, as before. The
+  details key (`F3`, `.` or `R3`) now works through the whole of a described in-engine scene, where `R3` used to open
+  the game's glossary between lines. ([#2495](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2495))
+  [NEEDS VERIFICATION by ear]
+- **Tips that wait for a voice:** while `speech.voiceHold` (still being tested) is on, a screen's first-time tip that
+  waited for a voiced line is no longer said after its screen closed; it comes the next time the screen opens. A choice
+  that opens as the voice ends is said before the tips that waited. With it on or off, several tips waiting together no
+  longer replace each other, and a line about a mod key the game now uses too comes back if it was missed.
+  [#2490](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2490) [NEEDS VERIFICATION by ear]
+- **Menu choices:** picking a level in the settings menu is no longer followed, the next time the menu opens, by "... is
+  now the recommended ... Yours stays ..." for a setting whose default changed; that note is for a level saved before
+  the change. [#2487](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2487)
+- **Enemy pulse:** a walking enemy's pulse no longer starts over at every step or trades places with another's.
+  [#2487](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2487)
+- **Hear the sounds:** every row now plays, "Enemy noticed", "Enemy gave up" and "Strike in reach" too, whether or not
+  its own sound is on. A row whose sound is off says "off", and its help says which settings turn it on.
+  [#2487](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2487)
+- **Guidance past the edge of the walkable ground:** when the beep's target lies beyond where you can walk and you cross
+  into another part of the map, a new route now heads for that part's nearest point to the target instead of keeping
+  the end point from the part you left. #2482 [NEEDS VERIFICATION by ear]
+- **In-play System settings say Off and On:** the five on/off rows after Auto Advance on the System page opened in play
+  said 0 and 1; they now say Off and On, as on the title screen's page, while settings values are tested. #2463
+  [NEEDS VERIFICATION by ear]
+- **No-path ping plays once:** with a place picked in the nearby list that has no path, the route ping's low note
+  plays once per pick instead of buzzing each time the camera turns. #2459 [NEEDS VERIFICATION by ear]
+- **Warship bridge target:** on the warship's last corridor (map 220), `O` now leads to the bridge door's window, then
+  toward the vent that moves the story on, not to the game's marker on the bridge, which no door reaches. #2375
+  [NEEDS VERIFICATION by ear]
+- **Waterway and temple targets:** in the waterway's reservoir (map 187), after the first upper-level scene `O` now
+  leads to the next scene's spot, not the game's marker 1,061 units short of it; in the temple's great hall (map 207)
+  it leads to the spot by the west lifts, then to the south door that moves the story on, not to the game's markers
+  in the east and on a walled-off part. #2369 #2370 [NEEDS VERIFICATION by ear]
+- **Bump spots skip doors.** A bump at a shut door is no longer learned as an obstacle, so a door that later opens is not routed around (dev mode, testing). [#2365](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2365) [NEEDS VERIFICATION by ear]
+- **The talk in chapter 9's forest:** on the forest map where a talk moves the story on, O now leads to that person,
+  not to the game's marker, which stands nearer someone else. #2347 [NEEDS VERIFICATION by ear]
+- **Warship decks lead to a door:** on the warship's two long decks, the objective key now leads to the deck's
+  door into its side room when the game shows no marker on that deck for the current step; the way between the
+  upper and lower decks isn't known yet. #2345 [NEEDS VERIFICATION by ear]
+- **Battle key help says the enemy's look once:** `F3` and `I` are named together, with `LB` then `Y` said once on the
+  pad, instead of twice. (#2319)
+- **Key clash line waits for a menu:** a saved key that shares a key with the game is no longer said at the title
+  screen, where a new player has no battle or field yet; the first other screen says it. #2162 [NEEDS VERIFICATION by ear]
+- **Timed run line is heard:** the mine chase's start line now cuts the game's own lines instead of waiting
+  behind them, which talked through the whole run and left it unsaid. #2042 [NEEDS VERIFICATION by ear]
+- **Where am I pause before the date:** the place and mission line now ends with a full stop before the date or the
+  camera tilt follows, so the screen reader pauses between them. #192 [NEEDS VERIFICATION by ear]
+
 ## 0.1.1 - 2026-12-18
 
 ### Added
