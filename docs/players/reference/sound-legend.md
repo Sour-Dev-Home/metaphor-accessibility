@@ -61,7 +61,8 @@ Someone you have talked to stops sounding, which frees their place for the next 
 the objective changes or you enter the area again, loading a save included. Shopkeepers keep sounding, and everyone
 stays in the nearby list. Objects include things to examine and chests you have opened. Things to pick up (`field.pickups`) and chests not yet
 opened have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
-under them; with it off they sound as objects. With `field.openedChests` off the mod can't tell which chests are opened, so
+under them; with it off they sound as objects. They are heard from farther than the rest, 60 steps by default
+(`limits.field.pickupRange`), fade more slowly, and the nearest one in range keeps one of the 3 places. With `field.openedChests` off the mod can't tell which chests are opened, so
 every chest sounds as a pickup. Field enemies don't sound in the sonar: their one sound is the enemy pulse
 ([below](#enemies-in-the-field)).
 

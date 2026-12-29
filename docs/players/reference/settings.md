@@ -444,11 +444,12 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarRange` | How far the sonar (`sonar`) listens, in steps. The nearby list has its own range. 5 to 60, in steps of 5. | `40` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
 | `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `70` |
-| `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of its range. 0 to 60, in steps of 2. | `14` |
+| `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of its range. Things to pick up and unopened chests never fall below 35. 0 to 60, in steps of 2. | `14` |
 | `field.sonarExitEvery` | Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. With the sampled sounds (sound set 3) exits sound every loop. 1 to 4, in steps of 1. | `2` |
 | `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.pickupVoiceVolume` | How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
+| `field.pickupRange` | How far the sonar's pickup voice (`pickupVoice`) reaches, in steps: things to pick up and chests not yet opened. The rest of the sonar has its own range, `sonarRange`. 5 to 60, in steps of 5. | `60` |
 | `field.squadBattleReach` | How near, in game units (100 is a step), a field enemy must be for the Squad Battle cue (`squadBattleCue`). The game's own distance isn't known yet; 400 is inside every engage logged so far. 100 to 1000, in steps of 50. | `400` |
 | `field.enemyCloseRange` | How near, in game units (100 is a step), a field enemy must be for the enemy close warning (`enemyClose`). 200 to 2000, in steps of 100. | `800` |
 | `field.scanPulseTime` | How long, in milliseconds, the scan pulse's ring (`scanPulse`) takes to reach the sonar's range. Nearer things ping sooner; pings never start less than 300 milliseconds apart, so a full scan can run a little longer. 1000 to 5000, in steps of 250. | `2000` |
@@ -743,6 +744,7 @@ read as one list, without its group names.
   - `limits.field.sonarRange`
   - `field.pickupVoice`
   - `limits.field.pickupVoiceVolume`
+  - `limits.field.pickupRange`
   - `field.soundFiles`
   - `field.blockedBump`
 - Exploring › Walls and sonar, advanced
