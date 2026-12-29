@@ -87,6 +87,19 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     private string? lastAnswer;
     private string? lastSaid;
 
+    // The cursor can tell an answer again just after a dialog opens: 4 ms after for the difficulty list's, 270 and
+    // then 279 ms for the name entry's (docs/findings/yes-no-dialog-tells-its-answer-again.md). Said again, the answer
+    // cut the question off (#2520), so one told this soon after the last is dropped.
+    private const long SameOpeningMilliseconds = 500;
+
+    // The answer last said with a question, always with its "of total" (#664), and when the cursor last told it; null
+    // once another line is said.
+    private (string Answer, long At)? asked;
+
+    /// <summary>The mod's clock, in milliseconds, which times how soon the same answer is told again; without one, no
+    /// answer counts as told again.</summary>
+    public Func<long>? Clock { get; init; }
+
     public YesNoDialogFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner)
         : this(messages, announcer, cleaner, null)
     {
@@ -141,6 +154,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         ArgumentNullException.ThrowIfNull(change);
         string? textLabel = null;
         string? choices;
+        var newWindow = false;
         var waitsItsTurn = false;
         if (change.Change == ScreenChange.Entered)
         {
@@ -148,7 +162,9 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             {
                 textLabel = change.Screen == Screen ? pendingText : change.Screen == ClassChange ? ClassChangeQuestion : null;
                 waitsItsTurn = change.Screen == Screen && afterScriptsPrompt;
-                openChoices = change.Screen == Screen ? pendingChoices : null;
+                newWindow = pendingChoices is not null;
+                // Told again with no new window, it is still the same choice.
+                openChoices = change.Screen != Screen ? null : pendingChoices ?? (JustAsked() ? openChoices : null);
                 pendingText = null;
                 pendingChoices = null;
                 afterScriptsPrompt = false;
@@ -166,16 +182,17 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         }
         var named = false;
         var heading = textLabel is null ? null : Text(textLabel, out named);
-        // With no window seen, more rows than Yes and No have is some other choice.
-        var answer = change.Screen == Screen && (choices is null ? change.Total > ChoiceCount : choices != ChoicesLabel)
-            ? SystemRow(change, choices)
-            : ListFocus.Of(
-                change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
-                index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
+        var answer = Answer(change, choices);
+        // A move can leave out the "of total" the first focus had (#664), so the two are compared with it.
+        var whole = Answer(change with { SayPositions = true }, choices)?.Text;
+        if (heading is null && !newWindow && ToldAgain(whole))
+        {
+            return;
+        }
         var said = answer is not null && change.Change == ScreenChange.Entered
             ? answer with { Text = ListFocus.Headed(heading, answer.Text) }
             : answer;
-        Remember(change, answer?.Text, said?.Text, named ? null : heading);
+        Remember(change, answer?.Text, said?.Text, named ? null : heading, heading is null ? null : whole);
         if (said is not null)
         {
             // The typed name is personal: spoken, recorded by its length only (#585).
@@ -185,6 +202,14 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             announcer.Announce(waitsItsTurn ? said with { Interrupt = false } : said);
         }
     }
+
+    // The focused answer and its position. With no window seen, more rows than Yes and No have is some other choice.
+    private Announcement? Answer(ScreenEvent change, string? choices) =>
+        change.Screen == Screen && (choices is null ? change.Total > ChoiceCount : choices != ChoicesLabel)
+            ? SystemRow(change, choices)
+            : ListFocus.Of(
+                change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
+                index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
 
     // A row of a system choice that isn't Yes and No: its line of the message, when known, and its position.
     private Announcement? SystemRow(ScreenEvent change, string? choices)
@@ -212,8 +237,25 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         }
     }
 
+    // Whether this is only the answer just said with its question, told again. The wait starts over.
+    private bool ToldAgain(string? answer)
+    {
+        lock (gate)
+        {
+            if (answer is null || asked?.Answer != answer || !JustAsked())
+            {
+                return false;
+            }
+            asked = (answer, Clock?.Invoke() ?? 0);
+            return true;
+        }
+    }
+
+    // Whether a question was said, or its answer told again, just now. Called inside the gate.
+    private bool JustAsked() => asked is { } last && Clock is not null && Clock() - last.At <= SameOpeningMilliseconds;
+
     // Keeps the open dialog's question, its last line said and its focused answer, for Repeat.
-    private void Remember(ScreenEvent change, string? answer, string? said, string? heading)
+    private void Remember(ScreenEvent change, string? answer, string? said, string? heading, string? askedAnswer)
     {
         if (change.Screen != Screen && change.Screen != ClassChange)
         {
@@ -225,6 +267,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             openQuestion = answer is null ? null : change.Change == ScreenChange.Entered ? heading : openQuestion;
             lastAnswer = answer;
             lastSaid = said;
+            asked = askedAnswer is null ? null : (askedAnswer, Clock?.Invoke() ?? 0);
         }
     }
 
