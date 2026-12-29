@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Metaphor.Features.Dialogue.Tests;
 
-/// <summary>The scene cards the mod ships (#2493), as the mod loads them: every chapter 1 card is there and readable,
+/// <summary>The scene cards the mod ships (#2493), as the mod loads them: every one is there and readable,
 /// and holds no pipeline field.</summary>
 [Trait("Category", "Unit")]
 public sealed class ShippedSceneCardsTests
@@ -12,7 +12,7 @@ public sealed class ShippedSceneCardsTests
 
     private static readonly string Folder = Path.Combine(RepositoryRoot(), "data", "scene-cards");
 
-    public static TheoryData<string, SceneKind> ChapterOne => new()
+    public static TheoryData<string, SceneKind> Shipped => new()
     {
         { "e01_001_001", SceneKind.Movie },
         { "e01_002_001", SceneKind.Movie },
@@ -22,11 +22,18 @@ public sealed class ShippedSceneCardsTests
         { "e01_006_001", SceneKind.Movie },
         { "e01_007_001", SceneKind.Event },
         { "e01_008_001", SceneKind.Event },
+        { "e02_001_001m", SceneKind.Event },
+        { "e02_002_001", SceneKind.Event },
+        { "e02_002_002m", SceneKind.Event },
+        { "e02_003_001", SceneKind.Event },
+        { "e02_004_001", SceneKind.Event },
+        { "e02_005_001", SceneKind.Event },
+        { "e02_006_001", SceneKind.Event },
     };
 
     [Theory]
-    [MemberData(nameof(ChapterOne))]
-    public void EachChapterOneCardLoadsWithEveryEntryPlayable(string scene, SceneKind kind)
+    [MemberData(nameof(Shipped))]
+    public void EachShippedCardLoadsWithEveryEntryPlayable(string scene, SceneKind kind)
     {
         var problems = new List<string>();
 

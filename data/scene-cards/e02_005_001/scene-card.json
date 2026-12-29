@@ -1,0 +1,42 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_005_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 0.83,
+      "brief": "Dim."
+    },
+    {
+      "id": "box:e02_005_001:1",
+      "type": "box",
+      "seq": 2,
+      "label": "MES_e02_005_001_000",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Gallica hovers beside Protagonist among resting companions."
+    },
+    {
+      "id": "box:e02_005_001:2",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e02_005_001_001",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Later, in the dark, Protagonist lies down; Gallica sits nearby."
+    },
+    {
+      "id": "box:e02_005_001:6",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e02_005_001_005",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Protagonist lies awake; later they hold up a book to Gallica."
+    }
+  ]
+}

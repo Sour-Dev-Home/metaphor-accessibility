@@ -1,0 +1,78 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_002_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 1.33,
+      "brief": "City shops."
+    },
+    {
+      "id": "box:e02_002_001:2",
+      "type": "box",
+      "seq": 2,
+      "label": "MES_e02_002_001_001",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Window Shopper walks off. Protagonist faces the shop windows, Gallica hovering nearby."
+    },
+    {
+      "id": "box:e02_002_001:3",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e02_002_001_002",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Protagonist and Gallica face a window holding a large, ornate staff."
+    },
+    {
+      "id": "box:e02_002_001:12",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e02_002_001_008",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "The person with white hair and red skin approaches Protagonist."
+    },
+    {
+      "id": "box:e02_002_001:15",
+      "type": "box",
+      "seq": 5,
+      "label": "MES_e02_002_001_011",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "In a stone hall, everyone gathers by a mounted sceptre."
+    },
+    {
+      "id": "box:e02_002_001:24",
+      "type": "box",
+      "seq": 6,
+      "label": "MES_e02_002_001_018",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "The person with white hair and red skin faces a strange relic, arms folded."
+    },
+    {
+      "id": "box:e02_002_001:28",
+      "type": "box",
+      "seq": 7,
+      "label": "MES_e02_002_001_022",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Outside again, the person with white hair and red skin eventually walks away."
+    },
+    {
+      "id": "box:e02_002_001:32",
+      "type": "box",
+      "seq": 8,
+      "label": "MES_e02_002_001_025",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "By a jewelry window, Protagonist turns to look at Gallica."
+    }
+  ]
+}

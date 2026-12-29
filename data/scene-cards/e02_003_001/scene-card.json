@@ -1,0 +1,69 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_003_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 2.317,
+      "brief": "Gallica hovers by a door."
+    },
+    {
+      "id": "box:e02_003_001:4",
+      "type": "box",
+      "seq": 2,
+      "label": "MES_e02_003_001_003",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "The young man with horns sits across a table from Captain Klinger."
+    },
+    {
+      "id": "box:e02_003_001:9",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e02_003_001_008",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "The young man with horns watches calmly across the table."
+    },
+    {
+      "id": "box:e02_003_001:11",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e02_003_001_010",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Captain Klinger leans over the counter, scowling."
+    },
+    {
+      "id": "box:e02_003_001:17",
+      "type": "box",
+      "seq": 5,
+      "label": "MES_e02_003_001_015",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Captain Klinger stands, hands on hips, facing Protagonist."
+    },
+    {
+      "id": "box:e02_003_001:19",
+      "type": "box",
+      "seq": 6,
+      "label": "MES_e02_003_001_017",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Captain Klinger leans forward over the table."
+    },
+    {
+      "id": "box:e02_003_001:29",
+      "type": "box",
+      "seq": 8,
+      "label": "MES_e02_003_001_025",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Captain Klinger reads a parchment. Later, Protagonist appears to write at the table."
+    }
+  ]
+}

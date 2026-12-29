@@ -1,0 +1,15 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_002_002m",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 1.35,
+      "brief": "Night steps."
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_004_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 19.052,
+      "brief": "In a stone hall, people queue at a counter run by the helmeted Quartermaster."
+    },
+    {
+      "id": "box:e02_004_001:5",
+      "type": "box",
+      "seq": 3,
+      "label": "MES_e02_004_001_001",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Protagonist faces the Quartermaster, who leans toward the counter."
+    },
+    {
+      "id": "box:e02_004_001:6",
+      "type": "box",
+      "seq": 4,
+      "label": "MES_e02_004_001_002",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Roussainte Man walks up behind Protagonist, who turns to face him."
+    },
+    {
+      "id": "box:e02_004_001:9",
+      "type": "box",
+      "seq": 5,
+      "label": "MES_e02_004_001_005",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Roussainte Man lowers his arm, then looks toward the young man with horns."
+    },
+    {
+      "id": "box:e02_004_001:11",
+      "type": "box",
+      "seq": 6,
+      "label": "MES_e02_004_001_007",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "The young man with horns walks up and stops before Roussainte Man."
+    },
+    {
+      "id": "box:e02_004_001:15",
+      "type": "box",
+      "seq": 7,
+      "label": "MES_e02_004_001_011",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Roussainte Man raises a hand before the coolly staring young man with horns."
+    },
+    {
+      "id": "box:e02_004_001:17",
+      "type": "box",
+      "seq": 8,
+      "label": "MES_e02_004_001_013",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Captain Klinger steps in; Roussainte Man lets go of the young man with horns."
+    },
+    {
+      "id": "box:e02_004_001:27",
+      "type": "box",
+      "seq": 9,
+      "label": "MES_e02_004_001_021",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Protagonist turns to the Quartermaster and receives a Cinder Igniter."
+    },
+    {
+      "id": "box:e02_004_001:32",
+      "type": "box",
+      "seq": 12,
+      "label": "MES_e02_004_001_022",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Protagonist gets a capital area map, and the tiny fairy Gallica appears."
+    },
+    {
+      "id": "box:e02_004_001:36",
+      "type": "box",
+      "seq": 13,
+      "label": "MES_e02_004_001_026",
+      "occurrence": 1,
+      "importance": "essential",
+      "brief": "Captain Klinger stands before a crowd of plainly dressed recruits."
+    },
+    {
+      "id": "box:e02_004_001:40",
+      "type": "box",
+      "seq": 14,
+      "label": "MES_e02_004_001_030",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Gallica flutters at Protagonist's shoulder, shedding sparkles."
+    },
+    {
+      "id": "box:e02_004_001:41",
+      "type": "box",
+      "seq": 15,
+      "label": "MES_e02_004_001_031",
+      "occurrence": 1,
+      "importance": "detail",
+      "brief": "Captain Klinger gestures at the crowd, and the scene transitions away."
+    }
+  ]
+}

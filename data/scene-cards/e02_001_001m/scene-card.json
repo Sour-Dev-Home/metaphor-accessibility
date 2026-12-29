@@ -1,0 +1,15 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_001_001m",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 1.857,
+      "brief": "Daytime on a city walkway by a grand stone building. Gallica, a tiny fairy, hovers facing Protagonist."
+    }
+  ]
+}
