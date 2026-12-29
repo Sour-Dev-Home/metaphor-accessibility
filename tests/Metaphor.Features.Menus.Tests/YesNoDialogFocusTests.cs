@@ -26,7 +26,8 @@ public sealed class YesNoDialogFocusTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors;
-    private readonly MenuScreens screens = new([YesNoDialogFocus.Screen, YesNoDialogFocus.ClassChange]);
+    private readonly MenuScreens screens;
+    private Func<bool, bool> sayPositions = _ => true;
     private readonly FakeClock clock = new();
     private readonly YesNoDialogFocus focus;
     private string? typedName;
@@ -35,6 +36,7 @@ public sealed class YesNoDialogFocusTests
     {
         var library = new MessageLibrary();
         cursors = new CursorEvents(() => clock.GetTimestamp() / TimeSpan.TicksPerMillisecond);
+        screens = new([YesNoDialogFocus.Screen, YesNoDialogFocus.ClassChange], first => sayPositions(first));
         screens.MenusRead(open: true);
         messages.ObserveFiles(library);
         cursors.Observe(screens);
@@ -215,7 +217,8 @@ public sealed class YesNoDialogFocusTests
     }
 
     // #2520: the cursor told the difficulty confirmation's answer again 4 ms after it opened, and the name
-    // confirmation's 272 and then 281 ms after (log of 2026-12-29); each time the answer alone cut the question off.
+    // confirmation's 270 and then 279 ms after (docs/findings/yes-no-dialog-tells-its-answer-again.md); each time the
+    // answer alone cut the question off.
     [Theory]
     [InlineData("System_mode_13", "Begin on this one? Nay, 2 of 2")]
     [InlineData("System_NameEntry_08", "Is the name Ada? Note: Settled *later. Nay, 2 of 2")]
@@ -227,8 +230,8 @@ public sealed class YesNoDialogFocusTests
         SelectOpened(prompt);
         Cursor(Settle, row: 0, top: 1);
         After(4, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
-        After(272, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
-        After(281, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
+        After(270, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
+        After(279, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
 
         Assert.Equal([whole], Said());
     }
@@ -248,6 +251,32 @@ public sealed class YesNoDialogFocusTests
         After(16, () => Cursor(Settle, row: 0, top: 1));
 
         Assert.Equal(["Begin on this one? Nay, 2 of 2", "Aye, 1 of 2", "Nay, 2 of 2"], Said());
+    }
+
+    // #664's "first focus only": the first focus says "Nay, 2 of 2" and the same answer told again would say "Nay".
+    [Fact]
+    public void AnAnswerToldAgainWithoutItsPositionDoesNotCutTheQuestion()
+    {
+        SystemFileCompiled();
+        sayPositions = first => first;
+
+        SelectOpened("System_mode_13");
+        Cursor(Settle, row: 0, top: 1);
+        After(4, () => Cursor(Settle, row: 0, top: 1, rowId: 1));
+
+        Assert.Equal(["Begin on this one? Nay, 2 of 2"], Said());
+    }
+
+    [Fact]
+    public void AnotherSystemChoiceToldAgainKeepsItsQuestionAndItsRows()
+    {
+        LostBattleChoice();
+
+        LostRow(0, line: 0, count: 2);
+        After(272, () => LostRow(0, line: 0, count: 2));
+        After(16, () => LostRow(1, line: 1, count: 2));
+
+        Assert.Equal(["Carry on? From the save, 1 of 2", "Stand up, 2 of 2"], Said());
     }
 
     [Fact]
