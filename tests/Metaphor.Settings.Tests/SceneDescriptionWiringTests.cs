@@ -235,6 +235,38 @@ public sealed class SceneDescriptionWiringTests : IDisposable
         Assert.Equal(1, knocks.Heard);
     }
 
+    // Between the lines after a movie, with no window up, its recap is still there to read.
+    [Fact]
+    public void AfterAMovieAPressBetweenLinesReadsItsRecap()
+    {
+        Card("""{"type": "card", "brief": "A cliff over a grey sea."}, {"type": "recap", "full": "The boat is gone."}""", kind: "movie");
+        Start();
+        Compile();
+        var after = new MessageFileCompiled("event/e90_005_001.msg", 2, "@MES_e90_005_001_001\n{\nWords.\n}");
+        context.Library.Observe(after);
+        context.Events.Compiled(after);
+        context.Events.Requested(new LineRequested(0, "MES_e90_005_001_001"));
+        Pass(200);
+        ReachesTheGame(R3);
+
+        Assert.Equal(1, Times("The boat is gone."));
+        Assert.Equal(0, knocks.Heard);
+    }
+
+    [Fact]
+    public void AMissedEndStopsTheKnockAfterTheQuietLimit()
+    {
+        Start();
+        Compile("e90_005_001");
+        Pass(DescribedSceneSpan.QuietLimitMilliseconds - 1_000);
+        ReachesTheGame(R3);
+        Assert.Equal(1, knocks.Heard);
+
+        Pass(2_000);
+        ReachesTheGame(R3);
+        Assert.Equal(1, knocks.Heard);
+    }
+
     [Fact]
     public void APressThatReadsADescriptionDoesNotKnock()
     {
@@ -246,6 +278,7 @@ public sealed class SceneDescriptionWiringTests : IDisposable
 
         Assert.Equal(1, Times("Dusk at a mill."));
         Assert.Equal(0, knocks.Heard);
+        Assert.Contains("details key: the mod's", report.ToString(), StringComparison.Ordinal);
     }
 
     // No read ever says the scene is over: the key goes back to the game by itself.

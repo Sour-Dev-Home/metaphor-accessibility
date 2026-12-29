@@ -125,6 +125,7 @@ internal static class SceneDescriptionsWiring
             DialogueFeature.SceneDescriptions,
             new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), () =>
             {
+                report?.Note("details key: the mod's");
                 // While a movie waits at a cue the details key lets it go on; while it plays past a detail cue the key
                 // pauses it to read that (#2489); otherwise it reads the description.
                 // A press as a cue has just paused the movie was meant for the playing one: the description reads on.

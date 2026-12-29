@@ -120,16 +120,18 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         }
     }
 
-    /// <summary>Whether the movie playing has its card to read (#2519), as when it doesn't pause for its cues. A cue
-    /// already heard isn't: between cues there is nothing for that part, and it would be read over the actors.</summary>
+    /// <summary>Whether a movie's text is there to read with no window up (#2519): while it plays its card, as when it
+    /// doesn't pause for its cues, and once it is over its recap, for as long as the key reads that with a window up. A
+    /// cue already heard isn't: between cues there is nothing for that part, and it would be read over the actors.
+    /// </summary>
     public bool MovieCardReady
     {
         get
         {
             lock (gate)
             {
-                return scene is { Kind: SceneKind.Movie, Card: { } card } && !movieOver && inEffect == card
-                    && movieEvent == eventsStarted;
+                return scene is { Kind: SceneKind.Movie } card && inEffect is not null
+                    && (movieOver ? inEffect == card.Recap : inEffect == card.Card && movieEvent == eventsStarted);
             }
         }
     }
