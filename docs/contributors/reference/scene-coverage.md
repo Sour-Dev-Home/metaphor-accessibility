@@ -8,7 +8,7 @@ Numbers and ids only. Do not edit by hand; run it again. The unit test `TheCommi
 
 | | Scenes | Described | Share |
 |---|---|---|---|
-| Event scenes (in-engine, `COMMON/event/*.EVT`) | 783 | 4 | 0% |
+| Event scenes (in-engine, `COMMON/event/*.EVT`) | 783 | 10 | 1% |
 | Story movies (`COMMON/movie/event/*.usm`) | 40 | 4 | 10% |
 | Other movies (wipes, field, UI: `COMMON/movie/<other>/*.usm`) | 108 | 0 | 0% |
 
@@ -20,7 +20,7 @@ A chapter is a main mission ([`chapters.json`](../../../data/objectives/chapters
 
 | Chapter | Events | Event minutes | Events described | Story movies | Movies described | Other movies |
 |---|---|---|---|---|---|---|
-| 1 | 36 | 12.3 | 2 | 8 | 2 | 0 |
+| 1 | 36 | 12.3 | 6 | 8 | 2 | 0 |
 | 2 | 50 | 27.8 | 0 | 3 | 0 | 0 |
 | 3 | 20 | 8.9 | 0 | 1 | 0 | 0 |
 | 4 | 25 | 11.6 | 0 | 1 | 0 | 0 |
@@ -31,8 +31,8 @@ A chapter is a main mission ([`chapters.json`](../../../data/objectives/chapters
 | 9 | 37 | 20.6 | 0 | 3 | 0 | 0 |
 | 10 | 18 | 13.8 | 0 | 0 | 0 | 0 |
 | 11 | 36 | 18.2 | 0 | 4 | 0 | 0 |
-| none found | 403 | 184.9 | 2 | 11 | 2 | 108 |
-| all | 783 | 397.5 | 4 | 40 | 4 | 108 |
+| none found | 403 | 184.9 | 4 | 11 | 2 | 108 |
+| all | 783 | 397.5 | 10 | 40 | 4 | 108 |
 
 ## By id series
 
@@ -62,7 +62,7 @@ The id's first part: `e01` to `e15` are the main story's, `q` quests, `d` daily 
 | `date` | 0 | 3 | 0 | 0 |
 | `e00` | 0 | 1 | 0 | 0 |
 | `e01` | 4 | 4 | 4 | 8 |
-| `e02` | 7 | 0 | 4 | 0 |
+| `e02` | 7 | 0 | 4 | 6 |
 | `e03` | 32 | 6 | 36 | 0 |
 | `e04` | 49 | 3 | 49 | 0 |
 | `e05` | 5 | 0 | 1 | 0 |
@@ -114,4 +114,4 @@ The id's first part: `e01` to `e15` are the main story's, `q` quests, `d` daily 
 
 ## Cards for no scene in the list
 
-None.
+1: `e02_006_001`

@@ -1,0 +1,15 @@
+{
+  "schema": "scene-card-v2",
+  "scene": "e02_006_001",
+  "kind": "evt",
+  "entries": [
+    {
+      "id": "orientation",
+      "type": "orientation",
+      "seq": 1,
+      "importance": "essential",
+      "room": 4.93,
+      "brief": "Ink drawing: a modern city street, two walkers seen from behind."
+    }
+  ]
+}
