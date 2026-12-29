@@ -233,6 +233,14 @@ still go unspoken it plays again, at most once a minute, and it stops once speec
 whether they are speaking. It needs to have heard NVDA speak at least once since the game started.
 `[NEEDS VERIFICATION]` by ear.
 
+## Nothing to describe
+
+One short, dull knock, under a tenth of a second and less than half as loud as the mod's other one-shot sounds
+(`sounds.nothingToRead`, on by default). You pressed the details key (`F3`, or `R3` on the pad) in a scene or movie, and
+there is nothing to read for this part. It also answers in a conversation, while its window is open. A movie doesn't
+pause for it. It doesn't play while you walk or in a menu. Outside a conversation it stops answering two minutes after
+the scene's last line or described moment. `[NEEDS VERIFICATION]` by ear.
+
 ## Not described
 
 Landmark chimes (`field.landmarks`, a soft round bell) and turn pings (`limits.field.turnPingDegrees`: a sound that

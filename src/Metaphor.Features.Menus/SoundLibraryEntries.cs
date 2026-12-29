@@ -150,6 +150,13 @@ public static class SoundLibraryEntries
             "is on in the game window. To turn it off, press NVDA, Shift and S in the game window, or NVDA, Shift and " +
             "Z on the laptop layout. Two short rings, like an old telephone, at most once a minute.",
             Cue: Cue.LinesNotSpoken),
+        Cue.NothingToRead => new(
+            "Nothing to describe",
+            "this part of the scene has no description",
+            "You pressed the details key in a scene or movie, and there is nothing to read for this part. One short, " +
+            "quiet, dull knock.",
+            Cue: Cue.NothingToRead,
+            Switches: ["speech.sceneDescriptions"]),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 

@@ -32,6 +32,7 @@ public sealed class SceneDescriptionsTests
     private readonly Messages messages = new();
     private string? hero = "Aster";
     private readonly SceneDescriptions descriptions;
+    private int nothing;
 
     public SceneDescriptionsTests()
     {
@@ -41,7 +42,10 @@ public sealed class SceneDescriptionsTests
             [Movie] = SceneCards.Parse(MovieCard, "folder")!,
         };
         var text = new DescriptionText(new TextCleaner(GameNames.Rules, _ => null), () => hero);
-        descriptions = new SceneDescriptions(cards, messages, text, automatic, onKey, history);
+        descriptions = new SceneDescriptions(cards, messages, text, automatic, onKey, history)
+        {
+            Nothing = () => nothing++,
+        };
     }
 
     private void Compile(string scene) =>
@@ -187,7 +191,8 @@ public sealed class SceneDescriptionsTests
         Compile("e90_009_001");
         descriptions.Details();
 
-        Assert.Equal(SceneDescriptions.NoDescription, Assert.Single(onKey.Said).Text);
+        Assert.Empty(onKey.Said);
+        Assert.Equal(1, nothing);
     }
 
     [Fact]
@@ -227,7 +232,8 @@ public sealed class SceneDescriptionsTests
         Show(Line(1));
         descriptions.Details();
         Assert.Empty(automatic.Said);
-        Assert.Equal(SceneDescriptions.NoDescription, Assert.Single(onKey.Said).Text);
+        Assert.Empty(onKey.Said);
+        Assert.Equal(1, nothing);
 
         Compile(Scene);
         Show("MES_FOLLOWER_001");
@@ -262,12 +268,14 @@ public sealed class SceneDescriptionsTests
         var skipped = new SceneDescriptions(cards, messages, text, automatic, onKey, history)
         {
             MovieCardSkipped = card => card.Scene == Movie,
+            Nothing = () => nothing++,
         };
 
         skipped.Observe(new MessageFileCompiled($"event/{Movie}.msg", 7, ""));
         Assert.Empty(automatic.Said);
         skipped.Details();
-        Assert.Equal(SceneDescriptions.NoDescription, Assert.Single(onKey.Said).Text);
+        Assert.Empty(onKey.Said);
+        Assert.Equal(1, nothing);
 
         skipped.Cue(Movie, new SceneEntry("cue", "A ship turns.", At: 12));
         Assert.Equal(new Announcement("A ship turns.", Interrupt: true), Assert.Single(automatic.Said));
@@ -320,6 +328,54 @@ public sealed class SceneDescriptionsTests
         Assert.Equal(0, key.Pad(0, SceneDescriptionBindings.Default.Buttons, made: true));
         key.Pad(0, 0, made: true);
         Assert.Equal(2, presses);
+    }
+
+    // #2519: silence left the player guessing whether the press was heard.
+    [Fact]
+    public void APressInASceneWithNothingToReadIsAnsweredAndOneInTheFieldIsTheGames()
+    {
+        var (reads, nothings, left, scene, described) = (0, 0, 0, true, false);
+        var key = new SceneDescriptionKey(() => SceneDescriptionBindings.Default, () => reads++)
+        {
+            InScene = _ => described,
+            InAnyScene = _ => scene,
+            Nothing = () => nothings++,
+            LeftToGame = () => left++,
+        };
+        var r3 = SceneDescriptionBindings.Default.Buttons;
+        void Press(int reachesTheGame)
+        {
+            Assert.Equal(reachesTheGame, key.Pad(0, r3, made: true));
+            Assert.Equal(reachesTheGame, key.Pad(0, r3, made: true));
+            key.Pad(0, 0, made: true);
+        }
+
+        Press(r3);
+        Assert.Equal((0, 1, 0), (reads, nothings, left));
+        described = true;
+        Press(0);
+        Assert.Equal((1, 1, 0), (reads, nothings, left));
+        (scene, described) = (false, false);
+        Press(r3);
+        Assert.Equal((1, 1, 1), (reads, nothings, left));
+    }
+
+    [Fact]
+    public void AnyScenePlayingCoversScenesWithNoCardAndMoviesAndCountsTheirLinesAndCues()
+    {
+        Assert.Null(descriptions.AnyPlaying);
+        descriptions.Observe(new MessageFileCompiled("message/system.msg", 1, ""));
+        Assert.Null(descriptions.AnyPlaying);
+
+        Compile("e90_009_001");
+        Assert.Equal(new DescribedScene(1, 0), descriptions.AnyPlaying);
+        Assert.Null(descriptions.Playing);
+        Show("MES_e90_009_001_001");
+        Assert.Equal(new DescribedScene(1, 1), descriptions.AnyPlaying);
+
+        Compile(Movie);
+        descriptions.Cue(Movie, new SceneEntry("cue", "A gull lands.", At: 3));
+        Assert.Equal(new DescribedScene(2, 1), descriptions.AnyPlaying);
     }
 
     // #1018: while a movie waits at a cue there is no dialogue window, and the key still works and is hidden.

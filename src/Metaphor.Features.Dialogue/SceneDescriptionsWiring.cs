@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
@@ -64,6 +65,12 @@ internal static class SceneDescriptionsWiring
         {
             Probe = log is null ? null : log.Capture,
         };
+        // A press with nothing to read is answered by a sound, never by silence or by words over the actors (#2519).
+        void Nothing()
+        {
+            report?.Note("details key: nothing to read");
+            output.Cues.Play(Cue.NothingToRead);
+        }
         SceneDescriptions? descriptions = null;
         var cueCards = new MovieCueDescriptions(cards, cuePause, (scene, entry) =>
         {
@@ -83,6 +90,7 @@ internal static class SceneDescriptionsWiring
             MovieCardSkipped = cueCards.CardSkipped,
             Untouched = bootMovie.Untouched,
             Opening = opening,
+            Nothing = Nothing,
             Said = flags.Said,
             TipMayFollow = () =>
             {
@@ -103,11 +111,13 @@ internal static class SceneDescriptionsWiring
         RegisterMovieCues(context, cuePause, cueCards);
         // The key is the scene's own between its lines too (#2495). With no free-roam read nothing ends a scene, so it
         // stays with the window's lines.
-        var span = context.Find<FreeRoamNow>() is { } roam
-            ? new DescribedSceneSpan(
-                () => descriptions.Playing, () => roam.Read() || context.BattleScene.InBattle(),
-                ShoulderTaps.MenuOpen(context.Screens, context.Cursors), context.Clock)
-            : null;
+        var roam = context.Find<FreeRoamNow>();
+        DescribedSceneSpan? Span(Func<DescribedScene?> playing) => roam is null
+            ? null
+            : new(playing, () => roam.Read() || context.BattleScene.InBattle(),
+                ShoulderTaps.MenuOpen(context.Screens, context.Cursors), context.Clock);
+        var span = Span(() => descriptions.Playing);
+        var anySpan = Span(() => descriptions.AnyPlaying);
         context.AddControls(settings.Input(DialogueFeature.SceneDescriptions, new EveryKeysRead(descriptions.Poll)));
         context.AddControls(context.Settings.Input(
             DialogueFeature.SceneDescriptions,
@@ -124,6 +134,19 @@ internal static class SceneDescriptionsWiring
             {
                 AlsoActive = () => cuePause.Holding || cuePause.MinorReady,
                 InScene = lineUp => span?.Playing(lineUp) == true,
+                InAnyScene = lineUp => anySpan?.Playing(lineUp) == true,
+                Nothing = () =>
+                {
+                    if (descriptions.MovieCardReady)
+                    {
+                        descriptions.Details();
+                    }
+                    else
+                    {
+                        Nothing();
+                    }
+                },
+                LeftToGame = () => report?.Note("details key: left to the game"),
             }));
         context.AddControls(context.Settings.Input(
             DialogueFeature.DescriptionFlags,

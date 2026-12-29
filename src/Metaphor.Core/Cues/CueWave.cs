@@ -134,7 +134,7 @@ public static class CueWave
     public static short[] Samples(CueTone tone, int volume)
     {
         ArgumentNullException.ThrowIfNull(tone);
-        var peak = Peak(volume);
+        var peak = Peak(volume) * tone.Level;
         var lengths = tone.Steps.Select(step => step.Milliseconds * SampleRate / 1000).ToArray();
         var samples = new short[lengths.Sum()];
         var start = 0;
@@ -147,6 +147,10 @@ public static class CueWave
                 var edge = Math.Min(i, length - 1 - i);
                 // A raised cosine: 0 at the note's first and last sample, 1 from the ramp's end on.
                 var envelope = edge >= ramp ? 1.0 : 0.5 * (1 - Math.Cos(Math.PI * edge / ramp));
+                if (tone.DecayMilliseconds > 0)
+                {
+                    envelope *= Math.Exp(-i * 1000.0 / SampleRate / tone.DecayMilliseconds);
+                }
                 var wave = Math.Sin(2 * Math.PI * tone.Steps[s].Hertz * i / SampleRate);
                 samples[start + i] = (short)Math.Round(peak * envelope * wave);
             }
