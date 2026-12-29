@@ -4,11 +4,13 @@ using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Dialogue;
 
 /// <summary>Wires the scene descriptions (#1563): the cards from <c>data/scene-cards</c>, the playback after the
 /// dialogue's lines so a summary queues behind the line, and the details key after the context keys.</summary>
+[FeatureSetting<DialogueFeature>(DialogueFeature.SceneDescriptions)]
 internal static class SceneDescriptionsWiring
 {
     /// <param name="context">The feature context.</param>
