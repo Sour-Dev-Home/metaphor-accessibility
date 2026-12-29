@@ -90,14 +90,15 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     // The cursor can tell an answer again just after a dialog opens: 4 ms after for the difficulty list's, 270 and
     // then 279 ms for the name entry's (docs/findings/yes-no-dialog-tells-its-answer-again.md). Said again, the answer
     // cut the question off (#2520), so one told this soon after the last is dropped.
-    private static readonly TimeSpan SameOpening = TimeSpan.FromMilliseconds(500);
+    private const long SameOpeningMilliseconds = 500;
 
     // The answer last said with a question, always with its "of total" (#664), and when the cursor last told it; null
     // once another line is said.
     private (string Answer, long At)? asked;
 
-    /// <summary>Times how soon the same answer is told again.</summary>
-    public TimeProvider Clock { get; init; } = TimeProvider.System;
+    /// <summary>The mod's clock, in milliseconds, which times how soon the same answer is told again; without one, no
+    /// answer counts as told again.</summary>
+    public Func<long>? Clock { get; init; }
 
     public YesNoDialogFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner)
         : this(messages, announcer, cleaner, null)
@@ -245,13 +246,13 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             {
                 return false;
             }
-            asked = (answer, Clock.GetTimestamp());
+            asked = (answer, Clock?.Invoke() ?? 0);
             return true;
         }
     }
 
     // Whether a question was said, or its answer told again, just now. Called inside the gate.
-    private bool JustAsked() => asked is { } last && Clock.GetElapsedTime(last.At) <= SameOpening;
+    private bool JustAsked() => asked is { } last && Clock is not null && Clock() - last.At <= SameOpeningMilliseconds;
 
     // Keeps the open dialog's question, its last line said and its focused answer, for Repeat.
     private void Remember(ScreenEvent change, string? answer, string? said, string? heading, string? askedAnswer)
@@ -266,7 +267,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             openQuestion = answer is null ? null : change.Change == ScreenChange.Entered ? heading : openQuestion;
             lastAnswer = answer;
             lastSaid = said;
-            asked = askedAnswer is null ? null : (askedAnswer, Clock.GetTimestamp());
+            asked = askedAnswer is null ? null : (askedAnswer, Clock?.Invoke() ?? 0);
         }
     }
 

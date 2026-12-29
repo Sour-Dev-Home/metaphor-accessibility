@@ -35,7 +35,7 @@ public sealed class YesNoDialogFocusTests
     public YesNoDialogFocusTests()
     {
         var library = new MessageLibrary();
-        cursors = new CursorEvents(() => clock.GetTimestamp() / TimeSpan.TicksPerMillisecond);
+        cursors = new CursorEvents(Now);
         screens = new([YesNoDialogFocus.Screen, YesNoDialogFocus.ClassChange], first => sayPositions(first));
         screens.MenusRead(open: true);
         messages.ObserveFiles(library);
@@ -43,7 +43,7 @@ public sealed class YesNoDialogFocusTests
         focus = new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None))
         {
             TypedName = () => typedName,
-            Clock = clock,
+            Clock = Now,
         };
         screens.Observe(focus);
         messages.ObserveChoices(focus);
@@ -291,6 +291,8 @@ public sealed class YesNoDialogFocusTests
 
         Assert.Equal(["Begin on this one? Nay, 2 of 2", "Nay, 2 of 2"], Said());
     }
+
+    private long Now() => clock.GetTimestamp() / TimeSpan.TicksPerMillisecond;
 
     private void After(int milliseconds, Action happens)
     {

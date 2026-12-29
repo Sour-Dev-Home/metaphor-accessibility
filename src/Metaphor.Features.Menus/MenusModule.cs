@@ -121,6 +121,7 @@ public sealed class MenusModule : IFeatureModule
             new YesNoQuestions([settingsQuestion, titleQuestion, levelUpQuestion, windowQuestion]))
         {
             TypedName = typedName.Name,
+            Clock = context.Clock,
         };
         screens.Observe(yesNo);
         screens.Observe(settingsQuestion);
