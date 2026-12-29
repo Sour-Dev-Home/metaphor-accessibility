@@ -999,7 +999,7 @@ public sealed class FeatureModulesTests
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
         Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
         DevMode? devMode = null, bool testingOn = false, Func<long>? clock = null,
-        IBattleScene? battle = null, VoicePlayingNow? voice = null)
+        IBattleScene? battle = null, VoicePlayingNow? voice = null, ICuePlayer? cues = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -1012,7 +1012,7 @@ public sealed class FeatureModulesTests
             Announcer = announcer,
             Stoppable = new StoppableAnnouncer(announcer, () => { }),
             Reader = new DialogueReader(announcer),
-            Cues = new SilentCuePlayer(),
+            Cues = cues ?? new SilentCuePlayer(),
             Report = withReport ? new ReportLog(reportText ?? new StringWriter(), () => 0, []) : null,
             Log = log,
             ModFolder = modFolder ?? Path.Combine(Path.GetTempPath(), "metaphor-settings-tests-no-such-folder"),

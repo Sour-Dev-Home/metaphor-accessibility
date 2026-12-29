@@ -28,7 +28,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Stop the speech | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
 | Say who is speaking, even with automatic speech off | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
 | Say the line on screen, without its speaker, even with automatic speech off | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
-| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` or `.` | `R3` | A dialogue window is open, or a described in-engine scene is playing |
+| Describe what is on screen, a scene's description (with scene descriptions on) | `F3` or `.` | `R3` | A dialogue window is open, or a scene or movie is playing. With nothing to read, a short, quiet knock |
 | Turn automatic speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
 | Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
@@ -111,7 +111,7 @@ value.
 
 `F3` is the "tell me more" key everywhere: in dialogue it describes the scene, in a menu it reads the focused entry's
 details, in the field it describes the area and then its doors and exits, and in a battle it says what the enemy looks
-like. On the controller it is `R3` in dialogue, described scenes and menus only: in the field `R3` resets the game's
+like. On the controller it is `R3` in dialogue, scenes, movies and menus only: in the field `R3` resets the game's
 camera, and in a battle a tap of `R3` is the game's Auto Battle and a hold the command wheel, so the field keeps `RB`
 with `X` and a battle `LB` with `Y`. `P` (`LB` with `View`) and `I` (`LB` with `Y`) still say the area and the enemy's look alone. With
 `areaArrival` on (testing), an area's description is also said once, the first time you arrive there.

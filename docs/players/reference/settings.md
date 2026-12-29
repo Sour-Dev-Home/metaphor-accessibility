@@ -222,7 +222,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `choiceDelay` | A reply choice's options waiting until they are on screen, not said straight after the prompt. Needs `dialogue`. | `true` |
 | `windowCloseStop` | A closed dialogue window stopping the line still being spoken. Needs `dialogue`. | `true` |
 | `dialogueKeys` | In dialogue, the keys that stop the speech, say who is speaking and say the line on screen, with the reader on or off. | `true` |
-| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary as the scene opens when it starts in a silence long enough for it, else after the scene's first unvoiced line; the description of what is on screen when you press the details key (F3, or R3 on the pad) during the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's recap on the details key after it, with its description before it plays only when the movie does not pause for its descriptions (`movieCuePauses`). The repeat key reads a description again. Needs `dialogue`. | `true` |
+| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary as the scene opens when it starts in a silence long enough for it, else after the scene's first unvoiced line; the description of what is on screen when you press the details key (F3, or R3 on the pad) during the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's recap on the details key after it, with its description before it plays only when the movie does not pause for its descriptions (`movieCuePauses`). With nothing to read, the key plays a short, quiet knock (`sounds.nothingToRead`). The repeat key reads a description again. Needs `dialogue`. | `true` |
 | `messageLog` | The game's message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move through it. | `true` |
 | `speakerOncePerScene` | In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when you can walk freely again. Needs `dialogue`. | `true` |
 | `narration` | The day count ("1 day remains") and the narration that opens a place, said without a speaker, after the line being said rather than over it. Needs `dialogue`. | `true` |
@@ -413,6 +413,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `hitMissed` | An action missed. Needs `speech.battleHitResult` set to sounds or both. | on, volume 100 |
 | `newArchetype` | A member gained an archetype, as its line is queued. Needs `speech.newArchetype`. | on, volume 100 |
 | `linesNotSpoken` | NVDA takes the mod's lines but isn't speaking them, most likely in sleep mode. At most once a minute, until it speaks again. | on, volume 100 |
+| `nothingToRead` | You pressed the details key (F3, or R3 on the pad) in a scene or movie with nothing to read. Needs `speech.sceneDescriptions`. | on, volume 100 |
 
 ## Limits
 
@@ -845,6 +846,8 @@ read as one list, without its group names.
   - `sounds.newArchetype.volume`
   - `sounds.linesNotSpoken.on`
   - `sounds.linesNotSpoken.volume`
+  - `sounds.nothingToRead.on`
+  - `sounds.nothingToRead.volume`
   - `limits.field.sonarLoudest`
   - `limits.field.sonarQuietest`
   - `limits.field.soundSet`

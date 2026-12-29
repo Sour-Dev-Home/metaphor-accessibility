@@ -26,9 +26,6 @@ namespace Metaphor.Features.Dialogue;
 [FeatureSetting<DialogueFeature>(DialogueFeature.SceneDescriptions)]
 public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserver, ILineShownObserver
 {
-    /// <summary>Said by the details key when nothing is in effect.</summary>
-    public const string NoDescription = "No description";
-
     private readonly IReadOnlyDictionary<string, SceneCard> cards;
     private readonly IMessageLookup messages;
     private readonly DescriptionText text;
@@ -44,6 +41,9 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     private bool summaryCut;
     private int scenesStarted;
     private int sceneLines;
+    private int eventsStarted;
+    private int eventActivity;
+    private int movieEvent;
     private bool movieOver;
     private bool fileAfterMovie;
     // The label last requested, until the window shows it: the request and the showing are one box (as DialogueLines).
@@ -107,6 +107,38 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         }
     }
 
+    /// <summary>The last scene or movie started, described or not (#2519), for a second <see cref="DescribedSceneSpan"/>:
+    /// each line and each movie cue counts as its activity; null before the first.</summary>
+    public DescribedScene? AnyPlaying
+    {
+        get
+        {
+            lock (gate)
+            {
+                return eventsStarted == 0 ? null : new(eventsStarted, eventActivity);
+            }
+        }
+    }
+
+    /// <summary>Whether a movie's text is there to read with no window up (#2519): while it plays its card, as when it
+    /// doesn't pause for its cues, and once it is over its recap, for as long as the key reads that with a window up. A
+    /// cue already heard isn't: between cues there is nothing for that part, and it would be read over the actors.
+    /// </summary>
+    public bool MovieCardReady
+    {
+        get
+        {
+            lock (gate)
+            {
+                return scene is { Kind: SceneKind.Movie } card && inEffect is not null
+                    && (movieOver ? inEffect == card.Recap : inEffect == card.Card && movieEvent == eventsStarted);
+            }
+        }
+    }
+
+    /// <summary>Tells the player the details key found nothing to read (#2519).</summary>
+    public Action? Nothing { get; init; }
+
     /// <summary>Chooses the card of the scene whose file compiled. An event file with no card ends the scene; any other
     /// file with none changes nothing but counts as a file after a movie.</summary>
     public void Observe(MessageFileCompiled file)
@@ -115,12 +147,22 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         var name = Path.GetFileNameWithoutExtension(file.Path);
         var eventFile = file.Path.Replace('\\', '/').Contains("event/", StringComparison.OrdinalIgnoreCase);
         var described = cards.TryGetValue(name, out var card);
+        var untouched = card is not null && Untouched(file);
         if (eventFile || described)
         {
             // Another scene starts: the last one's opening is over.
             Opening?.Over();
         }
-        if (card is null || Untouched(file))
+        // The boot movie already described once plays as the game's own, so the key does nothing there either.
+        if ((eventFile || described) && !untouched)
+        {
+            lock (gate)
+            {
+                eventsStarted++;
+                eventActivity = 0;
+            }
+        }
+        if (card is null || untouched)
         {
             if (eventFile && !described)
             {
@@ -150,6 +192,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             summaryPending = card.Kind == SceneKind.Event && card.Orientation is not null;
             summaryCut = false;
             scenesStarted++;
+            movieEvent = card.Kind == SceneKind.Movie ? eventsStarted : 0;
             sceneLines = 0;
         }
         Probe?.Invoke(SceneProbe.Card(card));
@@ -271,7 +314,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         }
         if (parts.Count == 0)
         {
-            onKey.Announce(new Announcement(NoDescription, Interrupt: true));
+            Nothing?.Invoke();
             return;
         }
         Say(onKey, sceneName ?? "", parts, interrupt: true);
@@ -279,12 +322,14 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
 
     /// <summary>A movie cue reached (#1018, <see cref="MovieCueDescriptions"/>): says it at once, as the movie pauses
     /// for it, through the cleaner and the history like every description, a detail as the details key's
-    /// reading, since the player asked for it (#2489); until the movie is over the details key reads it again.</summary>
+    /// reading, since the player asked for it (#2489); until the movie is over the details key reads it again while a
+    /// dialogue window is open.</summary>
     public void Cue(string sceneName, SceneEntry cue)
     {
         ArgumentNullException.ThrowIfNull(cue);
         lock (gate)
         {
+            eventActivity++;
             if (scene is { Kind: SceneKind.Movie } card && !movieOver
                 && string.Equals(card.Scene, sceneName, StringComparison.OrdinalIgnoreCase))
             {
@@ -302,6 +347,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         string sceneName;
         lock (gate)
         {
+            eventActivity++;
             // The request and the window's showing of one line arrive both; the showing is the same box.
             var already = shown && requested == label;
             requested = shown ? null : label;

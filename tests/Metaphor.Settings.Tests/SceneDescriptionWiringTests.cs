@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Messages;
@@ -21,6 +22,7 @@ public sealed class SceneDescriptionWiringTests : IDisposable
     private readonly string folder = Path.Combine(Path.GetTempPath(), $"metaphor-scene-wiring-{Guid.NewGuid():N}");
     private readonly StringWriter report = new();
     private readonly SwitchedBattle battle = new();
+    private readonly Knocks knocks = new();
     private long now;
     private bool roaming;
     private FeatureContext context = null!;
@@ -35,19 +37,20 @@ public sealed class SceneDescriptionWiringTests : IDisposable
         }
     }
 
-    private void Card(string entries, string scene = Scene)
+    private void Card(string entries, string scene = Scene, string kind = "evt")
     {
         var path = Path.Combine(folder, "data", "scene-cards", scene);
         Directory.CreateDirectory(path);
         File.WriteAllText(
-            Path.Combine(path, SceneCards.FileName), $$"""{"scene": "{{scene}}", "kind": "evt", "entries": [{{entries}}]}""");
+            Path.Combine(path, SceneCards.FileName), $$"""{"scene": "{{scene}}", "kind": "{{kind}}", "entries": [{{entries}}]}""");
     }
 
     private void Start()
     {
         var registered = FeatureModulesTests.Registered(
             withReport: true, reportText: report, modFolder: folder, clock: () => now,
-            freeRoam: new FreeRoamNow(() => roaming), battle: battle, voice: new VoicePlayingNow(() => false));
+            freeRoam: new FreeRoamNow(() => roaming), battle: battle, voice: new VoicePlayingNow(() => false),
+            cues: knocks);
         context = registered.Context;
         said = (RecordingAnnouncer)context.Announcer;
         context.Settings.Load("""{ "tipsHeard": ["description-flag"], "speech": { "sceneDescriptions": true } }""");
@@ -164,6 +167,121 @@ public sealed class SceneDescriptionWiringTests : IDisposable
         Assert.True(ReachesTheGame(R3));
     }
 
+    // #2519: silence left the player guessing whether the press was heard.
+    [Theory]
+    [InlineData(F3)]
+    [InlineData(Period)]
+    [InlineData(R3)]
+    public void APressWithNothingToReadKnocksInAnySceneAndNowhereElse(int key)
+    {
+        Start();
+        Pass(200);
+        ReachesTheGame(key);
+        Assert.Equal(0, knocks.Heard);
+
+        Compile("e90_005_001");
+        Pass(200);
+        ReachesTheGame(key);
+        Assert.Equal(1, knocks.Heard);
+
+        context.Screens.MenusRead(true);
+        Pass(200);
+        ReachesTheGame(key);
+        context.Screens.MenusRead(false);
+        battle.On = true;
+        Pass(150);
+        ReachesTheGame(key);
+        battle.On = false;
+        roaming = true;
+        Pass(150);
+        ReachesTheGame(key);
+        Pass(1_500);
+        roaming = false;
+        Pass(200);
+        ReachesTheGame(key);
+        Assert.Equal(1, knocks.Heard);
+        Assert.Empty(said.Said);
+    }
+
+    // A movie that doesn't pause has its card to read; the next scene, with no card, doesn't read the movie's.
+    [Fact]
+    public void AMovieWithItsCardInEffectReadsItAndTheSceneAfterKnocks()
+    {
+        Card("""{"type": "card", "brief": "A cliff over a grey sea."}""", kind: "movie");
+        Start();
+        Compile();
+        Pass(200);
+        ReachesTheGame(R3);
+        Assert.Equal(2, Times("A cliff over a grey sea."));
+        Assert.Equal(0, knocks.Heard);
+
+        Compile("e90_005_001");
+        Pass(200);
+        ReachesTheGame(R3);
+        Assert.Equal(2, Times("A cliff over a grey sea."));
+        Assert.Equal(1, knocks.Heard);
+    }
+
+    // Between its cues a pausing movie has nothing for that part.
+    [Fact]
+    public void AMovieThatPausesForItsCuesKnocksBetweenThem()
+    {
+        Card("""{"type": "cue", "brief": "A ship turns.", "at": 12}""", kind: "movie");
+        Start();
+        Compile();
+        Pass(200);
+        ReachesTheGame(R3);
+        Assert.Empty(said.Said);
+        Assert.Equal(1, knocks.Heard);
+    }
+
+    // Between the lines after a movie, with no window up, its recap is still there to read.
+    [Fact]
+    public void AfterAMovieAPressBetweenLinesReadsItsRecap()
+    {
+        Card("""{"type": "card", "brief": "A cliff over a grey sea."}, {"type": "recap", "full": "The boat is gone."}""", kind: "movie");
+        Start();
+        Compile();
+        var after = new MessageFileCompiled("event/e90_005_001.msg", 2, "@MES_e90_005_001_001\n{\nWords.\n}");
+        context.Library.Observe(after);
+        context.Events.Compiled(after);
+        context.Events.Requested(new LineRequested(0, "MES_e90_005_001_001"));
+        Pass(200);
+        ReachesTheGame(R3);
+
+        Assert.Equal(1, Times("The boat is gone."));
+        Assert.Equal(0, knocks.Heard);
+    }
+
+    [Fact]
+    public void AMissedEndStopsTheKnockAfterTheQuietLimit()
+    {
+        Start();
+        Compile("e90_005_001");
+        Pass(DescribedSceneSpan.QuietLimitMilliseconds - 1_000);
+        ReachesTheGame(R3);
+        Assert.Equal(1, knocks.Heard);
+
+        Pass(2_000);
+        ReachesTheGame(R3);
+        Assert.Equal(1, knocks.Heard);
+    }
+
+    [Fact]
+    public void APressThatReadsADescriptionDoesNotKnock()
+    {
+        Card("""{"type": "orientation", "brief": "Dusk at a mill."}""");
+        Start();
+        Compile();
+        Pass(200);
+        ReachesTheGame(R3);
+
+        Assert.Equal(1, Times("Dusk at a mill."));
+        Assert.Equal(0, knocks.Heard);
+        Assert.True(context.Report!.WaitForWrites(TimeSpan.FromSeconds(10)));
+        Assert.Contains("details key: the mod's", report.ToString(), StringComparison.Ordinal);
+    }
+
     // No read ever says the scene is over: the key goes back to the game by itself.
     [Fact]
     public void AMissedEndGivesTheKeyBackAfterTheQuietLimit()
@@ -219,6 +337,23 @@ public sealed class SceneDescriptionWiringTests : IDisposable
         }
         Assert.True(context.Report!.WaitForWrites(TimeSpan.FromSeconds(10)));
         Assert.Single(report.ToString().Split('\n'), line => line.Contains("scene-card problem", StringComparison.Ordinal));
+    }
+
+    private sealed class Knocks : ICuePlayer
+    {
+        public int Heard { get; private set; }
+
+        public void Play(Cue cue) => Heard += cue == Cue.NothingToRead ? 1 : 0;
+
+        public void Play(Cue cue, double pan) => Play(cue);
+
+        public void Hold(ToneChannel channel, HeldTone tone)
+        {
+        }
+
+        public void Silence(ToneChannel channel)
+        {
+        }
     }
 
     private sealed class SwitchedBattle : IBattleScene

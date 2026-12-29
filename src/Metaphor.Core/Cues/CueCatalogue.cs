@@ -92,13 +92,27 @@ public enum Cue
     [SettingKey("sounds", "linesNotSpoken", "Lines not spoken sound", Description = "NVDA takes the mod's " +
         "lines but isn't speaking them, most likely in sleep mode. At most once a minute, until it speaks again.")]
     LinesNotSpoken,
+
+    /// <summary>The details key was pressed in a scene or movie with nothing to read (#2519): one dull knock, the
+    /// quietest cue.</summary>
+    [SettingKey("sounds", "nothingToRead", "Nothing to describe sound", Description = "You pressed the details key " +
+        "(F3, or R3 on the pad) in a scene or movie with nothing to read. Needs `speech.sceneDescriptions`.")]
+    NothingToRead,
 }
 
 /// <summary>One note of a cue: a sine at <paramref name="Hertz"/> for <paramref name="Milliseconds"/>.</summary>
 public readonly record struct ToneStep(double Hertz, int Milliseconds);
 
 /// <summary>A cue's notes, played one after the other.</summary>
-public sealed record CueTone(IReadOnlyList<ToneStep> Steps);
+public sealed record CueTone(IReadOnlyList<ToneStep> Steps)
+{
+    /// <summary>The peak as a share of the cue volume's, 0 to 1, for a cue meant to be quieter than the rest.</summary>
+    public double Level { get; init; } = 1;
+
+    /// <summary>How fast each note dies away, as the milliseconds it takes to fall to about a third (1/e); 0 holds it.
+    /// </summary>
+    public double DecayMilliseconds { get; init; }
+}
 
 /// <summary>What each cue sounds like. Cues differ in pitch and direction, so even one heard alone is told apart:
 /// allies low and falling, enemies high and rising.</summary>
@@ -173,6 +187,14 @@ public static class CueCatalogue
     // that and its two bursts tell it from the notice's single high see-saw and the critical's trill.
     private static readonly CueTone LinesNotSpoken = new([.. Ring, new ToneStep(0, 150), .. Ring]);
 
+    // One falling knock, 260 Hz to 130 Hz, dying away as it goes, 70 ms, at under half the other cues' peak: a "thunk"
+    // with no tune, so it reads as "nothing here" and not as news (#2519). Nulled is as low, but held and louder.
+    private static readonly CueTone NothingToRead = new([new ToneStep(260, 15), new ToneStep(130, 55)])
+    {
+        Level = 0.45,
+        DecayMilliseconds = 22,
+    };
+
     private static IEnumerable<ToneStep> Ring =>
         Enumerable.Range(0, 10).Select(n => new ToneStep(n % 2 == 0 ? 622 : 784, 25));
 
@@ -195,6 +217,7 @@ public static class CueCatalogue
         Cue.HitMissed => HitMissed,
         Cue.NewArchetype => NewArchetype,
         Cue.LinesNotSpoken => LinesNotSpoken,
+        Cue.NothingToRead => NothingToRead,
         _ => throw new ArgumentOutOfRangeException(nameof(cue)),
     };
 }

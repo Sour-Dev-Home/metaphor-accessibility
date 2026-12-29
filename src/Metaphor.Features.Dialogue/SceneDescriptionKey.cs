@@ -86,12 +86,23 @@ public sealed class SceneDescriptionKey : IWindowInputControls
     /// (<see cref="DescribedSceneSpan.Playing"/>). Never when omitted.</summary>
     public Func<bool, bool> InScene { get; init; } = _ => false;
 
+    /// <summary>Whether any scene or movie plays, described or not, given whether the window holds a message (#2519):
+    /// a press there with nothing to read calls <see cref="Nothing"/>, and the game still gets the key, since the mod
+    /// has nothing to give for it. Never when omitted.</summary>
+    public Func<bool, bool> InAnyScene { get; init; } = _ => false;
+
+    /// <summary>Answers a press in a scene with nothing to read. None when omitted.</summary>
+    public Action? Nothing { get; init; }
+
+    /// <summary>Told of a press left to the game, for the report log. None when omitted.</summary>
+    public Action? LeftToGame { get; init; }
+
     // Records what the source holds, reads on a press, and says whether the binding is hidden: while the window is open,
     // while a described scene plays, or while it is active elsewhere.
     private bool Read(int source, bool now)
     {
         bool pressed;
-        bool inDialogue;
+        bool reads;
         bool lineUp;
         lock (gate)
         {
@@ -99,15 +110,16 @@ public sealed class SceneDescriptionKey : IWindowInputControls
         }
         // Outside the lock: both read the game.
         var elsewhere = InScene(lineUp) || AlsoActive();
+        var anyScene = InAnyScene(lineUp);
         lock (gate)
         {
-            inDialogue = open || elsewhere;
-            pressed = held.Update(source, now) && inDialogue;
+            reads = open || elsewhere;
+            pressed = held.Update(source, now);
         }
         if (pressed)
         {
-            details();
+            (reads ? details : anyScene ? Nothing : LeftToGame)?.Invoke();
         }
-        return inDialogue;
+        return reads;
     }
 }

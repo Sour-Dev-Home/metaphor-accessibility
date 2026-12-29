@@ -30,6 +30,19 @@ public sealed class CueWaveTests
         Assert.True(steps[gap].Milliseconds >= 100);
     }
 
+    // #2519: "sorta quiet and quick", so it never competes with an actor.
+    [Fact]
+    public void NothingToReadIsTheQuietestCueAndDiesAway()
+    {
+        static int Loudest(IEnumerable<short> samples) => samples.Max(sample => Math.Abs((int)sample));
+        var thunk = CueWave.Samples(CueCatalogue.For(Cue.NothingToRead), 100);
+
+        Assert.All(
+            Enum.GetValues<Cue>().Where(cue => cue != Cue.NothingToRead),
+            cue => Assert.True(Loudest(CueWave.Samples(CueCatalogue.For(cue), 100)) > 2 * Loudest(thunk)));
+        Assert.True(Loudest(thunk.TakeLast(thunk.Length / 4)) < Loudest(thunk) / 4);
+    }
+
     [Theory]
     [MemberData(nameof(EveryCue))]
     public void EveryStepStartsAndEndsSilent(Cue cue)

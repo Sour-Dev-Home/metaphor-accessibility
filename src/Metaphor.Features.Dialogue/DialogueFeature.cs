@@ -113,7 +113,8 @@ public enum DialogueFeature
         "the description of what is on screen when you press the details key (F3, or R3 on the pad) during " +
         "the scene, where the game does not get that key unless a menu is open or two minutes pass with no line; and a movie's recap on " +
         "the details key after it, with its description before it plays only when the movie does not pause for its " +
-        "descriptions (`movieCuePauses`). The repeat key reads a description again. Needs `dialogue`.")]
+        "descriptions (`movieCuePauses`). With nothing to read, the key plays a short, quiet knock (`sounds.nothingToRead`). " +
+        "The repeat key reads a description again. Needs `dialogue`.")]
     SceneDescriptions,
 
     /// <summary>Movie pauses at described moments (#1018, #822's design, <see cref="MovieCueDescriptions"/>): a movie's
