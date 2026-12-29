@@ -278,6 +278,7 @@ public sealed class SceneDescriptionWiringTests : IDisposable
 
         Assert.Equal(1, Times("Dusk at a mill."));
         Assert.Equal(0, knocks.Heard);
+        Assert.True(context.Report!.WaitForWrites(TimeSpan.FromSeconds(10)));
         Assert.Contains("details key: the mod's", report.ToString(), StringComparison.Ordinal);
     }
 
