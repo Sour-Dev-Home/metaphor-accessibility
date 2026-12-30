@@ -122,8 +122,12 @@ internal static class PopupsAndMapsWiring
             var areaMap = new AreaMapScreen(
                 map, focusedRow.Tap(context.Output(MenusFeature.AreaMap).Through(reader)), context.Cleaner,
                 () => context.BoundKeys.LiveName(GameActions.Cancel, context.LastDevice.Known), context.Clock,
-                () => settings.Current.IsOn(MenusFeature.AreaMap));
+                () => settings.Current.IsOn(MenusFeature.AreaMap))
+            {
+                SayPositions = new PositionSpeech(() => settings.Current).Say,
+            };
             context.Events.ObserveFiles(areaMap);
+            context.Cursors.Observe(areaMap);
             context.Events.ObserveSerials(areaMap);
             context.AddControls(settings.Input(MenusFeature.AreaMap, areaMap));
         }

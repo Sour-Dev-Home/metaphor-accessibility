@@ -113,6 +113,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Tutorial pop-up | "title, n pages", then "Page n of m. text" | A tutorial pop-up opens or turns a page | Popup | queue | yes | yes | Metaphor.Features.Menus/TutorialPopups.cs:128 |
 | Menus | Field | The place name | The map name strip shows a new area (once per change) | Status | queue | no | no | Metaphor.Features.Menus/FieldMapName.cs (#1485) |
 | Menus | Area map | "Map", the area, "Press <button> to close" | The map opens from the field (`areaMap`) | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/AreaMapScreen.cs (#2025) |
+| Menus | Area map row | The place and "2 of 6" | The map's cursor settles on another row (`areaMap`, testing) | Navigation | interrupt; queued on opening | yes | yes (`repeatRow`) | Metaphor.Features.Menus/AreaMapScreen.cs (#2525) |
 | Menus | Field | "Autosaving" | The autosave notice shows | Status | queue | no | no | Metaphor.Features.Menus/AutosaveNotice.cs (#1485) |
 | Menus | Field | "Got <item>" | The item-get banner shows | Notice | queue | no | no | Metaphor.Features.Menus/ItemGetNotice.cs:143 |
 | Menus | Item window (loot, a chest's contents) | The item's description, after "Got <item>" (the last item's, with several) | The item window opens (not a field pickup) | none yet | queue | no | yes (`repeatLoot`), for 30 seconds | Metaphor.Features.Menus/ItemGetNotice.cs:143 |

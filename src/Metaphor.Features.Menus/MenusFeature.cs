@@ -229,7 +229,8 @@ public enum MenusFeature
     /// says in a second town, are not yet heard.</summary>
     [SettingKey("speech", "areaMap", "Area map", Testing = true, Order = 1152, Description =
         "The area map opened from the field: \"Map\", the area's name and the button that closes it, as you have it " +
-        "bound (\"Map. Sunlumeo Street. Press B to close.\"). Places on the map aren't said yet.")]
+        "bound (\"Map. Sunlumeo Street. Press B to close.\"), then each place in its list as you move (\"Sunlumeo " +
+        "Street, 2 of 6\"). Shops shown only as icons aren't said yet.")]
     AreaMap,
 
     /// <summary>The field's autosave notice (#543).</summary>
