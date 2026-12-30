@@ -75,10 +75,27 @@ public sealed class SidePathsTests
         "######...######",
     ];
 
+    // Longer than SidePaths.SmallFloor, so it is no small room.
     private static readonly string[] DeadEnd =
     [
         "###############",
         "###############",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
+        "######...######",
         "######...######",
         "######...######",
         "######...######",
@@ -132,8 +149,11 @@ public sealed class SidePathsTests
     private int rows;
     private int columns;
 
-    private SidePaths Paths() => new(
-        field, announcer, cues, () => 1000, () => on, _ => edges, () => speaking, () => sound, logged.Add);
+    private SidePaths Paths(AreaExits? exits = null) => new(
+        field, announcer, cues, () => 1000, () => on, _ => edges, () => speaking, () => sound, logged.Add)
+    {
+        Exits = exits,
+    };
 
     [Fact]
     public void ACorridorWithABranchOnEachSideSaysEachOpeningOnItsSide()
@@ -163,9 +183,61 @@ public sealed class SidePathsTests
         Load(DeadEnd);
         var paths = Paths();
 
-        WalkUp(paths, from: 20, to: 3);
+        WalkUp(paths, from: 36, to: 3);
 
         Assert.Equal([SidePaths.DeadEndText], Said());
+    }
+
+    // #2527: said 43 units from a shop's door on 2026-12-30.
+    [Theory]
+    [InlineData(FieldKind.Door, 100, 0, false)]
+    [InlineData(FieldKind.Door, 400, 0, true)]
+    [InlineData(FieldKind.Door, 100, 500, true)]
+    [InlineData(FieldKind.Person, 100, 0, true)]
+    public void AFloorEndingAtADoorIsNoDeadEnd(FieldKind kind, float past, float up, bool said)
+    {
+        Load(DeadEnd);
+        var end = Ground(2, Middle);
+        field.Units = [new(kind, end.X, up, end.Y + 25 + past)];
+        var paths = Paths();
+
+        WalkUp(paths, from: 36, to: 3);
+
+        Assert.Equal(said ? [SidePaths.DeadEndText] : [], Said());
+    }
+
+    [Theory]
+    [InlineData(200, 0, 0, null, false)]
+    [InlineData(400, 0, 0, null, true)]
+    // The far end of a wide one, its middle well off.
+    [InlineData(200, 1500, 0, null, false)]
+    // On another level.
+    [InlineData(200, 0, 500, null, true)]
+    // Shut by its story flag.
+    [InlineData(200, 0, 0, 7, true)]
+    public void AFloorEndingAtAnOpenExitIsNoDeadEnd(float past, float aside, float up, int? requires, bool said)
+    {
+        Load(DeadEnd);
+        var end = Ground(2, Middle);
+        FieldExit exit = new(
+            "way", end.X + aside, up, end.Y + 25 + past, new(2, 0), requires, Box: new(2 * aside, 0, 0));
+        var paths = Paths(new AreaExits(_ => [exit], _ => null, _ => false));
+
+        WalkUp(paths, from: 36, to: 3);
+
+        Assert.Equal(said ? [SidePaths.DeadEndText] : [], Said());
+    }
+
+    // #2527: a shop's floor, a strip between the counter and the wall.
+    [Fact]
+    public void ASmallRoomsWallIsNoDeadEnd()
+    {
+        Load([.. DeadEnd.Take(26), "###############"]);
+        var paths = Paths();
+
+        WalkUp(paths, from: 24, to: 3);
+
+        Assert.Empty(Said());
     }
 
     [Fact]
@@ -249,7 +321,7 @@ public sealed class SidePathsTests
         // A box across the corridor at rows 3 to 5, as the mine's props
         // (docs/findings/mine-props-not-in-walk-cells-static.md): only cells the walk map leaves out make a dead end,
         // so the same box missing from the cells is walked toward in silence.
-        var grid = Enumerable.Repeat(Branches[^1], 14).ToArray();
+        var grid = Enumerable.Repeat(Branches[^1], 40).ToArray();
         if (inTheCells)
         {
             grid[3] = grid[4] = grid[5] = "###############";

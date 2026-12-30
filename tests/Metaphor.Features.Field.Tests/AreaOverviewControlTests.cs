@@ -132,6 +132,27 @@ public sealed class AreaOverviewControlTests
         Assert.Equal("This area: 1 door, not visited; 1 person.", control.Summary());
     }
 
+    // #2526: a poll's read stops at 60 steps, so the overview asks for the whole area; an exit no unit list holds and a
+    // shop's kind are added to it.
+    [Fact]
+    public void TheOverviewReadsTheWholeAreaAndAddsTheExitsAndTheShopsKind()
+    {
+        field.Area = field.View with { Units = [.. field.View.Units, new FieldUnit(FieldKind.Door, 0, 0, 12_600)] };
+        var control = new AreaOverviewControl(
+            field, view => view, announcer, feature => feature == FieldFeature.AreaOverview, () => true,
+            () => OverviewBindings.Default, visited)
+        {
+            Exits = new(_ => [new("way", 0, 0, 2000, new(8, 0))], _ => "Low Street", _ => null),
+            ShopKind = (map, unit) => map == 7 && unit.Z == 300 ? "magic shop" : null,
+        };
+
+        Assert.Equal("This area: 3 doors and exits, none visited; 1 person.", control.Summary());
+        Assert.Equal(
+            "Doors and exits: Door, magic shop, 3 steps ahead, not visited. " +
+            "Exit to Low Street, 20 steps ahead, not visited. Door, 126 steps ahead, not visited.",
+            control.Details());
+    }
+
     // #2429: with the setting off, nothing changes.
     [Fact]
     public void QuestPeopleAreSaidOnlyWithTheirSettingOn()
@@ -168,7 +189,11 @@ public sealed class AreaOverviewControlTests
 
         public bool InFreeRoam() => Roaming;
 
+        public FieldView? Area { get; set; }
+
         public FieldView? Read() => View;
+
+        public FieldView? ReadArea() => Area ?? View;
 
         public int? MapId() => View.MapId;
 

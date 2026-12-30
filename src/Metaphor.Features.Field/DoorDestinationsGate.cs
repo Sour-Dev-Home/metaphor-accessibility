@@ -27,6 +27,8 @@ public sealed class DoorDestinationsGate(
 
     public FieldView? Read() => inner.Read() is { } view ? Label(view) : null;
 
+    public FieldView? ReadArea() => inner.ReadArea() is { } view ? Label(view) : null;
+
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => inner.ReadOptIn(around, lists);
 
     public int? MapId() => inner.MapId();

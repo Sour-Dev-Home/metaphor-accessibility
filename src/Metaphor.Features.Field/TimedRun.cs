@@ -64,6 +64,8 @@ public sealed class TimedRunQuietGate(IFieldReads inner, Func<bool> running) : I
 
     public FieldView? Read() => inner.Read();
 
+    public FieldView? ReadArea() => inner.ReadArea();
+
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => inner.ReadOptIn(around, lists);
 
     public int? MapId() => inner.MapId();

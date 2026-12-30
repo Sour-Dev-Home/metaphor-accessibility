@@ -5,7 +5,8 @@ namespace Metaphor.Features.Field;
 /// <summary>What the area overview says (#2169): every thing of the map, not only those within the nearby list's radius,
 /// counted by kind. The field's unit lists hold every unit of the map, set on load (enemies leave as they are beaten),
 /// and "nearby" is only a sort by distance (docs/raw-sources/field-nearby-session6-2026-11-17.md, game build
-/// 548ddc95…, Steam build 18330018), so a read of the field sees the whole area. Things are counted as the nearby list
+/// 548ddc95…, Steam build 18330018), so a whole-area read (<see cref="IFieldReads.ReadArea"/>, #2526) sees them all;
+/// <see cref="AreaExits"/> adds the exits no list holds. Things are counted as the nearby list
 /// says them (<see cref="Nearby.AllWithin"/>): taken pickups left out, exits the names table names alike merged into
 /// one, passers-by left out while that setting is on. No unit list holds shops
 /// (docs/findings/field-units-names-exits-static.md, section 5), so the people say how many of them are shopkeepers only
@@ -59,8 +60,11 @@ public static class AreaOverview
 
     /// <summary>The overview's details: each door and exit of <paramref name="view"/>, nearest first, by its name (its
     /// destination where the data or the game names one, "Door to" a place) with its distance and direction, as the
-    /// nearby list says it, and whether it was gone through.</summary>
-    public static string Details(FieldView view, Func<FieldUnit, bool> visited, bool clock = false)
+    /// nearby list says it, and whether it was gone through. <paramref name="shop"/> gives the kind of shop a door leads to
+    /// (<see cref="ShopKinds"/>), said after its name: "Door to a place, weapon shop, 12 steps ahead"; none when null.
+    /// </summary>
+    public static string Details(
+        FieldView view, Func<FieldUnit, bool> visited, bool clock = false, Func<FieldUnit, string?>? shop = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(visited);
@@ -70,7 +74,8 @@ public static class AreaOverview
             return "No doors or exits found in this area.";
         }
         var word = ExitWord(exits);
-        var lines = exits.Select(exit => exit.Thing.Text(clock: clock) + (exit.Visited ? ", visited" : ", not visited"));
+        var lines = exits.Select(exit =>
+            exit.Thing.Text(clock: clock, role: shop?.Invoke(exit.Thing.Unit)) + (exit.Visited ? ", visited" : ", not visited"));
         return char.ToUpperInvariant(word.Plural[0]) + word.Plural[1..] + ": " + string.Join(". ", lines) + ".";
     }
 

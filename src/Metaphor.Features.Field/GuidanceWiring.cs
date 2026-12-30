@@ -21,7 +21,8 @@ internal static class GuidanceWiring
         w.Placements = new Lazy<PeoplePlacements>(
             () => PeoplePlacements.Shipped(problem => w.Log?.FieldRead("people: " + problem)));
         w.Objective = ObjectiveWiring.Register(
-            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf, w.Placements);
+            context, w.FieldTables, w.Field, w.NavLog, w.NavMeshes, w.Routes, w.Mechanisms, w.Place.NameOf, w.Placements,
+            w.ScriptExits);
         // Who the player has heard out (#1969): they stop pinging, and stay in the nearby list.
         w.Talked = TalkedTo.Register(context, w.Field, () => w.FieldTables.Objectives);
     }

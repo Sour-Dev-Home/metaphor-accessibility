@@ -34,6 +34,9 @@ public sealed record SidePathEdges(Func<bool> On, Func<int, Task<EdgePlaces?>> P
 /// still is quiet. A spot said is not said again, by any kind, until the player is <see cref="LeaveUnits"/> from it.
 /// What the game does at the spots it finds is [NEEDS VERIFICATION] by ear: props are not in the cells
 /// (docs/findings/mine-props-not-in-walk-cells-static.md).</para>
+/// <para>A dead end is not said where a door or exit stands at the floor's end (<see cref="DoorWithin"/>,
+/// <see cref="AreaExits.Near"/>), nor on a map whose whole floor is no longer than <see cref="SmallFloor"/>, as a
+/// shop's is (#2527).</para>
 /// <para>In words, with <see cref="SidePathEdges"/> on, an opening or fork says the nearest drop or game's own way down
 /// beside its branch (<see cref="EdgeCalloutScan.BesidePath"/> in the shipped edges data,
 /// docs/findings/field-edges-and-heights-static.md, game build 548ddc95…): "Opening on the left, drop beside it". The
@@ -59,6 +62,15 @@ public sealed class SidePaths : IInputControls
     /// <summary>The height difference within which a cell is on the player's floor: a little over a step up a slope
     /// [NEEDS VERIFICATION] by ear on the mine's ramps.</summary>
     public const float FloorHeight = 200;
+
+    /// <summary>How near a dead end's spot a door makes it no dead end (#2527): 3 steps, the doors' longest reach. The
+    /// one heard in front of a shop was 43 units from its door.</summary>
+    public const float DoorWithin = 300;
+
+    /// <summary>A map whose floor is no longer than this either way, 16 steps, is a small room, with no dead ends
+    /// (#2527). The shops' are up to 1,560 units long, by the world model's areas (game build 548ddc95…, Steam build
+    /// 18330018; docs/findings/area-overview-missing-doors-and-shop-kinds.md).</summary>
+    public const float SmallFloor = 1600;
 
     /// <summary>How long free roam must have held before a side path is told, as the wall tones.</summary>
     public const long FreeRoamSettleMilliseconds = 1000;
@@ -151,6 +163,9 @@ public sealed class SidePaths : IInputControls
     /// find; words when not set.</summary>
     public Func<bool> ClockHours { get; init; } = () => false;
 
+    /// <summary>The area's exits that aren't doors (#2526), which end a floor without a dead end; none when null.</summary>
+    public AreaExits? Exits { get; init; }
+
     /// <inheritdoc/>
     public int Pad(int pad, int buttons, bool made) => buttons;
 
@@ -216,16 +231,18 @@ public sealed class SidePaths : IInputControls
         }
         anchor = at;
         heading = at - from;
+        Exits?.Prepare(mapId);
         said.RemoveAll(spot => Vector2.Distance(spot, at) > LeaveUnits);
         edgesSaid.Leave(at);
-        if (speaking() || edges(mapId) is not { IsCompletedSuccessfully: true, Result.Floor: { } floor })
+        if (speaking() || edges(mapId) is not { IsCompletedSuccessfully: true, Result: { Floor: { } floor } cells })
         {
             return null;
         }
         var height = pose.Y;
         if (SidePathScan.Find(point => floor(new Vector3(point.X, height, point.Y), FloorHeight), at,
                 heading.Value) is not { } find ||
-            said.Any(spot => Vector2.Distance(spot, find.Spot) <= SameSpotUnits))
+            said.Any(spot => Vector2.Distance(spot, find.Spot) <= SameSpotUnits) ||
+            (find.Kind == SidePathKind.DeadEnd && !IsDeadEnd(find.Spot, mapId, pose, cells)))
         {
             return null;
         }
@@ -234,6 +251,12 @@ public sealed class SidePaths : IInputControls
             $"sidePaths: map={mapId} {find.Kind} at ({find.Spot.X:F0}, {find.Spot.Y:F0}) from ({at.X:F0}, {at.Y:F0})"));
         return (find, pose, Math.Atan2(heading.Value.X, heading.Value.Y), Words(find, mapId, height, heading.Value));
     }
+
+    // Whether the floor's end is one nobody could go on from (#2527): no door or exit there, and not a small room's wall.
+    private bool IsDeadEnd(Vector2 spot, int mapId, FieldPose pose, NavEdges cells) =>
+        !(cells.Extent <= SmallFloor) && Exits?.Near(mapId, spot.X, pose.Y, spot.Y) != true &&
+        field.Read()?.Units.Any(unit => ExitVisits.IsDoor(unit) && Math.Abs(unit.Y - pose.Y) < Nearby.HeightThreshold &&
+            Vector2.Distance(new Vector2(unit.X, unit.Z), spot) <= DoorWithin) != true;
 
     // Under the gate: the words for a find, with the nearest edge beside its branch not yet said on this approach.
     private string Words(SidePathFind find, int mapId, float height, Vector2 walked)

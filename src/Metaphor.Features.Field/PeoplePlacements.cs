@@ -17,9 +17,11 @@ namespace Metaphor.Features.Field;
 /// row's talk functions calls a shop-opening script function in its own script, read statically on game build 548ddc95…
 /// (Steam build 18330018; docs/findings/people-placements-static.md, "Shopkeepers from the scripts"). Used by the area
 /// overview (#2169); false when the key is missing.</param>
+/// <param name="TalkScript">The person's script, the placements' <c>talkScript</c>, such as <c>npc_WEAPON</c>, which every
+/// weapon shop's keeper shares (#2526, <see cref="ShopKinds"/>); null for a Follower or a row without one.</param>
 public sealed record PersonPlacement(
     string Field, int? Row, int? Npc, Vector3 At, PlacementGates Gates, int? Group = null, int? Map = null,
-    bool Shop = false);
+    bool Shop = false, string? TalkScript = null);
 
 /// <summary>A spot's gates, as <c>docs/findings/people-placements-static.md</c> reads them on game build 548ddc95…
 /// (Steam build 18330018). A people-table row's slot, weekday, weather, hiding-flag and day windows and its
@@ -173,7 +175,10 @@ public sealed class PeoplePlacements
         }
         list.Add(new PersonPlacement(
             field, index, npc, new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()), gates, group, map,
-            row.TryGetProperty("shop", out var shop) && shop.ValueKind == JsonValueKind.True));
+            row.TryGetProperty("shop", out var shop) && shop.ValueKind == JsonValueKind.True,
+            row.TryGetProperty("talkScript", out var script) && script.ValueKind == JsonValueKind.String
+                ? script.GetString()
+                : null));
     }
 
     private static int? Optional(JsonElement row, string key) =>

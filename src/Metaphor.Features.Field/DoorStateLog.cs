@@ -18,9 +18,12 @@ public sealed class DoorStateLog(IFieldReads inner, Action<string> log) : IField
 
     public bool InputLocked() => inner.InputLocked();
 
-    public FieldView? Read()
+    public FieldView? Read() => Noted(inner.Read());
+
+    public FieldView? ReadArea() => Noted(inner.ReadArea());
+
+    private FieldView? Noted(FieldView? view)
     {
-        var view = inner.Read();
         if (view is not null)
         {
             Note(view);

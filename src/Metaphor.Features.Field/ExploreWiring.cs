@@ -78,11 +78,16 @@ internal static class ExploreWiring
             field, VisitedAreas.Load(context.ConfigFolder, problem => log?.FieldRead(problem)),
             () => settings.Current.IsOn(FieldFeature.AreaArrival), descriptions.Of,
             context.Output(FieldFeature.AreaArrival).Now, context.Clock));
-        // The area overview (#2169), testing: the whole map's doors, chests and people (and shopkeepers, by the people
-        // table's rows whose talk opens a shop), and the doors gone through.
+        // The area overview (#2169): the whole map's doors, exits, chests and people (and shopkeepers, by the people
+        // table's rows whose talk opens a shop, testing), and the doors gone through.
         w.OverviewKeys = settings.Live(OverviewBindings.From);
         var overview = AreaOverviewControl.AddTo(context, field, nearbyNames, w.OverviewKeys, map =>
-            w.FieldTables.FileOf(map) is { } file ? w.Placements.Value.On(MapIconPoints.FieldName(file.A, file.B)) : []);
+            w.FieldTables.FileOf(map) is { } file ? w.Placements.Value.On(MapIconPoints.FieldName(file.A, file.B)) : [],
+            w.AreaExits);
+        // Which kind of shop a door leads to (#2526), from the shipped doors and the people inside.
+        overview.ShopKind = new ShopKinds(
+            FieldLinks.ForMap, map => w.FieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null,
+            field => w.Placements.Value.On(field)).Of;
         // Its quest givers and turn-ins (#2429), testing, as the nearby list's.
         overview.QuestRoles = w.QuestRoles;
         // The field's "tell me more" key (#1037): the area's description, then its doors and exits.

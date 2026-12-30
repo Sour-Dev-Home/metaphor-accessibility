@@ -10,6 +10,7 @@ public sealed class FieldUnitScanTests
     private static readonly FieldPose Player = new(1, 2, 3, 0);
 
     private readonly List<(long Manager, FieldKind Kind, int Begin, (float X, float Y, float Z) Player)> lists = [];
+    private readonly List<double> reaches = [];
     private long? manager = Manager;
     private int managerReads;
     private readonly List<long> linkReads = [];
@@ -35,6 +36,26 @@ public sealed class FieldUnitScanTests
 
         Assert.Equal([FieldKind.Enemy, FieldKind.Person, FieldKind.Chest, FieldKind.Door], view!.Units.Select(u => u.Kind));
         Assert.Equal((1f, 3f), (view.X, view.Z));
+    }
+
+    // #2526: the area overview missed a door 126 steps away, since every read stopped at 60.
+    [Fact]
+    public void AWholeAreaReadHasNoDistanceLimitAndNeitherHaveItsPickups()
+    {
+        var scan = Scan();
+
+        var near = scan.Read(_ => Player, View)!;
+        scan.ReadOptIn(near, OptInLists.Pickups);
+        Assert.Equal(5, reaches.Count);
+        Assert.All(reaches, within => Assert.Equal(Nearby.MaxRadius, within));
+
+        reaches.Clear();
+        var area = scan.Read(_ => Player, View, wholeArea: true)!;
+        scan.ReadOptIn(area with { Units = [] }, OptInLists.Pickups | OptInLists.Objects);
+        Assert.True(area.WholeArea);
+        Assert.False(near.WholeArea);
+        Assert.Equal(6, reaches.Count);
+        Assert.All(reaches, within => Assert.Equal(double.PositiveInfinity, within));
     }
 
     [Fact]
@@ -175,9 +196,10 @@ public sealed class FieldUnitScanTests
             managerReads++;
             return manager;
         },
-        (at, kind, begin, player, into) =>
+        (at, kind, begin, player, within, into) =>
         {
             lists.Add((at, kind, begin, player));
+            reaches.Add(within);
             if (kind == FieldKind.Examinable)
             {
                 into.AddRange(objectsRead);

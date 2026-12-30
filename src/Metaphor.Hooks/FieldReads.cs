@@ -69,7 +69,12 @@ internal sealed class FieldMemory(
         database.Object() is { } db ? ModuleMemoryReader.ReadInt32(db + MapIdOffset) : null;
 
     // Which lists a read walks, and the one manager read it shares with ReadOptIn (#1179).
-    public FieldView? Read() => Scan().Read(
+    public FieldView? Read() => Read(wholeArea: false);
+
+    // Every unit of the map's lists (#2526): the same reads as Read's, without the distance cut.
+    public FieldView? ReadArea() => Read(wholeArea: true);
+
+    private FieldView? Read(bool wholeArea) => Scan().Read(
         manager => PoseAt((nint)manager),
         (pose, units) =>
         {
@@ -77,7 +82,8 @@ internal sealed class FieldMemory(
                 ModuleMemoryReader.ReadInt32(db + DoorReachOffset) is { } value && value != -1 ? value : null;
             return new FieldView(
                 pose.X, pose.Y, pose.Z, pose.Heading, units, doorValue, MapId(), pose.CameraHeading, pose.CameraPitch);
-        });
+        },
+        wholeArea);
 
     // The pickups and objects apart from Read's lists, so that only OptInListsGate reads them and only while
     // field.pickups or field.examineObjects is on (#1127, #949): with one off, none of its list is read.
@@ -99,7 +105,7 @@ internal sealed class FieldMemory(
     // Made on first use, since its reads are this instance's; one instance is kept, so its last view is.
     private FieldUnitScan Scan() => LazyInitializer.EnsureInitialized(ref scan, () => new FieldUnitScan(
         () => UnitManager(),
-        (manager, kind, begin, player, into) => ReadList((nint)manager, kind, begin, player, into),
+        (manager, kind, begin, player, within, into) => ReadList((nint)manager, kind, begin, player, within, into),
         manager => ObjectLinks((nint)manager)));
 
     // The objects the pickups link to (#1713): each fldGmcGather's link at +0x28c4 names the fldGmcObject whose layout
@@ -197,7 +203,8 @@ internal sealed class FieldMemory(
         return idle;
     }
 
-    private void ReadList(nint manager, FieldKind kind, int begin, (float X, float Y, float Z) player, List<FieldUnit> units)
+    private void ReadList(
+        nint manager, FieldKind kind, int begin, (float X, float Y, float Z) player, double within, List<FieldUnit> units)
     {
         // The map's saved door lock states, read once for all its doors, when the first one near is met (#2056).
         SavedDoorList? savedDoors = null;
@@ -210,8 +217,9 @@ internal sealed class FieldMemory(
             }
             var dx = at.X - player.X;
             var dz = at.Z - player.Z;
-            // Only what the list can say: names are read for units within its longest radius (the setting, #931).
-            if (dx * dx + dz * dz > Nearby.MaxRadius * Nearby.MaxRadius)
+            // Only what the asker can say: a poll's units stop at the nearby list's longest radius (the setting, #931),
+            // so far ones' names aren't read; the area overview's go on to the whole map (#2526).
+            if (dx * dx + dz * dz > within * within)
             {
                 continue;
             }

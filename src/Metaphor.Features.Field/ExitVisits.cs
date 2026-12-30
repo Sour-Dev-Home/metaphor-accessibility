@@ -14,7 +14,9 @@ namespace Metaphor.Features.Field;
 /// (docs/raw-sources/field-nearby-session6-2026-11-17.md). The unit lists hold every unit of the map, not only those
 /// near the player (same source), so the read finds every door. Whether a battle changes the map id, and so could mark
 /// a door the player only stood by, is [NEEDS VERIFICATION]. Writes map ids and whether a mark was new to the dev log,
-/// nothing else.</summary>
+/// nothing else. An exit that is no door (#2526, <see cref="Exits"/>) is marked when no door was: the one between the two
+/// maps nearest the player, within <see cref="AreaExits.UsedWithin"/> of the one left by; the way back from there is
+/// marked however far it is, as a script may set the player down well past it.</summary>
 /// <param name="field">The field reads.</param>
 /// <param name="visited">Where the doors gone through are kept.</param>
 /// <param name="on">Whether the area overview is on, read on each poll; off, nothing is read.</param>
@@ -37,10 +39,15 @@ public sealed class ExitVisits(
     /// <summary>How long free roam must hold on a map before its doors are read.</summary>
     public const long SettleMilliseconds = 2000;
 
+    /// <summary>The exits that aren't doors; none when null.</summary>
+    public AreaExits? Exits { get; init; }
+
     private readonly Lock gate = new();
     private long? roamingSince;
     private int? map;
     private bool cameIn;
+    // The map left by an exit that is no door, until the way back is marked.
+    private int? cameFrom;
     private IReadOnlyList<FieldUnit>? doors;
     private FieldPose? last;
 
@@ -51,7 +58,7 @@ public sealed class ExitVisits(
         {
             if (!on())
             {
-                (map, cameIn, doors, last, roamingSince) = (null, false, null, null, null);
+                (map, cameIn, cameFrom, doors, last, roamingSince) = (null, false, null, null, null, null);
                 return;
             }
             if (field.MapId() is not { } now)
@@ -63,12 +70,14 @@ public sealed class ExitVisits(
                 if (map is { } old && last is { } spot && doors is { } left)
                 {
                     cameIn = Mark(old, left, spot, LeaveWithin, "left");
+                    cameFrom = !cameIn && MarkExit(old, now, spot, AreaExits.UsedWithin, "left") ? old : null;
                 }
                 else
                 {
-                    cameIn = false;
+                    (cameIn, cameFrom) = (false, null);
                 }
                 (map, doors, last, roamingSince) = (now, null, null, null);
+                Exits?.Prepare(now);
             }
             if (!field.InFreeRoam())
             {
@@ -87,14 +96,19 @@ public sealed class ExitVisits(
                 {
                     return;
                 }
-                if (field.Read() is not { } view || view.MapId is { } read && read != now)
+                if (field.ReadArea() is not { } view || view.MapId is { } read && read != now)
                 {
                     return;
                 }
                 doors = [.. (names is null ? view : names(view)).Units.Where(IsDoor)];
+                Exits?.Prepare(now);
                 if (cameIn)
                 {
                     Mark(now, doors, pose, ArriveWithin, "came");
+                }
+                else if (cameFrom is { } from)
+                {
+                    MarkExit(now, from, pose, double.PositiveInfinity, "came");
                 }
             }
             last = pose;
@@ -118,9 +132,25 @@ public sealed class ExitVisits(
         {
             return false;
         }
-        var added = visited.Mark(on, nearest.X, nearest.Z);
-        log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"exit visit {how} map={on} new={added}"));
+        Keep(on, nearest.X, nearest.Z, how);
         return true;
+    }
+
+    // Marks the exit of map `on` that leads to map `to` near `spot`; true when there was one.
+    private bool MarkExit(int on, int to, FieldPose spot, double within, string how)
+    {
+        if (Exits?.Between(on, to, spot.X, spot.Z, within) is not { } exit)
+        {
+            return false;
+        }
+        Keep(on, exit.X, exit.Z, how);
+        return true;
+    }
+
+    private void Keep(int on, float x, float z, string how)
+    {
+        var added = visited.Mark(on, x, z);
+        log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"exit visit {how} map={on} new={added}"));
     }
 
     private static double Distance(FieldUnit door, FieldPose spot)

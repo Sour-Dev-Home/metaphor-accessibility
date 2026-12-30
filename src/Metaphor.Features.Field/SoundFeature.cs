@@ -43,8 +43,8 @@ public enum SoundFeature
     /// <summary>The openings, forks and dead ends said while walking (#2170, <see cref="SidePaths"/>).</summary>
     [SettingKey("field", "sidePaths", "Side paths", Testing = true, Order = 2102, Description = "While you walk " +
         "along a corridor, says \"Opening on the left\" or \"Opening on the right\" where a way leads off it, \"Path " +
-        "forks\" at a junction and \"Dead end ahead\" where the floor ends a few steps ahead, once per spot until you " +
-        "leave it. Quiet in open rooms, while anything is being said, and in battles and menus. It reads the " +
+        "forks\" at a junction and \"Dead end ahead\" where the floor ends a few steps ahead with no door or exit " +
+        "there, once per spot until you leave it. Quiet in open rooms and small ones such as shops, while anything is being said, and in battles and menus. It reads the " +
         "area's walking map, which leaves out some boxes and props. `sidePathSound` plays a short sound instead.")]
     SidePaths,
 

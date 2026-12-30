@@ -1,6 +1,6 @@
 field.areaArrival | Area description on arrival | off | testing
 field.areaDescription | Area description | on | done
-field.areaOverview | Area overview | off | testing
+field.areaOverview | Area overview | on | done
 field.areaOverviewShops | Shopkeepers in the area overview | off | testing
 field.autoWalk | Auto-walk | on | done
 field.autoWalkRoute | Auto-walk follows the route | off | testing

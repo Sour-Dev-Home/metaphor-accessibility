@@ -46,6 +46,17 @@ public sealed class GameNamesGateTests
             view.Units.Select(u => u.Name));
     }
 
+    // #2526: a gate that left ReadArea to the interface's default would hand the area overview a near, but gated, read.
+    [Fact]
+    public void EveryReaderAroundAnotherPassesTheWholeAreaOn()
+    {
+        var wrappers = typeof(GameNamesGate).Assembly.GetTypes()
+            .Where(type => type.IsClass && typeof(IFieldReads).IsAssignableFrom(type)).ToList();
+
+        Assert.NotEmpty(wrappers);
+        Assert.All(wrappers, type => Assert.NotNull(type.GetMethod(nameof(IFieldReads.ReadArea))));
+    }
+
     [Fact]
     public void ADoorWhoseNameEndsInDoorIsSaidAsItIs() =>
         Assert.Equal("Back Door", Gate(View(Door('4'))).Read()!.Units[0].Name);

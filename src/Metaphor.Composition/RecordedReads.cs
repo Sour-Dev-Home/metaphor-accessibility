@@ -285,6 +285,8 @@ public static class RecordedReads
 
         public FieldView? Read() => b.Read("Field.Read", null, inner.Read);
 
+        public FieldView? ReadArea() => b.Read("Field.ReadArea", null, inner.ReadArea);
+
         public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) =>
             b.Read("Field.ReadOptIn", RecordJson.Args(around, lists), () => inner.ReadOptIn(around, lists));
 

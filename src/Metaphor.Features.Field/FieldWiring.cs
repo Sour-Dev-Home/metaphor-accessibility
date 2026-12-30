@@ -127,6 +127,13 @@ internal sealed class FieldWiring
     /// (#2224).</summary>
     public FieldMechanisms Mechanisms { get; set; } = FieldMechanisms.Empty;
 
+    /// <summary>The fields' script exits (#1215), read off the game's thread: the objective's ways on and
+    /// <see cref="AreaExits"/> share them.</summary>
+    public FieldExitSource ScriptExits { get; private set; } = null!;
+
+    /// <summary>The areas' ways out that aren't doors (#2526), for the area overview and the side paths.</summary>
+    public AreaExits AreaExits { get; private set; } = null!;
+
     /// <summary>Where people stand (#2191), built in and read once on first use: the objective's people, "where is"
     /// (#2246) and the area overview's shopkeepers (#2169) share it.</summary>
     public Lazy<PeoplePlacements> Placements { get; set; } = new(() => PeoplePlacements.Empty);
@@ -205,6 +212,10 @@ internal sealed class FieldWiring
         // #741), read once on the first route. Chapter 1's areas join by their decoded stairs (FieldLinks, #652).
         var navLog = log is null ? (Action<string>)(_ => { }) : log.FieldRead;
         w.NavLog = navLog;
+        w.ScriptExits = FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background);
+        w.AreaExits = new AreaExits(
+            map => fieldTables.FileOf(map) is { } file ? w.ScriptExits.For(file.A, file.B) : null,
+            map => settings.Current.IsOn(ExamineFeature.DoorNames) ? place.NameOf(map) : null, context.StoryFlag);
         var navMeshes = new NavMeshSource(context.OpenArchive, navLog, background: context.Background);
         w.NavMeshes = navMeshes;
         var navFiles = NavMapFiles.FromArchive(context.OpenArchive, navLog);

@@ -20,8 +20,24 @@ namespace Metaphor.Features.Field;
 /// <param name="Shared">Whether its function loads the map through another function of its script (#2023), as most
 /// everyday ways between two maps do, back as well as on (docs/findings/world-model-exits-through-helpers-static.md).
 /// </param>
+/// <param name="Box">The volume's sides and turn on the ground, a point when not read.</param>
 public readonly record struct FieldExit(
-    string Volume, float X, float Y, float Z, MapCall To, int? Requires = null, int? Done = null, bool Shared = false);
+    string Volume, float X, float Y, float Z, MapCall To, int? Requires = null, int? Done = null, bool Shared = false,
+    ExitBox Box = default);
+
+/// <summary>A volume on the ground (docs/findings/field-hit-volume-scale.md, game build 548ddc95): its sides before the
+/// turn, and the turn in degrees, positive from +x toward -z.</summary>
+public readonly record struct ExitBox(float Across, float Depth, float Turn)
+{
+    /// <summary>How far a point is from the box, given its place from the box's middle; 0 inside.</summary>
+    public double DistanceTo(double dx, double dz)
+    {
+        var (sin, cos) = Math.SinCos(Turn * Math.PI / 180);
+        return double.Hypot(
+            Math.Max(Math.Abs((dx * cos) - (dz * sin)) - (Across / 2), 0),
+            Math.Max(Math.Abs((dx * sin) + (dz * cos)) - (Depth / 2), 0));
+    }
+}
 
 /// <summary>A <c>.hittbl</c> row: the volume's script function, the flag at <c>+0x30</c> that must be on and the flag at
 /// <c>+0x32</c> that must be off, <c>0xffff</c> meaning none. The scripts that test flags test these two, in this sense,
@@ -62,6 +78,9 @@ public static class FieldExits
     private const int HitNameAt = 0x4;
     private const int HitNameSize = 0x40;
     private const int HitPositionAt = 0x44;
+    private const int HitTurnAt = 0x54;
+    private const int HitScaleAt = 0x5c;
+    private const int HitExtentAt = 0x68;
     private const int RowCountAt = 0x8;
     private const int RowVolumeAt = 0x40;
     private const int RowFunctionAt = 0x60;
@@ -110,6 +129,29 @@ public static class FieldExits
                 BinaryPrimitives.ReadSingleLittleEndian(record[(HitPositionAt + 8)..]));
         }
         return hits;
+    }
+
+    /// <summary>Each volume's box on the ground by its name in a <c>.hit</c> file, none when the bytes aren't one: its
+    /// size at <c>+0x68</c> times its scale at <c>+0x5c</c>, and its turn, the y of its rotation at <c>+0x50</c>
+    /// (docs/findings/field-hit-volume-scale.md, game build 548ddc95). A value that isn't a number leaves a point.
+    /// </summary>
+    public static IReadOnlyDictionary<string, ExitBox> ParseBoxes(ReadOnlySpan<byte> bytes)
+    {
+        var boxes = new Dictionary<string, ExitBox>(StringComparer.Ordinal);
+        var hits = ParseHits(bytes) ?? [];
+        for (var i = 0; i < hits.Count; i++)
+        {
+            var record = bytes.Slice(First + (i * HitSize), HitSize);
+            var across = Single(record, HitExtentAt) * Single(record, HitScaleAt);
+            var depth = Single(record, HitExtentAt + 4) * Single(record, HitScaleAt + 4);
+            var turn = Single(record, HitTurnAt);
+            boxes.TryAdd(hits[i].Name, float.IsFinite(across) && float.IsFinite(depth) && float.IsFinite(turn)
+                ? new(Math.Abs(across), Math.Abs(depth), turn)
+                : default);
+        }
+        return boxes;
+
+        static float Single(ReadOnlySpan<byte> record, int at) => BinaryPrimitives.ReadSingleLittleEndian(record[at..]);
     }
 
     /// <summary>Each volume's row (its script function and flags) by volume name in a <c>.hittbl</c> file, or null when
@@ -345,7 +387,12 @@ public sealed class FieldExitSource
                 return null;
             }
             // Through the script's own functions too (#2023): f_0153_002's w_2 loads map 158 by one.
-            var exits = FieldExits.Join(hits, table, HelperMapCalls.From(functions), SquirrelMapCalls.Direct(functions));
+            var boxes = FieldExits.ParseBoxes(hitBytes);
+            IReadOnlyList<FieldExit> exits =
+            [
+                .. FieldExits.Join(hits, table, HelperMapCalls.From(functions), SquirrelMapCalls.Direct(functions))
+                    .Select(exit => exit with { Box = boxes.GetValueOrDefault(exit.Volume) }),
+            ];
             log(string.Create(CultureInfo.InvariantCulture,
                 $"objective: {name}: {exits.Count} exits {FieldExits.Describe(exits)} {StepTimer.Took(started)}"));
             return new(exits, DungeonStages.Join(hits, table, DungeonStages.Setters(functions)));

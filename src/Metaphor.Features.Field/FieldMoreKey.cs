@@ -8,7 +8,7 @@ namespace Metaphor.Features.Field;
 /// menus and dialogue, or RB with X (<see cref="OverviewBindings.DetailsKey"/>, <see
 /// cref="OverviewBindings.DetailsButtons"/>). In free roam a press says the area's description (<see
 /// cref="AreaDescriptionControl.Line"/>) while <see cref="FieldFeature.AreaDescription"/> is on, then its doors and
-/// exits (<see cref="AreaOverviewControl.Details"/>) while <see cref="FieldFeature.AreaOverview"/> (testing) is, and
+/// exits (<see cref="AreaOverviewControl.Details"/>) while <see cref="FieldFeature.AreaOverview"/> is, and
 /// the key, or the chord's face button, is kept from the game. With <see cref="FieldFeature.AreaDescription"/> off, or
 /// out of free roam, it reaches the game. The pad keeps RB with X: R3 alone, the details button in dialogue and menus,
 /// is the game's Reset Camera in the field, which the tilt warning tells the player to press (<see
