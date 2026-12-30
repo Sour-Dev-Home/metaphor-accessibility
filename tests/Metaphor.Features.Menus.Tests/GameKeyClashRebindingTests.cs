@@ -1,13 +1,11 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
-using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
 /// <summary>#1207: a mod key rebound onto a key a game action holds, where the mod key and the game action are live
-/// together, says so and asks to keep it; a key the game holds only elsewhere is saved as before. Also said once when
-/// the game's bindings are first read, for a saved key the game has since taken. The game's actions and where each is
+/// together, says so and asks to keep it; a key the game holds only elsewhere is saved as before. The game's actions and where each is
 /// live are <see cref="GamePrompts"/>' (Melee F in battle, Map M in the field, Confirm Space in menus and dialogue).
 /// </summary>
 [Trait("Category", "Unit")]
@@ -42,11 +40,15 @@ public sealed class GameKeyClashRebindingTests
     private Dictionary<int, ActionBinding> game = [];
     private SettingsMenu? built;
     private InputDevice? device;
+    private readonly List<(string Name, int Code)> told = [];
     private KeyRebinding? rebinding;
 
     private BoundKeys Keys => new(() => game, _ => null);
 
-    private KeyRebinding Rebinding => rebinding ??= new(Entries, [OpenKey], _ => null, Keys);
+    private KeyRebinding Rebinding => rebinding ??= new(Entries, [OpenKey], _ => null, Keys)
+    {
+        ClashTold = (bound, code) => told.Add((bound.Name, code)),
+    };
 
     private SettingsMenu Menu => built ??= new SettingsMenu(
         () => Rebinding.Rows, () => settings.Current, new SettingsEditor(store, settings).Set, said,
@@ -116,6 +118,8 @@ public sealed class GameKeyClashRebindingTests
 
         Assert.Equal("Pick a target, F, saved.", Last);
         Assert.Equal(KeyF, Bound(BattleBinding));
+        // The question told the clash, so the field's notice (#2530) counts as heard.
+        Assert.Equal([("pickKey", KeyF)], told);
 
         Press(Enter);
         Press(KeyJ);
@@ -128,6 +132,25 @@ public sealed class GameKeyClashRebindingTests
     }
 
     [Fact]
+    public void ASwapWhoseQuestionNamedTheGamesKeyIsToldOnceSaved()
+    {
+        var member = new BoundKey("battle", "memberKey", KeyF);
+        rebinding = new(
+            [.. Entries, new(KeyPlaces.Battle, MenusFeature.Menus, new("Say the member", member))], [OpenKey], _ => null, Keys)
+        {
+            ClashTold = (bound, code) => told.Add((bound.Name, code)),
+        };
+
+        Rebind(0, KeyF);
+        Assert.Contains("Swap them anyway?", Last, StringComparison.Ordinal);
+        Assert.Empty(told);
+        Press(KeyY);
+
+        Assert.Equal(KeyF, Bound(BattleBinding));
+        Assert.Equal([("pickKey", KeyF)], told);
+    }
+
+    [Fact]
     public void NoLetsThePlayerPickAgainWithNothingWritten()
     {
         Rebind(0, KeyF);
@@ -135,6 +158,7 @@ public sealed class GameKeyClashRebindingTests
 
         Assert.Equal("Nothing changed.", Last);
         Assert.Equal(0, store.Writes);
+        Assert.Empty(told);
 
         Press(Enter);
         Press(KeyZ);
@@ -175,84 +199,6 @@ public sealed class GameKeyClashRebindingTests
         Rebind(0, KeyF);
 
         Assert.Equal("Pick a target, F, saved.", Last);
-    }
-
-    [Fact]
-    public void ASavedKeyTheGameHasTakenIsSaidOnceWhenTheBindingsAreFirstRead()
-    {
-        var live = false;
-        game = new() { [GameActions.Melee.Id] = new ActionBinding(0, 0, KeyJ) };
-        var load = new GameKeyClashOnLoad(
-            () => Entries, () => settings.Current, new(() => live ? game : null, _ => null), _ => null, said, TitleMenuFocus.Screen);
-        var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
-        var entered = new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0);
-
-        load.Observe(entered);
-        Assert.Empty(said.Said);
-
-        live = true;
-        load.Observe(entered);
-        load.Observe(entered);
-
-        var line = Assert.Single(said.Said);
-        Assert.Equal("Pick a target is saved as J. That is also the game's Melee in a battle.", line.Text);
-        Assert.False(line.Interrupt);
-    }
-
-    // #2490: said together, the lines replaced each other in the speech policy, and a dropped one never came back.
-    [Fact]
-    public void SeveralTakenKeysAreOneSetAndOneDroppedUnsaidIsSaidAtTheNextScreen()
-    {
-        game = new()
-        {
-            [GameActions.Melee.Id] = new ActionBinding(0, 0, KeyJ),
-            [GameActions.FieldMap.Id] = new ActionBinding(0, 0, KeyJ),
-        };
-        var load = new GameKeyClashOnLoad(
-            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said, TitleMenuFocus.Screen);
-        var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
-        var entered = new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0);
-
-        load.Observe(entered);
-        Assert.Equal(2, said.Said.Count);
-        Assert.NotNull(said.Said[0].Set);
-        Assert.Same(said.Said[0].Set, said.Said[1].Set);
-
-        said.Said[1].OnDropped!();
-        load.Observe(entered);
-        load.Observe(entered);
-
-        Assert.Equal(3, said.Said.Count);
-        Assert.Equal(said.Said[1].Text, said.Said[2].Text);
-    }
-
-    [Fact]
-    public void TheTitleScreenSaysNothingAndTheNextScreenSaysIt()
-    {
-        game = new() { [GameActions.Melee.Id] = new ActionBinding(0, 0, KeyJ) };
-        var load = new GameKeyClashOnLoad(
-            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said, TitleMenuFocus.Screen);
-        var title = TitleMenuFocus.Screen;
-        var menu = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
-
-        load.Observe(new ScreenEvent(ScreenChange.Entered, title, title.ScreenClass, Index: 0));
-        Assert.Empty(said.Said);
-
-        load.Observe(new ScreenEvent(ScreenChange.Entered, menu, menu.ScreenClass, Index: 0));
-        Assert.Single(said.Said);
-    }
-
-    [Fact]
-    public void ALoadWithNoClashSaysNothing()
-    {
-        var load = new GameKeyClashOnLoad(
-            () => Entries, () => settings.Current, new(() => game, _ => null), _ => null, said, TitleMenuFocus.Screen);
-        var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
-
-        load.Observe(new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0));
-
-        Assert.Empty(said.Said);
-        Assert.Equal(Space, GameActions.Confirm.DefaultKey);
     }
 
     private sealed class TextStore : ISettingsStore

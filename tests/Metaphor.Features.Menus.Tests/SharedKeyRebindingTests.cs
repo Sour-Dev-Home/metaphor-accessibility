@@ -1,6 +1,5 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
-using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
@@ -117,21 +116,6 @@ public sealed class SharedKeyRebindingTests
 
         Assert.StartsWith("F is also the game's Melee in a battle. Keep it? Yes or no.", Last, StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void TheLoadWarnsASharedKeyOnlyOfAKeyTheGameHolds()
-    {
-        settings.Load("""{ "keys": { "battle": { "memberKey": "F", "pickKey": "F" } } }""");
-        var load = new GameKeyClashOnLoad(() => Entries, () => settings.Current, Live(), _ => null, said, TitleMenuFocus.Screen);
-        var screen = new Screen("Main menu", "RootMenuChoice@ope@ui@app");
-
-        load.Observe(new ScreenEvent(ScreenChange.Entered, screen, screen.ScreenClass, Index: 0));
-
-        Assert.Equal(["Pick a target is saved as F. That is also the game's Melee in a battle."], said.Said.Select(line => line.Text));
-    }
-
-    // The game's bindings as read live, all at their defaults.
-    private static BoundKeys Live() => new(() => new Dictionary<int, ActionBinding>(), _ => null);
 
     private sealed class TextStore : ISettingsStore
     {
