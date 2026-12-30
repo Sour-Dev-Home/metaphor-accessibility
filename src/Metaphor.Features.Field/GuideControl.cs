@@ -115,12 +115,11 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
     private BeaconTarget? NearestUnreached(out string? said)
     {
         said = null;
-        if (list.ReadNamed() is not { } view)
+        if (list.Read(list.Category) is not var (view, things, _))
         {
             said = "Can't read the field";
             return null;
         }
-        var things = list.Things(view, list.Category);
         if (things.Count == 0)
         {
             said = "Nothing nearby";

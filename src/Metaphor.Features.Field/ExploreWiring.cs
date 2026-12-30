@@ -90,6 +90,11 @@ internal static class ExploreWiring
             field => w.Placements.Value.On(field)).Of;
         // Its quest givers and turn-ins (#2429), testing, as the nearby list's.
         overview.QuestRoles = w.QuestRoles;
+        // The same doors and exits as a category of the nearby list, to be guided to (#2525), testing.
+        if (w.Controls is { } controls)
+        {
+            controls.Places = overview.Places;
+        }
         // The field's "tell me more" key (#1037): the area's description, then its doors and exits.
         context.AddControls(new FieldMoreKey(
             field, context.Output(FieldFeature.AreaDescription, FieldFeature.AreaOverview).Now,

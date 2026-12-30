@@ -19,6 +19,14 @@ public enum FieldFeature
         "in Enemies.")]
     NearbyCategories,
 
+    /// <summary>The nearby list's category of the whole area's doors and exits (#2525, <see cref="AreaPlaces"/>), testing
+    /// until a by-ear session walks to a shop the map shows only as an icon.</summary>
+    [SettingKey("field", "nearbyPlaces", "Places in this area", Testing = true, Order = 2011, Description =
+        "One more nearby category, \"Places in this area\": every door and exit however far, nearest first, with a " +
+        "town shop's kind and whether you have been through it (\"Door to Old Anvil, weapon shop, not visited, 40 " +
+        "steps ahead\"). Step to one and press the guidance key to be guided there. Needs `field.nearbyCategories`.")]
+    NearbyPlaces,
+
     /// <summary>"Where am I" (#181).</summary>
     [SettingKey("field", "whereAmI", "Where am I", Order = 2020, Description = "\"Where am I\": L, or LB with Up " +
         "on the D-pad.")]

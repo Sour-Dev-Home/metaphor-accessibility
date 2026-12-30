@@ -329,6 +329,14 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         set => list.QuestRoles = value;
     }
 
+    /// <summary>The whole area's doors and exits, for the nearby list's places category (#2525,
+    /// <see cref="NearbyListControl.Places"/>).</summary>
+    public Func<AreaPlaces?>? Places
+    {
+        get => list.Places;
+        set => list.Places = value;
+    }
+
     /// <summary>The load question opened, or was declined (<see cref="Beacon.LoadAsked"/>).</summary>
     internal void LoadAsked(bool asked) => beacon.LoadAsked(asked);
 

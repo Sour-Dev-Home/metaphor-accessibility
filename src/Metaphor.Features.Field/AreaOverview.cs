@@ -82,9 +82,19 @@ public static class AreaOverview
     // The doors and exits, each merged row visited when any door it stands for was (#956).
     private static List<(NearbyThing Thing, bool Visited)> Exits(
         FieldView view, IReadOnlyList<NearbyThing> things, Func<FieldUnit, bool> visited) =>
-        [.. things.Where(thing => ExitVisits.IsDoor(thing.Unit)).Select(thing => (thing, thing.Ways > 1
+        [.. things.Where(thing => ExitVisits.IsDoor(thing.Unit)).Select(thing => (thing, IsVisited(view, thing, visited)))];
+
+    /// <summary>Whether the door or exit <paramref name="thing"/> of <paramref name="view"/> was gone through: for a row
+    /// standing for several, any of them.</summary>
+    public static bool IsVisited(FieldView view, NearbyThing thing, Func<FieldUnit, bool> visited)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(thing);
+        ArgumentNullException.ThrowIfNull(visited);
+        return thing.Ways > 1
             ? view.Units.Any(unit => unit.Says == NearbyKind.Exit && unit.Name == thing.Unit.Name && visited(unit))
-            : visited(thing.Unit)))];
+            : visited(thing.Unit);
+    }
 
     // Doors are "Door", never "Exit", until a names-table row says so (Nearby.KindWord), so the count says which.
     private static (string Single, string Plural) ExitWord(List<(NearbyThing Thing, bool Visited)> exits)

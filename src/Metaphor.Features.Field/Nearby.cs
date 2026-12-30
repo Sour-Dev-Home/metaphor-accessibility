@@ -52,6 +52,10 @@ public enum NearbyCategory
     ChestsAndItems,
     Enemies,
     Examine,
+
+    /// <summary>Every door and exit of the area, however far, each with its kind of shop and whether it was gone through
+    /// (<see cref="AreaPlaces"/>, #2525); only while <see cref="FieldFeature.NearbyPlaces"/> is on.</summary>
+    Places,
 }
 
 /// <summary>The nearby list (#181), per the maintainer's decisions of 2026-11-21 on #181: things within about 30 metres,
@@ -227,6 +231,7 @@ public static class Nearby
         NearbyCategory.ChestsAndItems => "Chests and items",
         NearbyCategory.Enemies => "Enemies",
         NearbyCategory.Examine => "Examine",
+        NearbyCategory.Places => "Places in this area",
         _ => "Everything",
     };
 

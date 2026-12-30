@@ -55,6 +55,7 @@ field.nearFieldPan | Near-field pan glide | on | done
 field.nearby | Nearby list | on | done
 field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
+field.nearbyPlaces | Places in this area | off | testing
 field.objectiveExits | Objective exits | on | done
 field.objectiveFerries | Objective ferries | off | testing
 field.objectiveGuidance | Objective guidance | on | done
