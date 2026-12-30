@@ -49,18 +49,41 @@ internal sealed class NearbyListControl
         {
             lock (gate)
             {
-                return category;
+                return Current();
             }
         }
     }
 
+    /// <summary>The whole area's doors and exits (#2525), read for <see cref="NearbyCategory.Places"/>, which is there only
+    /// while <see cref="FieldFeature.NearbyPlaces"/> is on; no such category when null.</summary>
+    public Func<AreaPlaces?>? Places { get; set; }
+
+    private bool PlacesOn => Places is not null && isOn(FieldFeature.NearbyPlaces);
+
+    // Under the gate: the category, Everything once the one it was on is turned off.
+    private NearbyCategory Current() =>
+        category == NearbyCategory.Places && !PlacesOn ? NearbyCategory.Everything : category;
+
     /// <summary>The field as read, named by the names table.</summary>
     public FieldView? ReadNamed() => field.Read() is { } view ? names.Apply(view) : null;
+
+    /// <summary>The field and the list of <paramref name="shown"/> as read now, with what a row says after its name; null
+    /// when the field can't be read.</summary>
+    public (FieldView View, IReadOnlyList<NearbyThing> Things, Func<NearbyThing, string?> Words)? Read(NearbyCategory shown)
+    {
+        if (shown == NearbyCategory.Places)
+        {
+            return Places?.Invoke() is { } places
+                ? (places.View, Nearby.AllWithin(places.View, radius: double.PositiveInfinity), places.Words)
+                : null;
+        }
+        return ReadNamed() is { } view ? (view, Things(view, shown), Spoken(view)) : null;
+    }
 
     /// <summary>The list of <paramref name="shown"/> within the radius setting, read on each use, without passers-by
     /// while <see cref="FieldFeature.HidePassersBy"/> is on (#1405). Everything leaves enemies out; they stay in
     /// Enemies (#2460, the maintainer's by-ear decision of 2026-12-21: in a dungeon they crowded the list).</summary>
-    public IReadOnlyList<NearbyThing> Things(FieldView view, NearbyCategory shown) =>
+    private IReadOnlyList<NearbyThing> Things(FieldView view, NearbyCategory shown) =>
         Nearby.List(Listed(Shown(view), shown), shown, radius());
 
     private static FieldView Listed(FieldView view, NearbyCategory shown) => shown == NearbyCategory.Everything
@@ -72,6 +95,13 @@ internal sealed class NearbyListControl
     public Func<FieldView, Func<FieldUnit, QuestRole>?>? QuestRoles { get; set; }
 
     private FieldView Shown(FieldView view) => isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view;
+
+    // Read as the first row is said, so a category or guide press doesn't read who gives quests.
+    private Func<NearbyThing, string?> Spoken(FieldView view)
+    {
+        Func<NearbyThing, string?>? roles = null;
+        return thing => (roles ??= Roles(view))(thing);
+    }
 
     // What a person's row says after their name (#2429): their quest role, or null.
     private Func<NearbyThing, string?> Roles(FieldView view)
@@ -97,10 +127,15 @@ internal sealed class NearbyListControl
     /// is taken, opened or defeated, or one not read while it isn't there, as the game may still be bringing it back
     /// (#2073). It is the unit of its kind with its object id, or for one without an
     /// id (enemies, pickups) one within <see cref="Beacon.ArrivalDistance"/> of where it was. One further from the player
-    /// than the units are read counts as still there.</summary>
+    /// than the units are read counts as still there, and so does an exit that is no door (<see cref="AreaExits"/>), which
+    /// no read holds.</summary>
     public ObjectiveAnswer Again(BeaconTarget picked)
     {
         ArgumentNullException.ThrowIfNull(picked);
+        if (picked.Unit is { Kind: FieldKind.Examinable, Says: NearbyKind.Exit })
+        {
+            return new(picked, null);
+        }
         if (ReadNamed() is not { } view)
         {
             return ObjectiveAnswer.NotRead;
@@ -130,35 +165,40 @@ internal sealed class NearbyListControl
     /// category and how many things it holds.</summary>
     public string Cycle(int by)
     {
-        var count = Enum.GetValues<NearbyCategory>().Length;
+        var count = Enum.GetValues<NearbyCategory>().Length - (PlacesOn ? 0 : 1);
         NearbyCategory now;
         lock (gate)
         {
-            category = (NearbyCategory)((((int)category + by) % count + count) % count);
+            category = (NearbyCategory)((((int)Current() + by) % count + count) % count);
             position = -1;
             now = category;
         }
         var word = Nearby.CategoryWord(now);
-        if (ReadNamed() is not { } view)
+        if (Read(now) is not var (_, things, _))
         {
             return word;
         }
-        var things = Things(view, now);
-        return things.Count == 0 ? $"{word}, none nearby" :
-            string.Create(CultureInfo.InvariantCulture, $"{word}, {things.Count} nearby");
+        return things.Count == 0 ? None(now) : string.Create(CultureInfo.InvariantCulture, $"{word}, {things.Count}{Near(now)}");
     }
+
+    // Places are the whole area's, not only what is near.
+    private static string Near(NearbyCategory shown) => shown == NearbyCategory.Places ? "" : " nearby";
+
+    private static string None(NearbyCategory shown) => shown == NearbyCategory.Everything
+        ? "Nothing nearby"
+        : $"{Nearby.CategoryWord(shown)}, none{Near(shown)}";
 
     /// <summary>Logs the nearest thing in the category for a names-table row (#687): the map, its object id, its list
     /// and spoken kind, its position and the kind fields read for it, as numbers; says its id. Dev mode only.
     /// </summary>
     public string Identify()
     {
-        if (ReadNamed() is not { } view)
+        if (Read(Category) is not var (view, things, _))
         {
             log?.Invoke("identify unreadable");
             return "Can't read the field";
         }
-        if (Things(view, Category) is not [var nearest, ..])
+        if (things is not [var nearest, ..])
         {
             return "Nothing nearby";
         }
@@ -172,18 +212,16 @@ internal sealed class NearbyListControl
     // The whole list for by 0, else a step that way.
     private string List(int by)
     {
-        if (ReadNamed() is not { } view)
+        var shown = Category;
+        if (Read(shown) is not var (view, things, role))
         {
             log?.Invoke("nearby unreadable");
             return "Can't read the field";
         }
-        var shown = Category;
-        var things = Things(view, shown);
-        var role = Roles(view);
         Log(view, things);
         if (things.Count == 0)
         {
-            return shown == NearbyCategory.Everything ? "Nothing nearby" : $"{Nearby.CategoryWord(shown)}, none nearby";
+            return None(shown);
         }
         if (by == 0)
         {
@@ -191,7 +229,7 @@ internal sealed class NearbyListControl
             var height = isOn(FieldFeature.NearbyHeight);
             var compass = isOn(FieldFeature.Compass);
             var clock = isOn(FieldFeature.ClockHours);
-            return string.Create(CultureInfo.InvariantCulture, $"{heading}{things.Count} nearby. ") +
+            return string.Create(CultureInfo.InvariantCulture, $"{heading}{things.Count}{Near(shown)}. ") +
                 string.Join(". ", things.Select(thing => thing.Text(height, compass, role(thing), clock)));
         }
         int at;

@@ -208,7 +208,10 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   behind"; after 10 seconds without a step it starts again at the nearest.
 - `]` and `[` move the list to the next or previous category, and say it and how many are near, such as "Doors and
   exits, 2 nearby". The categories are Everything, People, Doors and exits, Chests and items, Enemies and Examine.
-  Everything holds all but enemies; they are only in Enemies.
+  Everything holds all but enemies; they are only in Enemies. With `nearbyPlaces` on (testing), Places in this area comes
+  last: every door and exit however far, each with a town shop's kind and whether you have been through it, such as "1 of
+  9. Door to Old Anvil, weapon shop, not visited, 40 steps ahead". Step to one, then press `Y` to be guided there. Use it
+  for the shops the area map shows only as icons.
   `N`, the steps and `Y` then keep to that category. On the controller, hold `RB` and press D-pad `Down` or `Up`.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
