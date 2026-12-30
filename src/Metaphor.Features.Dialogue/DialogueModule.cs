@@ -46,6 +46,7 @@ public sealed class DialogueModule : IFeatureModule
         {
             SpeakerNames = () => (SpeakerNameLevel)DialogueSettings.SpeakerNames.From(settings.Current),
             OncePerScene = () => settings.Current.IsOn(DialogueFeature.SpeakerOncePerScene),
+            AfterWindow = dialogueSpeech,
         };
         // Names kept per scene (#1408) end their scene when free roam comes back; with no free-roam read, never.
         if (context.Find<FreeRoamNow>() is { } freeRoam)

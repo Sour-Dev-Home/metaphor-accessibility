@@ -67,13 +67,43 @@ Its "said twice" column is mostly short generic-family lines whose bark is about
   (`v_co_Dpv_PC_Gallica_talk_31_c011`, 380 ms) passes it, yet the maintainer heard a sound effect, so the proxy can't
   settle short lines either way. The game-over lines
   (`MES_GAMEOVER_000_000`, `v_co_51300_c051`, 1,824 ms, "Will your tale end here?") are on single-use clips and may be
-  full readings `[NEEDS VERIFICATION]`.
+  full readings `[NEEDS VERIFICATION]`; they count as such since #2528 (below).
 - **A full-reading clip on another message:** 9 `v_e` and 2 `v_f` messages reuse an event clip under a different label
   (`MEScommon_AKADEMEIA_LASTBATTLE_BEFORE_005` → `v_e14_026_001_026_c051`). Rule C says the name; B would read the text.
 - **No cue in the English archives:** 288 messages (282 clips). 244 are `v_br_` lines whose text is "Placeholder"; the
   other 44 are `v_e` (19), `v_du_` (12), `v_BE_` (7) and `v_co_` (5) lines, such as More's "So ends your story…" in
   `e03_005_003`. If those clips play nothing, rule C loses their text. Whether they live in another archive is
   `[NEEDS VERIFICATION]`.
+
+### The narrator's cards (#2528, 2026-12-30)
+
+The six families above miss the narrator's day cards (`ui/DailyMessage.msg`) and the game-over lines
+(`MES_GAMEOVER_*` in `Event_Resident.msg`). Their clips are named `v_co_` and sit in `partvoice.acb`, but they are full
+readings by the same proxy:
+
+| Clips | Lines | Ms per word |
+|---|---|---|
+| `v_co_51219`, `51220`, `51224`, `51226`, `51234` to `51236`, `51308`, `51311` (`_c051`) | day cards, one clip a card | 306 to 499 |
+| `v_co_51300` to `51306` (`_c051`), `v_co_68017` to `68022` (`_c068`) | game over, one clip a line | 365 to 708 |
+| `v_co_51217`, `51307`, `51309` (`_c051`) | 10 day cards, all but one with a day count | 288 to 432 |
+| `v_co_51218`, `51310` (`_c051`) | 2 day cards whose count is `<LIMIT_TO_HADES>` | 222, 248 |
+| the speaker's other 109 `v_co_51<n>_c051` clips (control) | 729 bark lines | median 45, 90th percentile 89 |
+
+- **The voice plays.** Our mod's message log of 2026-12-30 (mod 7315b5ee) has a day card's `MsgWindowShowLine kind=2` at
+  256510 ms and `cue id=9936` at 256512 ms. `partvoice.acb`'s `CueId` 9936 is `v_co_51220_c051`, the clip that card's
+  `<VOICE>` tag names (4,448 ms, 11 words). Control: with the same archive handle, 15 of that session's other cues are
+  also the clip of the line said within 400 ms of them. For the game-over lines, `docs/raw-sources/game-over-screen-session-2026-11-22.md`
+  has a voice cue in the same millisecond as `MES_GAMEOVER_000_000`.
+- **The count isn't in the voice.** `v_co_51309` is on the same sentence with 5, 4, 3, 2 and 1 days and with no count,
+  `v_co_51217` with 7 and 6, `v_co_51307` with 2 and 1. One recording can't say them all, so the mod says the count itself.
+  All seven text languages checked (EN, DE, ES, FR, JP, RU, ZH-CN) write the count in digits; ES and RU have no ellipsis
+  before it, so there the whole card is read.
+- **Left as they were:** `v_co_51218` and `51310`, whose count comes from a tag the mod doesn't fill in, are still read in
+  full. So are `v_co_68001` to `68006` and `68009` to `68013`, which also pass the proxy, on field lines.
+- That each clip says its card word for word is `[NEEDS VERIFICATION]` by ear: no clip was listened to.
+
+Steps: `tools/Metaphor.CpkExtract` for `EN/message/**/*.msg` and `EN/sound/partvoice.acb`; steps 2 to 4 below on the
+`v_co_51` and `v_co_68` clips, with `CueTable`'s `CueId` matched to the log's `cue id`.
 
 ### Not checked
 
