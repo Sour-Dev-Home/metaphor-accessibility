@@ -453,6 +453,49 @@ public sealed class FeatureModulesTests
         Assert.Equal(expected, reads);
     }
 
+    // #2530: with every module's keys at their defaults, on the game's defaults, no clash is ever said; one the player
+    // made is, but only with the controls, automatic speech on and F2 closed.
+    [Theory]
+    [InlineData(false, true, true, false, 0)]
+    [InlineData(true, false, true, false, 0)]
+    [InlineData(true, true, false, false, 0)]
+    [InlineData(true, true, true, true, 0)]
+    [InlineData(true, true, true, false, 1)]
+    public void OnlyAClashThePlayerMadeIsSaidAndOnlyInAQuietMoment(
+        bool moved, bool inControl, bool readerOn, bool menuOpen, int expected)
+    {
+        var now = 0L;
+        var context = Registered(
+            withReport: false, freeRoam: new FreeRoamNow(() => true), testingOn: true, clock: () => now,
+            fieldControl: new FieldControlNow(() => inControl, () => 1),
+            boundKeys: new BoundKeys(() => new Dictionary<int, ActionBinding>(), _ => null)).Context;
+        if (moved)
+        {
+            context.Settings.Load("""{ "keys": { "battle": { "hpMpKey": "F" } } }""");
+        }
+        if (!readerOn)
+        {
+            context.Reader.Toggle();
+        }
+        if (menuOpen)
+        {
+            var menu = Assert.IsType<EitherInputBlock>(context.Find<IInputBlock>()).Blocks.OfType<SettingsMenu>().Single();
+            menu.Keys([0x71]);
+            menu.Keys([]);
+            Assert.True(menu.IsOpen);
+        }
+        for (; now < 20_000; now += 250)
+        {
+            foreach (var control in context.Controls)
+            {
+                control.Keys([]);
+            }
+        }
+
+        Assert.Equal(expected, ((RecordingAnnouncer)context.Announcer).Said.Count(
+            line => line.Text.Contains(" is saved as ", StringComparison.Ordinal)));
+    }
+
     // #868: in each place, the help says every listed key that works there, as bound now.
     [Theory]
     [InlineData(KeyPlaces.Dialogue)]
@@ -999,7 +1042,8 @@ public sealed class FeatureModulesTests
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
         Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
         DevMode? devMode = null, bool testingOn = false, Func<long>? clock = null,
-        IBattleScene? battle = null, VoicePlayingNow? voice = null, ICuePlayer? cues = null)
+        IBattleScene? battle = null, VoicePlayingNow? voice = null, ICuePlayer? cues = null,
+        FieldControlNow? fieldControl = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -1044,6 +1088,10 @@ public sealed class FeatureModulesTests
         if (freeRoam is not null)
         {
             context.Provide(freeRoam);
+        }
+        if (fieldControl is not null)
+        {
+            context.Provide(fieldControl);
         }
         if (voice is not null)
         {
