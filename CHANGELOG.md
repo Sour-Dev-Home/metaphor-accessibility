@@ -11,6 +11,40 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-30
+
+### Added
+
+- **Places in this area (testing: `nearbyPlaces`):** one more nearby category, reached with `]` and `[`, or `RB` with
+  D-pad `Down` and `Up`: every door and exit of the area however far, with a town shop's kind and whether you have been
+  through it. Step to one and press the guidance key to be guided there, for the shops the map shows only as icons.
+  [#2525](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2525) [NEEDS VERIFICATION by ear]
+
+### Changed
+
+- **Doors and exits of the whole area, on for everyone (`areaOverview`):** `F3`, or `RB` and `X`, says the area's
+  description and then each door and exit, nearest first, with where it leads and whether you have been through it; `6`,
+  or `RB` and `Y`, says how much the whole area holds. A shop's door also says its kind: "Door to Old Anvil, weapon
+  shop, 12 steps ahead, not visited". Doors more than 60 steps away and the ways out to other streets, "Exit to Low Street",
+  were missing and are now listed and counted.
+  [#2526](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2526) [NEEDS VERIFICATION by ear]
+- **The area map's rows (testing: `areaMap`):** after "Map", its area and the closing button, the row the cursor is on
+  is said with its place, and each row you move to: "Low Street, 2 of 6". Shops shown only as icons aren't said yet.
+  [#2525](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2525) [NEEDS VERIFICATION by ear]
+
+### Fixed
+
+- **Key clash notices stay out of your way.** The mod no longer warns that one of its own default keys is also a game
+  key. A clash you made yourself is said once, while you walk around and nothing else is being said, never in a menu
+  (#2530). [NEEDS VERIFICATION by ear]
+- **Narration cards aren't read over the narrator.** With voiced lines on auto and English voice, the mod no longer
+  reads most day cards the narrator speaks; on a game-over line it says only the speaker's name. A count of days, which
+  the voice leaves out, is said once the card closes. Two countdown cards are still read in full (#2528).
+  [NEEDS VERIFICATION by ear]
+- **No "Dead end" in front of doors or in shops (testing: `sidePaths`):** a dead end is no longer said where a door or a
+  way out stands at the floor's end, nor in small rooms.
+  [#2527](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/2527) [NEEDS VERIFICATION by ear]
+
 ## 0.2.0 - 2026-12-29
 
 ### Added
