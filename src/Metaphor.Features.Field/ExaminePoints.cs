@@ -30,6 +30,8 @@ public sealed class ExaminePointsGate(
 
     public FieldView? Read() => inner.Read() is { } view ? Add(view) : null;
 
+    public FieldView? ReadArea() => inner.ReadArea() is { } view ? Add(view) : null;
+
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => inner.ReadOptIn(around, lists);
 
     public int? MapId() => inner.MapId();

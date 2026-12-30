@@ -13,7 +13,7 @@ internal static class ObjectiveWiring
     internal static ObjectiveGuide Register(
         FeatureContext context, FieldTablesSource fieldTables, IFieldReads field, Action<string> navLog,
         NavMeshSource navMeshes, IRoutePlanner routes, FieldMechanisms mechanisms, Func<int, string?> mapName,
-        Lazy<PeoplePlacements> placements)
+        Lazy<PeoplePlacements> placements, FieldExitSource exits)
     {
         var settings = context.Settings;
         var log = context.Log;
@@ -33,7 +33,6 @@ internal static class ObjectiveWiring
         context.Provide<IPeopleWhereNow>(new WhereNow(
             () => placements.Value, () => QuestGivers.Shipped(problem => log?.FieldRead("quests: " + problem)), today,
             context.StoryFlag, mapName));
-        var exits = FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background);
         // In a side dungeon (#2420, #2421, #2422, #2434), testing: with its quest accepted, the way in from the entrance,
         // the floor's boss door or the nearest thing that ends the quest there, from the shipped doors, the script exits
         // and data/quests/quests.json; else the game's kind-6 icon points there.

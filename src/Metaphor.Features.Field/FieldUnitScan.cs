@@ -1,10 +1,10 @@
 namespace Metaphor.Features.Field;
 
 /// <summary>Reads one of the unit manager's lists: the units of <paramref name="kind"/> whose list begins at
-/// <paramref name="begin"/> in the manager at <paramref name="manager"/>, near <paramref name="player"/>, added to
-/// <paramref name="into"/>.</summary>
+/// <paramref name="begin"/> in the manager at <paramref name="manager"/>, at most <paramref name="within"/> units across
+/// the ground from <paramref name="player"/>, added to <paramref name="into"/>.</summary>
 public delegate void UnitListRead(
-    long manager, FieldKind kind, int begin, (float X, float Y, float Z) player, List<FieldUnit> into);
+    long manager, FieldKind kind, int begin, (float X, float Y, float Z) player, double within, List<FieldUnit> into);
 
 /// <summary>Which of the unit manager's lists a field read walks (#181), and the one manager read a scan's lists and
 /// its opt-in lists share (#1179). On game build 548ddc95… (Steam build 18330018) each list's begin sits at its offset
@@ -46,8 +46,10 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
 
     /// <summary>The field around the player: the manager read once, the pose at it, then the enemy, person, chest and
     /// door lists around that pose, made into a view by <paramref name="view"/>; null when the manager or the pose
-    /// can't be read.</summary>
-    public FieldView? Read(Func<long, FieldPose?> poseAt, Func<FieldPose, List<FieldUnit>, FieldView> view)
+    /// can't be read. Units farther than <see cref="Nearby.MaxRadius"/> are left out, unless <paramref name="wholeArea"/>
+    /// asks for them all (#2526).</summary>
+    public FieldView? Read(
+        Func<long, FieldPose?> poseAt, Func<FieldPose, List<FieldUnit>, FieldView> view, bool wholeArea = false)
     {
         ArgumentNullException.ThrowIfNull(poseAt);
         ArgumentNullException.ThrowIfNull(view);
@@ -58,14 +60,15 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
         var units = new List<FieldUnit>();
         foreach (var (kind, begin) in Lists)
         {
-            readList(manager, kind, begin, (pose.X, pose.Y, pose.Z), units);
+            readList(manager, kind, begin, (pose.X, pose.Y, pose.Z), Within(wholeArea), units);
         }
-        var read = view(pose, units);
+        var read = view(pose, units) with { WholeArea = wholeArea };
         last = new Scanned(read, manager);
         return read;
     }
 
-    /// <summary>The units of <paramref name="lists"/> around <paramref name="around"/>, pickups first. For the view
+    /// <summary>The units of <paramref name="lists"/> around <paramref name="around"/>, pickups first, as far as that view
+    /// reaches (<see cref="FieldView.WholeArea"/>). For the view
     /// <see cref="Read"/> last returned, the first call reuses the manager it was read with; any other view, or a
     /// second call, reads the manager again.</summary>
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists)
@@ -84,19 +87,21 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
         var units = new List<FieldUnit>();
         if (lists.HasFlag(OptInLists.Pickups))
         {
-            readList(manager, FieldKind.Pickup, PickupList, (around.X, around.Y, around.Z), units);
+            readList(manager, FieldKind.Pickup, PickupList, (around.X, around.Y, around.Z), Within(around.WholeArea), units);
         }
         if (lists.HasFlag(OptInLists.Objects))
         {
             // Only the objects a pickup links to (#1713): an fldGmcObject never takes the game's action prompt itself,
             // so the rest are scenery (ObjectList's note).
             var objects = new List<FieldUnit>();
-            readList(manager, FieldKind.Examinable, ObjectList, (around.X, around.Y, around.Z), objects);
+            readList(manager, FieldKind.Examinable, ObjectList, (around.X, around.Y, around.Z), Within(around.WholeArea), objects);
             var linked = objectLinks(manager);
             units.AddRange(objects.Where(unit => unit.Id is { } id && linked.Contains(id)));
         }
         return units;
     }
+
+    private static double Within(bool wholeArea) => wholeArea ? double.PositiveInfinity : Nearby.MaxRadius;
 
     private sealed record Scanned(FieldView View, long Manager);
 }

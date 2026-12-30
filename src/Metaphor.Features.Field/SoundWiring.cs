@@ -80,6 +80,7 @@ internal static class SoundWiring
             new SidePathEdges(() => settings.Current.IsOn(SoundFeature.DropCallouts), edgePlaces, w.Crossings.Usable))
         {
             ClockHours = () => settings.Current.IsOn(FieldFeature.ClockHours),
+            Exits = w.AreaExits,
         };
         context.AddControls(sidePaths);
         // Drops, the game's own drops and jumps, and stairs ahead (#2215, #2216), testing, from the shipped edges data;

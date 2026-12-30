@@ -58,8 +58,10 @@ public sealed class FieldLinks
     private FieldLinks(
         IReadOnlyList<NavLink> gaps, IReadOnlyList<NavLink> holes, IReadOnlyList<int> maps,
         IReadOnlyList<FieldDoor> doors, IReadOnlyList<ActionCrossing> crossings, IReadOnlyList<ActionCrossing> ladders,
-        IReadOnlyList<GroundBox> jumpOffs, IReadOnlyList<ActionCrossing> moves)
+        IReadOnlyList<GroundBox> jumpOffs, IReadOnlyList<ActionCrossing> moves,
+        IReadOnlyDictionary<string, int> mapByLabel)
     {
+        MapByLabel = mapByLabel;
         Moves = moves;
         JumpOffs = jumpOffs;
         Crossings = crossings;
@@ -91,6 +93,10 @@ public sealed class FieldLinks
     /// <summary>The doors with a position (docs/findings/field-door-positions-static.md); a door the data couldn't place
     /// is left out.</summary>
     public IReadOnlyList<FieldDoor> Doors { get; }
+
+    /// <summary>The map each labelled door's script loads, by the door's label (32 upper-case hex digits), the doors the
+    /// data couldn't place included (#2526); a label whose doors load different maps is left out.</summary>
+    public IReadOnlyDictionary<string, int> MapByLabel { get; }
 
     /// <summary>The game's action spots that jump from one spot to another (#2054).</summary>
     public IReadOnlyList<ActionCrossing> Crossings { get; }
@@ -177,7 +183,7 @@ public sealed class FieldLinks
             }
             fields[name.GetString()!] = new(
                 gaps, holes, Ints(field, "maps"), DoorsOf(field), CrossingsOf(field), LaddersOf(field), JumpOffsOf(field),
-                MovesOf(field));
+                MovesOf(field), MapByLabelOf(field));
         }
         return fields;
     }
@@ -209,16 +215,30 @@ public sealed class FieldLinks
             {
                 continue;
             }
-            var label = door.TryGetProperty("label", out var l) && l.ValueKind == JsonValueKind.String &&
-                l.GetString() is { Length: 32 } hex && hex.All(char.IsAsciiHexDigit) ? hex.ToUpperInvariant() : null;
-            int? to = door.TryGetProperty("to", out var t) && t.ValueKind == JsonValueKind.Object &&
-                t.TryGetProperty("map", out var m) && m.ValueKind == JsonValueKind.Number && m.TryGetInt32(out var map)
-                ? map : null;
             var name = door.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
-            doors.Add(new(at, label, to, name));
+            doors.Add(new(at, LabelOf(door), ToMapOf(door), name));
         }
         return doors;
     }
+
+    private static string? LabelOf(JsonElement door) =>
+        door.TryGetProperty("label", out var l) && l.ValueKind == JsonValueKind.String &&
+        l.GetString() is { Length: 32 } hex && hex.All(char.IsAsciiHexDigit) ? hex.ToUpperInvariant() : null;
+
+    private static int? ToMapOf(JsonElement door) =>
+        door.TryGetProperty("to", out var t) && t.ValueKind == JsonValueKind.Object &&
+        t.TryGetProperty("map", out var m) && m.ValueKind == JsonValueKind.Number && m.TryGetInt32(out var map)
+            ? map : null;
+
+    private static Dictionary<string, int> MapByLabelOf(JsonElement field) =>
+        !field.TryGetProperty("doors", out var rows) || rows.ValueKind != JsonValueKind.Array
+            ? new(StringComparer.Ordinal)
+            : rows.EnumerateArray().Where(door => door.ValueKind == JsonValueKind.Object)
+                .Select(door => (Label: LabelOf(door), To: ToMapOf(door)))
+                .Where(door => door.Label is not null && door.To is not null)
+                .GroupBy(door => door.Label!, door => door.To!.Value, StringComparer.Ordinal)
+                .Where(maps => maps.Distinct().Count() == 1)
+                .ToDictionary(maps => maps.Key, maps => maps.First(), StringComparer.Ordinal);
 
     // Crossings of a jump's kind (7 isn't decoded) with a spot, a landing and a size; one whose flag isn't null or "0x" and hex is left
     // out, since it waits for something unknown. A jump on entry (kind 6) counts only when it lands on a walkable area: map

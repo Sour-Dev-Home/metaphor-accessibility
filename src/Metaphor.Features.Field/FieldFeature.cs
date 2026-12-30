@@ -310,12 +310,13 @@ public enum FieldFeature
         "Areas with no description yet say nothing, and are described once one is written.")]
     AreaArrival,
 
-    /// <summary>The area overview key (#2169, <see cref="AreaOverviewControl"/>), testing until a by-ear session hears
-    /// it in the mine and in town.</summary>
-    [SettingKey("field", "areaOverview", "Area overview", Testing = true, Order = 2026, Description = "6, or RB " +
+    /// <summary>The area overview key (#2169, <see cref="AreaOverviewControl"/>), on since the door list passed by
+    /// ear in a town on 2026-12-30 (#2526).</summary>
+    [SettingKey("field", "areaOverview", "Area overview", Order = 2026, Description = "6, or RB " +
         "with Y, says what the whole area holds, not only what is near: \"This area: 2 doors, 1 not visited; 3 " +
         "chests, 1 opened; 4 people.\" F3, or RB with X, the \"tell me more\" key, says the area's " +
-        "description, then each door and exit, nearest first, with where it leads when known and whether you have " +
+        "description, then each door and exit, nearest first, with where it leads and what kind of shop it is when " +
+        "known (\"weapon shop\", \"armour shop\", \"general store\" or \"magic shop\"), and whether you have " +
         "been through it; it needs `areaDescription` on. Doors you go through are remembered between sessions, " +
         "per area; the mod can't tell one save from another. Chests count as opened only with " +
         "`openedChests` on.")]

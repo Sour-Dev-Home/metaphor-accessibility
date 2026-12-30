@@ -20,9 +20,12 @@ public sealed class OptInListsGate(IFieldReads inner, Func<OptInLists> on) : IFi
 
     public bool InputLocked() => inner.InputLocked();
 
-    public FieldView? Read()
+    public FieldView? Read() => With(inner.Read());
+
+    public FieldView? ReadArea() => With(inner.ReadArea());
+
+    private FieldView? With(FieldView? view)
     {
-        var view = inner.Read();
         var lists = on();
         return view is null || lists == OptInLists.None
             ? view

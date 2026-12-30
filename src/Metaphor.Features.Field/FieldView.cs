@@ -121,9 +121,12 @@ public enum NearbyKind
 /// <param name="CameraHeading">As <see cref="FieldPose.CameraHeading"/>; the nearby list's directions are from it
 /// (#686).</param>
 /// <param name="CameraPitch">As <see cref="FieldPose.CameraPitch"/>.</param>
+/// <param name="WholeArea">Whether the units are the whole area's (<see cref="IFieldReads.ReadArea"/>, #2526) rather than
+/// those within <see cref="Nearby.MaxRadius"/>.</param>
 public sealed record FieldView(
     float X, float Y, float Z, double Heading, IReadOnlyList<FieldUnit> Units, int? DoorReachValue = null,
-    int? MapId = null, double? CameraHeading = null, double? CameraPitch = null)
+    int? MapId = null, double? CameraHeading = null, double? CameraPitch = null,
+    bool WholeArea = false)
 {
     /// <summary>Where the player stands and faces, and the camera, as a pose.</summary>
     public FieldPose Pose => new(X, Y, Z, Heading, CameraHeading, CameraPitch);
@@ -161,6 +164,12 @@ public interface IFieldReads
     /// <summary>The field around the player, or null when it can't be read; the <see cref="OptInLists"/> are left out
     /// (#1127).</summary>
     FieldView? Read();
+
+    /// <summary>As <see cref="Read"/>, with every unit of the map's lists however far (<see cref="FieldView.WholeArea"/>,
+    /// #2526): <see cref="Read"/> stops at <see cref="Nearby.MaxRadius"/>, 60 steps, which left far doors and chests out
+    /// of the area overview. It names every person of a town, so it is for a key press or once per map, not for a poll.
+    /// </summary>
+    FieldView? ReadArea() => Read();
 
     /// <summary>The units of <paramref name="lists"/> (pickups #949, #950; objects #949) around
     /// <paramref name="around"/>, a view <see cref="Read"/> returned, in the order of the flags. Only

@@ -218,6 +218,25 @@ public sealed class FieldExitsTests
         Assert.Equal("COMMON/field/source/layout/collision/f_0150_001.hittbl", FieldExits.TablePath(150, 1));
     }
 
+    // A volume's box is its size times its scale, turned (#2526): positive from +x toward -z.
+    [Fact]
+    public void AVolumesBoxIsItsSizeTimesItsScaleAndTurnsWithIt()
+    {
+        var bytes = Hits(("wide", 100, 0, 100));
+        foreach (var (at, value) in new[] { (0x54, 90f), (0x5c, 2f), (0x60, 3f), (0x68, 500f), (0x6c, 10f) })
+        {
+            BitConverter.GetBytes(value).CopyTo(bytes, 0x10 + at);
+        }
+
+        var box = FieldExits.ParseBoxes(bytes)["wide"];
+
+        Assert.Equal(new ExitBox(1000, 30, 90), box);
+        Assert.Equal(0, box.DistanceTo(0, 499), 3);
+        Assert.Equal(485, box.DistanceTo(500, 0), 3);
+        Assert.Equal(0, new ExitBox(1000, 30, 45).DistanceTo(300, -300), 3);
+        Assert.Empty(FieldExits.ParseBoxes([]));
+    }
+
     [Fact]
     public void TheSourceReadsExitsThatLoadTheirMapThroughTheScriptsOwnFunctions()
     {

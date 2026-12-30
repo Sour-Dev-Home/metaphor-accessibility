@@ -12,6 +12,8 @@ public sealed class CheckPromptsGate(IFieldReads inner, Func<bool> on) : IFieldR
 
     public FieldView? Read() => inner.Read() is { } view ? Gate(view) : null;
 
+    public FieldView? ReadArea() => inner.ReadArea() is { } view ? Gate(view) : null;
+
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => inner.ReadOptIn(around, lists);
 
     public int? MapId() => inner.MapId();

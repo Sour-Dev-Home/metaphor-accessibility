@@ -134,6 +134,8 @@ public sealed class ExamineNamesGate(
 
     public FieldView? Read() => inner.Read() is { } view ? Name(view) : null;
 
+    public FieldView? ReadArea() => inner.ReadArea() is { } view ? Name(view) : null;
+
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => inner.ReadOptIn(around, lists);
 
     public int? MapId() => inner.MapId();

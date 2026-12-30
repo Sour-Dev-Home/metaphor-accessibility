@@ -4,7 +4,7 @@ namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The field's "tell me more" key (#1037, the maintainer's decision of 2026-12-19): F3, or RB with X, says the
 /// area's description, then its doors and exits. The description follows <c>areaDescription</c>, the doors
-/// <c>areaOverview</c> (testing); with the description off, or out of free roam, the key reaches the game, as its list
+/// <c>areaOverview</c>; with the description off, or out of free roam, the key reaches the game, as its list
 /// entry is behind <c>areaDescription</c>. Made-up lines.</summary>
 [Trait("Category", "Unit")]
 public sealed class FieldMoreKeyTests

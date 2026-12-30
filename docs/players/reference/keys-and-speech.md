@@ -37,8 +37,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the previous thing | `J` | `LB` held, then D-pad `Left` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Up` | Walking in the field |
 | Describe the area | `P` | `LB` held, then `View` | Walking in the field |
-| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people and how many are shopkeepers (testing: `areaOverview`, `areaOverviewShops`) | `6` | `RB` held, then `Y` | Walking in the field |
-| Tell me more: describe the area, then its doors and exits, nearest first, with where each leads and whether you have been through it; the doors only with `areaOverview` on, a setting still being tested; nothing with `areaDescription` off | `F3` or `.` | `RB` held, then `X` | Walking in the field |
+| Say what the whole area holds, not only what is near: doors gone through or not, chests opened, people and, with `areaOverviewShops` on, how many are shopkeepers; nothing with `areaOverview` off | `6` | `RB` held, then `Y` | Walking in the field |
+| Tell me more: describe the area, then its doors and exits, nearest first, with where each leads, what kind of shop it is and whether you have been through it; the doors only with `areaOverview` on; nothing with `areaDescription` off | `F3` or `.` | `RB` held, then `X` | Walking in the field |
 | Guide you to the nearest chest not yet opened or item not yet taken in the whole area (testing: `collectables`) | `F4` or `,` | `RB` held, then `B` | Walking in the field |
 | Say the chests and items left in the whole area, nearest first (testing: `collectables`) | `F10` or `5` | `RB` held, then `L3` | Walking in the field |
 | Say the nearest enemy's fight: each enemy's level and what it is weak to (testing: `enemyWeaknesses`) | `Home` | `LB` held, then `A` | Walking in the field |
@@ -221,7 +221,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - With `areaArrival` on (testing), the first time you arrive in an area its description is said by itself, once,
   after you can move, behind what is being said. An area with no description yet says nothing until one is written. The mod
   remembers the areas described between sessions in `visited-areas.json` in its config folder; it can't tell one save from another.
-- `6`, or `RB` and `Y`, with `areaOverview` on (testing), says what the whole area holds, however far: "This area: 2
+- `6`, or `RB` and `Y`, with `areaOverview` on (the default), says what the whole area holds, however far: "This area: 2
   doors, 1 not visited; 3 chests, 1 opened; 4 people." It counts doors and exits, chests, items, people, enemies and
   things to examine, and leaves out a kind with none. Chests count as opened only with `openedChests` on, and people
   leave out passers-by while `hidePassersBy` is on. With `areaOverviewShops` on too (testing), people say how many
@@ -230,7 +230,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   With `questPeople` on (testing), people also say how many give a quest you can take now or take one you're on, "4
   people, 1 quest giver, 1 takes a quest", and the nearby list says it after the person's name: "Name, quest giver, 4
   steps ahead". The bounty clerk counts for bounties. `F3`, or `RB` and `X`, says the area's description and then (with `areaDescription` on) each door and exit, nearest first, as the nearby list does, with "visited"
-  or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door counts as visited once you go through it
+  or "not visited": "Doors: Door to Inn, 3 steps ahead, visited." A door to one of a town's shops says its kind, "weapon
+  shop", "armour shop", "general store" or "magic shop", after its name. The ways out that aren't doors, such as a
+  street's end, are "Exit to" the place they lead to, while the story leaves them open; one-time ways are left out. A door counts as visited once you go through it
   either way. The mod remembers this between sessions, per area, in `visited-exits.json` in its config folder; it
   can't tell one save from another, so a new game starts with the doors of the last one.
 - `F4`, or `RB` and `B`, with `collectables` on (testing), starts the guidance beep toward the nearest chest not yet
@@ -305,8 +307,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
   reach", or "Person, in reach" without a name.
 - With no key, testing (`sidePaths`): walking along a corridor says "Opening on the left" or "Opening on the right"
-  where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead,
-  once per spot until you move well away from it. Open rooms and bends stay quiet, and so does it while anything is
+  where a way leads off it, "Path forks" at a junction and "Dead end ahead" where the floor ends a few steps ahead
+  with no door or exit there, once per spot until you move well away from it. Open rooms, small ones such as shops, and
+  bends stay quiet, and so does it while anything is
   being said. It reads the area's walking map, which leaves out some boxes and props, so a box in the way is not a
   dead end. `sidePathSound` set to cue plays a short sound instead ([sound cues](sound-cues.md)).
   `[NEEDS VERIFICATION]` By ear, in the Nord Mines and a town street.

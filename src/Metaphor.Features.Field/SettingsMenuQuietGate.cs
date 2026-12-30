@@ -13,6 +13,8 @@ public sealed class SettingsMenuQuietGate(IFieldReads inner, Func<bool> quiet) :
 
     public FieldView? Read() => inner.Read();
 
+    public FieldView? ReadArea() => inner.ReadArea();
+
     public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => inner.ReadOptIn(around, lists);
 
     public int? MapId() => inner.MapId();

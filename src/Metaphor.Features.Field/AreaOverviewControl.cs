@@ -47,7 +47,7 @@ public sealed record OverviewBindings(int Key, int DetailsKey, int Buttons, int 
     public int DetailsSecondKey { get; init; } = SecondKey.Period;
 }
 
-/// <summary>The area overview key (#2169), testing: in free roam, a press says a short overview of the whole map
+/// <summary>The area overview key (#2169), on by default since the door list passed by ear on 2026-12-30 (#2526): in free roam, a press says a short overview of the whole map
 /// (<see cref="AreaOverview.Summary"/>), and the key, or its chord's face button, is kept from the game. The doors and
 /// exits one by one (<see cref="Details"/>) are said by the field's "tell me more" key (<see cref="FieldMoreKey"/>,
 /// #1037) after the area's description.</summary>
@@ -96,10 +96,10 @@ public sealed class AreaOverviewControl : IInputControls
     /// <paramref name="field"/> named by <paramref name="names"/>, with the doors gone through kept in the config
     /// folder (<see cref="VisitedExits"/>) and marked as the player goes (<see cref="ExitVisits"/>), only while the
     /// setting is on. <paramref name="shopSpots"/> gives a map's people-table spots, for its shopkeepers
-    /// (<see cref="FieldFeature.AreaOverviewShops"/>).</summary>
+    /// (<see cref="FieldFeature.AreaOverviewShops"/>), and <paramref name="exits"/> the exits that aren't doors.</summary>
     public static AreaOverviewControl AddTo(
         FeatureContext context, IFieldReads field, NamesTable names, Func<OverviewBindings> keys,
-        Func<int, IReadOnlyList<PersonPlacement>> shopSpots)
+        Func<int, IReadOnlyList<PersonPlacement>> shopSpots, AreaExits exits)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(names);
@@ -112,8 +112,12 @@ public sealed class AreaOverviewControl : IInputControls
         {
             Visits = new ExitVisits(
                 field, visited, () => settings.Current.IsOn(FieldFeature.AreaOverview), context.Clock,
-                log is null ? null : log.FieldRead, names.Apply),
+                log is null ? null : log.FieldRead, names.Apply)
+            {
+                Exits = exits,
+            },
             ShopSpots = shopSpots,
+            Exits = exits,
         };
         context.AddControls(control);
         return control;
@@ -125,6 +129,13 @@ public sealed class AreaOverviewControl : IInputControls
     /// <summary>A map's people-table spots, read for its shopkeepers only while
     /// <see cref="FieldFeature.AreaOverviewShops"/> is on (<see cref="AreaShopkeepers"/>); none when null.</summary>
     public Func<int, IReadOnlyList<PersonPlacement>>? ShopSpots { get; init; }
+
+    /// <summary>The area's exits that aren't doors (#2526), counted and listed with the doors; none when null.</summary>
+    public AreaExits? Exits { get; init; }
+
+    /// <summary>The kind of shop a door of a map leads to (#2526, <see cref="ShopKinds"/>), said in the door list; none when
+    /// null.</summary>
+    public Func<int, FieldUnit, string?>? ShopKind { get; set; }
 
     /// <summary>Who gives or takes a quest in a view (#2429, <see cref="QuestPeople"/>), read only while
     /// <see cref="FieldFeature.QuestPeople"/> is on; none when null.</summary>
@@ -177,7 +188,9 @@ public sealed class AreaOverviewControl : IInputControls
 
     /// <summary>The doors and exits one by one, as the field's "tell me more" key says them after the area
     /// (<see cref="FieldMoreKey"/>), or that the area can't be read.</summary>
-    public string Details() => Read(view => AreaOverview.Details(view, Visited(view), isOn(FieldFeature.ClockHours)));
+    public string Details() => Read(view => AreaOverview.Details(
+        view, Visited(view), isOn(FieldFeature.ClockHours),
+        ShopKind is { } kind && (view.MapId ?? field.MapId()) is { } map ? unit => kind(map, unit) : null));
 
     private void Say(bool summary)
     {
@@ -189,11 +202,13 @@ public sealed class AreaOverviewControl : IInputControls
 
     private string Read(Func<FieldView, string> line)
     {
-        if (field.Read() is not { } read)
+        // The whole area, not the 60 steps a poll reads (#2526).
+        if (field.ReadArea() is not { } read)
         {
             return "Area not read.";
         }
         var view = names(read);
+        view = Exits?.With(view) ?? view;
         return line(isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view);
     }
 
