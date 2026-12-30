@@ -19,7 +19,7 @@ public sealed partial class FirstTimeLinesTests
     private static readonly SettingCatalogue Catalogue = AllFeatures.Catalogue();
 
     // The callers of TipStore.Say in src: the inventory below has a line for each (the scan counts them).
-    private const int SayCallSites = 13;
+    private const int SayCallSites = 14;
 
     /// <summary>The inventory: each first-time-only line's id and its text.</summary>
     public static IEnumerable<object[]> Lines()
@@ -37,6 +37,7 @@ public sealed partial class FirstTimeLinesTests
         yield return [KeyHelpListWiring.PadTipId, "Key list tip for the pad."];
         yield return [TravelMapList.TipId, "Travel map opening line."];
         yield return [WorldMapTip.Id, WorldMapTip.Text];
+        yield return [GameKeyClashNotice.IdOf(new BoundKey("battle", "pickKey", 0x4A), 0x46), "Key clash notice."];
         foreach (var kind in Enum.GetValues<SonarKind>())
         {
             yield return [SonarTips.Id(kind), SonarTips.Text(kind, ModSettings.Parse(null, Catalogue, _ => { }))];

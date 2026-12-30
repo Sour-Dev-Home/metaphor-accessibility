@@ -83,6 +83,9 @@ public sealed class KeyRebinding
     internal static (SettingChange? Change, string? Refusal) ClearChords(PadChordRow row, ModSettings now) =>
         PadChordRules.Clear(row, now);
 
+    /// <summary>Told the binding and code of a clash with the game that its question named, once kept (#2530).</summary>
+    public Action<BoundKey, int> ClashTold { get; init; } = (_, _) => { };
+
     /// <summary>The key rows in registration order, then "Reset all keys".</summary>
     public IReadOnlyList<PlayerSetting> Rows { get; }
 
@@ -122,6 +125,7 @@ public sealed class KeyRebinding
         {
             return (Write(row, code) with
             {
+                Saved = Told(row, code, gameUses),
                 Said = (reset ? $"{row.Does}, back to {name}." : $"{row.Does}, {name}, saved.") + sharedNote,
                 Ask = gameUses.Count == 0 ? null : $"{name} is also {GameKeyUses.Said(gameUses)}. Keep it? Yes or no.",
             }, null);
@@ -151,12 +155,17 @@ public sealed class KeyRebinding
         return (Write(row, code) with
         {
             Also = [Write(other, old)],
+            Saved = Told(row, code, gameUses),
             Ask = gameUses.Count == 0
                 ? $"{name} is {clash.Does}. Swap them? Yes or no."
                 : $"{name} is {clash.Does}, and also {GameKeyUses.Said(gameUses)}. Swap them anyway? Yes or no.",
             Said = $"{row.Does}, {name}, and {clash.Does}, {oldName}, saved." + sharedNote,
         }, null);
     }
+
+    // A question that names the game's use tells the clash, so the field's notice doesn't say it again (#2530).
+    private Action? Told(KeyBindingRow row, int code, IReadOnlyList<GameKeyUse> gameUses) =>
+        gameUses.Count == 0 ? null : () => ClashTold(row.Binding, code);
 
     // The game's uses of code where row works that it holds or repeats (#1739); none on a reset or with no game
     // bindings. A pad chord with a held-back button (ShoulderTaps.Holdable) keeps its other button from the game, so

@@ -18,6 +18,10 @@ public sealed record SettingChange(IReadOnlyList<string> Path, string Json)
     /// <summary>What the menu says once it is saved, in place of the row's value and "saved"; null for that (#1166:
     /// "Next enemy, K, saved.").</summary>
     public string? Said { get; init; }
+
+    /// <summary>Run once it is saved, before <see cref="Said"/> is spoken: F2's key question marks the clash it named as
+    /// told (#2530). Null for nothing.</summary>
+    public Action? Saved { get; init; }
 }
 
 /// <summary>One setting a player can change, as the settings menu lists it (#754): its section, the name it is said

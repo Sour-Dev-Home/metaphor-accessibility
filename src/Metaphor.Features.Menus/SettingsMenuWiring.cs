@@ -89,7 +89,10 @@ internal static class SettingsMenuWiring
                 .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
                 .. settings.Current.IsOn(SettingsMenuFeature.KeyRebinding)
                     ? (rebinding ??= new KeyRebinding(
-                        context.Keys, [MenuKeys.SettingsKey], context.KeyName, context.BoundKeys)).Rows
+                        context.Keys, [MenuKeys.SettingsKey], context.KeyName, context.BoundKeys)
+                    {
+                        ClashTold = (bound, code) => tips.Remember(GameKeyClashNotice.IdOf(bound, code)),
+                    }).Rows
                     : []],
             QuietPreview = soundLibrary.Quiet,
             // Sections by task, Start first, advanced rows while shown (#1174).
@@ -122,11 +125,6 @@ internal static class SettingsMenuWiring
         context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
         // The screen keys (#1029) ask the help where the player is, and work in the settings menu as it does.
         ScreenKeysWiring.Register(context, help, settingsMenu);
-        // A saved key the game's rebinding has since taken is said once (#1207).
-        context.Screens.Observe(new GameKeyClashOnLoad(
-            () => context.Keys, () => settings.Current, context.BoundKeys, context.KeyName,
-            context.Output(MenusFeature.SettingsMenu, SettingsMenuFeature.KeyRebinding).Through(context.Reader),
-            TitleMenuFocus.Screen));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         // The test of every spoken description reads the menu's rows from it (#2068).
         context.Provide(settingsMenu);
@@ -138,6 +136,19 @@ internal static class SettingsMenuWiring
         context.Provide(new SettingsFieldPause(() =>
             settings.Current.IsOn(SettingsMenuFeature.FieldPauseInSettings) && settingsMenu.IsOpen &&
             freeRoam is not null && freeRoam.Read(), context.Log is { } pauseLog ? pauseLog.MenuNote : null));
+        // A clash the player made with the game's keys is said once, in a quiet moment on the field (#1207, #2530); never
+        // without the read of the controls, which alone tells one. Free roam isn't enough: the game holds the controls in
+        // some scenes that still read as it (FieldControlNow).
+        if (context.Find<FieldControlNow>() is { } control)
+        {
+            var clashes = new GameKeyClashNotice(
+                () => context.Keys, () => settings.Current, context.BoundKeys, context.KeyName, tips,
+                context.Output(MenusFeature.SettingsMenu, SettingsMenuFeature.KeyRebinding).Through(context.Reader),
+                () => context.Reader.IsOn && !settingsMenu.IsOpen && !setup.IsRunning && !list.IsOpen &&
+                    control.InControl(),
+                () => context.SpeechProgress.IsSpeaking() is true, context.Clock);
+            context.AddControls(settings.Input(SettingsMenuFeature.KeyRebinding, new EveryKeysRead(clashes.Poll)));
+        }
         // The mod's field sounds quiet while it is open (#1446); the field's free-roam gate reads it.
         context.Provide(new SettingsMenuQuietNow(() => SettingsMenuQuiet.Wanted(settings.Current, settingsMenu.IsOpen)));
         context.AddShoulderHold(() =>

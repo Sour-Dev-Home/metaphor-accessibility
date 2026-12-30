@@ -364,6 +364,10 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var saved = SaveAll is { } all
             ? all([change, .. change.Also])
             : save(change.Path, change.Json) && change.Also.All(also => save(also.Path, also.Json));
+        if (saved)
+        {
+            change.Saved?.Invoke();
+        }
         // A change can show or hide rows ("Show advanced settings", #1174): the focus stays on the same row, found by
         // its section, key and name, as its sub-group can change when its section splits or turns flat.
         var now = ActiveRows();
