@@ -363,6 +363,32 @@ public sealed class FeatureModulesTests
         }
     }
 
+    // #2528: a narrator's day count said while a card is up isn't the window's own speech, so the close doesn't stop it.
+    [Fact]
+    public void ADayCountIsNotStoppedByTheWindowsClose()
+    {
+        var stops = 0;
+        var registered = Registered(withReport: false, stopSpeech: () => stops++);
+        var context = registered.Context;
+        context.Settings.Load("""{ "voicedLines": "nothing" }""");
+        context.Library.Compiled(
+            "@Count\n{\n<VOICE \"v_co_51309_c051\">\nIt comes closer... 5 days left.\n<WAIT>\n}\n"
+            + "@Card\n{\n<VOICE \"v_co_51220_c051\">\nThe day begins.\n<WAIT>\n}");
+
+        context.Events.Shown(new LineShown(2, MessageLibrary.LabelHash("Count")));
+        context.Events.Shown(new LineShown(2, MessageLibrary.LabelHash("Card")));
+        foreach (var message in new long[] { 0x1315afe20, 0 })
+        {
+            foreach (var control in registered.Added[typeof(DialogueModule)].OfType<IWindowInputControls>())
+            {
+                control.WindowRead(message);
+            }
+        }
+
+        Assert.Equal(["5 days left."], ((RecordingAnnouncer)context.Announcer).Said.Select(line => line.Text));
+        Assert.Equal(0, stops);
+    }
+
     // #1018: the dialogue wiring provides the cue pause the movie playing step's hook finds; with movieCuePauses on, a
     // movie card's cue arms it as the movie's file compiles, the cue reached pauses the movie and is said, and the
     // details key, with no dialogue window open, lets the movie go on. Off, nothing pauses and nothing is said.
@@ -999,9 +1025,10 @@ public sealed class FeatureModulesTests
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
         Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
         DevMode? devMode = null, bool testingOn = false, Func<long>? clock = null,
-        IBattleScene? battle = null, VoicePlayingNow? voice = null, ICuePlayer? cues = null)
+        IBattleScene? battle = null, VoicePlayingNow? voice = null, ICuePlayer? cues = null, Action? stopSpeech = null)
     {
         var announcer = new RecordingAnnouncer();
+        var stoppable = new StoppableAnnouncer(announcer, stopSpeech ?? (() => { }));
         var library = new MessageLibrary();
         var context = new FeatureContext
         {
@@ -1010,8 +1037,8 @@ public sealed class FeatureModulesTests
             Settings = new SettingsReloader(
                 announcer, SettingCatalogue.From(InHookOrder()), _ => { }, testingOn: testingOn),
             Announcer = announcer,
-            Stoppable = new StoppableAnnouncer(announcer, () => { }),
-            Reader = new DialogueReader(announcer),
+            Stoppable = stoppable,
+            Reader = new DialogueReader(stoppable),
             Cues = cues ?? new SilentCuePlayer(),
             Report = withReport ? new ReportLog(reportText ?? new StringWriter(), () => 0, []) : null,
             Log = log,

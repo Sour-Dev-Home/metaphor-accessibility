@@ -38,6 +38,11 @@ public sealed class DialogueAnnouncer
     private int holdId;
     private long breaks;
 
+    // The day count waiting for its card to close (#2528).
+    private string? heldCount;
+    private int countId;
+    private ITimer? countFallback;
+
     /// <summary>How long held options wait for their window to open before they are said anyway.</summary>
     public static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(8);
 
@@ -100,6 +105,10 @@ public sealed class DialogueAnnouncer
     /// change when unset.</summary>
     public Func<SpeakerNameLevel> SpeakerNames { get; init; } = () => SpeakerNameLevel.OnChange;
 
+    /// <summary>Where a day count held for the window's close is said (#2528): not the window's own speech, which that
+    /// close stops (#676). The lines' announcer when unset.</summary>
+    public IAnnouncer? AfterWindow { get; init; }
+
     /// <summary>Whether names are kept per scene (#1408, <see cref="DialogueFeature.SpeakerOncePerScene"/>), read on
     /// every line and window close; off when omitted.</summary>
     public Func<bool> OncePerScene { get; init; } = () => false;
@@ -131,6 +140,8 @@ public sealed class DialogueAnnouncer
         {
             return;
         }
+        // A count still waiting is said first, and the line after it queues so as not to cut it (#2528).
+        interrupt &= !ReleaseCount();
         var name = cleaner.Clean(speaker ?? "");
         var full = name.Length == 0 ? text : $"{name}: {text}";
         // Recorded before the mode is applied, so the history holds the full line even if it goes unspoken (#126).
@@ -172,6 +183,12 @@ public sealed class DialogueAnnouncer
             _ => changed,
         };
         var said = named ? full : text;
+        // A narrator's day card (#2528): the voice says all but the count, so the count is said once the card closes.
+        if (!voiced && VoiceClips.UnvoicedCount(line) is { } count && Effective(voicedLines()) != VoicedLinesMode.FullLine)
+        {
+            HoldCount(cleaner.Clean(count));
+            return;
+        }
         var mode = voiced ? Effective(voicedLines()) : VoicedLinesMode.FullLine;
         switch (mode)
         {
@@ -210,6 +227,51 @@ public sealed class DialogueAnnouncer
             breaks++;
             CancelHeld();
         }
+        ReleaseCount();
+    }
+
+    // Keeps a card's day count until its window closes, or for HoldLimit when the close is never told.
+    private void HoldCount(string count)
+    {
+        lock (gate)
+        {
+            heldCount = count;
+            var id = ++countId;
+            countFallback?.Dispose();
+            countFallback = time.CreateTimer(_ => CountTimedOut(id), null, HoldLimit, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    // On a timer thread, where an exception nobody catches ends the process.
+    private void CountTimedOut(int id)
+    {
+        try
+        {
+            ReleaseCount(id);
+        }
+        catch (Exception)
+        {
+            // Nothing more to do: the count is lost, as when any announcement fails.
+        }
+    }
+
+    // Says the waiting count, if any; whether there was one.
+    private bool ReleaseCount(int? id = null)
+    {
+        string? count;
+        lock (gate)
+        {
+            if (heldCount is null || (id is { } expected && expected != countId))
+            {
+                return false;
+            }
+            count = heldCount;
+            heldCount = null;
+            countFallback?.Dispose();
+            countFallback = null;
+        }
+        (AfterWindow ?? announcer).Announce(new Announcement(count, Interrupt: false) { Kind = SpeechKind.Dialogue });
+        return true;
     }
 
     /// <summary>Holds a choice's options until they are on screen (<see cref="Release(int?)"/>), because they appear some
