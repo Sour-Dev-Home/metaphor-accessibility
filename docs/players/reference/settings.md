@@ -196,7 +196,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `travelMapQuests` | On the travel map, after a destination's name, the quests there to hand in, under way and to take, with their names, as the mod works them out from its own quest data; not yet checked against the screen. Needs `travelMap`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
-| `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."). Places on the map aren't said yet. Still being tested. | testing, off |
+| `areaMap` | The area map opened from the field: "Map", the area's name and the button that closes it, as you have it bound ("Map. Sunlumeo Street. Press B to close."), then each place in its list as you move ("Sunlumeo Street, 2 of 6"). Shops shown only as icons aren't said yet. Still being tested. | testing, off |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field or are handed one in a scene. | `true` |
 | `newArchetype` | A sound, then "New archetype", the member and the archetype's name when a member gains one; several at once, one line. | `true` |
